@@ -13,7 +13,8 @@ import { createGuns3d } from "./guns3d.js";
 import { createGunSounds } from "./gunsound.js";
 import { createFeel } from "./feel.js";
 import { aimFrom, coneOf, cool, heatAfter, seedOf, spreadDir } from "./aim.js";
-import { createAimStick } from "./aimstick.js";
+import { createTrigger } from "./trigger.js";
+import { ITEM_KEYS, bestFor, nextFor, quick, usable, whyNot } from "./heal.js";
 import { createLoot3d, itemName } from "./loot3d.js";
 import { createRoyaleHud, mmss } from "./hud.js";
 import { GUNS, ITEMS, shotGap, spotLoot } from "./arsenal.js";
@@ -159,9 +160,9 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     S.matchId = null;
     // (off the rocket, out of the scope, the zone off the minimap)
     if (drop.state !== "ground") drop.serverSays("ground");
-    S.ads = false;
-    S.trigger = false;
+    trig.reset();
     S.burstLeft = 0;
+    S.healing = null;
     camera.zoom = 1;
     camera.updateProjectionMatrix();
     H.mini({ zone: null });
@@ -249,8 +250,9 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
       r.e.push([x, y, z], yaw, state === "fall" ? 4 : state === "glide" ? 7 : anim);
     }
     if (m.me) {
-      const me = m.me;
+      const me = m.me, was = S.me.using, had = S.me.items;
       Object.assign(S.me, me);
+      healStep(was, had);
       me.slots.forEach((s, i) => (S.mags[i] = s ? s.mag : 0));
       drop.serverSays(me.st, me.p);
       if (!me.alive && S.phase === "match") (S.phase = "over"), rides.getOff();
@@ -328,15 +330,53 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     if (!S.me.slots[i] || i === S.me.cur) return;
     S.me.cur = i;
     S.burstLeft = 0;
+    S.healing = null; // (the server puts what you were using away too)
     net.send({ t: "slot", i });
   }
-  /** Z (health) or X (shield): the best thing you have for it. */
-  function heal(kind) {
+  /** The next weapon you have, or the one before (a gamepad's Y and LB). */
+  function cycle(by) {
+    for (let k = 1; k < 5; k++) { const i = (S.me.cur + by * k + 5 * k) % 5; if (S.me.slots[i]) return slot(i); }
+  }
+  /** Z ("hp"), X ("sh"), or one thing by its own key (its id): used, and on until it can do no more (healStep). The
+   *  same press again puts it away; so does shooting. You walk while you use it: the run waits (controls' `calm`). */
+  function heal(what) {
     if (rides.on) return void brief("Step off to heal: E");
-    const me = S.me, it = me.items;
-    const order = kind === "hp" ? (me.hp < 50 ? ["medkit", "crystalbrew", "bandage"] : ["bandage", "crystalbrew", "medkit"]) : me.sh < 50 ? ["shieldcell", "shieldjar", "crystalbrew"] : ["shieldjar", "crystalbrew", "shieldcell"];
-    const id = order.find((k) => it[k] > 0 && (ITEMS[k].kind !== "heal" || me.hp < ITEMS[k].cap) && (ITEMS[k].kind !== "shield" || me.sh < ITEMS[k].cap));
-    if (id) net.send({ t: "use", id });
+    const me = S.me, id = ITEMS[what] ? (usable(what, me) ? what : null) : bestFor(what, me), busy = S.healing;
+    if (busy && (busy === what || busy === id || (!ITEMS[what] && ITEMS[busy].kind === (what === "hp" ? "heal" : "shield")))) return stopUse();
+    if (!id) return void brief(whyNot(what, me));
+    if (player.state.nitroT > 0) player.state.nitroT = 0.001; // (nitro is a run)
+    S.healFor = ITEMS[what] ? null : what;
+    startUse(id);
+  }
+  function startUse(id) {
+    S.healing = id;
+    S.healAt = performance.now();
+    S.stopAt = 0;
+    net.send({ t: "use", id });
+  }
+  function stopUse() {
+    if (!S.healing && !S.me.using) return;
+    S.healing = null;
+    S.me.using = null;
+    S.stopAt = performance.now();
+    net.send({ t: "stop" });
+  }
+  /** After each word from the server: what you're using, whether it's done, and on to the next of the same. */
+  function healStep(was, had) {
+    const me = S.me, t = performance.now();
+    if (me.using && t - (S.stopAt || -9e9) < 400) me.using = null; // (sent before it heard you stop)
+    if (me.using) S.healing = me.using.id;
+    else if (was && S.healing) {
+      const done = was.id === S.healing && (me.items[was.id] ?? 0) < (had[was.id] ?? 0), next = done ? nextFor(S.healFor, was.id, me) : null;
+      if (next) startUse(next);
+      else S.healing = null;
+    }
+    for (const kind of ["hp", "sh"]) // (the first of each: which key it's on, once)
+      if (!S.told?.[kind] && me.alive && (kind === "hp" ? ["bandage", "medkit"] : ["shieldcell", "shieldjar"]).some((k) => me.items[k] > 0)) {
+        (S.told ??= {})[kind] = true;
+        const pad = meta.controls?.state?.pad;
+        brief(kind === "hp" ? (coarse.matches ? "Tap ❤️ to heal" : pad ? "D-pad left heals you" : "Z heals you") : coarse.matches ? "Tap 🛡 to shield up" : pad ? "D-pad right shields you" : "X shields you", 4000);
+      }
   }
   function interact() {
     if (rides.on) return; // (off it first: E)
@@ -352,7 +392,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
 
   // ---- the keys (claimed while you're in a match: bindings.js "royale") and the mouse ----
   // (Z and X heal on foot; riding, they're the ride's own: a roll in the air)
-  const ROLL_KEYS = new Set(["KeyZ", "KeyX"]);
+  const ROLL_KEYS = new Set(["KeyZ", "KeyX"]), ITEM_BY_KEY = Object.fromEntries(Object.entries(ITEM_KEYS).map(([id, k]) => [`Digit${k}`, id]));
   const offFoot = meta.controls?.claim?.("royale-foot", takes("royale").filter((c) => ROLL_KEYS.has(c)), () => S.phase === "match" && !rides.on) ?? (() => {});
   const offClaim0 = meta.controls?.claim?.("royale", takes("royale").filter((c) => !ROLL_KEYS.has(c)), () => S.phase === "match") ?? (() => {});
   const offClaim = () => (offClaim0(), offFoot());
@@ -363,6 +403,8 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     if (S.phase !== "match") return;
     const d = /^Digit([1-5])$/.exec(e.code);
     if (d) return void slot(Number(d[1]) - 1);
+    const item = ITEM_BY_KEY[e.code];
+    if (item) return void heal(item);
     if (e.code === "KeyR") reload();
     else if (rides.on) return; // (Z/X: the ride's)
     else if (e.code === "KeyZ") heal("hp");
@@ -371,32 +413,25 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
   const onKeyUp = (e) => { if (e.code === "Space") space = false; };
   addEventListener("keydown", onKey);
   addEventListener("keyup", onKeyUp);
-  const canvas = meta.engine?.renderer?.domElement ?? document.querySelector("canvas");
-  const onDown = (e) => {
-    if (S.phase !== "match" || !meta.cam.aiming) return; // (a click on the world fires, the mouse locked or not)
-    if (e.pointerType && e.pointerType !== "mouse") return; // (a finger on the world turns the camera; phone controls come in their own buttons)
-    if (e.button === 0) (S.trigger = true), tryFire(performance.now() / 1000);
-    if (e.button === 2) S.ads = true;
-  };
-  const onUp = (e) => {
-    if (e.button === 0) S.trigger = false; // (a burst begun is fired out, as the server does)
-    if (e.button === 2) S.ads = false;
-  };
-  canvas?.addEventListener("pointerdown", onDown);
-  addEventListener("pointerup", onUp);
-  const noMenu = (e) => S.phase === "match" && e.preventDefault();
-  canvas?.addEventListener("contextmenu", noMenu);
-
-  // ---- a touch screen: the fight's own buttons in the touch kit (controls.js modeButtons; placed by css/royale.css),
-  // shown only while there's a fight to have; the slots, the prompt and the map are tapped where they show (royale/hud.js) ----
+  // ---- the trigger and the sights, on every device (trigger.js), with ❤️ and 🛡 after its own touch buttons ----
   const TOUCH = coarse;
-  const tk = meta.controls?.modeButtons?.([
-    { cls: "ry-t ry-t-fire", glyph: "🔫", label: "Shoot (hold)", tip: "Shoot: hold it for an automatic", down: () => ((S.trigger = true), tryFire(performance.now() / 1000)), up: () => (S.trigger = false) },
-    { cls: "ry-t ry-t-aim", glyph: "🎯", label: "Aim down the sights", tip: "Aim down the sights: on or off", down: () => tk?.buttons[1].classList.toggle("on", (S.ads = !S.ads)) },
-    { cls: "ry-t ry-t-reload", glyph: "🔄", label: "Reload", tip: "Reload (R)", down: () => reload() },
-    { cls: "ry-t ry-t-heal", glyph: "❤️", label: "Heal", tip: "Heal: your best for health (Z)", down: () => heal("hp") },
-    { cls: "ry-t ry-t-shield", glyph: "🛡", label: "Shield", tip: "Shield: your best for your shield (X)", down: () => heal("sh") },
-  ]) ?? null;
+  const canFight = () => S.phase === "match" && Boolean(S.me?.alive) && drop.state === "ground";
+  const trig = createTrigger({
+    meta, S, W, layer,
+    fight: canFight,
+    gun: () => GUNS[S.me.slots[S.me.cur]?.id] ?? null,
+    foes: () => targets,
+    fire: tryFire,
+    press: () => S.me.slots[S.me.cur] && stopUse(), // (shooting puts the bandage away)
+    reload,
+    cycle,
+    pads: { left: () => heal("hp"), right: () => heal("sh") },
+    hint: () => !H.mapOpen && !S.me.using && !(S.me.reload > 0), // (their bars stand there)
+    extra: [
+      { cls: "ry-t ry-t-heal", glyph: "❤️", label: "Heal", tip: "Heal: your best for health (Z)", down: () => heal("hp") },
+      { cls: "ry-t ry-t-shield", glyph: "🛡", label: "Shield", tip: "Shield: your best for your shield (X)", down: () => heal("sh") },
+    ],
+  });
   // what's here (a chest, a drop) is the world's own prompt, as the rides are: E, the touch E, gamepad X; one key for
   // everything you use (interact.js), its words the loot's own ("Open the chest", "Pick up Pump Shotgun")
   let lootKey = null, offLoot = () => {};
@@ -408,22 +443,14 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     // (where it lies, weighed like a ride: beside a parked bike, the one you're nearer and facing wins E)
     offLoot = n && meta.interact ? meta.interact.add({ id: `royale:${key}`, at: n.at ?? (() => player.pos), radius: 3.4, priority: 0.3, verb: n.label, label: "", onInteract: () => interact() }) : () => {};
   }
-  let tkWas = null, inPlay = null;
-  /** The touch buttons only while you can fight (heal and shield on foot only), and the page "in a game" while a match
-   *  is on (support.css: on a phone the help pair steps aside for the stick and the buttons); written on a change. */
-  function touchKit() {
+  let inPlay = null;
+  /** The page "in a game" while a match is on (support.css: on a phone the help pair steps aside for the stick and the
+   *  buttons); written on a change. */
+  function inGame() {
     const play = S.phase === "match";
     if (play !== inPlay) (inPlay = play), playing(play);
-    if (!tk) return;
-    const fight = S.phase === "match" && Boolean(S.me?.alive) && drop.state === "ground", foot = fight && !rides.on, key = `${fight}${foot}`;
-    if (key === tkWas) return;
-    tkWas = key;
-    tk.buttons.forEach((b, i) => (b.hidden = i >= 3 ? !foot : !fight));
-    aimStick?.show(fight && Boolean(meta.controls?.state?.touch || matchMedia("(pointer: coarse)").matches));
-    if (!fight) (S.ads = false), tk.buttons[1].classList.remove("on");
   }
-  const aimStick = tk ? createAimStick({ layer: document.querySelector(".meta-touch") ?? layer, fire: tk.buttons[0] }) : null;
-  touchKit();
+  inGame();
 
   // the lobby's buttons
   Object.assign(H.on, {
@@ -433,7 +460,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     join: (code) => net.send({ t: "join", code }),
     unparty: () => net.send({ t: "unparty" }),
     again: (mode, opts = {}) => { net.send({ t: "leave" }); toLobby(); if (mode) net.send({ t: "queue", mode, ...opts }); }, // (straight back in line, the same mode)
-    use: (id) => net.send({ t: "use", id }),
+    use: (what) => canFight() && heal(what), // ("hp", "sh", or a thing's id)
     slot: (i) => S.phase === "match" && slot(i),
   });
   drop.on({ jump: () => net.send({ t: "jump" }), glide: () => net.send({ t: "glide" }) });
@@ -451,7 +478,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     for (const [pid, r] of S.roster) {
       if (pid === S.pid || r.alive === false || !r.e || (S.team != null && r.team === S.team)) continue;
       if (Math.hypot(r.p.x - player.pos.x, r.p.z - player.pos.z) > 160) continue;
-      const at = { x: r.p.x, y: r.p.y + 1.1, z: r.p.z };
+      const at = { x: r.p.x, y: r.p.y + 1.1, z: r.p.z, r }; // (r: where they're drawn, for AUTO)
       if (W.clear({ x: camera.position.x, y: camera.position.y, z: camera.position.z }, at)) targets.push(at);
     }
     return targets;
@@ -460,10 +487,10 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     /** Before the camera moves: your look (the aim stick, the fire button's drag, the zoom, the assist, the recoil). */
     afterPlayer(dt) {
       if (S.phase !== "match" || !S.me.alive || drop.state !== "ground") return feel.look({ dt });
-      const gun = GUNS[S.me.slots[S.me.cur]?.id] ?? null, d = aimStick?.takeDrag();
+      const gun = GUNS[S.me.slots[S.me.cur]?.id] ?? null, d = trig.stick?.takeDrag();
       if (d && meta.controls?.state?.orbit) (meta.controls.state.orbit.dx += d.dx), (meta.controls.state.orbit.dy += d.dy);
       const touch = Boolean(meta.controls?.state?.touch), pad = (navigator.getGamepads?.() ?? []).some((x) => x?.connected);
-      feel.look({ dt, ads: S.ads, zoom: camera.zoom, gun, stick: aimStick?.vec, assist: (touch || pad) && !document.pointerLockElement, targets: seenFoes(dt) });
+      feel.look({ dt, ads: S.ads, zoom: camera.zoom, gun, stick: trig.stick?.vec, assist: (touch || pad) && !document.pointerLockElement, targets: seenFoes(dt) });
     },
     update(dt, t, reduced) {
       const now = performance.now() / 1000, T = tm(), inMatch = S.phase === "match" || S.phase === "over";
@@ -478,7 +505,11 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
       }
       feel.update(dt, { gun: S.phase === "match" && drop.state === "ground" ? GUNS[S.me.slots[S.me.cur]?.id] ?? null : null, ads: S.ads, hp: S.me.hp, alive: S.phase === "match" && S.me.alive, moving: player.state.speed ?? 0 });
       H.update(dt);
-      touchKit();
+      inGame();
+      trig.update(dt, { also: !rides.on }); // (heal and shield on foot only)
+      if (S.healing && !S.me.using && performance.now() - S.healAt > 900) S.healing = null; // (the server said no)
+      if (S.healing && (player.state.nitroT > 0.01 || !canFight())) stopUse(); // (nitro: you'd rather run)
+      if (meta.controls?.state) meta.controls.state.calm = Boolean(S.healing);
       if (!inMatch) {
         wall.update(t, null, false);
         if (S.queued && S.lobbyAt) H.lobby({ show: true, queued: true, party: S.party ? { ...S.party, you: S.you } : null, status: S.busy ? "Every match is full: you're next." : `${S.lobbyN} here · starts in ${Math.max(0, Math.ceil((S.lobbyAt - performance.now()) / 1000))} s` });
@@ -497,10 +528,11 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
       H.vitals(me.hp, me.sh);
       H.slots(me.slots, me.cur, me.ammo, S.mags);
       H.items(me.items, me.jet);
+      for (const [i, kind] of ["hp", "sh"].entries()) H.quick(kind, quick(kind, me), trig.extra[i], S.healing, meta.controls?.state?.pad);
       H.left(S.left || S.roster.size, me.kills);
       const n = drop.state === "ground" && S.phase === "match" && !rides.on ? loot.near(player.pos) : null; // (riding: loot waits)
       lootPrompt(n);
-      H.using(me.using ? `${ITEMS[me.using.id]?.name ?? "Using"}…` : me.reload > 0 ? "Reloading…" : null, me.using ? 1 - Math.max(0, me.using.done - T) / (ITEMS[me.using.id]?.use ?? 1) : me.reload > 0 ? 1 - Math.max(0, me.reload) / (GUNS[me.slots[me.cur]?.id]?.reload ?? 1) : 0);
+      H.using(me.using ? `${ITEMS[me.using.id]?.name ?? "Using"}…${me.items[me.using.id] > 1 ? ` ${me.items[me.using.id] - 1} more` : ""}` : me.reload > 0 ? "Reloading…" : null, me.using ? 1 - Math.max(0, me.using.done - T) / (ITEMS[me.using.id]?.use ?? 1) : me.reload > 0 ? 1 - Math.max(0, me.reload) / (GUNS[me.slots[me.cur]?.id]?.reload ?? 1) : 0);
       if (me.reload > 0) me.reload -= dt;
       g3.hold(meta.avatar, "royale-gun", drop.state === "ground" && me.alive ? me.slots[me.cur] : null);
       g3.view(me.slots[me.cur], drop.state === "ground" && me.alive);
@@ -550,21 +582,18 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     },
     dispose() {
       offClaim();
-      tk?.off();
+      trig.dispose();
+      if (meta.controls?.state) meta.controls.state.calm = false;
       offLoot();
       playing(false);
       removeEventListener("keydown", onKey);
       removeEventListener("keyup", onKeyUp);
-      canvas?.removeEventListener("pointerdown", onDown);
-      removeEventListener("pointerup", onUp);
-      canvas?.removeEventListener("contextmenu", noMenu);
       net.close();
       drop.dispose();
       rides.dispose();
       loot.dispose();
       g3.dispose();
       feel.dispose();
-      aimStick?.dispose();
       wall.dispose();
       H.dispose();
       for (const r of S.roster.values()) meta.entities.remove(r.eid);
@@ -576,7 +605,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     },
     /** Its parts (for the console and the tests). */
     get parts() {
-      return { drop, loot, g3, H, net, plan };
+      return { drop, loot, g3, H, net, plan, trig };
     },
   };
   function mapState(Z) {

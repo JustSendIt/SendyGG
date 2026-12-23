@@ -59,7 +59,7 @@ function plain(m) {
   return out;
 }
 // a page's messages for its match (anything else is the lobby's)
-const MATCH_OPS = new Set(["mv", "ride", "jump", "glide", "shot", "pick", "open", "use", "slot", "reload", "drop", "leave", "kit", "act"]);
+const MATCH_OPS = new Set(["mv", "ride", "jump", "glide", "shot", "pick", "open", "use", "stop", "slot", "reload", "drop", "leave", "kit", "act"]);
 const isArena = (mode) => Object.hasOwn(ARENA_MODES, mode);
 /** The arena modes and maps, as the lobby card lists them. */
 export const ARENA_MENU = { modes: Object.entries(ARENA_MODES).map(([id, m]) => ({ id, name: m.name, short: m.short, teams: m.teams, seats: seatsOf(id), blurb: m.blurb })), maps: ARENA_IDS.map((id) => ({ id, name: ARENAS[id].name, blurb: ARENAS[id].blurb })) };

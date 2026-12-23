@@ -19,12 +19,12 @@ export const WORLD_OWN = ["finds", "ski", "circuit", "skyrace", "spire", "quad",
 export const FIRST = "launch";
 /** The entries that go everywhere, after the world's own (your Sendling, your Send ID, Settings, the Journal …). */
 export const SHARED = ["sendling", "account", "season", "party", "social", "sendrh", "glitchdex", "journal", "settings", "asksendy", "about", "trophies", "pass", "ranking", "capture", "wallet", "calendar", "ready", "hideui"];
-/** The games with pages of their own, and a party's code to join one (the Menu's 🎮 Games tab, in the launch pad's order with golf and each sport:
- *  launchplan.js LAUNCH_SPORTS): one place for every game (the interface audit, 2026-12-15). */
-export const GAMES = ["joinparty", "colosseum", "racing", "skiing", "surfing", "royale", "skatepark"];
-/** Found by the search, never a button: 🔊 Sound (Settings holds it too), Support (🙋 Help opens it) and the Wardrobe
- *  (🧸 My Sendling's own section). The check-in, What's ready and Hide stay chips: a phone's HUD hides their buttons. */
-export const SEARCH_ONLY = ["sound", "support", "wardrobe"];
+/** The games with pages of their own (the Menu's 🎮 Games tab, all under Send Sports in the launch pad's order with golf
+ *  and each sport: launchplan.js LAUNCH_SPORTS; a party's code is typed at its top): one place for every game. */
+export const GAMES = ["colosseum", "racing", "skiing", "surfing", "royale", "skatepark"];
+/** Found by the search, never a button: 🔊 Sound (Settings holds it too), Support (🙋 Help opens it), the Wardrobe
+ *  (🧸 My Sendling's own section) and Join a party (🎮 Games has the code box itself). The check-in, What's ready and Hide stay chips: a phone's HUD hides their buttons. */
+export const SEARCH_ONLY = ["sound", "support", "wardrobe", "joinparty"];
 /** Whether entry `id` is to be had in Sendy Universe only, from world `w` (the 🌌 tab's way, and the search's). */
 export const universeOnly = (id, w) => w.id !== UNIVERSE.id && (UNIVERSE_OWN.includes(id) || (w.id !== PLAYGROUND.id && WORLD_OWN.includes(id)));
 /** Shown nowhere as an entry: Places is its own section, and the 🌌 tab is the way back to the Universe. */

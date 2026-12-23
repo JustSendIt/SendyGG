@@ -538,17 +538,19 @@ the world's controls swallow. The car's E (out, the start line's Race and Go, th
 
 | Input | Does |
 | --- | --- |
-| mouse click | shoot (held: an automatic keeps firing) |
-| mouse right | aim down the sights |
-| R | reload |
+| mouse click, F, pad RT, touch 🔫 | shoot (held: an automatic keeps firing; aiming down the sights or not) |
+| mouse right, pad LT | aim down the sights (held) |
+| Q, touch 🎯 | aim down the sights (on or off) |
+| touch stick2 | aim (🔫 aims too: drag it as it fires) |
+| touch AUTO | auto fire, on or off: shoots by itself while your crosshair is on a foe |
+| R, touch 🔄 | reload |
+| pad X | the prompt; with nothing here to use, reload |
 | 1, 2, 3, 4, 5 | your five weapon slots |
-| touch 🔫 | shoot (held: an automatic keeps firing) |
-| touch 🎯 | aim down the sights (on or off) |
-| touch 🔄 | reload |
-| touch ❤️ | heal: your best for health |
-| touch 🛡 | shield: your best for your shield |
-| Z | heal: your best for health |
-| X | shield: your best for your shield |
+| pad Y, pad LB | the next weapon, the one before |
+| Z, touch ❤️ | heal: your best for health, again until it's done (press again, or shoot, to stop) |
+| X, touch 🛡 | shield: your best for your shield, the same way |
+| pad Dpad | left: heal; right: shield |
+| 6, 7, 8, 9, 0 | a Bandage, a Med Kit, a Shield Cell, a Big Shield, a Crystal Brew |
 | Space, pad A, touch ⤒ | jump; on the rocket, drop; falling, open the glider; with a jetpack, fly (held) |
 | V | camera: third person ↔ first person |
 | M | the island's map (the zone now and next, the rocket's line) |
@@ -557,13 +559,17 @@ the world's controls swallow. The car's E (out, the start line's Race and Go, th
 
 | Input | Does |
 | --- | --- |
+| mouse click, F, pad RT, touch 🔫 | shoot (held: an automatic keeps firing; aiming down the sights or not) |
+| mouse right, pad LT | aim down the sights (held) |
+| Q, touch 🎯 | aim down the sights (on or off) |
+| pad Y, pad LB | the next weapon, the one before |
 | Tab | the scoreboard (held) |
 | 1, 2, 3, 4, 5 | your weapon slots |
 | R | reload |
 | K | pick your kit (from your next spawn) |
 | M | the map's plan (sites, flags, your team) |
 | E (hold), touch E (hold) | plant or defuse the charge (Search and Destroy) |
-| Z, X, touch ❤️, touch 🛡 | nothing here |
+| Z, X, touch ❤️, touch 🛡, pad Dpad, 6, 7, 8, 9, 0 | nothing here |
 
 **Falling, BASE jumping and under a canopy**: everything under *Everywhere in the Universe* too, and
 

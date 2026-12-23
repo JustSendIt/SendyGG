@@ -81,6 +81,8 @@ export function createControls({ canvas, layer, active, onAction }) {
     lastInput: performance.now(),
     touch: false,
     pad: false,
+    padB: null, // the gamepad's buttons down this frame (the standard mapping's order), while the world has the controls: a mode's own reader (royale/trigger.js)
+    calm: false, // a mode asks for a careful walk, never a run (Send Royale: while you heal)
     downHeld: false,
     descendHeld: false, // flight: C, the ⤓ button or gamepad B held
     roll: 0, // on a vehicle in the air: Z rolls it left (-1), X right (1) (air.js: or the grab held with a steer)
@@ -110,7 +112,8 @@ export function createControls({ canvas, layer, active, onAction }) {
   let eHeld = false, actHeld = false, padAct = false;
   const held = () => (s.interactHeld = eHeld || actHeld || padAct);
   const live = () => active() && !holds.size;
-  // keys a mode takes for itself while it's on (claim): KeyboardEvent codes, and "Pad:Y" for the gamepad's Y
+  // keys a mode takes for itself while it's on (claim): KeyboardEvent codes, and the gamepad's "Pad:Y", "Pad:LB",
+  // "Pad:LT", "Pad:RT", "Pad:Dpad"
   const claims = new Map();
   const claimed = (code) => {
     for (const c of claims.values()) if (c.codes.has(code) && c.when()) return true;
@@ -436,15 +439,18 @@ export function createControls({ canvas, layer, active, onAction }) {
     const pads = padOwner.read();
     let pad = null;
     for (let i = 0; i < pads.length && !pad; i++) pad = pads[i];
+    s.padB = null;
     if (!pad) return null;
     const b = pad.buttons.map((x) => x.pressed);
     const edge = (i) => b[i] && !prevB[i];
     const dz = (v) => (Math.abs(v) < 0.18 ? 0 : (v - Math.sign(v) * 0.18) / 0.82);
     const lx = dz(pad.axes[0] ?? 0), ly = dz(pad.axes[1] ?? 0), rx = dz(pad.axes[2] ?? 0), ry = dz(pad.axes[3] ?? 0);
-    let px = lx + (b[15] ? 1 : 0) - (b[14] ? 1 : 0), py = -ly + (b[12] ? 1 : 0) - (b[13] ? 1 : 0);
+    let px = lx, py = -ly;
+    if (!claimed("Pad:Dpad")) (px += (b[15] ? 1 : 0) - (b[14] ? 1 : 0)), (py += (b[12] ? 1 : 0) - (b[13] ? 1 : 0));
     for (let i = 0; i < b.length; i++) if (edge(i)) bus.emit("padPress", { code: PAD_CODE[i] ?? "other", button: i });
     if (edge(9)) onAction("menu");
     if (edge(8) && live() && !modalUp()) onAction("aura"); // Back: your aura, off or on
+    if (live() && !modalUp()) s.padB = b;
     if (live()) {
       if (edge(0)) (s.jump = true), (s.jumpAt = (pad.timestamp || performance.now()) / 1000);
       s.jumpHeld = s.jumpHeld || b[0];
@@ -456,7 +462,7 @@ export function createControls({ canvas, layer, active, onAction }) {
       if (edge(2)) s.interact = true;
       if (padAct !== Boolean(b[2])) (padAct = Boolean(b[2])), held();
       if (edge(3) && !claimed("Pad:Y")) onAction("objective");
-      if (edge(4) && !s.fight) s.interactAlt = true; // LB: the prompt's second slot (in a fight LB guards)
+      if (edge(4) && !s.fight && !claimed("Pad:LB")) s.interactAlt = true; // LB: the prompt's second slot (in a fight LB guards)
       if (edge(11) && !s.fight && s.items) s.useItem = true; // R3: use what you hold (in a fight R3 locks on)
       if (edge(10) && s.items) s.stance = true; // L3: the fight stance on the islands
       s.orbit.dx += rx * 9;
@@ -469,8 +475,8 @@ export function createControls({ canvas, layer, active, onAction }) {
         if (edge(1)) fq("roll", "pad");
         if (edge(11)) fq("lock", "pad");
       } else {
-        if (b[6]) s.zoom += 0.15;
-        if (b[7]) s.zoom -= 0.15;
+        if (b[6] && !claimed("Pad:LT")) s.zoom += 0.15;
+        if (b[7] && !claimed("Pad:RT")) s.zoom -= 0.15;
       }
     }
     if (s.fight) {
@@ -511,7 +517,7 @@ export function createControls({ canvas, layer, active, onAction }) {
       if (!pad) padDown = false;
       s.descendHeld = live() && ((diveNow && sDown) || (!flyingNow && cHeld) || downBtnHeld || padDown);
       s.roll = live() ? (xHeld ? 1 : 0) - (zHeld ? 1 : 0) : 0;
-      s.runNow = !s.fight?.guardHeld && (s.run || (s.stick && Math.hypot(s.stick.x, s.stick.y) > 0.92) || (pad && Math.hypot(pad.x, pad.y) > 0.9));
+      s.runNow = !s.calm && !s.fight?.guardHeld && (s.run || (s.stick && Math.hypot(s.stick.x, s.stick.y) > 0.92) || (pad && Math.hypot(pad.x, pad.y) > 0.9));
     },
     /** Clears the one-press inputs after the frame used them. */
     consume() {
@@ -637,7 +643,7 @@ export function createControls({ canvas, layer, active, onAction }) {
     },
     /**
      * A mode's own keys (meta/bindings.js `takes`): while when() says so, the world's controls leave these codes alone
-     * ("Pad:Y": the gamepad's Y too), so the mode's own listener gets them. Returns the way to let them go again.
+     * (and the gamepad's "Pad:…" names above), so the mode's own listener gets them. Returns the way to let them go again.
      */
     claim(id, codes, when = () => true) {
       claims.set(id, { codes: new Set(codes), when });
@@ -645,6 +651,10 @@ export function createControls({ canvas, layer, active, onAction }) {
     },
     get held() {
       return holds.size > 0;
+    },
+    /** The world has the controls now: it's up, nothing holds them, no menu or sheet over it. */
+    get live() {
+      return live() && !modalUp();
     },
     /** The touch Act button says what it does, and shows only when something is near. */
     setAct(label) {

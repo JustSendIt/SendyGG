@@ -349,11 +349,11 @@ export async function shareLink(link, say = () => {}) {
     say(`Share this link: ${link}`);
   }
 }
-/** The "Join a party" box (the launch pad's 🏟 Sports, the Menu's): a code, and on to its game's room. */
-export function partyCodeBox() {
+/** The "Join a party" box (the launch pad's 🏟 Sports, the Menu's 🎮 Games): a code, and on to its game's room. */
+export function partyCodeBox({ placeholder = CODE_EXAMPLE } = {}) {
   style();
   const say = el("p", { class: "inv-say", role: "status", "aria-live": "polite" });
-  const input = el("input", { type: "text", placeholder: CODE_EXAMPLE, "aria-label": "A party's code (or its link)", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", enterkeyhint: "go", maxlength: "200" });
+  const input = el("input", { type: "text", placeholder, "aria-label": "A party's code (or its link)", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", enterkeyhint: "go", maxlength: "200" });
   const btn = el("button", { class: "inv-b go", type: "submit", "data-tip": "Go to the party with this code" }, "Join");
   const form = el(
     "form",
@@ -376,8 +376,8 @@ export function partyCodeBox() {
     input,
     btn,
   );
-  // typing a code never moves you, plays or opens the game's sheets
-  for (const k of ["keydown", "keyup", "keypress"]) input.addEventListener(k, (e) => e.stopPropagation());
+  // typing a code never moves you, plays or opens the game's sheets (Esc and Tab are the window's it sits in)
+  for (const k of ["keydown", "keyup", "keypress"]) input.addEventListener(k, (e) => e.key !== "Escape" && e.key !== "Tab" && e.stopPropagation());
   return el("div", { class: "inv-joinbox" }, form, say);
 }
 /** The Menu's "Join a party": the box in a little sheet of its own. */

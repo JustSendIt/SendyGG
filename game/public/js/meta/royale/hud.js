@@ -5,6 +5,7 @@
 // Nothing here allocates per frame; each part writes only when what it shows changed.
 import { AMMO, GUNS, ITEMS, RARITY, RARITY_COLOR } from "./arsenal.js";
 import { ROYALE } from "./rules.js";
+import { ITEM_KEYS } from "./heal.js";
 import { MODES as ARENA_MODES, MODE_IDS as ARENA_MODE_IDS } from "./modes.js";
 import { ARENAS, ARENA_IDS } from "./arenas/index.js";
 
@@ -45,10 +46,10 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
     <button class="ry-play" type="button" data-tip="Find a match">Play</button>
     <p class="ry-status" role="status"></p>
     ${arena
-      ? `<p class="ry-keys ry-keys-touch">Drag to look · 🔫 shoot · 🎯 aim · 🔄 reload · E pick up, plant, defuse · tap a slot · ⤒ jump</p>
-    <p class="ry-keys ry-keys-mouse">WASD move · Mouse aim · Click shoot · Right click aim down sights · R reload · 1–5 weapons · E pick up · hold E plant or defuse · Tab scoreboard · K kit · Space jump · V first person</p>`
-      : `<p class="ry-keys ry-keys-touch">Drag to look · 🔫 shoot · 🎯 aim · 🔄 reload · E pick up and ride · tap a slot · ⤒ drop and jump</p>
-    <p class="ry-keys ry-keys-mouse">WASD move · Mouse aim · Click shoot · Right click aim down sights · R reload · 1–5 weapons · E pick up, open, ride · Z heal · X shield · Space jump (on the rocket: drop) · V first person · M map</p>`}`;
+      ? `<p class="ry-keys ry-keys-touch">Right stick aims · AUTO shoots when you're on a foe · 🔫 on both sides, drag it to aim · 🎯 sights · 🔄 reload · E pick up, plant, defuse</p>
+    <p class="ry-keys ry-keys-mouse">WASD move · Mouse aim · Click or F shoot · Right click or Q sights · R reload · 1–5 weapons · E pick up · hold E plant or defuse · Tab scoreboard · K kit · Space jump · V first person · Controller: RT shoot, LT sights</p>`
+      : `<p class="ry-keys ry-keys-touch">Right stick aims · AUTO shoots when you're on a foe · 🔫 on both sides, drag it to aim · ❤️ heal · 🛡 shield · E pick up and ride · ⤒ drop and jump</p>
+    <p class="ry-keys ry-keys-mouse">WASD move · Mouse aim · Click or F shoot · Right click or Q sights · Z heal · X shield · R reload · 1–5 weapons · E pick up, open, ride · Space jump (on the rocket: drop) · V first person · M map · Controller: RT shoot, LT sights, D-pad heals</p>`}`;
   root.append(card);
   // what's picked is kept in this tab (a match's start reloads the page: Play again queues the same one): the game
   // (battle royale or arenas), the battle royale's mode, the arena's mode, its map and whether to fill
@@ -107,12 +108,22 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
   }
   const items = el("div", "ry-items");
   for (const id of [...HEALS, "jetpack"]) {
-    const b = el(id === "jetpack" ? "span" : "button", "ry-item", `<b>${esc(ITEMS[id].name)}</b><small></small>`); // (the jetpack's fuel: a readout)
+    const b = el(id === "jetpack" ? "span" : "button", "ry-item", `${ITEM_KEYS[id] ? `<i>${ITEM_KEYS[id]}</i>` : ""}<b>${esc(ITEMS[id].name)}</b><small></small>`); // (the jetpack's fuel: a readout)
     b.dataset.id = id;
-    if (id !== "jetpack") b.type = "button";
+    if (id !== "jetpack") (b.type = "button"), (b.dataset.tip = `Use it (${ITEM_KEYS[id]})`);
     b.hidden = true;
     if (id !== "jetpack") b.addEventListener("click", () => on.use?.(id));
     items.append(b);
+  }
+  // the two keys that matter in a fight, either side of your bars: Z your health, X your shield, and how many you have
+  // (by touch the ❤️ and 🛡 buttons wear the count: quick())
+  const quick = {};
+  for (const [kind, key, glyph, word] of [["hp", "Z", "❤️", "Heal"], ["sh", "X", "🛡", "Shield"]]) {
+    const b = (quick[kind] = el("button", `ry-quick ry-quick-${kind}`, `<i>${key}</i><b>${glyph}</b><small></small>`));
+    b.type = "button";
+    b.setAttribute("aria-label", word);
+    b.dataset.tip = `${word} with your best (${key}); press again to stop`;
+    b.addEventListener("click", () => on.use?.(kind));
   }
   const hint = el("p", "ry-hint");
   const using = el("div", "ry-using", `<b></b><div class="ry-bar"><span></span></div>`);
@@ -124,8 +135,8 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
   results.setAttribute("role", "dialog");
   results.setAttribute("aria-label", "Your match");
   const mapEl = el("div", "ry-map", `<canvas width="720" height="720" aria-label="The island's map"></canvas><p>Tap or press M to close</p>`);
-  root.append(top, feed, vit, slotsEl, items, hint, using, hitX, hurtEl, arrow, outside, results, mapEl);
-  for (const e of [top, feed, vit, slotsEl, items, hint, using, results, mapEl]) e.hidden = true;
+  root.append(top, feed, vit, quick.hp, quick.sh, slotsEl, items, hint, using, hitX, hurtEl, arrow, outside, results, mapEl);
+  for (const e of [top, feed, vit, quick.hp, quick.sh, slotsEl, items, hint, using, results, mapEl]) e.hidden = true;
   mapEl.addEventListener("click", () => (mapEl.hidden = true));
 
   // ---- the island's map: drawn once, the zone and you each time it's open ----
@@ -257,6 +268,7 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
     },
     match(onIt) {
       for (const e of [top, vit, slotsEl, items, feed]) e.hidden = !onIt;
+      if (!arena) quick.hp.hidden = quick.sh.hidden = !onIt; // (an arena has nothing to heal with)
       if (!onIt) for (const e of [hint, using]) e.hidden = true;
     },
     vitals(hp, sh) {
@@ -285,6 +297,21 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
           b.hidden = !n;
           b.querySelector("small").textContent = id === "jetpack" ? (jet == null ? "" : `${Math.round((jet / ITEMS.jetpack.fuel) * 100)}%`) : `×${n}`;
         }
+      });
+    },
+    /** The heal and shield keys: `q` is heal.js quick(); `btn` the touch button for it; `busy` what's being used; `pad` a gamepad has the controls. */
+    quick(kind, q, btn, busy, pad) {
+      const mine = Boolean(busy) && (busy === "crystalbrew" ? q.id === busy : ITEMS[busy]?.kind === (kind === "hp" ? "heal" : "shield"));
+      put(`q-${kind}`, `${q.n}|${q.ready}|${q.want}|${mine}|${Boolean(pad)}`, () => {
+        for (const b of [quick[kind], btn]) {
+          if (!b) continue;
+          b.classList.toggle("none", !q.n);
+          b.classList.toggle("want", q.want && !mine);
+          b.classList.toggle("busy", mine);
+          b.dataset.n = q.n ? `×${q.n}` : "";
+        }
+        quick[kind].querySelector("small").textContent = q.n ? `×${q.n}` : "0";
+        quick[kind].querySelector("i").textContent = pad ? (kind === "hp" ? "◀" : "▶") : kind === "hp" ? "Z" : "X";
       });
     },
     left(n, kills) {

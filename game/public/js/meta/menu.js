@@ -26,7 +26,7 @@ import { areaName } from "./area.js";
 import { frontDoor, homeHash, webgl2 } from "./door.js";
 import { CLUB_REGION } from "./region.js";
 import { go, here, worldWordNow } from "../nav.js";
-import { LANDS, SPORT_PAGES } from "../routes.js";
+import { LANDS } from "../routes.js";
 import { ownerDesksHere, ownerFormHidden, ownerOnlyHere } from "../engine/meta.js";
 import { actionName, isLookup, spacedWords } from "./action-names.js";
 import { FIRST, HIDDEN, NEXT_KEY, UNIVERSE, nextOf, sectionsFor, universeOnly, worldOf } from "./menuworld.js";
@@ -631,13 +631,12 @@ function universeView() {
   ];
 }
 
-/** The 🎮 Games tab: every game with a page of its own, one place, in the launch pad's order (launchplan.js
- *  LAUNCH_SPORTS): the Menu's own entry where there is one (the Colosseum, Racing, Skiing, Surfing, Royale, the Skate Park), else
- *  its page. Send Sports is one group: each sport, and the Send Skate Park (the owner, 2026-12-22: "make Send Skate Park a
- *  part of Send Sports so it's nested under Games and Send Sports"); a land that sits under it (Menu.setLand's `under`)
- *  shows its own sheets there, under its tile, in place of a tab of its own. */
+/** The 🎮 Games tab: a party's code to type at the top, then every game with a page of its own under Send Sports, one
+ *  place, in the launch pad's order (launchplan.js LAUNCH_SPORTS; the owner, 2026-12-23: "in the games menu add
+ *  everything under Send Sports. And make it easy to join a party right from that screen by putting in a party code"):
+ *  the Menu's own entry where there is one (the Colosseum, Racing, Skiing, Surfing, Royale, the Skate Park), else its
+ *  page. A land that sits under it (Menu.setLand's `under`) shows its own sheets there, in place of a tab of its own. */
 const FEATURE_OF = { skate: "skatepark" }; // (the launch list's id → the Menu's entry)
-const IN_SPORTS = new Set([...Object.keys(SPORT_PAGES), "skate"]);
 function gamesView() {
   const tile = (s) => {
     const f = byIds([FEATURE_OF[s.id] ?? s.id])[0];
@@ -646,18 +645,12 @@ function gamesView() {
   };
   const here = landMenu?.under === "sports" ? landMenu : null;
   return [
-    h(
-      "nav.meta-features.meta-games",
-      { "aria-label": "Games" },
-      // (a party's code first: any game's, it takes you to its room)
-      byIds(["joinparty"]).map((f) => featureBtn(f)),
-      LAUNCH_SPORTS.filter((s) => !IN_SPORTS.has(s.id)).map(tile),
-    ),
+    partyRow(),
     h(
       "section.meta-sports",
       { "aria-label": "Send Sports" },
-      h("h3.meta-sub.meta-sports-h", "🏟️ Send Sports", h("small", " Each sport and the skate park")),
-      h("nav.meta-features.meta-games", { "aria-label": "Send Sports" }, LAUNCH_SPORTS.filter((s) => IN_SPORTS.has(s.id)).map(tile)),
+      h("h3.meta-sub.meta-sports-h", "🏟️ Send Sports", h("small", " Every game: alone, with Frens or by party code")),
+      h("nav.meta-features.meta-games", { "aria-label": "Send Sports" }, LAUNCH_SPORTS.map(tile)),
       // (you're in it: its own sheets, one row of chips under the group, so every game still fits on one screen)
       here
         ? h(
@@ -669,12 +662,18 @@ function gamesView() {
     ),
   ];
 }
+/** "Got a party code?": any game's, typed here, and you're on your way to its room (invites.js partyCodeBox). */
+function partyRow() {
+  const row = h("section.meta-partyrow", { "aria-label": "Join a party" }, h("b", h("span", { "aria-hidden": "true" }, ICON.joinparty), h("span.meta-partyrow-word", " Got a party code?")));
+  import("./invites.js").then((m) => row.append(m.partyCodeBox({ placeholder: "Party code" }))).catch(() => row.append(...byIds(["joinparty"]).map((f) => featureBtn(f))));
+  return row;
+}
 
 /** The Menu's tabs in world `W`, in order: [{ id, icon, label, short (a phone's word), tip, view }]. */
 function tabsFor(W, S) {
   const world = frontDoor() === "world";
   const tabs = [{ id: "everywhere", icon: "✨", label: "Everywhere", short: "You", tip: "What goes with you in every world: your Sendling, your Send ID, parties and settings", view: () => everywhereView(W, S) }];
-  tabs.push({ id: "games", icon: "🎮", label: "Games", short: "Games", tip: "Every game: golf, the Colosseum, Racing, Skiing, Surfing, Royale, and Send Sports with the skate park", view: gamesView });
+  tabs.push({ id: "games", icon: "🎮", label: "Games", short: "Games", tip: "Type a party's code, or pick a game: every one is under Send Sports", view: gamesView });
   if ((landMenu && !landMenu.under) || S.own.length) tabs.push({ id: "here", icon: W.icon, label: W.name, short: "Here", tip: `${W.name}'s own things${landMenu?.map ? " and its map" : ""}`, view: () => ownView(W, S) });
   if (S.places) tabs.push({ id: "places", icon: "📍", label: "Places", short: "Places", tip: world ? "Every building by district: a click warps you to its door and goes in" : "Every building: a click goes in", view: () => placesView(W) });
   if (S.universeTab) tabs.push({ id: "universe", icon: UNIVERSE.icon, label: UNIVERSE.name, short: "Universe", tip: "Sendy Universe's own things and places, from this world", view: universeView });

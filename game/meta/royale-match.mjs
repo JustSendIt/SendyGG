@@ -36,6 +36,7 @@ const PAD_UP = 36, PAD_SLACK = 8, PAD_T = 3, PAD_G = 26;
 const GRAVITY = 26, JP = ITEMS.jetpack;
 const JET_RISE = (JP.climb + ((JP.thrust + GRAVITY) * JP.climb) / (2 * GRAVITY)) * 1.1;
 const BANK = 2.5; // s of horizontal slack (a page's moves come in bunches: a phone's network holds them back, then sends them all)
+const SLOW_IN = 0.6; // s a runner has to slow to a walk after they start to heal, before running puts it away
 const SNAP_WAIT = 2; // s a snap waits for its page to hear it (its moves sent before then are let by, unheard: move())
 /**
  * The rides (the owner, 2026-12-15: "Add in all of our vehicles for users to ride around on in the Battle Royal also and
@@ -115,6 +116,7 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
         case "pick": return pick(p, str(msg.id), Number.isInteger(msg.k) ? msg.k : null);
         case "open": return open(p, num(msg.i));
         case "use": return use(p, str(msg.id));
+        case "stop": if (p.using) (p.using = null), (p.dirty = true); return; // (put away: they'd rather shoot, or run)
         case "slot": if (Number.isInteger(msg.i) && msg.i >= 0 && msg.i < SLOTS) (p.cur = msg.i), (p.using = null), (p.reloadAt = 0), (p.burstLeft = 0), (p.dirty = true); return;
         case "reload": return reload(p);
         case "drop": return dropSlot(p, num(msg.i));
@@ -472,7 +474,7 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
     if (I.kind === "heal" && p.hp >= I.cap) return false;
     if (I.kind === "shield" && p.sh >= I.cap) return false;
     if (I.kind === "both" && p.hp >= 100 && p.sh >= 100) return false;
-    p.using = { id, done: M.t + I.use };
+    p.using = { id, done: M.t + I.use, from: M.t };
     p.dirty = true;
     return true;
   }
@@ -486,7 +488,7 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
         p.dirty = true;
       }
       if (p.using) {
-        if (p.spd > RUN * 0.8) p.using = null; // (running stops it)
+        if (p.spd > RUN * 0.8 && M.t - p.using.from > SLOW_IN) (p.using = null), (p.dirty = true); // (running stops it, once they've had a moment to slow down)
         else if (M.t >= p.using.done) {
           const I = ITEMS[p.using.id];
           p.items[p.using.id]--;

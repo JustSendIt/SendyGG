@@ -10,7 +10,7 @@ import { createGuns3d } from "./guns3d.js";
 import { createGunSounds } from "./gunsound.js";
 import { createFeel } from "./feel.js";
 import { aimFrom, coneOf, cool, heatAfter, seedOf, spreadDir } from "./aim.js";
-import { createAimStick } from "./aimstick.js";
+import { createTrigger } from "./trigger.js";
 import { createLoot3d } from "./loot3d.js";
 import { createRoyaleHud } from "./hud.js";
 import { createArenaHud, TEAM_COLOR } from "./arena-hud.js";
@@ -126,7 +126,7 @@ export function createArenaGame({ meta, hud, layer, map }) {
     S.queued = false;
     S.pid = null;
     S.matchId = null;
-    S.ads = S.trigger = false;
+    trig.reset();
     S.burstLeft = 0;
     camera.zoom = 1;
     camera.updateProjectionMatrix();
@@ -200,7 +200,7 @@ export function createArenaGame({ meta, hud, layer, map }) {
         if (m.by === S.pid && m.pid !== S.pid) feel.hit(m.head, true);
         const r = S.roster.get(m.pid);
         if (r) (r.alive = false), meta.entities.remove(r.eid), (r.e = null);
-        if (m.pid === S.pid) (alive(false), (S.ads = false), (S.trigger = false), (S.kitOpen = MODE().kits === "pick"));
+        if (m.pid === S.pid) (alive(false), (S.kitOpen = MODE().kits === "pick"));
         return;
       }
       case "act": if (m.pid !== S.pid) brief(m.kind === "plant" ? "They're planting the charge!" : "They're defusing!"); return;
@@ -354,6 +354,10 @@ export function createArenaGame({ meta, hud, layer, map }) {
     S.me.cur = i;
     S.burstLeft = 0;
     net.send({ t: "slot", i });
+  }
+  /** The next weapon you have, or the one before (a gamepad's Y and LB). */
+  function cycle(by) {
+    for (let k = 1; k < 5; k++) { const i = (S.me.cur + by * k + 5 * k) % 5; if (S.me.slots[i]) return slot(i); }
   }
 
   // ---- the prompts: a gun on the floor (E picks it up), the charge (hold E: plant, defuse) ----
@@ -509,44 +513,23 @@ export function createArenaGame({ meta, hud, layer, map }) {
   };
   addEventListener("keydown", onKey);
   addEventListener("keyup", onKeyUp);
-  const canvas = meta.engine?.renderer?.domElement ?? document.querySelector("canvas");
-  const onDown = (e) => {
-    if (S.phase !== "match" || !meta.cam.aiming) return;
-    if (e.pointerType && e.pointerType !== "mouse") return;
-    if (e.button === 0) (S.trigger = true), tryFire(performance.now() / 1000);
-    if (e.button === 2) S.ads = true;
-  };
-  const onUp = (e) => {
-    if (e.button === 0) S.trigger = false;
-    if (e.button === 2) S.ads = false;
-  };
-  canvas?.addEventListener("pointerdown", onDown);
-  addEventListener("pointerup", onUp);
-  const noMenu = (e) => S.phase === "match" && e.preventDefault();
-  canvas?.addEventListener("contextmenu", noMenu);
-  const coarse = matchMedia("(pointer: coarse)");
-  const tk = meta.controls?.modeButtons?.([
-    { cls: "ry-t ry-t-fire", glyph: "🔫", label: "Shoot (hold)", tip: "Shoot: hold it for an automatic", down: () => ((S.trigger = true), tryFire(performance.now() / 1000)), up: () => (S.trigger = false) },
-    { cls: "ry-t ry-t-aim", glyph: "🎯", label: "Aim down the sights", tip: "Aim down the sights: on or off", down: () => tk?.buttons[1].classList.toggle("on", (S.ads = !S.ads)) },
-    { cls: "ry-t ry-t-reload", glyph: "🔄", label: "Reload", tip: "Reload (R)", down: () => reload() },
-  ]) ?? null;
-  const aimStick = tk ? createAimStick({ layer: document.querySelector(".meta-touch") ?? layer, fire: tk.buttons[0] }) : null;
-  // a mouse or a trackpad: one click takes the pointer, and the view follows it from then on (Esc lets it go)
-  const aimHint = Object.assign(document.createElement("p"), { className: "ar-aimhint", hidden: true, textContent: "Click to aim with your mouse or trackpad · Esc lets go" });
-  layer.append(aimHint);
-  let tkWas = null, inPlay = null;
-  function touchKit() {
+  // the trigger and the sights, on every device (trigger.js)
+  const trig = createTrigger({
+    meta, S, W, layer,
+    fight: () => S.phase === "match" && Boolean(S.me?.alive),
+    gun: () => GUNS[S.me.slots[S.me.cur]?.id] ?? null,
+    foes: () => targets,
+    fire: tryFire,
+    reload,
+    cycle,
+    hint: () => !S.boardOpen && !S.kitOpen && !(S.me.reload > 0),
+  });
+  let inPlay = null;
+  function inGame() {
     const play = S.phase === "match";
     if (play !== inPlay) (inPlay = play), playing(play);
-    if (!tk) return;
-    const fight = S.phase === "match" && Boolean(S.me?.alive);
-    if (String(fight) === tkWas) return;
-    tkWas = String(fight);
-    tk.buttons.forEach((b) => (b.hidden = !fight));
-    aimStick?.show(fight && Boolean(meta.controls?.state?.touch || matchMedia("(pointer: coarse)").matches));
-    if (!fight) (S.ads = false), tk.buttons[1].classList.remove("on");
   }
-  touchKit();
+  inGame();
 
   Object.assign(H.on, {
     play: (mode, opts = {}) => net.send({ t: "queue", mode, ...opts }),
@@ -568,7 +551,7 @@ export function createArenaGame({ meta, hud, layer, map }) {
     targets = [];
     for (const [pid, r] of S.roster) {
       if (pid === S.pid || !r.alive || !r.p || !r.e || rel(r.team) === "mine") continue;
-      const at = { x: r.p.x, y: r.p.y + 1.1, z: r.p.z };
+      const at = { x: r.p.x, y: r.p.y + 1.1, z: r.p.z, r }; // (r: where they're drawn, for AUTO)
       if (W.clear({ x: camera.position.x, y: camera.position.y, z: camera.position.z }, at)) targets.push(at);
     }
     return targets;
@@ -577,10 +560,10 @@ export function createArenaGame({ meta, hud, layer, map }) {
     /** Before the camera moves: your look (the aim stick, the fire button's drag, the zoom, the assist, the recoil). */
     afterPlayer(dt) {
       if (S.phase !== "match" || !S.me.alive) return feel.look({ dt });
-      const gun = GUNS[S.me.slots[S.me.cur]?.id] ?? null, d = aimStick?.takeDrag();
+      const gun = GUNS[S.me.slots[S.me.cur]?.id] ?? null, d = trig.stick?.takeDrag();
       if (d && meta.controls?.state?.orbit) (meta.controls.state.orbit.dx += d.dx), (meta.controls.state.orbit.dy += d.dy);
       const touch = Boolean(meta.controls?.state?.touch), pad = (navigator.getGamepads?.() ?? []).some((x) => x?.connected);
-      feel.look({ dt, ads: S.ads, zoom: camera.zoom, gun, stick: aimStick?.vec, assist: (touch || pad) && !document.pointerLockElement, targets: seenFoes(dt) });
+      feel.look({ dt, ads: S.ads, zoom: camera.zoom, gun, stick: trig.stick?.vec, assist: (touch || pad) && !document.pointerLockElement, targets: seenFoes(dt) });
     },
     update(dt, t) {
       const now = performance.now() / 1000, inMatch = S.phase === "match" || S.phase === "over";
@@ -591,11 +574,11 @@ export function createArenaGame({ meta, hud, layer, map }) {
         g3.aim(meta.avatar, S.ads ? 1 : fired ? 0.85 : 0.3, meta.cam.aiming ? meta.cam.state?.pitch ?? 0 : 0);
         for (const r of S.roster.values()) if (r.e?.avatar) g3.aim(r.e.avatar, now - (r.shotAt ?? -9) < 1.6 ? 0.9 : 0.3, 0);
       }
-      aimHint.hidden = !(S.phase === "match" && S.me.alive && meta.cam.aiming && !document.pointerLockElement && !meta.controls?.state?.touch && !S.boardOpen && !S.kitOpen);
       feel.update(dt, { gun: S.phase === "match" ? GUNS[S.me.slots[S.me.cur]?.id] ?? null : null, ads: S.ads, hp: S.me.hp, alive: S.phase === "match" && S.me.alive, moving: player.state.speed ?? 0 });
       H.update(dt);
       A?.update(dt);
-      touchKit();
+      inGame();
+      trig.update(dt);
       loot.update(dt, t, player.pos);
       if (!inMatch) {
         if (S.queued && S.lobbyAt) H.lobby({ show: true, queued: true, party: S.party ? { ...S.party, you: S.you } : null, status: S.busy ? "Every arena is busy: you're next." : `${S.lobbyN} of ${S.lobbyOf ?? 10} here · starts in ${Math.max(0, Math.ceil((S.lobbyAt - performance.now()) / 1000))} s` });
@@ -659,22 +642,17 @@ export function createArenaGame({ meta, hud, layer, map }) {
     },
     dispose() {
       offClaim();
-      tk?.off();
       offDrop();
       offAct();
       playing(false);
       alive(true);
       removeEventListener("keydown", onKey);
       removeEventListener("keyup", onKeyUp);
-      canvas?.removeEventListener("pointerdown", onDown);
-      removeEventListener("pointerup", onUp);
-      canvas?.removeEventListener("contextmenu", noMenu);
       net.close();
       loot.dispose();
       g3.dispose();
       feel.dispose();
-      aimStick?.dispose();
-      aimHint.remove();
+      trig.dispose();
       scene.remove(marks);
       A?.dispose();
       H.dispose();

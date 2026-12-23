@@ -49,7 +49,7 @@ test("bindings: every mode is reachable from its base and names real inputs", ()
 test("bindings: what a mode takes, the world's controls would swallow, and the mode claims it", () => {
   const controls = read("controls.js");
   const swallowed = new Set([...controls.matchAll(/code === "(\w+)"/g)].map((m) => m[1]));
-  swallowed.add("Pad:Y"); // (the objective)
+  for (const m of controls.matchAll(/claimed\("(Pad:\w+)"\)/g)) swallowed.add(m[1]); // (the gamepad's: the objective, a ride's second prompt, the zoom, the D-pad's steps)
   for (const m of MODES) {
     for (const k of takes(m.id)) assert.ok(swallowed.has(k) || /^Digit[1-6]$/.test(k) || ["KeyW", "KeyA", "KeyS", "KeyD"].includes(k), `${m.id}: takes ${k}, which the world's controls never swallow (no claim needed)`);
   }
