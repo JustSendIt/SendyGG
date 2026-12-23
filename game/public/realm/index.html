@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Kingdom Realm · Sendy Universe</title>
+<script src="/js/padgate.js" data-away></script>
+<script src="/js/meta/loading.js" data-where="The Kingdom Realm"></script>
+<link rel="icon" href="/img/logo-128.png">
+<meta name="theme-color" content="#c6f000">
+<link rel="apple-touch-icon" href="/img/logo-180.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/css/brand.css">
+<link rel="stylesheet" href="/realm/realm.css">
+<script type="importmap">{ "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }</script>
+<style>
+  /* Layout: Sendy's ink night with a lime and white glow, Sendy himself on the landing. Creator = preview stage left, controls right. */
+  :root {
+    --bg: #0a0c08;
+    --panel: rgba(12, 14, 9, 0.88);
+    --fg: #f0e9dc;
+    --dim: #b6beac;
+    --accent: #c6f000;
+    --line: rgba(198, 240, 0, 0.26);
+    --accent-soft: rgba(198, 240, 0, 0.14);
+    --ink: #14170f;
+    --sky: #cfd6c4;
+    --display: 'Luckiest Guy', 'Rubik', cursive;
+    --body: 'Rubik', system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--body);
+    font-size: max(var(--text-floor, 14px), 16px);
+    line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 0;
+  }
+  button { font-family: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--focus, #f2f6ec); outline-offset: 2px; }
+
+  .bg {
+    position: fixed; inset: 0; z-index: 0;
+    background:
+      url("/img/sendy.png") 74% 46% / min(46vh, 42vw) no-repeat,
+      radial-gradient(circle at 74% 44%, rgba(158, 232, 31, 0.32), transparent 36%),
+      radial-gradient(circle at 18% 86%, rgba(255, 255, 255, 0.14), transparent 42%),
+      linear-gradient(#14170f, #050604);
+  }
+  .bg.dim { filter: brightness(0.35) blur(4px); }
+
+  .screen { position: relative; z-index: 1; min-height: 100%; }
+
+  /* Landing: a first visit only (a player with a hero goes straight to Home): what the Realm is, and one way in */
+  #landing { padding-block: 22px; box-sizing: border-box; display: flex; flex-direction: column; min-height: 100vh; }
+  .land-copy { margin: auto 0; max-width: 520px; padding-block: 32px; }
+  .land-kicker { margin: 0; font-family: var(--display); font-size: max(var(--text-floor, 14px), 15px); letter-spacing: 0.22em; text-transform: uppercase; color: #fff; }
+  .land-title {
+    margin: 6px 0 14px; font-family: var(--display); font-weight: 400; font-size: clamp(44px, 9vw, 88px); line-height: 0.95;
+    color: var(--accent); text-shadow: 0 4px 0 #14170f, 0 0 28px rgba(198, 240, 0, 0.35);
+  }
+  .land-tag { margin: 0 0 22px; font-size: max(var(--text-floor, 14px), 17px); line-height: 1.55; color: var(--fg); max-width: 46ch; }
+  .land-list { margin: 0 0 26px; padding: 0; list-style: none; display: grid; gap: 8px; color: var(--fg); font-size: max(var(--text-floor, 14px), 15px); }
+  .land-list li { display: flex; gap: 10px; align-items: baseline; }
+  .land-cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .land-cta .btn { font-size: 18px; padding: 16px 34px; border-radius: 999px; box-shadow: 0 4px 0 #5a7a00; }
+  .land-note { margin: 14px 0 0; font-size: max(var(--text-floor, 14px), 13px); color: var(--dim); }
+  .screen { padding-bottom: 72px; box-sizing: border-box; } /* clear of the guest chip (realm.css .realm-guest) */
+  @media (max-width: 640px) {
+    .top { flex-wrap: wrap; }
+    .top .who { flex-wrap: wrap; }
+    .bg { background-position: 50% 12%, 50% 14%, 18% 86%, 0 0; background-size: 30vh, auto, auto, auto; }
+    .land-copy { margin-top: 30vh; padding-block: 12px; }
+    .land-tag { font-size: max(var(--text-floor, 14px), 16px); }
+    .land-cta .btn { width: 100%; }
+  }
+  .btn {
+    font-family: var(--display); font-weight: 400; font-size: max(var(--text-floor, 14px), 14px); letter-spacing: 0.12em; text-transform: uppercase;
+    background: var(--accent); color: #17120a; border: 0; border-radius: 4px; padding: 14px 44px;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(198, 240, 0, 0.35); }
+  .btn.ghost { background: transparent; color: var(--fg); border: 1px solid var(--line); padding: 10px 18px; font-size: max(var(--text-floor, 14px), 12px); }
+  .btn.ghost:hover { border-color: var(--accent); box-shadow: none; }
+
+  /* Creator */
+  .wrap { max-width: 940px; margin: 0 auto; padding-block: 28px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+  .top h2 { font-family: var(--display); font-weight: 400; font-size: 22px; letter-spacing: 0.05em; margin: 0; }
+  .grid { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 20px; }
+
+  .stage {
+    height: 280px; border-radius: 6px; box-sizing: border-box; /* Sendy's stage: ink with a lime glow at its feet */
+    background: radial-gradient(ellipse at 50% 84%, rgba(198, 240, 0, 0.28), transparent 46%), linear-gradient(#22261b, #0c0e09);
+  }
+  .stage .big, .portrait > div { width: 100%; height: 100%; }
+  .hero3d { display: block; width: 100%; height: 100%; }
+  .cls .mini img { display: block; width: 40px; height: 40px; }
+  .caption { text-align: center; margin: 10px 0 0; font-family: var(--display); font-size: max(var(--text-floor, 14px), 16px); }
+  .caption small { display: block; font-family: var(--body); font-size: max(var(--text-floor, 14px), 13px); color: var(--dim); margin-top: 2px; }
+  /* Sprites are 40x48 pixel art: only ever shown at 40 / 80 / 120 / 160px wide so pixels stay square. */
+  .sprite { width: 100%; height: auto; display: block; image-rendering: pixelated; }
+
+  .grp { margin-bottom: 20px; }
+  .grp > .lbl { display: block; font-size: max(var(--text-floor, 14px), 12px); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .name {
+    width: 100%; box-sizing: border-box; background: rgba(255,255,255,0.05); border: 1px solid var(--line); border-radius: 6px;
+    color: var(--fg); font-family: var(--display); font-size: 18px; padding: 10px 12px;
+  }
+  .opt { background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; font-size: max(var(--text-floor, 14px), 15px); transition: border-color 0.15s, background 0.15s; }
+  .opt:hover { border-color: var(--accent); }
+  .opt[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .classes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .cls { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px 6px; font-size: max(var(--text-floor, 14px), 14px); }
+  .cls .mini { display: block; width: 40px; }
+  .sw { width: 28px; height: 28px; border-radius: 50%; background: var(--c); border: 2px solid rgba(255,255,255,0.15); padding: 0; }
+
+  /* Creator is compact: everything fits one laptop screen without scrolling. */
+  #creator .wrap { max-width: 820px; padding-block: 20px; }
+  #creator .top { margin-bottom: 14px; }
+  #creator .top h2 { font-size: 19px; }
+  #creator .grid { grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: 16px; }
+  #creator .panel { padding: 16px; }
+  #creator .grp { margin-bottom: 14px; }
+  #creator .grp > .lbl { margin-bottom: 6px; }
+  #creator .name { font-size: max(var(--text-floor, 14px), 16px); padding: 8px 10px; }
+  #creator .opt:not(.cls) { padding: 6px 12px; font-size: max(var(--text-floor, 14px), 14px); }
+  .sw[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--bg); }
+  .actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 6px; }
+  #saveMsg { color: var(--dim); font-size: max(var(--text-floor, 14px), 14px); margin-right: auto; }
+  .who { display: flex; align-items: center; gap: 10px; color: var(--dim); }
+
+  [hidden] { display: none !important; }
+  .modal { position: fixed; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(5, 6, 4, 0.55); }
+  .err { color: #ff9aa8; min-height: 1.4em; margin: 0; font-size: max(var(--text-floor, 14px), 14px); }
+  .linkbtn { background: none; border: 0; color: var(--dim); text-decoration: underline; padding: 4px; font-size: max(var(--text-floor, 14px), 14px); }
+  .linkbtn:hover { color: var(--fg); }
+
+  .home-grid { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .side, .main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  .card { text-align: center; }
+  .portrait {
+    height: 220px; border-radius: 6px; box-sizing: border-box;
+    background: radial-gradient(ellipse at 50% 84%, rgba(198, 240, 0, 0.28), transparent 46%), linear-gradient(#22261b, #0c0e09);
+  }
+  .card h3 { font-family: var(--display); font-size: 20px; margin: 14px 0 0; }
+  .sub { color: var(--dim); font-size: max(var(--text-floor, 14px), 14px); margin: 2px 0 0; }
+  .lvl { display: flex; justify-content: space-between; font-size: max(var(--text-floor, 14px), 13px); color: var(--dim); margin-top: 14px; font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); margin-top: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  .h { font-family: var(--display); font-size: max(var(--text-floor, 14px), 13px); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0 0 12px; }
+  .maphead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+  .maphead .h { margin: 0; }
+  /* the Kingdom's map (lib/hubmap.js): the overworld as the land is built, its places, and you */
+  .map-where { margin: 0 0 10px; color: var(--dim); font-size: max(var(--text-floor, 14px), 14px); }
+  .map { border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: #121a0c; }
+  .map svg { display: block; width: 100%; height: auto; }
+  .map .map-district text { font-family: var(--display); font-size: 6px; fill: #fff; stroke: #050604; stroke-width: 1.2px; paint-order: stroke; letter-spacing: 0.04em; cursor: pointer; }
+  .map .map-district:hover text, .map .map-district:focus-visible text { fill: var(--accent); }
+  .map .map-spot circle { fill: #fff; stroke: #050604; stroke-width: 0.6px; }
+  .map .map-spot text { font-size: 3.8px; }
+  .map .map-spot:hover circle, .map .map-spot:focus-visible circle { fill: var(--accent); }
+  .map .map-you circle { fill: var(--accent); stroke: #050604; stroke-width: 0.5px; }
+  .map .map-you .ring { fill: none; stroke: var(--accent); stroke-width: 0.8px; transform-box: fill-box; transform-origin: center; animation: you-ring 1.6s ease-out infinite; }
+  .map .map-you text { font-family: var(--display); font-size: 4.4px; fill: var(--accent); stroke: #050604; stroke-width: 1px; paint-order: stroke; }
+  @keyframes you-ring { from { transform: scale(0.6); opacity: 1; } to { transform: scale(2.2); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .map .map-you .ring { animation: none; } }
+  .spots { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+  .spot-go {
+    display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 8px 10px; border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); color: var(--fg);
+  }
+  .spot-go:hover, .spot-go:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
+  .spot-go.primary { border-color: var(--accent); }
+  .spot-go .ico { font-size: 20px; line-height: 1; }
+  .spot-go b { display: block; font-size: max(var(--text-floor, 14px), 14px); }
+  .spot-go small { display: block; color: var(--dim); font-size: max(var(--text-floor, 14px), 12px); }
+  #quests li.done span { color: var(--dim); }
+  .q-go { flex: none; padding: 4px 12px; border-radius: 999px; border: 0; background: var(--accent); color: #17120a; font-family: var(--display); font-size: max(var(--text-floor, 14px), 12px); letter-spacing: 0.08em; }
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.07); font-size: max(var(--text-floor, 14px), 15px); }
+  .list li:last-child { border-bottom: 0; }
+  .list .meta { color: var(--dim); font-variant-numeric: tabular-nums; text-align: right; }
+  .list em { color: #8fd694; font-style: normal; font-size: max(var(--text-floor, 14px), 13px); }
+  .list em.down { color: #ff9aa8; }
+  #armSaved { color: var(--dim); font-size: max(var(--text-floor, 14px), 14px); }
+  .pwr {
+    font-family: var(--display); font-weight: 400; font-size: max(var(--text-floor, 14px), 13px); letter-spacing: 0.08em;
+    background: linear-gradient(135deg, rgba(198, 240, 0, 0.18), rgba(244, 246, 240, 0.12));
+    border: 1px solid rgba(198, 240, 0, 0.45); border-radius: 4px; padding: 4px 12px;
+    color: var(--accent);
+  }
+  .slot-tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+  .slot-tab {
+    flex: 1; background: rgba(255,255,255,0.04); border: 1px solid var(--line); border-radius: 6px;
+    padding: 6px 4px; text-align: center; font-family: var(--display); font-size: max(var(--text-floor, 14px), 10px);
+    font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim);
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+  }
+  .tab-ico { display: block; font-size: max(var(--text-floor, 14px), 16px); line-height: 1; margin-bottom: 2px; }
+  .slot-tab:hover { border-color: var(--accent); color: var(--fg); }
+  .slot-tab[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .slot-tab .eq-dot { display: block; width: 6px; height: 6px; border-radius: 50%; margin: 4px auto 0; background: transparent; }
+  .slot-tab[data-filled] .eq-dot { background: var(--accent); }
+  .traits { display: flex; flex-direction: column; gap: 10px; }
+  .trait { display: flex; align-items: center; gap: 8px; }
+  .trait-lbl { width: 32px; font-size: max(var(--text-floor, 14px), 12px); font-weight: 700; letter-spacing: 0.1em; color: var(--dim); }
+  .trait-bar { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.08); overflow: hidden; }
+  .trait-bar i { display: block; height: 100%; border-radius: 4px; transition: width 0.3s; }
+  .trait-val { min-width: 56px; text-align: right; font-size: max(var(--text-floor, 14px), 14px); font-variant-numeric: tabular-nums; }
+  .trait-val em { font-style: normal; font-size: max(var(--text-floor, 14px), 12px); color: #8fd694; }
+  .trait-val em.down { color: #ff9aa8; }
+  .trait[data-stat="hp"] .trait-bar i { background: #8fd694; }
+  .trait[data-stat="atk"] .trait-bar i { background: #f07b7b; }
+  .trait[data-stat="def"] .trait-bar i { background: #7ba8f0; }
+  .trait[data-stat="mag"] .trait-bar i { background: #c07bf0; }
+  .trait[data-stat="spd"] .trait-bar i { background: #7bf0d4; }
+  .icards { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+  .icard {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 10px 8px 8px; text-align: center;
+    background: rgba(255,255,255,0.04); border: 2px solid var(--line); border-radius: 8px;
+    transition: border-color 0.15s, background 0.15s, transform 0.15s;
+  }
+  .icard:hover { transform: translateY(-2px); }
+  .icard .icard-icon { font-size: 32px; line-height: 1; }
+  .icard .icard-img { width: 48px; height: 48px; image-rendering: pixelated; }
+  .icard-name { font-family: var(--display); font-size: max(var(--text-floor, 14px), 13px); line-height: 1.2; }
+  .icard-rarity {
+    font-size: max(var(--text-floor, 14px), 10px); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    padding: 2px 8px; border-radius: 3px;
+  }
+  .icard-pwr { font-size: max(var(--text-floor, 14px), 12px); color: var(--dim); }
+  .icard.common { border-color: rgba(154, 149, 168, 0.3); }
+  .icard.common:hover { border-color: rgba(154, 149, 168, 0.6); }
+  .icard.common .icard-rarity { background: rgba(154, 149, 168, 0.2); color: #9a95a8; }
+  .icard.uncommon { border-color: rgba(143, 214, 148, 0.3); }
+  .icard.uncommon:hover { border-color: rgba(143, 214, 148, 0.6); }
+  .icard.uncommon .icard-name { color: #8fd694; }
+  .icard.uncommon .icard-rarity { background: rgba(143, 214, 148, 0.2); color: #8fd694; }
+  .icard.rare { border-color: rgba(123, 168, 240, 0.4); }
+  .icard.rare:hover { border-color: rgba(123, 168, 240, 0.7); }
+  .icard.rare .icard-name { color: #7ba8f0; }
+  .icard.rare .icard-rarity { background: rgba(123, 168, 240, 0.2); color: #7ba8f0; }
+  .icard.legendary { border-color: rgba(232, 196, 106, 0.5); }
+  .icard.legendary:hover { border-color: rgba(232, 196, 106, 0.8); }
+  .icard.legendary .icard-name { color: #e8c46a; }
+  .icard.legendary .icard-rarity { background: rgba(232, 196, 106, 0.25); color: #e8c46a; }
+  .icard[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); box-shadow: 0 0 12px rgba(198, 240, 0, 0.2); }
+  .icard.unequip { border-style: dashed; }
+  body.embed #landing { visibility: hidden; }
+  .icard.unequip:hover { border-color: var(--dim); transform: translateY(-2px); }
+  .icard.locked { text-decoration: none; color: inherit; opacity: 0.8; position: relative; }
+  .icard.locked .icard-img { filter: grayscale(0.6) brightness(0.8); }
+  .icard.locked .icard-lock { position: absolute; top: 6px; right: 8px; font-size: max(var(--text-floor, 14px), 16px); }
+  .icard.locked .icard-buy { font-size: max(var(--text-floor, 14px), 12px); color: var(--accent); }
+  .icard.locked:hover { opacity: 1; }
+  #armNote { color: var(--dim); font-size: max(var(--text-floor, 14px), 13px); }
+  .arm-footer { display: flex; align-items: center; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+
+  /* the page's 🔊 (engine/audiobtn.js ?corner: fixed in the top-left corner, 44 px) never covers the first line: the
+     landing's way back starts beside it, and a screen's title too once the page is narrower than the screen */
+  #landing .realm-home { margin-left: 56px; }
+  @media (max-width: 1060px) { .top h2 { margin-left: 56px; } }
+  @media (max-width: 780px) {
+    .grid, .home-grid, #creator .grid { grid-template-columns: minmax(0, 1fr); }
+    .stage { height: 180px; }
+    .stage .big { width: 120px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg" id="bg" aria-hidden="true"></div>
+
+<main class="screen" id="landing" hidden>
+  <div><a class="realm-home" data-tip="Go back to Sendy Universe" href="/world">&#10229; Sendy Universe</a></div>
+  <section class="land-copy" aria-label="Sendy's Kingdom Realm">
+    <p class="land-kicker">Sendy's</p>
+    <h1 class="land-title">Kingdom Realm</h1>
+    <p class="land-tag">A 3D action realm in the Kingdom: make your hero, fight Glitches and bring their loot home.</p>
+    <ul class="land-list">
+      <li><span aria-hidden="true">⚔️</span><span>Fight in the Fields, the Woods and the three-floor Monster Lair</span></li>
+      <li><span aria-hidden="true">🏰</span><span>Shop and craft in Kingdom City, lease a farm plot in the Avenues</span></li>
+      <li><span aria-hidden="true">⛵</span><span>Sail the Kingdom Sea and duel in the Colosseum</span></li>
+    </ul>
+    <div class="land-cta">
+      <button class="btn" id="enter" data-tip="Make your hero and go in" type="button">⚔️ Enter the Realm</button>
+    </div>
+    <p class="land-note">First you make your hero: a name and a class. It takes a minute.</p>
+  </section>
+</main>
+
+<main class="screen" id="creator" hidden>
+  <div class="wrap">
+    <div class="top">
+      <h2>Create Your Character</h2>
+      <div class="who">
+        <span id="who"></span>
+        <button class="btn ghost" id="back" data-tip="Go back to the previous screen" type="button">Back</button>
+      </div>
+    </div>
+    <div class="grid">
+      <section class="panel" aria-label="Preview">
+        <div class="stage"><div class="big" id="big"></div></div>
+        <p class="caption" id="caption"></p>
+      </section>
+      <section class="panel" aria-label="Customize">
+        <div class="grp"><label class="lbl" for="name">Name</label><input class="name" id="name" maxlength="16" value="Aldric" autocomplete="off"></div>
+        <div class="grp"><span class="lbl">Class</span><div class="classes" id="cls"></div></div>
+        <div class="grp"><span class="lbl">Look</span><p class="look-note">Your hero is your Sendling: its colors are the ones you wear in Sendy Universe (change them in its wardrobe). The class is your hero's own, on-chain.</p>
+          <div class="row" id="skin" hidden></div><div class="row" id="hs" hidden></div><div class="row" id="hc" hidden></div></div>
+        <div class="actions">
+          <span id="saveMsg" role="status"></span>
+          <button class="btn ghost" id="rand" data-tip="Pick a random look for your character" type="button">Randomize</button>
+          <button class="btn" id="save" data-tip="Save your character and continue" type="button">Save</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<main class="screen" id="home" hidden>
+  <div class="wrap">
+    <div class="top">
+      <h2>Kingdom Realm</h2>
+      <div class="who">
+        <span id="homeWho"></span>
+        <button class="btn ghost" id="armoryBtn" data-tip="Open the armory to change your gear" type="button">Armory</button>
+        <button class="btn ghost" id="edit" data-tip="Change your character's look" type="button">Edit character</button>
+        <a class="btn ghost" data-tip="Go to Sendy Universe" href="/world">&#10229; Sendy Universe</a>
+      </div>
+    </div>
+    <div class="home-grid">
+      <div class="side">
+        <section class="panel card" aria-label="Character">
+          <div class="portrait"><div id="hSprite"></div></div>
+          <h3 id="hName"></h3>
+          <p class="sub" id="hClass"></p>
+          <div class="lvl"><span>Level 1</span><span>0 / 100 XP</span></div>
+          <div class="bar"><i style="width: 0%"></i></div>
+        </section>
+        <section class="panel" aria-label="Bag">
+          <h3 class="h">Bag</h3>
+          <ul class="list" id="bag"></ul>
+        </section>
+      </div>
+      <div class="main">
+        <section class="panel" aria-label="Explore">
+          <h3 class="h">Explore</h3>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
+            <a class="btn" data-tip="Walk into Kingdom City" href="/kingdomcity">Enter Kingdom City</a>
+            <a class="btn ghost" data-tip="Head out to Kingdom Fields" href="/kingdomfields">Explore Kingdom Fields</a>
+            <a class="btn ghost" data-tip="Enter the Sendlands open world" href="/citadel" title="The open world round the Citadel: the only safe place is inside its walls">Enter the Sendlands</a>
+          </div>
+        </section>
+        <section class="panel" aria-label="Map">
+          <div class="maphead"><h3 class="h">Kingdom map</h3></div>
+          <p class="map-where" id="mapWhere"></p>
+          <div class="map" id="map"></div>
+          <ul class="spots" id="mapSpots"></ul>
+        </section>
+        <section class="panel" aria-label="Quests">
+          <h3 class="h">Quest: Into the Realm</h3>
+          <ul class="list" id="quests"></ul>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<main class="screen" id="armory" hidden>
+  <div class="wrap">
+    <div class="top">
+      <h2>Armory</h2>
+      <div class="who">
+        <span class="pwr" id="aPwr">PWR 0</span>
+        <span id="armSaved" role="status"></span>
+        <button class="btn ghost" id="armBack" data-tip="Close the armory and go back" type="button">Back</button>
+      </div>
+    </div>
+    <div class="home-grid">
+      <div class="side">
+        <section class="panel card" aria-label="Character">
+          <div class="portrait"><div id="aSprite"></div></div>
+          <h3 id="aName"></h3>
+          <p class="sub" id="aClass"></p>
+        </section>
+        <section class="panel" aria-label="Traits">
+          <h3 class="h">Traits</h3>
+          <div id="aStats" class="traits"></div>
+        </section>
+      </div>
+      <div class="main">
+        <section class="panel" aria-label="Equipment">
+          <h3 class="h" id="aSlotTitle">Select Head Item</h3>
+          <div class="slot-tabs" id="aSlotTabs"></div>
+          <div class="icards" id="aItems"></div>
+          <div class="arm-footer"><span id="armNote"></span></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="/realm/realm.js"></script>
+<script src="/realm/items.js"></script>
+<script src="/realm/hub.js"></script>
+<script type="module" src="/realm/lib/hub3d.js"></script>
+<script type="module" src="/realm/lib/hubmap.js"></script>
+<script type="module" src="/js/engine/zen-page.js?mood=hub"></script>
+<script type="module" src="/js/tips.js"></script>
+<script type="module" src="/js/support/widget.js"></script>
+<script type="module" src="/js/engine/audiobtn.js?corner"></script>
+</body>
+</html>

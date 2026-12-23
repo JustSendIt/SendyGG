@@ -1,0 +1,1273 @@
+{
+ "comment": "The Kingdom Realm's catalogue: one source for lib/seeds/realm.ts (the diamond), game/meta/realm.mjs (the server) and game/public/realm (the client). Ids are 1-based array positions: only append. Prices and fees are whole SEND; commons are free for every hero and never on the ledger. contracts/realm/REALM.md explains the rest.",
+ "slots": [
+  "head",
+  "eyes",
+  "body",
+  "rhand",
+  "lhand",
+  "feet",
+  "pet"
+ ],
+ "stats": [
+  "hp",
+  "atk",
+  "def",
+  "mag",
+  "spd"
+ ],
+ "hairStyles": [
+  "short",
+  "long",
+  "bald"
+ ],
+ "classes": [
+  {
+   "key": "knight",
+   "base": {
+    "hp": 120,
+    "atk": 10,
+    "def": 10,
+    "mag": 2,
+    "spd": 4
+   },
+   "kit": {
+    "head": "iron_helm",
+    "body": "steel_armor",
+    "rhand": "iron_sword",
+    "lhand": "wooden_shield"
+   }
+  },
+  {
+   "key": "mage",
+   "base": {
+    "hp": 80,
+    "atk": 3,
+    "def": 3,
+    "mag": 12,
+    "spd": 5
+   },
+   "kit": {
+    "head": "wizard_hat",
+    "body": "mage_robe",
+    "rhand": "oak_staff",
+    "lhand": "tome_of_sparks"
+   }
+  },
+  {
+   "key": "ranger",
+   "base": {
+    "hp": 95,
+    "atk": 9,
+    "def": 5,
+    "mag": 3,
+    "spd": 8
+   },
+   "kit": {
+    "head": "ranger_hood",
+    "body": "ranger_tunic",
+    "rhand": "hunter_bow"
+   }
+  },
+  {
+   "key": "rogue",
+   "base": {
+    "hp": 90,
+    "atk": 9,
+    "def": 4,
+    "mag": 2,
+    "spd": 10
+   },
+   "kit": {
+    "head": "rogue_hood",
+    "body": "rogue_tunic",
+    "rhand": "shadow_dagger",
+    "lhand": "lantern"
+   }
+  }
+ ],
+ "items": [
+  {
+   "key": "iron_helm",
+   "name": "Iron Helm",
+   "slot": "head",
+   "rarity": "common",
+   "stats": {
+    "hp": 10,
+    "atk": 0,
+    "def": 3,
+    "mag": 0,
+    "spd": 0
+   },
+   "price": 0,
+   "supply": 0,
+   "forSale": false
+  },
+  {
+   "key": "archmage_hat",
+   "name": "Archmage's Hat",
+   "slot": "head",
+   "rarity": "legendary",
+   "stats": {
+    "hp": 10,
+    "atk": 0,
+    "def": 0,
+    "mag": 8,
+    "spd": 0
+   },
+   "price": 1000000,
+   "supply": 100,
+   "forSale": true
+  },
+  {
+   "key": "wizard_hat",
+   "name": "Wizard Hat",
+   "slot": "head",
+   "rarity": "common",
+   "stats": {
+    "hp": 5,
+    "atk": 0,
+    "def": 0,
+    "mag": 3,
+    "spd": 0
+   },
+   "price": 0,
+   "supply": 0,
+   "forSale": false
+  },
+  {
+   "key": "ranger_hood",
+   "name": "Ranger Hood",
+   "slot": "head",
+   "rarity": "common",
+   "stats": {
+    "hp": 0,
+    "atk": 0,
+    "def": 1,
+    "mag": 0,
+    "spd": 2
+   },
+   "price": 0,
+   "supply": 0,
+   "forSale": false
+  },
+  {
+   "key": "rogue_hood",
+   "name": "Rogue Hood",
+   "slot": "head",
+   "rarity": "common",
+   "stats": {
+    "hp": 0,
+    "atk": 0,
+    "def": 1,
+    "mag": 0,
+    "spd": 3
+   },
+   "price": 0,
+   "supply": 0,
+   "forSale": false
+  },
+  {
+   "key": "chain_coif",
+   "name": "Chain Coif",
+   "slot": "head",
+   "rarity": "uncommon",
+   "stats": {
+    "hp": 15,
+    "atk": 0,
+    "def": 4,
+    "mag": 0,
+    "spd": 0
+   },
+   "price": 100000,
+   "supply": 5000,
+   "forSale": true
+  },
+  {
+   "key": "gold_crown",
+   "name": "Gold Crown",
+   "slot": "head",
+   "rarity": "rare",
+   "stats": {
+    "hp": 30,
+    "atk": 0,
+    "def": 2,
+    "mag": 2,
+    "spd": 0
+   },
+   "price": 250000,
+   "supply": 1000,
+   "forSale": true
+  },
+  {
+   "key": "dragon_crown",
+   "name": "Dragon Crown",
+   "slot": "head",
+   "rarity": "legendary",
+   "stats": {
+    "hp": 40,
+    "atk": 3,
+    "def": 5,
+    "mag": 5,
+    "spd": 0
+   },
+   "price": 1000000,
+   "supply": 100,
+   "forSale": true
+  },
+  {
+   "key": "pirate_tricorn",
+   "name": "Pirate Tricorn",
+   "slot": "head",
+   "rarity": "uncommon",
+   "stats": {
+    "hp": 10,
+    "atk": 2,
+    "def": 0,
+    "mag": 0,
+    "spd": 1
+   },
+   "price": 100000,
+   "supply": 5000,
+   "forSale": true
+  },
+  {
+   "key": "horned_helm",
+   "name": "Horned Helm",
+   "slot": "head",
+   "rarity": "rare",
+   "stats": {
+    "hp": 25,
+    "atk": 2,
+    "def": 4,
+    "mag": 0,
+    "spd": 0
+   },
+   "price": 250000,
+   "supply": 1000,
+   "forSale": true
+  },
+  {
+   "key": "round_specs",
+   "name": "Round Specs",
+   "slot": "eyes",
+   "rarity": "common",
+   "stats": {
+    "hp": 0,
+    "atk": 0,
+    "def": 0,
+    "mag": 2,
+    "spd": 0
+   },
+   "price": 0,
+   "supply": 0,
+   "forSale": false
+  },
+  {
+   "key": "shadow_visor",
+   "name": "Shadow Visor",
+   "slot": "eyes",
+   "rarity": "uncommon",
+   "stats": {
+    "hp": 0,
+    "atk": 1,
+    "def": 0,
+    "mag": 0,
+    "spd": 2
+   },
+   "price": 100000,
+   "supply": 5000,
+   "forSale": true
+  },
+  {
+   "key": "mystic_monocle",
+   "name": "Mystic Monocle",
+   "slot": "eyes",
+   "rarity": "rare",
+   "stats": {
+    "hp": 10,
+    "atk": 0,
+    "def": 0,
+    "mag": 4,
+    "spd": 0
+   },
+   "price": 250000,
+   "supply": 1000,
+   "forSale": true
+  },
+  {
+   "key": "dragons_gaze",
+   "name": "Dragon's Gaze",
+   "slot": "eyes",
+   "rarity": "legendary",
+   "stats": {
+    "hp": 15,
+    "atk": 3,
+    "def": 0,
+    "mag": 6,
+    "spd": 0
+   },
+   "price": 1000000,
+   "supply": 100,
+   "forSale": true
+  },
+  {
+   "key": "eyepatch",
+   "name": "Eyepatch",
+   "slot": "eyes",
+   "rarity": "common",
+   "stats": {
+    "hp": 0,
+    "atk": 2,
+    "def": 0,
+    "mag": 0,
+    "spd": 0
+   },
+   "price": 0,
+   "supply": 0,
+   "forSale": false
+  },
+  {
+   "key": "sun_goggles",
+   "name": "Sun Goggles",
+   "slot": "eyes",
+   "rarity": "uncommon",
+   "stats": {
+    "hp": 0,
+    "atk": 0,
+    "def": 1,
+    "mag": 1,
+    "spd": 2
+   },
+   "price": 100000,
+   "supply": 5000,
+   "forSale": true
+  },
+  {
+   "key": "steel_armor",
+   "name": "Steel Armor",
+   "slot": "body",
+   "rarity": "common",
+   "stats": {
+    "hp": 25,
+    "atk": 0,
+    "def": 5,
+    "mag": 0,
+    "spd": -1
+   },
+   "price": 0,
+   "supply": 0,
+   "forSale": false
+  },
+  {
+   "key": "mage_robe",
+   "name": "Mage Robe",
+   "slot": "body",
+   "rarity": "common",
+   "stats": {
+    "hp": 10,
+    "atk": 0,
+    "def": 1,
+    "mag": 5,
+    "spd": 0
+   },
+   "price": 0,
+   "supply": 0,
+   "forSale": false
+  },
+  {
+   "key": "ranger_tunic",
+   "name": "Ranger Tunic",
+   "slot": "body",
+   "rarity": "common",
+   "stats": {
+    "hp": 15,
+    "atk": 0,
+    "def": 2,
+    "mag": 0,
+    "spd": 2
+   },
+   "price": 0,
+   "supply": 0,
+   "forSale": false
+  },
+  {
+   "key": "rogue_tunic",
+   "name": "Rogue Tunic",
+   "slot": "body",
+   "rarity": "common",
+   "stats": {
+    "hp": 10,
+    "atk": 0,
+    "def": 2,
+    "mag": 0,
+    "spd": 3
+   },
+   "price": 0,
+   "supply": 0,
+   "forSale": false
+  },
+  {
+   "key": "leather_vest",
+   "name": "Leather Vest",
+   "slot": "body",
+   "rarity": "uncommon",
+   "stats": {
+    "hp": 20,
+    "atk": 0,
+    "def": 3,
+    "mag": 0,
+    "spd": 1
+   },
+   "price": 100000,
+   "supply": 5000,
+   "forSale": true
+  },
+  {
+   "key": "phoenix_plate",
+   "name": "Phoenix Plate",
+   "slot": "body",
+   "rarity": "legendary",
+   "stats": {
+    "hp": 50,
+    "atk": 0,
+    "def": 8,
+    "mag": 3,
+    "spd": 2
+   },
+   "price": 1000000,
+   "supply": 100,
+   "forSale": true
+  },
+  {
+   "key": "chainmail",
+   "name": "Chainmail",
+   "slot": "body",
+   "rarity": "uncommon",
+   "stats": {
+    "hp": 20,
+    "atk": 0,
+    "def": 6,
+    "mag": 0,
+    "spd": -1
+   },
+   "price": 120000,
+   "supply": 5000,
+   "forSale": true
+  },
+  {
+   "key": "pirate_coat",
+   "name": "Captain's Coat",
+   "slot": "body",
+   "rarity": "rare",
+   "stats": {
+    "hp": 25,
+    "atk": 3,
+    "def": 3,
+    "mag": 0,
+    "spd": 1
+   },
+   "price": 250000,
+   "supply": 1000,
+   "forSale": true
+  },
+  {
+   "key": "iron_sword",
+   "name": "Iron Sword",
+   "slot": "rhand",
+   "rarity": "common",
+   "stats": {
+    "hp": 0,
+    "atk": 5,
+    "def": 0,
+    "mag": 0,
+    "spd": 0
+   },
+   "price": 0,
+   "supply": 0,
+   "forSale": false
+  },
+  {
+   "key": "oak_staff",
+   "name": "Oak Staff",
+   "slot": "rhand",
+   "rarity": "common",
+   "stats": {
+    "hp": 0,
+    "atk": 1,
+    "def": 0,
+    "mag": 5,
+    "spd": 0
+   },
+   "price": 0,
+   "supply": 0,
+   "forSale": false
+  },
+  {
+   "key": "hunter_bow",
+   "name": "Hunter Bow",
+   "slot": "rhand",
+   "rarity": "common",
+   "stats": {
+    "hp": 0,
+    "atk": 4,
+    "def": 0,
+    "mag": 0,
+    "spd": 2
+   },
+   "price": 0,
+   "supply": 0,
+   "forSale": false
+  },
+  {
+   "key": "shadow_dagger",
+   "name": "Shadow Dagger",
+   "slot": "rhand",
+   "rarity": "common",
+   "stats": {
+    "hp": 0,
+    "atk": 3,
+    "def": 0,
+    "mag": 0,
+    "spd": 4
+   },
+   "price": 0,
+   "supply": 0,
+   "forSale": false
+  },
+  {
+   "key": "composite_bow",
+   "name": "Composite Bow",
+   "slot": "rhand",
+   "rarity": "uncommon",
+   "stats": {
+    "hp": 0,
+    "atk": 6,
+    "def": 0,
+    "mag": 0,
+    "spd": 1
+   },
+   "price": 100000,
+   "supply": 5000,
+   "forSale": true
+  },
+  {
+   "key": "ember_blade",
+   "name": "Ember Blade",
+   "slot": "rhand",
+   "rarity": "rare",
+   "stats": {
+    "hp": 0,
+    "atk": 8,
+    "def": 0,
+    "mag": 2,
+    "spd": 0
+   },
+   "price": 250000,
+   "supply": 1000,
+   "forSale": true
+  },
+  {
+   "key": "void_blade",
+   "name": "Void Blade",
+   "slot": "rhand",
+   "rarity": "legendary",
+   "stats": {
+    "hp": 0,
+    "atk": 12,
+    "def": 0,
+    "mag": 5,
+    "spd": 3
+   },
+   "price": 1000000,
+   "supply": 100,
+   "forSale": true
+  },
+  {
+   "key": "cutlass",
+   "name": "Cutlass",
+   "slot": "rhand",
+   "rarity": "uncommon",
+   "stats": {
+    "hp": 0,
+    "atk": 7,
+    "def": 0,
+    "mag": 0,
+    "spd": 1
+   },
+   "price": 110000,
+   "supply": 5000,
+   "forSale": true
+  },
+  {
+   "key": "trident",
+   "name": "Sea Trident",
+   "slot": "rhand",
+   "rarity": "rare",
+   "stats": {
+    "hp": 0,
+    "atk": 9,
+    "def": 0,
+    "mag": 3,
+    "spd": 0
+   },
+   "price": 250000,
+   "supply": 1000,
+   "forSale": true
+  },
+  {
+   "key": "apprentice_wand",
+   "name": "Apprentice Wand",
+   "slot": "rhand",
+   "rarity": "common",
+   "stats": {
+    "hp": 0,
+    "atk": 1,
+    "def": 0,
+    "mag": 4,
+    "spd": 0
+   },
+   "price": 0,
+   "supply": 0,
+   "forSale": false
+  },
+  {
+   "key": "fire_wand",
+   "name": "Fire Wand",
+   "slot": "rhand",
+   "rarity": "uncommon",
+   "stats": {
+    "hp": 0,
+    "atk": 2,
+    "def": 0,
+    "mag": 6,
+    "spd": 0
+   },
+   "price": 140000,
+   "supply": 5000,
+   "forSale": true
+  },
+  {
+   "key": "inferno_staff",
+   "name": "Inferno Staff",
+   "slot": "rhand",
+   "rarity": "legendary",
+   "stats": {
+    "hp": 0,
+    "atk": 4,
+    "def": 0,
+    "mag": 12,
+    "spd": 0
+   },
+   "price": 1000000,
+   "supply": 100,
+   "forSale": false
+  },
+  {
+   "key": "ice_wand",
+   "name": "Ice Wand",
+   "slot": "rhand",
+   "rarity": "uncommon",
+   "stats": {
+    "hp": 0,
+    "atk": 1,
+    "def": 0,
+    "mag": 5,
+    "spd": 0
+   },
+   "price": 160000,
+   "supply": 5000,
+   "forSale": true
+  },
+  {
+   "key": "thunder_staff",
+   "name": "Thunder Staff",
+   "slot": "rhand",
+   "rarity": "rare",
+   "stats": {
+    "hp": 0,
+    "atk": 2,
+    "def": 0,
+    "mag": 9,
+    "spd": 0
+   },
+   "price": 260000,
+   "supply": 1000,
+   "forSale": true
+  },
+  {
+   "key": "dragon_staff",
+   "name": "Dragon Staff",
+   "slot": "rhand",
+   "rarity": "legendary",
+   "stats": {
+    "hp": 0,
+    "atk": 5,
+    "def": 0,
+    "mag": 16,
+    "spd": 0
+   },
+   "price": 1000000,
+   "supply": 100,
+   "forSale": false
+  },
+  {
+   "key": "boomerang",
+   "name": "Boomerang",
+   "slot": "rhand",
+   "rarity": "uncommon",
+   "stats": {
+    "hp": 0,
+    "atk": 6,
+    "def": 0,
+    "mag": 0,
+    "spd": 1
+   },
+   "price": 120000,
+   "supply": 5000,
+   "forSale": true
+  },
+  {
+   "key": "wooden_shield",
+   "name": "Wooden Shield",
+   "slot": "lhand",
+   "rarity": "common",
+   "stats": {
+    "hp": 5,
+    "atk": 0,
+    "def": 4,
+    "mag": 0,
+    "spd": 0
+   },
+   "price": 0,
+   "supply": 0,
+   "forSale": false
+  },
+  {
+   "key": "iron_buckler",
+   "name": "Iron Buckler",
+   "slot": "lhand",
+   "rarity": "common",
+   "stats": {
+    "hp": 0,
+    "atk": 0,
+    "def": 3,
+    "mag": 0,
+    "spd": 1
+   },
+   "price": 0,
+   "supply": 0,
+   "forSale": false
+  },
+  {
+   "key": "tome_of_sparks",
+   "name": "Tome of Sparks",
+   "slot": "lhand",
+   "rarity": "common",
+   "stats": {
+    "hp": 0,
+    "atk": 0,
+    "def": 0,
+    "mag": 4,
+    "spd": 0
+   },
+   "price": 0,
+   "supply": 0,
+   "forSale": false
+  },
+  {
+   "key": "lantern",
+   "name": "Lantern",
+   "slot": "lhand",
+   "rarity": "common",
+   "stats": {
+    "hp": 0,
+    "atk": 0,
+    "def": 0,
+    "mag": 2,
+    "spd": 1
+   },
+   "price": 0,
+   "supply": 0,
+   "forSale": false
+  },
+  {
+   "key": "tower_shield",
+   "name": "Tower Shield",
+   "slot": "lhand",
+   "rarity": "uncommon",
+   "stats": {
+    "hp": 15,
+    "atk": 0,
+    "def": 6,
+    "mag": 0,
+    "spd": -2
+   },
+   "price": 140000,
+   "supply": 5000,
+   "forSale": true
+  },
+  {
+   "key": "crystal_orb",
+   "name": "Crystal Orb",
+   "slot": "lhand",
+   "rarity": "rare",
+   "stats": {
+    "hp": 10,
+    "atk": 0,
+    "def": 0,
+    "mag": 6,
+    "spd": 0
+   },
+   "price": 220000,
+   "supply": 1000,
+   "forSale": true
+  },
+  {
+   "key": "aegis",
+   "name": "Aegis",
+   "slot": "lhand",
+   "rarity": "legendary",
+   "stats": {
+    "hp": 30,
+    "atk": 0,
+    "def": 10,
+    "mag": 3,
+    "spd": 0
+   },
+   "price": 1000000,
+   "supply": 100,
+   "forSale": true
+  },
+  {
+   "key": "ships_compass",
+   "name": "Ship's Compass",
+   "slot": "lhand",
+   "rarity": "uncommon",
+   "stats": {
+    "hp": 0,
+    "atk": 0,
+    "def": 0,
+    "mag": 2,
+    "spd": 3
+   },
+   "price": 100000,
+   "supply": 5000,
+   "forSale": true
+  },
+  {
+   "key": "captains_hook",
+   "name": "Captain's Hook",
+   "slot": "lhand",
+   "rarity": "rare",
+   "stats": {
+    "hp": 0,
+    "atk": 5,
+    "def": 2,
+    "mag": 0,
+    "spd": 0
+   },
+   "price": 250000,
+   "supply": 1000,
+   "forSale": true
+  },
+  {
+   "key": "mirror_shield",
+   "name": "Mirror Shield",
+   "slot": "lhand",
+   "rarity": "rare",
+   "stats": {
+    "hp": 0,
+    "atk": 0,
+    "def": 5,
+    "mag": 2,
+    "spd": 0
+   },
+   "price": 240000,
+   "supply": 1000,
+   "forSale": true
+  },
+  {
+   "key": "leather_boots",
+   "name": "Leather Boots",
+   "slot": "feet",
+   "rarity": "common",
+   "stats": {
+    "hp": 0,
+    "atk": 0,
+    "def": 1,
+    "mag": 0,
+    "spd": 2
+   },
+   "price": 0,
+   "supply": 0,
+   "forSale": false
+  },
+  {
+   "key": "swift_sandals",
+   "name": "Swift Sandals",
+   "slot": "feet",
+   "rarity": "uncommon",
+   "stats": {
+    "hp": 0,
+    "atk": 0,
+    "def": 0,
+    "mag": 0,
+    "spd": 4
+   },
+   "price": 100000,
+   "supply": 5000,
+   "forSale": true
+  },
+  {
+   "key": "iron_greaves",
+   "name": "Iron Greaves",
+   "slot": "feet",
+   "rarity": "uncommon",
+   "stats": {
+    "hp": 10,
+    "atk": 0,
+    "def": 4,
+    "mag": 0,
+    "spd": -1
+   },
+   "price": 70000,
+   "supply": 5000,
+   "forSale": true
+  },
+  {
+   "key": "winged_boots",
+   "name": "Winged Boots",
+   "slot": "feet",
+   "rarity": "rare",
+   "stats": {
+    "hp": 0,
+    "atk": 1,
+    "def": 0,
+    "mag": 0,
+    "spd": 6
+   },
+   "price": 250000,
+   "supply": 1000,
+   "forSale": true
+  },
+  {
+   "key": "dragons_stride",
+   "name": "Dragon's Stride",
+   "slot": "feet",
+   "rarity": "legendary",
+   "stats": {
+    "hp": 20,
+    "atk": 0,
+    "def": 5,
+    "mag": 0,
+    "spd": 5
+   },
+   "price": 1000000,
+   "supply": 100,
+   "forSale": true
+  },
+  {
+   "key": "hermes_sandals",
+   "name": "Hermes Sandals",
+   "slot": "feet",
+   "rarity": "rare",
+   "stats": {
+    "hp": 0,
+    "atk": 0,
+    "def": 0,
+    "mag": 0,
+    "spd": 3
+   },
+   "price": 220000,
+   "supply": 1000,
+   "forSale": true
+  },
+  {
+   "key": "windrunner_boots",
+   "name": "Windrunner Boots",
+   "slot": "feet",
+   "rarity": "rare",
+   "stats": {
+    "hp": 0,
+    "atk": 0,
+    "def": 0,
+    "mag": 0,
+    "spd": 5
+   },
+   "price": 200000,
+   "supply": 1000,
+   "forSale": true
+  },
+  {
+   "key": "sea_boots",
+   "name": "Sea Boots",
+   "slot": "feet",
+   "rarity": "common",
+   "stats": {
+    "hp": 5,
+    "atk": 0,
+    "def": 2,
+    "mag": 0,
+    "spd": 1
+   },
+   "price": 0,
+   "supply": 0,
+   "forSale": false
+  },
+  {
+   "key": "shadow_treads",
+   "name": "Shadow Treads",
+   "slot": "feet",
+   "rarity": "rare",
+   "stats": {
+    "hp": 0,
+    "atk": 2,
+    "def": 0,
+    "mag": 0,
+    "spd": 5
+   },
+   "price": 250000,
+   "supply": 1000,
+   "forSale": true
+  },
+  {
+   "key": "baby_slime",
+   "name": "Baby Slime",
+   "slot": "pet",
+   "rarity": "common",
+   "stats": {
+    "hp": 10,
+    "atk": 0,
+    "def": 0,
+    "mag": 0,
+    "spd": 0
+   },
+   "price": 0,
+   "supply": 0,
+   "forSale": false
+  },
+  {
+   "key": "forest_fox",
+   "name": "Forest Fox",
+   "slot": "pet",
+   "rarity": "uncommon",
+   "stats": {
+    "hp": 0,
+    "atk": 1,
+    "def": 0,
+    "mag": 0,
+    "spd": 3
+   },
+   "price": 100000,
+   "supply": 5000,
+   "forSale": true
+  },
+  {
+   "key": "ember_sprite",
+   "name": "Ember Sprite",
+   "slot": "pet",
+   "rarity": "rare",
+   "stats": {
+    "hp": 0,
+    "atk": 2,
+    "def": 0,
+    "mag": 4,
+    "spd": 0
+   },
+   "price": 250000,
+   "supply": 1000,
+   "forSale": true
+  },
+  {
+   "key": "void_familiar",
+   "name": "Void Familiar",
+   "slot": "pet",
+   "rarity": "legendary",
+   "stats": {
+    "hp": 20,
+    "atk": 0,
+    "def": 0,
+    "mag": 6,
+    "spd": 3
+   },
+   "price": 1000000,
+   "supply": 100,
+   "forSale": true
+  },
+  {
+   "key": "parrot",
+   "name": "Parrot",
+   "slot": "pet",
+   "rarity": "uncommon",
+   "stats": {
+    "hp": 0,
+    "atk": 0,
+    "def": 0,
+    "mag": 2,
+    "spd": 2
+   },
+   "price": 100000,
+   "supply": 5000,
+   "forSale": true
+  },
+  {
+   "key": "baby_kraken",
+   "name": "Baby Kraken",
+   "slot": "pet",
+   "rarity": "legendary",
+   "stats": {
+    "hp": 25,
+    "atk": 4,
+    "def": 0,
+    "mag": 4,
+    "spd": 0
+   },
+   "price": 1000000,
+   "supply": 100,
+   "forSale": true
+  }
+ ],
+ "materials": [
+  {
+   "key": "slime_gel",
+   "name": "Slime Gel",
+   "dailyCap": 40
+  },
+  {
+   "key": "spore_cap",
+   "name": "Spore Cap",
+   "dailyCap": 40
+  },
+  {
+   "key": "bat_fang",
+   "name": "Bat Fang",
+   "dailyCap": 40
+  },
+  {
+   "key": "goblin_ear",
+   "name": "Goblin Ear",
+   "dailyCap": 30
+  },
+  {
+   "key": "royal_jelly",
+   "name": "Royal Jelly",
+   "dailyCap": 6
+  },
+  {
+   "key": "laurel",
+   "name": "Laurel Wreath",
+   "dailyCap": 6
+  },
+  {
+   "key": "golem_core",
+   "name": "Golem Core",
+   "dailyCap": 2
+  },
+  {
+   "key": "queen_silk",
+   "name": "Queen's Silk",
+   "dailyCap": 2
+  },
+  {
+   "key": "fossil_amber",
+   "name": "Old Amber",
+   "dailyCap": 6
+  },
+  {
+   "key": "fossil_fern",
+   "name": "Fern Fossil",
+   "dailyCap": 6
+  },
+  {
+   "key": "fossil_egg",
+   "name": "Dino Egg",
+   "dailyCap": 6
+  },
+  {
+   "key": "fossil_shell",
+   "name": "Spiral Shell",
+   "dailyCap": 6
+  },
+  {
+   "key": "fossil_bones",
+   "name": "Fish Bones",
+   "dailyCap": 6
+  },
+  {
+   "key": "fossil_tooth",
+   "name": "Giant Tooth",
+   "dailyCap": 6
+  }
+ ],
+ "recipes": [
+  {
+   "out": "inferno_staff",
+   "needs": {
+    "slime_gel": 1,
+    "bat_fang": 1
+   },
+   "fee": 10000
+  },
+  {
+   "out": "fire_wand",
+   "needs": {
+    "spore_cap": 3,
+    "bat_fang": 2,
+    "goblin_ear": 1
+   },
+   "fee": 20000
+  },
+  {
+   "out": "dragon_staff",
+   "needs": {
+    "golem_core": 1,
+    "queen_silk": 1,
+    "royal_jelly": 2
+   },
+   "fee": 300000
+  }
+ ],
+ "monsters": [
+  {
+   "key": "slime",
+   "drop": "slime_gel",
+   "minGapMs": 3000
+  },
+  {
+   "key": "shroom",
+   "drop": "spore_cap",
+   "minGapMs": 3000
+  },
+  {
+   "key": "bat",
+   "drop": "bat_fang",
+   "minGapMs": 3000
+  },
+  {
+   "key": "goblin",
+   "drop": "goblin_ear",
+   "minGapMs": 4000
+  },
+  {
+   "key": "king",
+   "drop": "royal_jelly",
+   "minGapMs": 45000
+  },
+  {
+   "key": "gladiator",
+   "drop": "laurel",
+   "minGapMs": 25000
+  },
+  {
+   "key": "golem_crystal",
+   "drop": "golem_core",
+   "minGapMs": 120000
+  },
+  {
+   "key": "spider_queen",
+   "drop": "queen_silk",
+   "minGapMs": 120000
+  }
+ ]
+}

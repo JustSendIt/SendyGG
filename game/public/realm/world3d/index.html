@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kingdom Realm · Sendy Universe</title>
+<link rel="icon" href="/img/logo-128.png">
+<meta name="theme-color" content="#c6f000">
+<link rel="apple-touch-icon" href="/img/logo-180.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/css/brand.css">
+<link rel="stylesheet" href="/realm/realm.css">
+<style>
+  :root {
+    --panel: rgba(31, 35, 25, 0.88); --rim: #414933; --glow: rgba(255, 255, 255, 0.4);
+    --lime: #c8ff2e; --lime-dk: #6a9a00; --pink: #ff3fb4; --orange: #ffb03a; --gold: #ffcf3a; --sky: #5ab4ff;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0e09; color: #fff; font-family: 'Rubik', system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+  #scene { position: fixed; inset: 0; display: block; touch-action: none; cursor: grab; }
+  #scene.drag { cursor: grabbing; }
+  .ui, .tag, .float, .chip, .pill, .nitro, button { font-family: 'Luckiest Guy', system-ui, sans-serif; letter-spacing: 0.3px; }
+  .panel { position: fixed; z-index: 3; background: var(--panel); border: 2px solid var(--rim); border-radius: 18px; box-shadow: 0 0 0 2px var(--glow), 0 8px 22px rgba(0, 0, 0, 0.35); }
+
+  /* top-left: area + HP */
+  .tl { left: 12px; top: 12px; padding: 10px 14px 10px 10px; display: flex; gap: 10px; align-items: center; width: min(340px, calc(100% - 172px)); }
+  .avatar { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 3px solid #23281c; background: radial-gradient(circle at 35% 30%, #d8ff5a, #7ac400) no-repeat; image-rendering: pixelated; }
+  .tl-body { min-width: 0; flex: 1; }
+  .title { font: 400 19px/1.1 'Luckiest Guy', system-ui, sans-serif; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hp { position: relative; margin-top: 6px; height: 18px; border-radius: 10px; background: #161911; border: 2px solid #0f110c; overflow: hidden; }
+  #hpFill { height: 100%; width: 100%; background: linear-gradient(#e2ff7a, #8ad400); box-shadow: 0 0 10px rgba(200, 255, 46, 0.7); transition: width 0.2s; }
+  #wardIcon { position: absolute; right: 12px; top: 8px; font-size: 18px; filter: drop-shadow(0 0 6px #ffcf3a); animation: wardPulse 1.4s ease-in-out infinite; }
+  @keyframes wardPulse { 50% { transform: scale(1.15); } }
+  .hp.mp { height: 14px; margin-top: 4px; }
+  .hp.st { height: 6px; margin-top: 4px; }
+  #stFill { height: 100%; width: 100%; background: linear-gradient(#fff2a8, #ffb03a); transition: width 0.15s; }
+  .hp.st.low #stFill { background: #ff6a5a; }
+  #hurtFlash { position: fixed; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity 0.4s ease-out;
+    background: radial-gradient(ellipse at center, rgba(255, 40, 70, 0) 45%, rgba(255, 40, 70, 0.75) 100%); }
+  .float.crit { font-size: 30px; text-shadow: 0 3px 0 #5a2a00, 0 0 14px rgba(255, 210, 60, 0.9); }
+  .float.heavy { font-size: 26px; }
+  .help.off { display: none; }
+  .hp.mp.empty { animation: mpFlash 0.45s; }
+  @keyframes mpFlash { 0%, 100% { box-shadow: none; } 40% { box-shadow: 0 0 0 2px #ff5a5a, 0 0 14px #ff5a5a; } }
+  #manaFill { height: 100%; width: 100%; background: linear-gradient(#9ad8ff, #3a8ae0); box-shadow: 0 0 10px rgba(90, 180, 255, 0.7); transition: width 0.2s; }
+  #manaText { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; font: 400 11px/1 'Luckiest Guy', sans-serif; color: #fff; text-shadow: 0 1px 2px #000; }
+  #hpText { position: absolute; inset: 0; display: grid; place-items: center; font: 400 12px/1 'Luckiest Guy', sans-serif; text-shadow: 0 1px 2px #000; }
+  .links { margin-top: 6px; font: 800 12px/1.2 'Rubik', sans-serif; color: #dfe2d9; }
+  .links a { color: #fff; text-decoration: none; border-bottom: 1px dashed rgba(255, 255, 255, 0.5); }
+  .links a.realm-home { color: #050604; border: 2px solid #23281c; font-size: 12px; padding: 3px 9px; margin-right: 6px; }
+
+  /* top-centre: nearest exit */
+  .chip { position: fixed; z-index: 3; left: 50%; top: 10px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 5px 16px 5px 6px; font-size: 18px;
+    background: var(--panel); border: 2px solid var(--rim); border-radius: 999px; box-shadow: 0 0 0 2px var(--glow); white-space: nowrap; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5); }
+  .chip .dot { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--orange); color: #3a1200; font-size: 14px; text-shadow: none; }
+
+  /* top-right: minimap + counters */
+  .mini { position: fixed; z-index: 3; right: 12px; top: 10px; width: 180px; height: 180px; border-radius: 50%; padding: 5px; background: #0f110c; box-shadow: 0 0 0 3px #23281c, 0 0 18px rgba(200, 255, 46, 0.35); }
+  #minimap { width: 100%; height: 100%; display: block; }
+  .mini-label { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); font: 400 16px/1 'Luckiest Guy', sans-serif; white-space: nowrap; text-shadow: 0 2px 0 #000, 0 0 6px #000; }
+  /* the Mine: which floor you are on, and the giants' health across the top */
+  .floor-badge { position: fixed; z-index: 3; right: 206px; top: 12px; padding: 6px 14px 7px; text-align: center; font: 400 28px/1 'Luckiest Guy', sans-serif; color: var(--orange);
+    background: var(--panel); border: 3px solid var(--rim); border-radius: 16px; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5); }
+  .floor-badge small { display: block; margin-top: 3px; font: 800 10px/1 'Rubik', sans-serif; letter-spacing: 1px; color: #d2d7c9; text-shadow: none; }
+  .bosses { position: fixed; z-index: 3; left: 50%; top: 58px; transform: translateX(-50%); width: min(520px, calc(100vw - 32px)); padding: 10px 16px 12px;
+    background: var(--panel); border: 3px solid #ff4a4a; border-radius: 16px; pointer-events: none; }
+  .boss + .boss { margin-top: 8px; }
+  .boss b { display: flex; justify-content: space-between; gap: 10px; font: 400 17px/1.1 'Luckiest Guy', sans-serif; }
+  .boss b em { font: 800 12px/1.4 'Rubik', sans-serif; font-style: normal; color: #d2d7c9; }
+  .boss .bar { margin-top: 4px; height: 14px; border-radius: 6px; background: #2c3222; border: 2px solid #0f110c; overflow: hidden; }
+  .boss .bar i { display: block; height: 100%; transition: width 0.2s; }
+  .boss.golem_crystal .bar i { background: linear-gradient(#a8f0ff, #3aa8d8); }
+  .boss.spider_queen .bar i { background: linear-gradient(#ff8a8a, #c8283a); }
+  .boss.down { opacity: 0.55; }
+  .pills { position: fixed; z-index: 3; right: 12px; top: 200px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .pill { display: flex; align-items: center; gap: 8px; padding: 6px 14px; font-size: 18px; border-radius: 999px; background: #1d2117; border: 3px solid #353c2a; box-shadow: 0 0 0 2px var(--c, #5ab4ff), 0 0 14px var(--c, #5ab4ff); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5); }
+  .pill .lv { color: var(--gold); }
+  .pill i { font-style: normal; color: #e4e7e0; font-size: 15px; }
+
+  /* bottom-right: nitro + actions */
+  .nitro { position: fixed; z-index: 3; right: 108px; bottom: 26px; display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 999px; background: #151810; border: 3px solid #272c1e; box-shadow: 0 0 0 2px var(--lime), 0 0 16px rgba(200, 255, 46, 0.5); font-size: 18px; color: var(--lime); }
+  .nitro .bar { width: 90px; height: 10px; border-radius: 6px; background: #2a2a1a; overflow: hidden; }
+  #nitroFill { height: 100%; width: 100%; background: var(--lime); box-shadow: 0 0 8px var(--lime); }
+  #nitroText { color: #fff; min-width: 52px; text-align: right; }
+  /* the column itself is see-through to touches: only the buttons take them, so the gaps
+     between them stay draggable for looking around */
+  .actions { position: fixed; z-index: 3; right: max(14px, env(safe-area-inset-right, 0px)); bottom: max(14px, env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 10px; align-items: center; pointer-events: none; }
+  .actions > * { pointer-events: auto; }
+  .tilt { display: flex; gap: 8px; pointer-events: none; }
+  .tilt button { padding: 5px 13px; border-radius: 999px; font-size: 13px; background: #2a2f21; box-shadow: 0 3px 0 #0f110c; pointer-events: auto; }
+  .actions button { cursor: pointer; touch-action: manipulation; border: 3px solid #23281c; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.4); }
+  #leaveBtn { padding: 7px 16px; border-radius: 999px; font: 15px 'Luckiest Guy', sans-serif; background: linear-gradient(#ffd27a, #e89a2a); color: #3a1a00; text-shadow: none; box-shadow: 0 3px 0 #8a4a10; }
+  #camBtn, #musicBtn { padding: 6px 12px; border-radius: 999px; font-size: 15px; background: #2a2f21; box-shadow: 0 3px 0 #0f110c, 0 0 12px rgba(255, 255, 255, 0.3); }
+  .toast { top: auto; bottom: 90px; padding: 8px 18px; }
+  #bagBtn { padding: 6px 12px; border-radius: 999px; font-size: 15px; color: #1e3000; text-shadow: none; background: linear-gradient(#e6ff7a, #a8e000); box-shadow: 0 3px 0 var(--lime-dk), 0 0 12px rgba(200, 255, 46, 0.5); }
+  #sailBtn { padding: 8px 14px; border-radius: 999px; font-size: 16px; color: #1a2a40; text-shadow: none; background: linear-gradient(#bff0ff, #4ab8e8); box-shadow: 0 3px 0 #1a5a8a, 0 0 14px rgba(90, 200, 255, 0.6); }
+  #jumpBtn { width: 58px; height: 58px; border-radius: 50%; font-size: 15px; color: #1e3000; text-shadow: none; background: radial-gradient(circle at 35% 30%, #f0ff9a, #a8e000 70%); box-shadow: 0 4px 0 var(--lime-dk), 0 0 16px rgba(200, 255, 46, 0.6); }
+  #attackBtn { width: 78px; height: 78px; border-radius: 50%; font-size: 34px; background: radial-gradient(circle at 35% 30%, #ffffff, #d9dfd0 70%); box-shadow: 0 4px 0 #6f7a62, 0 0 22px rgba(255, 255, 255, 0.55); }
+  .actions button:active { transform: translateY(2px); }
+  .actions kbd { font: 700 10px monospace; opacity: 0.7; margin-left: 4px; }
+
+  /* bottom-left: controls */
+  .help { position: fixed; z-index: 3; left: 12px; bottom: 12px; padding: 8px 14px; font: 800 13px/1.3 'Rubik', sans-serif; border-radius: 999px; background: var(--panel); border: 2px solid var(--rim); box-shadow: 0 0 0 2px var(--glow); }
+  .help b { font-family: 'Luckiest Guy', sans-serif; font-weight: 400; color: var(--lime); }
+
+  /* bag */
+  .bag { position: fixed; z-index: 4; right: 12px; top: 330px; width: 260px; padding: 12px; }
+  .bag-head { display: flex; justify-content: space-between; align-items: center; font: 400 20px/1 'Luckiest Guy', sans-serif; margin-bottom: 10px; }
+  .bag-head span { display: flex; align-items: center; gap: 4px; font-size: 16px; color: var(--gold); }
+  .bag-head img, .bag-item img { image-rendering: pixelated; }
+  .bag-head img { width: 20px; height: 20px; }
+  #gearBtn { margin-left: auto; margin-right: 10px; padding: 5px 12px; border-radius: 999px; border: 2px solid #23281c; cursor: pointer;
+    font: 14px 'Luckiest Guy', sans-serif; color: #2a1200; background: linear-gradient(#ffd27a, #e89a2a); box-shadow: 0 2px 0 #8a4a10; }
+  /* the Armory from the pre-game page, laid over the world when you open Gear */
+  .realm-guest { top: 56px; bottom: auto; max-width: min(440px, calc(100% - 340px)); font-size: 12px; }
+  @media (max-width: 640px) { .realm-guest { left: 12px; right: auto; top: 192px; transform: none; max-width: min(300px, calc(100% - 180px)); font-size: 11px; } }
+  .bag-bank { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; font: 600 12px/1.3 'Rubik', sans-serif; color: #dfe2d9; }
+  .bag-bank a { color: var(--lime); }
+  .bag-bank button { align-self: flex-start; padding: 6px 12px; border-radius: 999px; border: 2px solid #23281c; cursor: pointer;
+    font: 14px 'Luckiest Guy', sans-serif; color: #1e3000; background: linear-gradient(#e6ff7a, #a8e000); box-shadow: 0 2px 0 #5a7a00; }
+  .bag-bank button:disabled { filter: grayscale(0.8); opacity: 0.6; cursor: default; }
+  .row a.gate { flex: none; padding: 7px 12px; border-radius: 999px; background: #22261b; color: #f4f6f0; text-decoration: none; white-space: nowrap;
+    font: 400 14px 'Luckiest Guy', sans-serif; box-shadow: 0 2px 0 #343b29; }
+  .row .gear-note { color: #3a4030; font-weight: 800; }
+  #armoryClose { position: absolute; top: 12px; right: 14px; z-index: 1; padding: 6px 14px; border-radius: 999px; border: 2px solid #23281c;
+    font: 15px 'Luckiest Guy', sans-serif; color: #fff; background: #2a2f21; cursor: pointer; }
+  .bag-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .bag-item { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 6px; background: #191c14; border: 2px solid #414933; border-radius: 10px; font: 800 12px/1.2 'Rubik', sans-serif; }
+  .bag-item img { width: 30px; height: 30px; flex: none; }
+  .bag-item span { min-width: 0; }
+  .bag-item b { margin-left: auto; font-family: 'Luckiest Guy', sans-serif; font-weight: 400; color: var(--lime); }
+  .bag-item.use { cursor: pointer; }
+  .bag-item.use:hover { border-color: var(--lime); }
+  .bag-item .emo { width: 30px; text-align: center; font-size: 22px; flex: none; }
+  .shop { position: fixed; z-index: 8; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 94vw); max-height: 80vh; display: flex; flex-direction: column;
+    background: #f6efdc; color: #3a2416; border: 4px solid #4a2c18; border-radius: 16px; box-shadow: 0 6px 0 #2a1a10, 0 14px 40px rgba(0, 0, 0, 0.5); font: 700 14px/1.3 'Rubik', sans-serif; }
+  .shop-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px 4px; font: 400 22px/1 'Luckiest Guy', sans-serif; }
+  .shop-head span { margin-left: auto; color: #8a5a10; font-size: 18px; }
+  .shop-head button { border: 0; background: #4a2c18; color: #fff; width: 32px; height: 32px; border-radius: 50%; font-size: 15px; cursor: pointer; }
+  .shop-greet { margin: 0 14px 8px; color: #7a5a3a; font-style: italic; }
+  .shop-tabs { display: flex; gap: 6px; padding: 0 14px 8px; }
+  .shop-tabs:empty { display: none; }
+  .shop-tabs button { flex: 1; padding: 7px; border: 2px solid #c8b088; border-radius: 10px; background: #ece0c0; color: #4a2c18; font: 400 16px 'Luckiest Guy', sans-serif; cursor: pointer; }
+  .shop-tabs button.on { background: #4a2c18; color: #fff2d0; border-color: #4a2c18; }
+  .shop-list { overflow-y: auto; padding: 0 14px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 7px 9px; background: #ece0c0; border: 2px solid #c8b088; border-radius: 10px; }
+  .row .ico { width: 34px; height: 34px; flex: none; display: grid; place-items: center; font-size: 22px; border-radius: 8px; background: #fff8e6; }
+  .row .ico img { width: 30px; height: 30px; image-rendering: pixelated; }
+  .row .txt { flex: 1; min-width: 0; }
+  .row .txt b { display: block; font: 400 16px 'Luckiest Guy', sans-serif; }
+  .row .txt small { color: #7a5a3a; }
+  .row .need { color: #3f8a3a; } .row .need.miss { color: #b8322e; }
+  .row button { flex: none; padding: 7px 12px; border: 0; border-radius: 999px; background: #c6f000; color: #141a12; font: 400 14px 'Luckiest Guy', sans-serif; cursor: pointer; box-shadow: 0 2px 0 #5a7a00; }
+  .row button.alt { background: #8a5a10; color: #fff; box-shadow: 0 2px 0 #4a2c08; }
+  .row button:disabled { background: #b8a888; box-shadow: none; cursor: default; }
+  .shop-empty { margin: 8px 0; color: #7a5a3a; }
+  .bag-empty { grid-column: 1 / -1; margin: 0; font: 700 13px/1.3 'Rubik', sans-serif; color: #c6ccbc; }
+
+  /* world-anchored labels */
+  #labels { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+  .tag { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); padding: 3px 12px 5px; text-align: center; white-space: nowrap; border-radius: 12px;
+    background: rgba(25, 28, 20, 0.88); border: 2px solid rgba(255, 176, 58, 0.55); font-size: 15px; color: var(--orange); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5); }
+  .tag small { display: block; font-size: 12px; color: #fff; }
+  .tag .thp { height: 5px; margin-top: 3px; border-radius: 3px; background: #2a0a1a; overflow: hidden; }
+  .tag .thp i { display: block; height: 100%; background: var(--lime); }
+  .tag.gate { border-color: rgba(200, 255, 46, 0.6); color: var(--lime); }
+  .tag.sign { font-size: 17px; color: #fff; border-color: rgba(255, 255, 255, 0.7); box-shadow: 0 0 12px rgba(255, 255, 255, 0.35); }
+  .tag.wood { background: #7a4a28; border-color: #3a2414; color: #fff2d0; box-shadow: 0 3px 0 #3a2414; }
+  .tag small { max-width: 260px; white-space: normal; }
+  .float { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font-size: 20px; white-space: nowrap; text-shadow: 0 2px 0 #13150f, 0 0 6px rgba(0, 0, 0, 0.6); }
+  /* multiplayer chat (bottom left, above the controls bar) */
+  #chat { position: fixed; z-index: 4; left: 12px; bottom: 58px; width: 340px; pointer-events: none; }
+  #chatLog { max-height: 150px; overflow-y: auto; scrollbar-width: none; pointer-events: auto; }
+  #chatLog::-webkit-scrollbar { display: none; }
+  .chat-msg { font: 700 14px/1.35 'Rubik', sans-serif; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85); padding: 1px 0; transition: opacity 0.6s; word-break: break-word; }
+  .chat-msg.fading { opacity: 0; }
+  .chat-msg.sys { color: #c8d8ff; font-style: italic; }
+  #chatRow { display: flex; gap: 6px; margin-top: 4px; pointer-events: auto; }
+  #chatRow[hidden] { display: none; }
+  #chatIn { flex: 1; padding: 6px 12px; border-radius: 999px; border: 2px solid var(--rim); background: rgba(21, 24, 16, 0.85); color: #fff; font: 700 14px 'Rubik', sans-serif; outline: none; }
+  #chatSend { padding: 6px 14px; border-radius: 999px; border: 2px solid #23281c; background: var(--orange); color: #3a1200; font: 400 14px 'Luckiest Guy', sans-serif; cursor: pointer; }
+  #mpText { display: inline-block; margin-top: 4px; padding: 3px 10px; border-radius: 999px; background: rgba(21, 24, 16, 0.7); font: 800 12px 'Rubik', sans-serif; color: #c8ffb0; }
+  .tag.player { color: #8ad8ff; border-color: rgba(90, 180, 255, 0.6); }
+  .bubble { position: absolute; left: 0; top: 0; max-width: 220px; padding: 6px 12px; border-radius: 14px; background: #fff; color: #2c3222; font: 800 14px/1.3 'Rubik', sans-serif; white-space: normal; text-align: center;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25); transition: opacity 0.4s; }
+  .bubble::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: #fff; }
+  #chatBtn { padding: 6px 12px; border-radius: 999px; font-size: 15px; background: linear-gradient(#8ad8ff, #3a8ae0); box-shadow: 0 3px 0 #1a4a8a; }
+  @media (max-width: 640px) { #chat { bottom: 64px; width: calc(100% - 120px); } }
+  /* arena: match bar, kill feed, foe tags and the knockout screen */
+  #arenaBar { left: 50%; top: 10px; transform: translateX(-50%); padding: 6px 18px; display: flex; gap: 16px; align-items: center; border-radius: 999px; font: 18px 'Luckiest Guy', sans-serif; white-space: nowrap; }
+  #arenaBar b { color: var(--orange); font-weight: 400; } #arenaBar .k { color: var(--lime); } #arenaBar .d { color: #ff6a6a; }
+  #killFeed { position: fixed; z-index: 3; left: 50%; top: 58px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+  .kill { padding: 4px 12px; border-radius: 12px; background: rgba(18, 20, 14, 0.82); border: 2px solid var(--rim); font: 15px 'Luckiest Guy', sans-serif; display: flex; gap: 8px; align-items: center; transition: opacity 0.6s; }
+  .kill .me { color: var(--lime); } .kill .them { color: #f4f6f0; } .kill.mine { border-color: var(--lime); }
+  .tag.foe { color: #ffb0b0; border-color: rgba(255, 74, 74, 0.7); }
+  .tag.foe .thp { width: 74px; margin-left: auto; margin-right: auto; } .tag.foe .thp i { background: #ff4a4a; }
+  #death { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(40, 0, 10, 0.2), rgba(70, 0, 20, 0.65)); backdrop-filter: grayscale(0.7); }
+  #death .card { position: static; text-align: center; padding: 26px 40px 22px; }
+  #death h1 { margin: 0; font: 54px 'Luckiest Guy', sans-serif; color: #ff5a5a; text-shadow: 0 4px 0 #2a0612; }
+  #death p { margin: 8px 0 0; font: 800 18px 'Rubik', sans-serif; color: #f2dcea; } #death p b { color: #f4f6f0; }
+  #deathStats { margin-top: 10px; font: 800 15px 'Rubik', sans-serif; color: #dfe2d9; }
+  #deathCount { margin-top: 18px; font: 22px 'Luckiest Guy', sans-serif; color: var(--orange); }
+  #death .btns { margin-top: 18px; display: flex; gap: 10px; justify-content: center; }
+  #death button { padding: 9px 18px; border-radius: 999px; font-size: 17px; border: 3px solid #23281c; background: linear-gradient(#e6ff7a, #a8e000); color: #1e3000; cursor: pointer; }
+  #death button.alt { background: #414933; color: #fff; }
+  /* farming: seed bar and build bar (bottom centre), build mode pill, owner signs */
+  .farmbar { left: 50%; bottom: 78px; transform: translateX(-50%); padding: 8px 10px; display: flex; gap: 8px; align-items: stretch; }
+  .farmbar .h { font: 15px 'Luckiest Guy', sans-serif; color: var(--orange); writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; }
+  .farmbar .seed { position: relative; width: 112px; padding: 7px 6px 6px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); border: 2px solid transparent; text-align: center; }
+  .farmbar .seed.on { border-color: var(--lime); background: rgba(200, 255, 46, 0.12); }
+  .farmbar .seed kbd { position: absolute; left: 6px; top: 5px; padding: 0 5px; border-radius: 5px; background: var(--orange); color: #3a1200; font: 11px 'Luckiest Guy', sans-serif; }
+  .farmbar .e { font-size: 24px; line-height: 1; }
+  .farmbar b { display: block; font: 14px 'Luckiest Guy', sans-serif; font-weight: 400; margin-top: 3px; }
+  .farmbar i { display: block; font: 800 11px 'Rubik', sans-serif; font-style: normal; color: #dfe2d9; }
+  .farmbar .n { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 999px; background: #161911; font: 12px 'Luckiest Guy', sans-serif; color: var(--lime); }
+  #buildMode { left: 50%; top: 62px; transform: translateX(-50%); padding: 6px 18px; border-radius: 999px; font: 17px 'Luckiest Guy', sans-serif; color: var(--lime); white-space: nowrap; }
+  .tag.plot { font-size: 16px; } .tag.plot.free { background: #2a5a1a; border-color: #c8ff2e; color: #e8ffb0; box-shadow: 0 3px 0 #1a3a10; }
+  @media (max-width: 640px) {
+    .farmbar { left: 8px; right: 112px; transform: none; overflow-x: auto; scrollbar-width: none; bottom: 64px; }
+    .farmbar .seed { width: 76px; flex: none; } .farmbar i { display: none; } .farmbar .h { display: none; }
+    #nearChip { top: 104px; max-width: calc(100% - 140px); left: 12px; transform: none; font-size: 13px; white-space: normal; }
+    #buildMode { top: 104px; left: auto; right: 150px; transform: none; font-size: 12px; padding: 4px 10px; display: none; }
+    body.building #chat, body.building #chatBtn, body.building #camBtn, body.building #musicBtn, body.building #bagBtn { display: none; }
+  }
+  #crosshair { position: fixed; z-index: 3; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; pointer-events: none;
+    background: linear-gradient(#fff, #fff) center / 2px 100% no-repeat, linear-gradient(#fff, #fff) center / 100% 2px no-repeat; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8)); }
+  /* third person: a ring in the world at the spot a wand or staff shot would stop */
+  #aimRing { position: fixed; z-index: 3; width: 26px; height: 26px; margin: -13px 0 0 -13px; pointer-events: none;
+    border: 3px solid var(--lime); border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.45); }
+  #aimRing.on-target { border-color: #ff4a3a; }
+  #aimRing.lob { border-color: #ffd23a; }
+  #aimArc { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
+  #aimArc i { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #ffd23a; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5); }
+  #viewBtn { padding: 6px 12px; border-radius: 999px; font-size: 15px; }
+  #aimBtn { padding: 6px 12px; border-radius: 999px; font-size: 15px; opacity: 0.55; }
+  #ctrlBtn { padding: 6px 12px; border-radius: 999px; font-size: 14px; background: #2a2f21; box-shadow: 0 3px 0 #0f110c; }
+  @media (pointer: coarse) { #ctrlBtn { display: none; } }
+  #aimBtn.on { opacity: 1; box-shadow: 0 0 0 2px #ff4a3a inset; }
+  .actions .touch { padding: 6px 12px; border-radius: 999px; font-size: 14px; background: linear-gradient(#ffd27a, #e89a2a); box-shadow: 0 3px 0 #8a4a10; }
+  .actions .touch.on { background: linear-gradient(#ff8a8a, #e04a4a); box-shadow: 0 3px 0 #8a1a1a; }
+  /* phones: a visible joystick under the left thumb, jump + attack side by side under the right */
+  #joyRing { position: fixed; z-index: 3; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; pointer-events: none;
+    border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(18, 20, 14, 0.25); }
+  #joyRing i { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: rgba(255, 255, 255, 0.7); }
+  .thumbs { display: contents; }
+  .thumbs .tb { display: none; } /* the extra fight buttons are for touch screens */
+  @media (pointer: coarse) {
+    .help { display: none; }
+    /* the right thumb's cluster: swing in the corner, jump beside it, the rest in an arc above, all
+       clear of the left half (the stick) and of the Use button above them */
+    .thumbs { display: grid; gap: 10px; align-items: center; justify-items: center;
+      grid-template-columns: 52px 52px 84px; grid-template-rows: 52px 52px 84px;
+      grid-template-areas: "lock cast ." "nitro dodge pound" "jump jump attack"; }
+    .thumbs .tb { display: block; width: 52px; height: 52px; border-radius: 50%; padding: 0; font-size: 22px; background: #2a2f21; box-shadow: 0 3px 0 #0f110c, 0 0 10px rgba(255, 255, 255, 0.28); }
+    #lockBtn { grid-area: lock; } #castBtn { grid-area: cast; background: radial-gradient(circle at 35% 30%, #b8e8ff, #3a8ae0 70%); }
+    #nitroBtn { grid-area: nitro; background: radial-gradient(circle at 35% 30%, #f0ff9a, #a8e000 70%); }
+    #dodgeBtn { grid-area: dodge; } #poundBtn { grid-area: pound; }
+    #attackBtn { grid-area: attack; width: 84px; height: 84px; }
+    #jumpBtn { grid-area: jump; width: 64px; height: 64px; font-size: 26px; justify-self: end; }
+    .thumbs { position: fixed; right: max(14px, env(safe-area-inset-right, 0px)); bottom: max(14px, env(safe-area-inset-bottom, 0px)); }
+    /* the other buttons sit above the cluster, two abreast (beside it on a short landscape screen) */
+    .actions { display: grid; grid-template-columns: auto auto; gap: 8px; justify-items: center; bottom: calc(max(14px, env(safe-area-inset-bottom, 0px)) + 232px); }
+    body .nitro { right: auto; left: 12px; bottom: auto; top: 146px; }
+    #chat { width: calc(100% - 240px); } /* clear of the thumb cluster */
+    .realm-guest { left: 12px; right: auto; top: 192px; bottom: auto; transform: none; max-width: min(300px, calc(100% - 180px)); }
+    .actions button { min-height: 44px; min-width: 44px; }
+    .nitro { pointer-events: none; } /* display only: never steal a joystick touch */
+  }
+  @media (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
+    .actions { bottom: max(14px, env(safe-area-inset-bottom, 0px)); right: calc(max(14px, env(safe-area-inset-right, 0px)) + 226px); }
+  }
+  /* Fold closed (very narrow): small buttons two abreast so the column stays short */
+  @media (pointer: coarse) and (max-width: 400px) {
+    .actions { display: grid; grid-template-columns: auto auto; justify-items: center; }
+    .actions .thumbs, .actions .tilt { grid-column: 1 / -1; }
+    .mini { width: 104px; height: 104px; }
+    .pills { top: 120px; }
+    .tl { width: calc(100% - 132px); }
+    body .nitro { bottom: auto; top: 146px; } body .nitro .bar { width: 50px; } body #nitroText { display: none; } /* under the HP panel: the bottom row belongs to the thumbs */
+  }
+  /* Fold open (near-square): nothing tappable on the crease down the middle */
+  @media (pointer: coarse) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
+    body .nitro { right: auto; left: max(12px, env(safe-area-inset-left, 0px)); bottom: 16px; }
+    #nearChip { left: 12px; top: 96px; transform: none; }
+    .farmbar { left: 12px; transform: none; }
+  }
+    background: radial-gradient(ellipse at 50% 30%, #2a3a18, #0c1207 60%, #040604); }
+  @keyframes ldHop { from { transform: translateY(0) scaleY(0.94); } to { transform: translateY(-12px) scaleY(1.04); } }
+  #ldFill { width: 4%; height: 100%; background: linear-gradient(#e6ff7a, #8ad400); box-shadow: 0 0 12px rgba(200, 255, 46, 0.7); transition: width 0.25s; }
+  #fade { position: fixed; inset: 0; z-index: 9; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.7s; }
+
+  @media (max-width: 640px) {
+    .mini { width: 124px; height: 124px; }
+    .mini-label { font-size: 12px; bottom: 6px; }
+    .pills { top: 142px; gap: 6px; }
+    .pill { font-size: 14px; padding: 4px 10px; }
+    .help { display: none; }
+    .nitro { right: auto; left: 12px; bottom: 16px; font-size: 14px; padding: 6px 12px; }
+    .nitro .bar { width: 60px; }
+    .bag { top: 270px; width: min(260px, calc(100% - 24px)); }
+    .tl { width: calc(100% - 156px); }
+    .title { font-size: 16px; }
+    .links a:not(.realm-home) { display: none; }
+  }
+</style>
+<script src="/realm/realm.js"></script>
+<script src="/realm/items.js"></script>
+<script type="importmap">{ "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }</script>
+</head>
+<body>
+<script src="/js/meta/loading.js"></script>
+<script src="/realm/world3d/loader.js"></script>
+<canvas id="scene"></canvas>
+<div id="labels"></div>
+
+<div class="panel tl">
+  <div class="avatar" aria-hidden="true"></div>
+  <div class="tl-body">
+    <div class="title" id="areaTitle">Kingdom Fields</div>
+    <div id="wardIcon" title="Phoenix Ward: your next hit is blocked" hidden>&#128293;</div>
+    <div class="hp"><div id="hpFill"></div><span id="hpText"></span></div>
+    <div class="hp mp"><div id="manaFill"></div><span id="manaText">MP 100 / 100</span></div>
+    <div class="hp st" title="Stamina: dodging and blocking use it"><div id="stFill"></div></div>
+    <div class="links"><a class="realm-home" href="/world">&#10229; Sendy Universe</a> <a href="/kingdomrealm">Hero</a></div>
+  </div>
+</div>
+<div class="chip" id="nearChip" hidden><span class="dot">&#10140;</span><span id="nearText"></span></div>
+
+<div class="mini"><canvas id="minimap" width="240" height="240" aria-label="Minimap"></canvas><div class="mini-label" id="miniLabel"></div></div>
+<div class="floor-badge" id="floorBadge" hidden></div>
+<div class="bosses" id="bosses" hidden></div>
+<div class="pills">
+  <div class="pill" style="--c: #ffb03a"><span>&#127942;</span><b class="lv" id="lvText">Lv 1</b><i id="xpText">0/100 XP</i></div>
+  <div class="pill" style="--c: #ffcf3a" title="Coins"><span>&#129689;</span><b id="goldText">0</b></div>
+  <div class="pill" style="--c: #5ab4ff"><span>&#11088;</span><b id="killText">0</b></div>
+</div>
+
+<div class="nitro"><span>&#9889;</span>NITRO<div class="bar"><div id="nitroFill"></div></div><span id="nitroText">Ready</span></div>
+<div class="actions">
+  <button id="sailBtn" data-tip="Board the boat and set sail (E)" type="button" tabindex="-1" hidden>&#9973; Set sail<kbd>E</kbd></button>
+  <button id="chatBtn" data-tip="Open the chat box (/)" type="button" tabindex="-1" aria-label="Chat">&#128172;<kbd>/</kbd></button>
+  <button id="leaveBtn" data-tip="Leave this area" type="button" tabindex="-1" hidden>&#128682; Leave</button>
+  <button id="camBtn" data-tip="Change how far the camera sits" type="button" tabindex="-1" aria-label="Camera distance">&#127909;</button>
+  <button id="musicBtn" data-tip="Turn the music on, quiet or off" type="button" tabindex="-1" aria-label="Music: on, quiet or off" title="Music: on, quiet or off">&#127925;</button>
+  <div class="tilt"><button id="camUpBtn" data-tip="Tilt the camera higher" type="button" tabindex="-1" aria-label="Camera higher">&#9650;</button><button id="camDownBtn" data-tip="Tilt the camera lower" type="button" tabindex="-1" aria-label="Camera lower">&#9660;</button></div>
+  <button id="viewBtn" data-tip="Switch between camera views (V)" type="button" tabindex="-1" aria-label="Change view">&#128065;<kbd>V</kbd></button>
+  <button id="aimBtn" data-tip="Turn auto-aim on or off (L)" type="button" tabindex="-1" aria-label="Auto-aim">&#127919;<kbd>L</kbd></button>
+  <button id="ctrlBtn" data-tip="Switch between classic and laptop mouse look" type="button" tabindex="-1" aria-label="Controls: classic or laptop mouse look">Classic</button>
+  <button id="buildBtn" data-tip="Place the selected build piece" class="touch" type="button" tabindex="-1" hidden>&#128296; Build</button>
+  <button id="nextBtn" data-tip="Pick the next build piece" class="touch" type="button" tabindex="-1" hidden>&#9654; Next</button>
+  <button id="rotBtn" data-tip="Turn the build piece" class="touch" type="button" tabindex="-1" hidden>&#8635; Turn</button>
+  <button id="breakBtn" data-tip="Break the piece you aim at" class="touch" type="button" tabindex="-1" hidden>&#9935; Break</button>
+  <button id="bagBtn" data-tip="Open your bag (B)" type="button" tabindex="-1">Bag<kbd>B</kbd></button>
+  <div class="thumbs">
+    <button id="lockBtn" data-tip="Lock on to the nearest foe (Tab)" class="tb" type="button" tabindex="-1" aria-label="Lock on">&#127919;</button>
+    <button id="castBtn" data-tip="Cast your spell (K)" class="tb" type="button" tabindex="-1" aria-label="Cast">&#10024;</button>
+    <button id="nitroBtn" data-tip="Boost forward with nitro" class="tb" type="button" tabindex="-1" aria-label="Nitro">&#9889;</button>
+    <button id="dodgeBtn" data-tip="Dodge out of the way (Q)" class="tb" type="button" tabindex="-1" aria-label="Dodge">&#127744;</button>
+    <button id="poundBtn" data-tip="Slam down from the air (C)" class="tb" type="button" tabindex="-1" aria-label="Pound">&#11015;</button>
+    <button id="jumpBtn" data-tip="Jump, tap twice to fly (Space)" type="button" tabindex="-1" aria-label="Jump (double-tap to fly)">&#10514;</button>
+    <button id="attackBtn" data-tip="Swing your weapon (J)" type="button" tabindex="-1" aria-label="Swing">&#9876;&#65039;</button>
+  </div>
+</div>
+<div id="joyRing" hidden><i></i></div>
+<div class="help"><span id="lookHelp"><b>Drag</b> look &middot; <b>Wheel</b> zoom &middot;</span> <b>WASD</b> move &middot; <b>Shift</b> run &middot; <b>Space</b> jump (twice: fly) &middot; <b>C</b> pound &middot; <b>W W</b> nitro &middot; <b>E</b> use &middot; <b>J</b> / click swing &middot; <b>K</b> / right-click cast &middot; <b>Q</b> dodge (<b>A A</b> / <b>D D</b> to the side) &middot; <b>R</b> guard &middot; <b>Tab</b> lock on &middot; <b>1 2 3</b> potions &middot; <b>B</b> bag &middot; <b>/</b> chat &middot; <b>H</b> hide this</div>
+<div id="crosshair" hidden></div>
+<div id="aimRing" hidden></div>
+<div id="aimArc" hidden></div>
+<div id="chat">
+  <div id="chatLog"></div>
+  <div id="chatRow" hidden><input id="chatIn" type="text" placeholder="Say something..." maxlength="200" autocomplete="off"><button id="chatSend" data-tip="Send your message" type="button">Send</button></div>
+  <div id="mpText">Connecting...</div>
+</div>
+<div class="chip toast" id="toast" hidden></div>
+
+<div class="shop" id="shopPanel" hidden>
+  <div class="shop-head"><b id="shopTitle"></b><span id="shopGold"></span><button id="shopClose" data-tip="Close the shop" type="button" aria-label="Close">&#10005;</button></div>
+  <p class="shop-greet" id="shopGreet"></p>
+  <div class="shop-tabs" id="shopTabs"></div>
+  <div class="shop-list" id="shopList"></div>
+</div>
+<div class="panel bag" id="bagPanel" hidden>
+  <div class="bag-head">Bag <button id="gearBtn" data-tip="See what you are wearing" type="button">&#128737; Gear</button><span id="bagGold"></span></div>
+  <div class="bag-grid" id="bagGrid"></div>
+</div>
+<div class="panel" id="arenaBar" hidden><b>ARENA</b><span class="k" id="arenaK"></span><span class="d" id="arenaD"></span><span id="arenaN"></span></div>
+<div id="killFeed"></div>
+<div class="panel farmbar" id="seedBar" hidden></div>
+<div class="panel farmbar" id="buildBar" hidden></div>
+<div class="panel" id="buildMode" hidden></div>
+<div id="death" hidden><div class="panel card">
+  <h1>DEFEATED</h1>
+  <p>You were taken down by <b id="deathBy"></b></p>
+  <div id="deathStats"></div>
+  <div id="deathCount"></div>
+  <div class="btns"><button id="againBtn" data-tip="Return to the arena and fight again" type="button">Back in the arena</button><button id="cityBtn" data-tip="Stay in the city instead" class="alt" type="button">Stay in the city</button></div>
+</div></div>
+<div id="hurtFlash"></div>
+<div id="fade"></div>
+
+<script type="module" src="/realm/world3d/main.js"></script>
+<script type="module" src="/js/tips.js"></script>
+<script type="module" src="/js/support/widget.js"></script>
+</body>
+</html>

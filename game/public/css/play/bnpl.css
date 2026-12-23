@@ -1,0 +1,63 @@
+/* The Layaway Shop's play layer: price tags on a rack, and layaway tickets whose bar and pips fill as the buyer pays. */
+.pl-bnpl-chat:empty { display: none; }
+.pl-bnpl-none { display: grid; justify-items: center; gap: 0.2rem; text-align: center; padding: 0.6rem; }
+.pl-bnpl-none span { font-size: max(var(--text-floor), 2.6rem); }
+.pl-bnpl-none p { margin: 0; color: var(--text-dim); }
+.pl-bnpl-img { width: 100%; aspect-ratio: 5 / 7; object-fit: contain; border-radius: 8px; background: #0a0e1a; display: block; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5); }
+
+/* the rack: each listing is a hanging price tag */
+.pl-bnpl-rack { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 0.6rem; }
+.pl-bnpl-tag { position: relative; display: grid; gap: 0.25rem; justify-items: center; text-align: center; padding: 1.1rem 0.5rem 0.55rem; border-radius: 12px 12px 14px 14px; border: 2px solid var(--o-edge); background: linear-gradient(180deg, rgba(240, 196, 80, 0.14), transparent 45%), var(--glass-well); color: var(--text); font: inherit; cursor: pointer; }
+.pl-bnpl-tag::before { content: ""; position: absolute; top: 0.35rem; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; border: 2px solid var(--o-edge); background: #0a0e1a; }
+.pl-bnpl-tag .pl-bnpl-img { max-width: 96px; }
+.pl-bnpl-tag b { font-weight: 900; font-size: max(var(--text-floor), 0.9rem); }
+.pl-bnpl-tag small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.75rem); line-height: 1.25; }
+.pl-bnpl-tag.is-on { border-color: var(--green-bright); box-shadow: 0 0 16px var(--glow-g); }
+.pl-bnpl-price { padding: 0.05rem 0.55rem; border-radius: 999px; background: var(--o-tint); border: 1.5px solid var(--o-edge); color: var(--gold); font-weight: 900; font-size: max(var(--text-floor), 0.9rem); }
+.pl-bnpl-who { color: var(--diamond) !important; }
+
+/* tickets: a stub with the NFT, then the bar and one pip per installment */
+.pl-bnpl-tickets { display: grid; gap: 0.6rem; }
+.pl-bnpl-ticket { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 0.8rem; align-items: start; padding: 0.7rem; border-radius: var(--r-3); background: var(--glass-well); border: 1px solid var(--d-edge); border-left: 6px dashed var(--o-edge); }
+.pl-bnpl-ticket.is-done { border-left-color: var(--green-bright); opacity: 0.88; }
+.pl-bnpl-ticket.is-lost { border-left-color: var(--r-edge); opacity: 0.8; }
+.pl-bnpl-ticket.is-dead { border-color: var(--red); box-shadow: 0 0 22px rgba(255, 93, 93, 0.25); }
+.pl-bnpl-stub { display: grid; gap: 0.25rem; justify-items: center; }
+.pl-bnpl-stub b { font-family: var(--font-disp); font-weight: 400; color: var(--gold); font-size: max(var(--text-floor), 1.05rem); }
+.pl-bnpl-rowhead { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: center; }
+.pl-bnpl-rowhead > b { font-weight: 900; font-size: max(var(--text-floor), 1rem); }
+.pl-bnpl-parties { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; font-weight: 800; font-size: max(var(--text-floor), 0.88rem); }
+.pl-bnpl-parties i { font-style: normal; color: var(--text-mute); font-weight: 700; }
+.pl-bnpl-pips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.pl-bnpl-pips i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--o-edge); background: transparent; }
+.pl-bnpl-pips i.is-paid { background: var(--gold); border-color: var(--gold); box-shadow: 0 0 8px rgba(240, 196, 80, 0.6); }
+.pl-bnpl-pips i.is-down { border-radius: 5px; }
+.pl-bnpl-ticket .station-actions .verb { padding: 0.55rem 0.9rem; font-size: max(var(--text-floor), 0.9rem); }
+.pl-bnpl-clock { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.6rem; border-radius: 999px; font-weight: 900; font-size: max(var(--text-floor), 0.85rem); border: 1.5px solid var(--d-edge); color: var(--diamond); background: var(--d-tint); }
+.pl-bnpl-clock .countdown { padding: 0; border: 0; background: none; color: inherit; font-size: max(var(--text-floor), 1em); }
+.pl-bnpl-clock.is-red { border-color: var(--r-edge); color: var(--red); background: var(--r-tint); }
+.pl-bnpl-clock.is-late { border-color: var(--red); color: #fff; background: #a32020; animation: pl-bnpl-pulse 0.9s ease-in-out infinite alternate; }
+.pl-bnpl-clock.is-dead { border-color: var(--red); color: #fff; background: #5a0f0f; }
+
+/* the consignment desk */
+.pl-bnpl-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 0.5rem; }
+.pl-bnpl-pick { display: grid; gap: 0.25rem; padding: 0.35rem; border-radius: 10px; border: 2px solid var(--ctl-fill-lo); background: var(--ctl-fill-lo); color: var(--ctl-ink); font: inherit; font-weight: 800; font-size: max(var(--text-floor), 0.72rem); line-height: 1.15; cursor: pointer; overflow-wrap: anywhere; }
+.pl-bnpl-pick.is-on { background: var(--green-bright); border-color: var(--green-bright); box-shadow: 0 0 14px var(--glow-g); }
+.pl-bnpl-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 0.5rem; }
+.pl-bnpl-quote, .pl-bnpl-hint { margin: 0; font-weight: 800; color: var(--gold); font-size: max(var(--text-floor), 0.88rem); }
+.pl-bnpl-sep { color: var(--text-mute); font-weight: 900; }
+.pl-bnpl-list { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.3rem; font-weight: 700; font-size: max(var(--text-floor), 0.88rem); }
+
+@keyframes pl-bnpl-pulse { from { box-shadow: 0 0 0 rgba(255, 93, 93, 0); } to { box-shadow: 0 0 16px rgba(255, 93, 93, 0.8); } }
+@media (prefers-reduced-motion: reduce) { .pl-bnpl-clock.is-late { animation: none; } }
+html.motion-off .pl-bnpl-clock.is-late { animation: none; }
+@media (max-width: 520px) { .pl-bnpl-ticket { grid-template-columns: 64px minmax(0, 1fr); gap: 0.6rem; padding: 0.55rem; } }
+
+/* folded shelves at the bottom of the shop */
+.pl-bnpl-fold { grid-column: 1 / -1; display: grid; gap: 0.8rem; }
+.pl-bnpl-fold > summary { list-style: none; cursor: pointer; justify-self: start; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; padding: 0.6rem 1.15rem; border-radius: 18px; background: var(--ctl-fill); color: var(--ctl-ink); border: 2px solid var(--ctl-fill); font-weight: 900; font-size: max(var(--text-floor), 1rem); box-shadow: 0 4px 0 var(--green-dark); }
+.pl-bnpl-fold > summary::-webkit-details-marker { display: none; }
+.pl-bnpl-fold > summary::after { content: "▾"; transition: transform var(--dur-2) ease; }
+.pl-bnpl-fold[open] > summary::after { transform: rotate(180deg); }
+.pl-bnpl-fold > summary:hover { background: var(--ctl-fill-hi); }
+.pl-bnpl-fold > summary small { font-weight: 700; font-size: max(var(--text-floor), 0.8rem); opacity: 0.85; }

@@ -1,0 +1,178 @@
+/* Send Town's shell (js/sendrh/shell.js): the HUD's Send ID chip, the account
+   sheet, the email forms, the bell's Send Town half, the wallet gate, and the
+   ghosts that show themselves in every building. Every class is .rh-*. */
+
+/* --- the HUD chip --------------------------------------------------------------- */
+.rh-chip { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.05rem; padding: 0.15rem 0.75rem; line-height: 1.15; border-color: color-mix(in srgb, var(--rh-green) 45%, var(--ink-5)); flex-shrink: 0; position: relative; min-height: 44px; }
+.rh-chip:hover { border-color: var(--rh-green); }
+.rh-chip-who { display: flex; align-items: baseline; gap: 0.3rem; max-width: 15ch; }
+.rh-chip-handle { font-size: max(var(--text-floor), 0.8rem); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.rh-chip-no { font-size: max(var(--text-floor), 0.68rem); color: var(--text-mute); font-weight: 700; white-space: nowrap; }
+.rh-chip-l2 { display: flex; align-items: center; gap: 0.4rem; }
+.rh-chip-power { display: inline-flex; align-items: center; gap: 0.1rem; color: var(--rh-green); font-size: max(var(--text-floor), 0.8rem); }
+.rh-chip-power b { color: var(--text); font-variant-numeric: tabular-nums; }
+.rh-chip-lv { padding: 0 0.4rem; border-radius: var(--r-pill); background: color-mix(in srgb, var(--rh-green) 18%, transparent); color: var(--rh-green); font-size: max(var(--text-floor), 0.68rem); font-weight: 900; white-space: nowrap; }
+.rh-chip-dot { position: absolute; top: -3px; right: -3px; width: 12px; height: 12px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px var(--ink-1); }
+.rh-chip-join { flex-direction: row; align-items: center; border-color: var(--rh-green); color: var(--rh-green); animation: rh-call 2s ease-out infinite; }
+.rh-chip-join b { color: var(--text); }
+@keyframes rh-call { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--rh-green) 55%, transparent); } 100% { box-shadow: 0 0 0 12px transparent; } }
+/* wide screens: the Send ID is the third line of the HUD's name block, and the chip steps aside */
+.rh-who { display: flex; align-items: center; gap: 0.15rem; max-width: 30ch; overflow: hidden; white-space: nowrap; font-size: max(var(--text-floor), 0.72rem); font-weight: 700; color: var(--text-dim); }
+.rh-who b { color: var(--text); }
+.rh-who .rh-who-handle { color: var(--rh-green); overflow: hidden; text-overflow: ellipsis; min-width: 0; margin-right: 0.15rem; }
+.rh-who-no { color: var(--text-dim); }
+.rh-who .rh-chip-lv { margin-left: 0.15rem; }
+.rh-who-out { width: 9px; height: 9px; border-radius: 50%; background: var(--gold); margin-left: 0.3rem; flex-shrink: 0; }
+.rh-who-join { color: var(--rh-green); font-weight: 900; }
+@media (max-width: 1440px) { .rh-who .rh-who-handle { display: none; } }
+/* the Send Power meter costs the HUD some width: up to 1440 px the chain pill shows just its icon (its tooltip and the wallet sheet say the rest) */
+@media (max-width: 1440px) { .hud-net b { display: none; } .hud-net { padding-inline: 0.55rem; } }
+@media (min-width: 1151px) { .rh-chip { display: none; } }
+/* with a Send ID the HUD's Send Power meter (meta/power.js) shows SendRH.com's Send Power and the name block the level, and the avatar opens the
+   account: the chip stays only while it has something of its own to say (join, or the signed-out dot) */
+.rh-chip:not(.rh-chip-join):not(.rh-chip-out) { display: none; }
+/* with no wallet there is no SEND pill: the streak must not be the one the narrow layouts hide */
+.hud-purse.rh-nowallet .hud-pill:nth-child(3) { display: inline-flex !important; }
+@media (min-width: 761px) and (max-width: 1150px) { .rh-chip-who { display: none; } .rh-chip-join b, .rh-chip-lv { display: none; } .rh-chip { padding: 0.15rem 0.55rem; } }
+@media (max-width: 760px) {
+  .rh-chip { min-height: 36px; padding: 0.2rem 0.5rem; }
+  .rh-chip-who, .rh-chip-join b { display: none; }
+}
+@media (max-width: 420px) { .rh-chip-lv { display: none; } }
+@media (max-width: 480px) { .rh-chip-free { display: none; } } /* (the pill is "Sign up" there, the chip's and the power meter's (meta/power.js): the whole words ran under the 💎 pill) */
+
+/* --- the account sheet ----------------------------------------------------------- */
+.rh-account { gap: 0.9rem; }
+.rh-id-card { display: grid; gap: 0.6rem; padding: 0.9rem; border-radius: var(--r-3); border: 1.5px solid color-mix(in srgb, var(--rh-green) 40%, var(--ink-5)); background: linear-gradient(160deg, color-mix(in srgb, var(--rh-green) 10%, transparent), transparent 60%), var(--ink-2); }
+.rh-id-top { display: flex; align-items: center; gap: 0.7rem; }
+.rh-id-badge { font-size: max(var(--text-floor), 2rem); line-height: 1; }
+.rh-id-handle { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.35rem); color: var(--green-bright); overflow-wrap: anywhere; }
+.rh-id-no { color: var(--text-dim); font-weight: 800; font-size: max(var(--text-floor), 0.85rem); }
+.rh-id-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.rh-power { display: grid; gap: 0.4rem; }
+.rh-power-num { font-size: max(var(--text-floor), 1rem); color: var(--rh-green); }
+.rh-power-num b { font-size: max(var(--text-floor), 1.5rem); color: var(--text); font-variant-numeric: tabular-nums; }
+.rh-section { display: grid; gap: 0.5rem; }
+.rh-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.rh-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.45rem 0.6rem; border-radius: var(--r-2); background: var(--ink-2); border: 1px solid var(--ink-4); font-size: max(var(--text-floor), 0.88rem); }
+.rh-list code { font-family: var(--mono); font-size: max(var(--text-floor), 0.85rem); }
+.rh-callout { display: grid; gap: 0.5rem; padding: 0.8rem; border-radius: var(--r-2); border: 1.5px solid var(--o-edge); background: var(--o-tint); }
+.rh-callout p { margin: 0; }
+.rh-proof { display: grid; gap: 0.4rem; }
+
+/* --- forms: join, email --------------------------------------------------------------- */
+.rh-join, .rh-form { display: grid; gap: 0.6rem; text-align: left; }
+.rh-small { gap: 0.45rem; }
+.rh-hint { color: var(--text-mute); font-weight: 600; font-size: max(var(--text-floor), 0.8rem); }
+.rh-hint.good { color: var(--rh-green); }
+.rh-hint.bad { color: var(--red); }
+.rh-err { color: var(--red); font-weight: 700; font-size: max(var(--text-floor), 0.88rem); margin: 0; min-height: 0; }
+.rh-err:empty { display: none; }
+.rh-checks { display: grid; gap: 0.1rem; }
+.rh-checks label.check { min-height: 40px; flex-wrap: wrap; }
+.rh-terms { margin: -0.2rem 0 0.2rem 2.2rem; }
+.rh-terms summary { cursor: pointer; color: var(--green-bright); text-decoration: underline; font-weight: 700; font-size: max(var(--text-floor), 0.82rem); min-height: 32px; display: flex; align-items: center; }
+.rh-terms p { margin: 0.3rem 0 0; font-weight: 500; font-size: max(var(--text-floor), 0.82rem); }
+.rh-more summary { cursor: pointer; color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.85rem); min-height: 36px; display: flex; align-items: center; }
+.rh-more[open] { display: grid; gap: 0.5rem; }
+.rh-pw { display: flex; gap: 0.4rem; align-items: center; }
+.rh-pw input { flex: 1; min-width: 0; }
+.rh-email { display: grid; gap: 0.7rem; }
+.rh-tabs { display: flex; gap: 0.4rem; }
+.rh-tabs .chip.btnlike { min-height: 40px; flex: 1; justify-content: center; font-size: max(var(--text-floor), 0.9rem); }
+.title-menu .rh-join, .title-menu .rh-email { max-width: 380px; }
+.title-menu .rh-checks label.check { color: var(--text); }
+
+/* --- the bell's Send Town half ------------------------------------------------------- */
+.rh-bell { display: grid; gap: 0.5rem; }
+.rh-bell .row { align-items: center; }
+.rh-notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.rh-note { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.45rem 0.5rem; border-radius: var(--r-2); background: var(--ink-2); border: 1px solid var(--ink-4); }
+.rh-note.unread { border-color: color-mix(in srgb, var(--rh-green) 50%, var(--ink-4)); background: color-mix(in srgb, var(--rh-green) 7%, var(--ink-2)); }
+.rh-note-icon { font-size: max(var(--text-floor), 1.1rem); line-height: 1.4; }
+.rh-note-text { flex: 1; min-width: 0; text-align: left; background: none; border: 0; color: var(--text); font: inherit; font-size: max(var(--text-floor), 0.88rem); cursor: pointer; padding: 0.2rem 0; overflow-wrap: anywhere; min-height: 32px; }
+.rh-note-text:hover { color: var(--green-bright); }
+.rh-mute { flex-shrink: 0; }
+.rh-ci { margin: 0.4rem 0 0; font-size: max(var(--text-floor), 0.88rem); }
+.rh-ci.good { color: var(--rh-green); font-weight: 700; }
+div.rh-ci { display: grid; gap: 0.4rem; }
+
+/* --- connect a wallet (an email-only player in a place that moves money) ------------- */
+.rh-wallet-gate { display: grid; gap: 0.5rem; margin: 0.8rem 0; padding: 0.9rem 1rem; border-radius: var(--r-3); border: 1.5px solid var(--o-edge); background: var(--o-tint); }
+.rh-wallet-gate b { font-family: var(--font-disp); font-weight: 400; color: var(--gold); font-size: max(var(--text-floor), 1.15rem); }
+.rh-wallet-gate p { margin: 0; }
+.rh-wallet-gate .stack { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+/* --- the ghosts ---------------------------------------------------------------------- */
+.rh-ghost {
+  position: fixed; z-index: 70; display: grid; justify-items: center; gap: 0.1rem; padding: 0.3rem 0.4rem; min-width: 56px; min-height: 56px;
+  border: 0; border-radius: 50% 50% 40% 40%; background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.18), transparent 70%); color: var(--text); cursor: pointer;
+  filter: drop-shadow(0 0 14px rgba(200, 230, 255, 0.55)); animation: rh-ghost-in 0.5s var(--ease-pop) both, rh-ghost-float 2.6s ease-in-out 0.5s infinite;
+}
+.rh-ghost-body { font-size: max(var(--text-floor), 2.1rem); line-height: 1; }
+.rh-ghost-say { padding: 0.05rem 0.45rem; border-radius: var(--r-pill); background: rgba(5, 6, 4, 0.85); color: var(--text); font-weight: 800; font-size: max(var(--text-floor), 0.72rem); white-space: nowrap; }
+.rh-ghost:hover .rh-ghost-body, .rh-ghost:focus-visible .rh-ghost-body { transform: scale(1.12); }
+.rh-ghost.busy { cursor: progress; animation: rh-ghost-in 0.5s var(--ease-pop) both, rh-ghost-shiver 0.4s linear infinite; }
+.rh-ghost.caught { animation: rh-ghost-out 0.6s ease-in forwards; }
+.rh-ghost.still, html.motion-off .rh-ghost { animation: none; }
+.rh-ghost.still.caught, html.motion-off .rh-ghost.caught { opacity: 0; transition: opacity 0.3s; }
+@keyframes rh-ghost-in { from { opacity: 0; transform: translateY(12px) scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes rh-ghost-float { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-10px) rotate(4deg); } }
+@keyframes rh-ghost-shiver { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+@keyframes rh-ghost-out { to { opacity: 0; transform: translateY(-60px) scale(1.4); } }
+@media (prefers-reduced-motion: reduce) { .rh-ghost, .rh-ghost.busy, .rh-chip-join { animation: none; } .rh-ghost.caught { animation: none; opacity: 0; } }
+html.motion-off .rh-chip-join { animation: none; }
+
+/* --- the title screen with a Send ID or email form in its menu: room to scroll, less chrome --- */
+.title-screen:has(.title-menu .rh-join, .title-menu .rh-email) { overflow-y: auto; align-items: start; align-content: start; }
+.title-screen:has(.title-menu .rh-join, .title-menu .rh-email) .title-tag { display: none; }
+@media (max-width: 760px) {
+  .title-screen:has(.title-menu .rh-join, .title-menu .rh-email) .title-sendy { min-height: 0; display: none; }
+  .title-screen:has(.title-menu .rh-join, .title-menu .rh-email) .title-name { font-size: max(var(--text-floor), 3rem); }
+  .title-menu .rh-join, .title-menu .rh-email { text-align: left; width: 100%; }
+}
+
+/* "Connect your SendRH.com account" (sendrh/connect.js): the ID Office's station, your profile, the account sheet */
+.rh-connect { display: grid; gap: 0.5rem; justify-items: start; min-width: 0; }
+.rh-connect:empty { display: none; }
+.rh-connect.is-compact { padding: 0.6rem 0.7rem; border-radius: var(--r-2); border: 1px dashed var(--g-edge); background: var(--glass-well); }
+.rh-connect-title { font-size: max(var(--text-floor), 1rem); }
+.rh-connect-what { margin: 0; font-size: max(var(--text-floor), 0.88rem); }
+.rh-connect-head { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.rh-connect-badge { white-space: normal; }
+.rh-connect-nums { gap: 0.4rem; }
+.rh-connect small { font-size: max(var(--text-floor), 0.8rem); }
+.rh-connect-go { white-space: normal; text-align: center; }
+.rh-connect-note { margin: 0; font-size: max(var(--text-floor), 0.85rem); }
+.rh-connect-note.good { color: var(--green-bright); }
+.rh-connect-note.bad { color: var(--red); }
+
+/* "Connect wallet (SendRH account)" (sendrh/wallet.js): the button beside Sign in with SendRH.com, the wallet list, the answer */
+.rh-wallet-go { white-space: normal; text-align: center; }
+.rh-wallet-go[aria-busy="true"] { opacity: 0.7; cursor: progress; }
+.rh-wallets { display: grid; gap: 0.7rem; min-width: 0; }
+.rh-wallet-what { margin: 0; font-size: max(var(--text-floor), 0.92rem); }
+.rh-wallet-list { display: grid; gap: 0.45rem; }
+.rh-wallet { display: flex; align-items: center; gap: 0.6rem; justify-content: flex-start; min-height: 48px; text-align: left; white-space: normal; }
+.rh-wallet img, .rh-wallet-dot { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 8px; display: grid; place-items: center; font-size: max(var(--text-floor), 1.1rem); }
+.rh-wallet small { margin-left: auto; font-size: max(var(--text-floor), 0.78rem); color: inherit; opacity: 0.75; }
+.rh-wallet-sub { margin: 0.2rem 0 0; font-size: max(var(--text-floor), 0.82rem); text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.75; }
+.rh-wallet-default { min-height: 54px; } /* Robinhood Wallet, the default (sendrh/robinhood.js) */
+.rh-wallet-default small { opacity: 0.9; }
+.rh-wallet-said { font-size: max(var(--text-floor), 0.85rem); }
+.rh-wallet-create { margin-top: 0.4rem; white-space: normal; text-align: center; }
+.modal.rh-wallet-modal { z-index: 650; } /* the title screen is 600: the list opens over it */
+
+/* --- a player's SendRH.com profile picture (js/sendrh/face.js): a round crop laid over today's face, which stays
+   underneath (and shows again if the picture won't load) ----------------------------------------------------------- */
+.has-rh-face { position: relative; }
+.has-rh-face > .rh-face { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: var(--ink-1, var(--ink-3, #14170f)); pointer-events: none; }
+.hud-avatar.has-rh-face > .hud-ring { z-index: 1; }
+.rh-id-badge.has-rh-face, .meta-me-badge.has-rh-face { border-radius: 50%; }
+.rh-id-badge.has-rh-face { display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; flex: 0 0 2.4rem; }
+.pl-power-av.has-rh-face, .pl-season-av.has-rh-face { display: inline-block; width: 1.4em; height: 1.4em; vertical-align: middle; justify-self: center; }
+.meta-chat-face { display: inline-block; width: 1.25em; height: 1.25em; margin-right: 0.3em; vertical-align: -0.25em; border-radius: 50%; }
+.meta-plate-face { display: block; width: 26px; height: 26px; margin: 0 auto 1px; border-radius: 50%; border: 1.5px solid rgba(198, 240, 0, 0.6); }
+.meta-plate-face[hidden] { display: none; }
+.rh-face-again { appearance: none; border: 1px dashed color-mix(in srgb, var(--rh-green, var(--green-bright, #c6f000)) 55%, transparent); background: transparent; color: var(--text-dim, var(--text-dim, #b6beac)); border-radius: var(--r-pill, 999px); padding: 0.2rem 0.6rem; cursor: pointer; font: inherit; font-size: max(var(--text-floor), 0.78rem); text-align: left; }
+.rh-face-again:hover, .rh-face-again:focus-visible { color: #fff; border-style: solid; }

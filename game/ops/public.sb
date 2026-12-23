@@ -1,0 +1,114 @@
+;; The public game server's sandbox (macOS sandbox-exec). game/ops/public-run.sh starts
+;; `node game/server.mjs` under it; game/ops/README.md says what it allows, denies and why.
+;;
+;; Everything is denied unless a rule below allows it. Rules are read top to bottom and the
+;; last rule that matches wins, so the denials at the end beat the broader allows above them.
+;;
+;; Parameters (sandbox-exec -D NAME=value; public-run.sh passes them, all absolute real paths):
+;;   PROJECT        the project folder (code, node_modules, artifacts, lib, game)
+;;   NODE_BIN       the node binary; NODE_PREFIX its install folder (bin/, lib/, include/)
+;;   SAVE           the public practice save (SEND_GAME_SAVE)
+;;   TESTNET_STATE  the public instance's testnet state (SEND_TESTNET_STATE, by default
+;;                  game/.public-testnet: its testnet SendRH store and keyring, players' saves, and
+;;                  the testnet cast's and operator's key files once they are put there)
+;;   TMP            the server's own temp folder (TMPDIR)
+;;   HOME           the user's home folder (named only to deny it)
+;;   PORT           the one TCP port the server may listen on
+
+(version 1)
+(deny default)
+
+;; Apple's base rules: dyld and the system libraries, /System, /usr/lib, /usr/share, the
+;; timezone data, /dev/null, /dev/random, a few system daemons (logging, notifications,
+;; directory lookups). No user folder.
+(import "system.sb")
+
+(define PROJECT (param "PROJECT"))
+(define NODE_BIN (param "NODE_BIN"))
+(define NODE_PREFIX (param "NODE_PREFIX"))
+(define SAVE (param "SAVE"))
+(define TESTNET_STATE (param "TESTNET_STATE"))
+(define TMP (param "TMP"))
+(define HOME (param "HOME"))
+(define PORT (param "PORT"))
+(define (under dir rel) (string-append dir rel))
+
+;; --- processes -----------------------------------------------------------------------------
+;; Only node itself, which sandbox-exec starts: no fork, so no child processes (no shell, no
+;; other program). The server has no child_process use (game/ops/README.md, audit).
+(allow process-exec (literal NODE_BIN))
+(allow process-info* (target self))
+(allow signal (target self))
+
+;; --- reading -------------------------------------------------------------------------------
+;; The runtime and the project.
+(allow file-read* (subpath NODE_PREFIX))
+(allow file-read* (subpath PROJECT))
+;; Walking down to them (stat of each parent folder: Node resolves real paths). Not a listing.
+(allow file-read-metadata (path-ancestors PROJECT) (path-ancestors NODE_PREFIX) (path-ancestors SAVE) (path-ancestors TMP) (path-ancestors TESTNET_STATE))
+;; Name lookups and the system's network settings.
+(allow file-read*
+       (literal "/private/etc/hosts")
+       (literal "/private/etc/resolv.conf")
+       (literal "/private/etc/localtime")
+       (literal "/private/var/run/resolv.conf")
+       (literal "/Library/Preferences/com.apple.networkd.plist")
+       (literal "/private/etc/ssl/cert.pem")
+       (literal "/private/etc/ssl/openssl.cnf"))
+(allow file-read-metadata (literal "/private") (literal "/private/etc") (literal "/private/var") (literal "/private/var/run") (literal "/private/etc/ssl"))
+
+;; --- writing -------------------------------------------------------------------------------
+;; The public save, the public instance's testnet state (its SendRH store and their keyring,
+;; players' saves, the cast moves' journal) and its own temp folder. The testnet cast's and
+;; operator's key files there it may only read. Logs need no rule: public-run.sh opens the log
+;; file before the sandbox starts, and the server writes to the descriptor it inherits.
+(allow file-read* file-write* (subpath SAVE) (subpath TESTNET_STATE) (subpath TMP))
+(deny file-write*
+      (literal (under TESTNET_STATE "/cast-keys.json"))
+      (literal (under TESTNET_STATE "/operator-key.json")))
+(allow file-write-data (literal "/dev/null") (literal "/dev/zero"))
+
+;; --- network -------------------------------------------------------------------------------
+;; Listen on PORT only. (sandbox-exec names an address only as localhost or *, and its localhost
+;; also matches 0.0.0.0 when binding, so the address itself is kept to 127.0.0.1 by
+;; public-run.sh and game/ops/loopback-only.mjs; see the README.)
+(allow network-bind network-inbound (local tcp (string-append "localhost:" PORT)))
+;; Out: TCP port 443 only (the testnet's RPC, the Anthropic API if a key is ever set), to any
+;; host on the internet: sandbox-exec cannot name hosts. Never this machine itself (the denial
+;; below): not this machine's own game, the wallets' bridges, the tunnel's metrics. No UDP and no
+;; other port.
+(allow network-outbound (remote tcp "*:443"))
+(deny network-outbound (remote ip "localhost:*"))
+;; Name lookups go through the system resolver (mDNSResponder's socket), not raw DNS. No other
+;; local socket (the ssh-agent's, a wallet's, Docker's...).
+(allow network-outbound (literal "/private/var/run/mDNSResponder"))
+(allow mach-lookup (global-name "com.apple.SystemConfiguration.DNSConfiguration"))
+(allow file-read-metadata (literal "/private/var/db"))
+(allow system-socket (socket-domain AF_INET) (socket-domain AF_INET6) (socket-domain AF_UNIX))
+
+;; --- denied, whatever the rules above say -------------------------------------------------
+;; This machine's own game: the practice save and its backups (store keys, sessions), and the
+;; agents' settings. Nothing in the project is ever written except the folders allowed above.
+(deny file-read* file-write* (prefix (under PROJECT "/game/.save")))
+(deny file-read* file-write* (subpath (under PROJECT "/.agents")))
+;; This machine's own game's testnet state (its testnet keys, its SendRH store), unless the public
+;; instance was deliberately pointed at it (SEND_TESTNET_STATE, README "The testnet at go-live").
+(unless (string=? TESTNET_STATE (under PROJECT "/game/.testnet"))
+  (deny file-read* file-write* (subpath (under PROJECT "/game/.testnet"))))
+;; The rest of the home folder is already out of reach (nothing above allows it: only the
+;; project, the runtime and the save folders, and a stat of the folders on the way to them).
+;; These name the places that matter most once more, so no allow above can open them: the
+;; Desktop (JustSendIt), Documents, Downloads, Library (browsers, wallets, Keychains, Hardhat's
+;; keystore, cloudflared's token), ~/.ssh, ~/.config, ~/.gnupg, ~/.aws.
+(deny file-read* file-write*
+      (subpath (under HOME "/Desktop"))
+      (subpath (under HOME "/Documents"))
+      (subpath (under HOME "/Downloads"))
+      (subpath (under HOME "/Library"))
+      (subpath (under HOME "/.ssh"))
+      (subpath (under HOME "/.config"))
+      (subpath (under HOME "/.gnupg"))
+      (subpath (under HOME "/.aws")))
+(deny file-write* (subpath NODE_PREFIX))
+;; macOS's CoreFoundation looks for ~/.CFUserTextEncoding at start; it does without (quietly).
+(deny file-read* (with no-report) (literal (under HOME "/.CFUserTextEncoding")))

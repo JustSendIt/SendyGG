@@ -1,0 +1,21 @@
+/* The SendRH.com Kiosk's play layer: an information booth with a card game, beside SendRH.com's tools (css/rh-directory.css). */
+.pl-kiosk-layout { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); align-items: start; }
+@media (max-width: 1000px) { .pl-kiosk-layout { grid-template-columns: minmax(0, 1fr); } }
+.pl-kiosk-layout .rhd-list { grid-template-columns: minmax(0, 1fr); }
+.pl-kiosk-card { display: grid; gap: 0.4rem; justify-items: center; text-align: center; min-height: 148px; align-content: center; padding: 1rem; border-radius: var(--r-3); background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--neon-cyan) 14%, var(--ink-3)), var(--ink-1)); border: 2px solid color-mix(in srgb, var(--neon-cyan) 35%, transparent); transition: transform var(--dur-3) var(--ease-out), border-color var(--dur-2) ease; }
+.pl-kiosk-card.is-flipped { animation: pl-kiosk-flip 0.45s var(--ease-out); }
+.pl-kiosk-card.is-right { border-color: var(--green-bright); box-shadow: 0 0 22px var(--glow-g); }
+.pl-kiosk-card.is-wrong { border-color: var(--gold); }
+@keyframes pl-kiosk-flip { from { transform: rotateY(90deg); } to { transform: rotateY(0); } }
+.pl-kiosk-q { color: var(--text-dim); font-weight: 800; letter-spacing: 0.04em; font-size: max(var(--text-floor), 0.82rem); }
+.pl-kiosk-name { font-size: max(var(--text-floor), 1.6rem); color: var(--neon-cyan); line-height: 1.15; overflow-wrap: anywhere; }
+.pl-kiosk-card.is-right .pl-kiosk-name { color: var(--green-bright); }
+.pl-kiosk-ans { max-width: 46ch; font-size: max(var(--text-floor), 0.95rem); }
+.pl-kiosk-picks { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; }
+.pl-kiosk-pick { min-height: 52px; flex: 1 1 220px; max-width: 320px; }
+.pl-kiosk-next { min-height: 52px; flex: 1 1 100%; max-width: 660px; }
+.pl-kiosk-tally .rewards { justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .pl-kiosk-card { transition: none; } .pl-kiosk-card.is-flipped { animation: none; } }
+html.motion-off .pl-kiosk-card.is-flipped { animation: none; }
+/* the simple card (engine/front.js): a tool a line, its button at the end */
+@media (min-width: 601px) { .is-front .rhd-row { align-items: center; } }

@@ -1,0 +1,111 @@
+/* Sendy's Universe, the Sendy Ski Resort (js/meta/ski/*.js): the readout, the "Send It!" pop, the Send Cup's clock,
+   a heat's banner and countdown, the Sendy Ski Lodge card and the resort's sheet.
+   House rules hold: every font-size is max(var(--text-floor), …); control labels are near-black on a light fill;
+   motion stops with reduced motion or html.motion-off. */
+
+:root { --ski-ink: var(--ink-3, #14170f); --ski-lime: var(--green-bright, #c6f000); --ski-cyan: var(--neon-cyan, #45e5ff); --ski-snow: var(--ctl-2-fill, #f4f6f0); }
+
+/* the altimeter steps aside on the mountains: the readout takes its spot */
+.meta-layer.ski-on > .sky-alt { display: none; }
+
+/* ===== the readout: speed and the trail you're on (over the bottom right, like the altimeter) ===== */
+.ski-read { position: absolute; right: var(--g-r, 14px); bottom: calc(var(--g-b, 12px) + var(--low-h, 100px) + var(--g, 12px)); z-index: 3; pointer-events: none; padding: 0.2rem 0.7rem; border-radius: var(--r-pill, 999px); background: rgba(6, 9, 5, 0.86); border: 2px solid var(--k, #9fe0ff); color: var(--text, #f2f6ec); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; max-width: calc(100vw - 2 * var(--g-r, 14px)); overflow: hidden; text-overflow: ellipsis; font-size: max(var(--text-floor), 0.84rem); opacity: 0; transition: opacity 0.25s ease; }
+.ski-read.on { opacity: 1; }
+/* on a chairlift or a gondola: skip the ride (Space does the same), with the seconds it has left (top middle, where the
+   Send Cup's clock shows on a run: Sendy's box, the chat and the readout keep the bottom) */
+.ski-skip { position: absolute; left: 50%; top: calc(var(--g-t, 12px) + var(--top-off, 0px) + 0.2rem); z-index: 4; transform: translateX(-50%); max-width: calc(100vw - 2 * var(--g-r, 14px)); display: none; align-items: center; gap: 0.5rem; padding: 0.35rem 0.9rem; border-radius: var(--r-pill, 999px); border: 2px solid var(--ski-ink); background: var(--ski-lime); color: var(--ski-ink); font: inherit; font-weight: 800; font-size: max(var(--text-floor), 0.95rem); white-space: nowrap; cursor: pointer; pointer-events: auto; box-shadow: 0 4px 16px rgba(6, 9, 5, 0.5); }
+.ski-skip.on { display: inline-flex; }
+.ski-skip:hover, .ski-skip:focus-visible { background: #e2ff5c; }
+.ski-skip-key { padding: 0.02rem 0.45rem; border-radius: 6px; border: 1.5px solid var(--ski-ink); background: var(--ctl-2-fill, #f4f6f0); font-size: max(var(--text-floor), 0.8rem); }
+.ski-skip-left { font-variant-numeric: tabular-nums; opacity: 0.8; font-size: max(var(--text-floor), 0.85rem); }
+/* (a touch screen has no Space; a phone keeps it short, low in the middle, clear of the minimap and the chat) */
+@media (hover: none) and (pointer: coarse) { .ski-skip-key { display: none; } }
+@media (max-width: 699px) { .ski-skip { top: auto; bottom: 30%; } .ski-skip-to, .ski-skip-key { display: none; } }
+
+/* ===== Send It! and the trick's name, in the middle band ===== */
+.ski-pop { position: absolute; left: 50%; top: 30%; z-index: 6; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 0.2rem; pointer-events: none; text-align: center; opacity: 0; transition: opacity 0.3s ease; max-width: min(92vw, 640px); }
+.ski-pop.on { opacity: 1; }
+.ski-send { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.05em; line-height: 1; color: var(--ski-lime); font-size: max(var(--text-floor), clamp(3.2rem, 11vw, 6.5rem)); text-shadow: 0 0 28px rgba(198, 240, 0, 0.9), 0 6px 0 var(--ski-ink), 0 12px 32px rgba(0, 0, 0, 0.7); white-space: nowrap; }
+.ski-pop-label { padding: 0.22rem 0.8rem; border-radius: var(--r-pill, 999px); background: rgba(6, 9, 5, 0.86); color: var(--text, #f2f6ec); font-weight: 800; font-size: max(var(--text-floor), 1.02rem); }
+.ski-pop-pts { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.04em; color: var(--ski-snow); font-size: max(var(--text-floor), 1.6rem); text-shadow: 0 0 16px rgba(255, 255, 255, 0.55), 0 3px 0 var(--ski-ink); }
+.ski-pop.sketchy .ski-pop-label { color: #ffd08a; }
+.ski-pop.small { top: 22%; }
+.ski-pop.small.bad .ski-pop-label { border: 1.5px solid #ff5c5c; }
+.ski-pop.pop { animation: ski-pop 0.8s var(--ease-out, ease-out); }
+.ski-pop.send.pop .ski-send { animation: ski-wobble 1.2s ease-in-out; }
+@keyframes ski-pop { 0% { transform: translate(-50%, -50%) scale(1.7); opacity: 0; } 20% { transform: translate(-50%, -50%) scale(0.94); opacity: 1; } 34% { transform: translate(-50%, -50%) scale(1.04); } 100% { transform: translate(-50%, -50%) scale(1); } }
+@keyframes ski-wobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 60% { transform: rotate(3deg); } }
+
+/* ===== the Send Cup's clock and a heat's banner (the top band) ===== */
+.ski-run { position: absolute; left: 50%; top: calc(var(--g-t, 12px) + var(--top-off, 0px) + 0.2rem); z-index: 4; transform: translateX(-50%); pointer-events: none; padding: 0.28rem 0.9rem; border-radius: var(--r-pill, 999px); background: rgba(6, 9, 5, 0.88); border: 2px solid var(--ski-snow); color: var(--text, #f2f6ec); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: max(var(--text-floor), 1.02rem); display: none; }
+.ski-run.on { display: block; }
+.ski-heat { position: absolute; left: 50%; top: calc(var(--g-t, 12px) + var(--top-off, 0px) + 2.6rem); z-index: 4; transform: translateX(-50%); pointer-events: none; display: none; justify-items: center; gap: 0.1rem; padding: 0.4rem 0.9rem; border-radius: 14px; background: rgba(6, 9, 5, 0.88); border: 1.5px solid rgba(255, 255, 255, 0.6); color: #f4f6f0; text-align: center; max-width: min(92vw, 520px); font-size: max(var(--text-floor), 0.86rem); }
+.ski-heat.on { display: grid; }
+.ski-heat b { color: var(--ski-snow); font-size: max(var(--text-floor), 0.95rem); }
+.ski-heat b[data-left]::after { content: " · " attr(data-left); color: var(--ski-lime); }
+.ski-heat.done span { font-variant-numeric: tabular-nums; }
+.ski-count { position: absolute; left: 50%; top: 40%; z-index: 6; transform: translate(-50%, -50%); pointer-events: none; font-family: var(--font-disp); font-weight: 400; color: var(--text, #f2f6ec); line-height: 1; letter-spacing: 0.04em; font-size: max(var(--text-floor), clamp(4rem, 15vw, 8.5rem)); text-shadow: 0 0 26px rgba(255, 255, 255, 0.55), 0 6px 0 var(--ski-ink); opacity: 0; }
+.ski-count.on { opacity: 1; }
+.ski-count.go { color: var(--ski-lime); text-shadow: 0 0 30px rgba(198, 240, 0, 0.95), 0 6px 0 var(--ski-ink); }
+.ski-count.pop { animation: ski-pop 0.9s var(--ease-out, ease-out); }
+
+/* ===== the Sendy Ski Lodge card (the world keeps going: you see your gear on you) ===== */
+.ski-lodge { position: absolute; left: var(--g-l, 14px); top: calc(var(--g-t, 12px) + var(--top-off, 0px)); bottom: calc(var(--g-b, 12px) + 8px); z-index: 8; width: min(380px, calc(100vw - var(--g-l, 14px) - var(--g-r, 14px))); display: flex; flex-direction: column; gap: 0.5rem; padding: 0.7rem; border-radius: 18px; background: rgba(12, 14, 9, 0.95); border: 2px solid var(--ski-cyan); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55); color: #f4f6f0; overflow: hidden; font-size: max(var(--text-floor), 0.9rem); }
+.ski-lodge-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.ski-lodge-head b { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.03em; color: var(--ski-cyan); font-size: max(var(--text-floor), 1.2rem); }
+.ski-x { border: 0; border-radius: 50%; width: 2.2rem; height: 2.2rem; background: #f4f6f0; color: var(--ski-ink); font-weight: 900; cursor: pointer; font-size: max(var(--text-floor), 1rem); }
+.ski-tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.ski-tab { border: 1.5px solid rgba(0, 229, 255, 0.45); border-radius: var(--r-pill, 999px); background: transparent; color: #e8f6ff; min-height: 44px; padding: 0.28rem 0.7rem; font-weight: 800; cursor: pointer; font-size: max(var(--text-floor), 0.84rem); }
+.ski-tab[aria-selected="true"] { background: var(--ski-cyan); color: var(--ski-ink); border-color: var(--ski-cyan); }
+.ski-lodge-body { flex: 1; overflow: auto; display: grid; align-content: start; gap: 0.7rem; padding-right: 0.2rem; }
+.ski-row { display: grid; gap: 0.3rem; }
+.ski-row-label { font-weight: 800; color: var(--text-dim, #b6beac); font-size: max(var(--text-floor), 0.8rem); }
+.ski-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.ski-ride { padding: 0 0.9rem 0.45rem; }
+.ski-ride .ski-opt { flex: 1 1 0; font-size: max(var(--text-floor), 0.92rem); }
+.ski-opt { border: 1.5px solid rgba(255, 255, 255, 0.25); border-radius: 10px; background: rgba(255, 255, 255, 0.06); color: #f4f6f0; padding: 0.3rem 0.6rem; font-weight: 700; cursor: pointer; font-size: max(var(--text-floor), 0.84rem); }
+.ski-opt[aria-checked="true"] { background: var(--ski-lime); color: var(--ski-ink); border-color: var(--ski-lime); }
+.ski-colors { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.ski-sw { width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.6); background: var(--c); cursor: pointer; }
+.ski-range { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.5rem; }
+.ski-range output { font-variant-numeric: tabular-nums; font-weight: 800; min-width: 3ch; text-align: right; font-size: max(var(--text-floor), 0.9rem); }
+.ski-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.ski-btn { font-size: max(var(--text-floor), 0.86rem); }
+.ski-btn.primary { background: var(--ski-lime); color: var(--ski-ink); }
+.ski-status { margin: 0; min-height: 1.2em; color: var(--text-dim, #b6beac); font-size: max(var(--text-floor), 0.8rem); }
+
+/* ===== the resort's sheet (Menu.panel "ski") ===== */
+.ski-sheet { display: grid; gap: 0.8rem; color: var(--text, #f2f6ec); }
+.ski-pane { display: grid; gap: 0.7rem; }
+.ski-intro, .ski-me, .ski-empty { margin: 0; color: var(--text-dim, #b6beac); font-size: max(var(--text-floor), 0.92rem); }
+.ski-me { color: var(--ski-lime); font-weight: 800; }
+.ski-area { display: grid; gap: 0.45rem; padding: 0.6rem; border-radius: 14px; background: rgba(255, 255, 255, 0.04); }
+.ski-area-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; }
+.ski-area-head .ski-tname b { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.03em; color: var(--ski-cyan); font-size: max(var(--text-floor), 1.1rem); }
+.ski-trails { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.ski-trail { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; padding: 0.35rem 0.55rem; border-radius: 12px; background: rgba(255, 255, 255, 0.05); }
+.ski-mark { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 10px; background: var(--ctl-2-fill, #f4f6f0); color: var(--k); font-weight: 900; font-size: max(var(--text-floor), 1rem); }
+.ski-tname { display: grid; }
+.ski-tname b { font-size: max(var(--text-floor), 0.98rem); }
+.ski-tname small { color: var(--text-dim, #b6beac); font-size: max(var(--text-floor), 0.78rem); }
+.ski-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; }
+.ski-h { margin: 0 0 0.35rem; font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.03em; color: var(--ski-cyan); font-size: max(var(--text-floor), 1.05rem); }
+.ski-board { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+.ski-board-row { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; gap: 0.4rem; padding: 0.3rem 0.55rem; border-radius: 10px; background: rgba(255, 255, 255, 0.04); font-variant-numeric: tabular-nums; font-size: max(var(--text-floor), 0.9rem); }
+.ski-rank { color: var(--ski-snow); font-weight: 900; }
+.ski-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ski-how { display: grid; grid-template-columns: minmax(6rem, auto) 1fr; gap: 0.5rem 0.9rem; margin: 0; font-size: max(var(--text-floor), 0.92rem); }
+.ski-how dt { font-weight: 900; color: var(--ski-lime); }
+.ski-how dd { margin: 0; color: #f4f6f0; }
+
+/* phones and touch: the readout right over the cluster; the lodge card a sheet along the bottom; one column */
+@media (max-width: 760px), (pointer: coarse) {
+  .ski-read { bottom: var(--band-b); }
+  .meta-layer:has(> .meta-prompt.on) > .ski-read { bottom: calc(var(--band-b) + var(--prompt-h) + 6px); }
+  .ski-pop { top: 36%; }
+  .ski-lodge { top: auto; left: var(--g-l, 12px); right: var(--g-r, 12px); width: auto; max-height: 62vh; bottom: calc(var(--g-b, 12px) + 4px); }
+  .ski-cols { grid-template-columns: minmax(0, 1fr); }
+  .ski-how { grid-template-columns: minmax(0, 1fr); }
+}
+html.motion-off .ski-pop.pop, html.motion-off .ski-pop.send.pop .ski-send, html.motion-off .ski-count.pop { animation: none; }
+@media (prefers-reduced-motion: reduce) { .ski-pop.pop, .ski-pop.send.pop .ski-send, .ski-count.pop { animation: none; } .ski-pop, .ski-read { transition: none; } }

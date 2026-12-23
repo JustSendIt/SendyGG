@@ -1,0 +1,68 @@
+/* Sendy's Universe, the quirks (js/meta/fun/quirks.js): bubbles over Pebble and
+   the Wishing Well, the napping cat's z's, words that float up, the selfie's
+   flash, and the Menu's Quirks sheet. House rules hold: every font-size is
+   max(var(--text-floor), …); controls are at least 40 px; motion stops with
+   reduced motion or html.motion-off. */
+
+/* ===== words over the world ===== */
+.meta-bubble.quirk-bubble { max-width: 250px; }
+.meta-bubble.quirk-bubble.quirk-bubble-wide { max-width: min(320px, 70vw); }
+.meta-bubble.quirk-fortune { border-color: #ffb340; box-shadow: 0 0 0 2px rgba(255, 179, 64, 0.65), 0 0 22px rgba(255, 179, 64, 0.35), 0 8px 18px rgba(0, 0, 0, 0.45); }
+.quirk-float { z-index: 3; }
+.fun-float-love { color: #ffffff; font-size: max(var(--text-floor), 1.6rem); text-shadow: 0 3px 0 var(--fun-ink, var(--ink-3, #14170f)), 0 0 14px rgba(255, 255, 255, 0.7); }
+.quirk-label { pointer-events: none; white-space: nowrap; }
+.quirk-zzz { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.12em; color: var(--text-dim, #b6beac); text-shadow: 0 2px 0 var(--ink-3, #14170f), 0 0 10px rgba(159, 224, 255, 0.6); font-size: max(var(--text-floor), 1.05rem); animation: quirk-zzz 2.6s ease-in-out infinite; }
+@keyframes quirk-zzz { 0%, 100% { translate: 0 0; opacity: 0.75; } 50% { translate: 6px -8px; opacity: 1; } }
+
+/* the selfie's flash */
+.quirk-flash { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: #fff; animation: quirk-flash 0.65s ease-out forwards; }
+@keyframes quirk-flash { 0% { opacity: 0.9; } 100% { opacity: 0; } }
+
+/* ===== the Menu's Quirks sheet ===== */
+.quirk-lede { margin: 0; color: #f4f6f0; line-height: 1.45; font-size: max(var(--text-floor), 0.92rem); }
+.quirk-extras { gap: 0.5rem; }
+.quirk-duckhat { min-height: 40px; }
+.quirk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.quirk-row { display: flex; align-items: center; gap: 0.7rem; padding: 0.55rem 0.6rem 0.55rem 0.7rem; border-radius: 14px; background: rgba(255, 255, 255, 0.04); border: 1.5px solid rgba(255, 255, 255, 0.1); }
+.quirk-row.is-found { border-color: rgba(198, 240, 0, 0.45); background: rgba(198, 240, 0, 0.06); }
+.quirk-row-icon { flex: 0 0 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: rgba(6, 9, 5, 0.7); font-size: max(var(--text-floor), 1.5rem); line-height: 1; }
+.quirk-row:not(.is-found) .quirk-row-icon { filter: grayscale(0.7); opacity: 0.8; }
+.quirk-row-txt { flex: 1; min-width: 0; display: grid; gap: 0.15rem; }
+.quirk-row-txt b { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.03em; color: var(--text, #f2f6ec); font-size: max(var(--text-floor), 1rem); }
+.quirk-row-txt small { color: var(--text-dim, #b6beac); line-height: 1.35; font-size: max(var(--text-floor), 0.8rem); }
+.quirk-row-txt small.quirk-row-meta { color: var(--meta-lime, #c6f000); font-weight: 700; }
+.quirk-tick { color: var(--meta-lime, #c6f000); }
+.quirk-go { flex: 0 0 auto; min-height: 40px; min-width: 64px; white-space: nowrap; }
+.quirk-row.is-hidden .quirk-row-txt b { color: var(--text-dim, #b6beac); }
+.quirk-row.is-hidden .quirk-row-txt small:last-child { color: var(--text, #f2f6ec); font-style: italic; }
+.quirk-progress { display: grid; gap: 0.35rem; }
+.quirk-count { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.03em; color: var(--meta-lime, #c6f000); font-size: max(var(--text-floor), 1.1rem); }
+.quirk-bar { display: block; height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.quirk-bar-fill { display: block; height: 100%; border-radius: inherit; background: var(--meta-lime, #c6f000); }
+.quirk-badge { display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.8rem; border-radius: 14px; border: 1.5px solid #ffb340; background: rgba(255, 179, 64, 0.1); }
+.quirk-badge-icon { font-size: max(var(--text-floor), 1.8rem); line-height: 1; }
+.quirk-badge span { display: grid; gap: 0.1rem; }
+.quirk-badge b { font-family: var(--font-disp); font-weight: 400; color: #ffd27a; font-size: max(var(--text-floor), 1.05rem); }
+.quirk-badge small { color: #f4f6f0; font-size: max(var(--text-floor), 0.8rem); }
+@media (max-width: 520px) {
+  .quirk-row { flex-wrap: wrap; }
+  .quirk-row-txt { flex-basis: calc(100% - 60px); }
+  .quirk-go { margin-left: auto; }
+}
+
+html.motion-off .quirk-zzz, html.motion-off .quirk-flash { animation: none; }
+html.motion-off .quirk-flash { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .quirk-zzz, .quirk-flash { animation: none; }
+  .quirk-flash { opacity: 0; }
+}
+
+/* the arcade cabinets' meter game (fun/front-kinds.js openMeter): a bar, a green zone, a sweeping marker */
+.front-meter-wrap { display: grid; gap: 0.8rem; justify-items: center; padding: 0.4rem 0 0.2rem; }
+.front-meter { position: relative; width: min(420px, 100%); height: 34px; border-radius: 999px; background: var(--ink-3, #1d2418); border: 2px solid var(--ink-5, #3a4430); overflow: hidden; }
+.front-meter i { position: absolute; top: 0; bottom: 0; background: linear-gradient(90deg, #3bd16f, #c6f000); box-shadow: 0 0 14px rgba(198, 240, 0, 0.5); }
+.front-meter b { position: absolute; top: -3px; bottom: -3px; width: 6px; margin-left: -3px; border-radius: 3px; background: #ffffff; box-shadow: 0 0 10px #ffffff; }
+.front-meter-wrap p { margin: 0; font-variant-numeric: tabular-nums; }
+.front-meter-wrap .front-meter-streak { min-height: 1.4em; font-weight: 800; color: var(--gold, #ffcf3a); }
+.front-meter.is-perfect { border-color: #ffcf3a; box-shadow: 0 0 18px rgba(255, 207, 58, 0.7); }
+.front-meter.is-miss { border-color: #ff5a6a; }

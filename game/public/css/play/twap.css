@@ -1,0 +1,74 @@
+/* Oracle Tower's play layer: the telescope chart, the ring of snapshots, the crystal ball. */
+.pl-twap-chips { gap: 0.4rem; }
+.pl-twap-sky { position: relative; height: clamp(220px, 34vw, 300px); border-radius: var(--r-3); overflow: hidden; border: 1px solid var(--d-edge);
+  background:
+    radial-gradient(1.5px 1.5px at 12% 22%, #fff8, transparent 60%), radial-gradient(1.5px 1.5px at 33% 64%, #fff6, transparent 60%),
+    radial-gradient(1.5px 1.5px at 58% 18%, #fff7, transparent 60%), radial-gradient(1.5px 1.5px at 81% 44%, #fff6, transparent 60%),
+    radial-gradient(1.5px 1.5px at 92% 12%, #fff8, transparent 60%), radial-gradient(1px 1px at 47% 80%, #fff5, transparent 60%),
+    radial-gradient(120% 90% at 80% 0%, #1b2f55, #070b18 70%); }
+.pl-twap-plot { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pl-twap-grid { stroke: rgba(159, 224, 255, 0.12); stroke-width: 1; fill: none; }
+.pl-twap-steps { stroke: var(--diamond); stroke-width: 2.5; fill: none; stroke-linejoin: round; filter: drop-shadow(0 0 4px rgba(159, 224, 255, 0.6)); }
+.pl-twap-spot { stroke: var(--green-bright); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+.pl-twap-star { position: absolute; transform: translate(-50%, -50%); font-size: max(var(--text-floor), 1.4rem); line-height: 1; color: #fff7c2; text-shadow: 0 0 10px #ffe27a, 0 0 22px #ffb340; cursor: help; }
+.pl-twap-star.bypass { color: var(--gold); text-shadow: 0 0 6px rgba(255, 179, 64, 0.6); opacity: 0.85; }
+.pl-twap-star.newest { animation: pl-twap-twinkle 2.4s ease-in-out infinite; }
+.pl-twap-star.fresh { animation: pl-twap-born 1s cubic-bezier(0.2, 2.2, 0.4, 1) both, pl-twap-twinkle 2.4s 1s ease-in-out infinite; }
+@keyframes pl-twap-twinkle { 50% { transform: translate(-50%, -50%) scale(1.3); filter: brightness(1.4); } }
+@keyframes pl-twap-born { from { transform: translate(-50%, -50%) scale(0) rotate(-90deg); opacity: 0; } }
+.pl-twap-now { position: absolute; right: 8px; transform: translateY(-120%); padding: 0.1rem 0.5rem; border-radius: 999px; background: rgba(2, 3, 1, 0.75); border: 1px solid var(--g-lit); color: var(--green-bright); font-weight: 800; font-size: max(var(--text-floor), 0.75rem); white-space: nowrap; }
+.pl-twap-axis { position: absolute; color: var(--text-dim); font-weight: 800; font-size: max(var(--text-floor), 0.72rem); pointer-events: none; text-shadow: 0 1px 3px #000; }
+.pl-twap-hi { left: 8px; top: 6px; }
+.pl-twap-lo { left: 8px; bottom: 6px; }
+.pl-twap-from { left: 50%; bottom: 6px; transform: translateX(-50%); white-space: nowrap; pointer-events: auto; }
+.pl-twap-unit { right: 8px; top: 6px; color: var(--diamond); }
+.pl-twap-scope { position: absolute; left: 6px; bottom: 22px; font-size: max(var(--text-floor), 3rem); opacity: 0.22; transform: rotate(-12deg); pointer-events: none; }
+.pl-twap-empty { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.3rem; text-align: center; padding: 1rem; }
+.pl-twap-empty b { font-size: max(var(--text-floor), 1.5rem); color: var(--diamond); }
+.pl-twap-empty span { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.9rem); }
+.pl-twap-ring { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; }
+.pl-twap-slot { height: 10px; border-radius: 3px; background: var(--ink-4); }
+.pl-twap-slot.on { background: linear-gradient(180deg, #d6f4ff, var(--diamond)); box-shadow: 0 0 6px rgba(159, 224, 255, 0.5); }
+.pl-twap-slot.bypass { background: var(--gold-deep); }
+.pl-twap-slot.newest { outline: 2px solid #fff; outline-offset: 1px; }
+.pl-twap-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.pl-twap-roll { font-variant-numeric: tabular-nums; }
+.pl-twap-warn { color: var(--gold); font-weight: 800; font-size: max(var(--text-floor), 0.88rem); }
+.pl-twap-path { list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.pl-twap-path li { padding: 0.25rem 0.6rem; border-radius: 999px; border: 1.5px dashed var(--ink-5); color: var(--text-dim); font-weight: 800; font-size: max(var(--text-floor), 0.78rem); }
+.pl-twap-path li.done { border-style: solid; border-color: var(--g-lit); color: var(--green-bright); background: var(--g-wash); }
+.pl-twap-crystal { display: grid; justify-items: center; gap: 0.15rem; padding: 0.9rem; border-radius: 50% / 38%; text-align: center; background: radial-gradient(circle at 40% 30%, rgba(214, 244, 255, 0.25), rgba(164, 92, 255, 0.18) 45%, rgba(2, 3, 1, 0.7) 75%); border: 1.5px solid rgba(185, 140, 255, 0.5); box-shadow: 0 0 26px rgba(164, 92, 255, 0.25) inset; }
+.pl-twap-crystal b { font-size: max(var(--text-floor), 1.5rem); color: #e6d6ff; overflow-wrap: anywhere; }
+.pl-twap-crystal small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.8rem); }
+.pl-twap-crystal.dim b { font-family: var(--font-body); font-size: max(var(--text-floor), 1rem); color: var(--gold); }
+.pl-twap-visitor { display: flex; gap: 0.6rem; align-items: center; padding: 0.45rem 0.6rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--hair); }
+.pl-twap-visitor small { display: block; font-size: max(var(--text-floor), 0.82rem); font-style: italic; }
+.pl-twap-face { font-size: max(var(--text-floor), 2rem); }
+.pl-twap-book { display: grid; gap: 0.25rem; padding: 0.5rem 0.7rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px dashed var(--d-edge); }
+.pl-twap-kv { display: flex; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; font-size: max(var(--text-floor), 0.85rem); }
+.pl-twap-kv span { color: var(--text-dim); font-weight: 700; }
+.pl-twap-kv b { text-align: right; }
+.pl-twap-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.6rem; }
+.verb.pl-twap-nudge { animation: pl-twap-nudge 1.2s ease-in-out 3; }
+@keyframes pl-twap-nudge { 50% { transform: scale(1.06); box-shadow: 0 0 28px var(--glow-g); } }
+@media (max-width: 640px) { .pl-twap-stats, .pl-twap-two { grid-template-columns: 1fr; } .pl-twap-ring { grid-template-columns: repeat(16, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .pl-twap-star.newest, .pl-twap-star.fresh, .verb.pl-twap-nudge { animation: none; } }
+html.motion-off .pl-twap-star.newest, html.motion-off .pl-twap-star.fresh, html.motion-off .verb.pl-twap-nudge { animation: none; }
+.pl-twap-vbody { gap: 0.35rem; min-width: 0; }
+.pl-twap-vbody .verb { justify-self: start; min-height: 44px; padding: 0.4rem 0.9rem; font-size: max(var(--text-floor), 0.9rem); flex-wrap: nowrap; }
+.scene[data-loc="twap"] .station-actions .verb { flex-wrap: nowrap; }
+/* folded drawers: secondary stations and the owner's desk */
+.pl-twap-fold { margin-top: 1rem; border-radius: var(--r-3); border: 1px solid var(--hair); background: var(--glass-lo); }
+.pl-twap-fold > .play-grid { padding: 0 0.8rem 0.8rem; }
+.pl-twap-foldsum { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 0.5rem; min-height: 48px; padding: 0.6rem 1rem; font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.03em; color: var(--region); font-size: max(var(--text-floor), 1.1rem); }
+.pl-twap-foldsum::-webkit-details-marker { display: none; }
+.pl-twap-foldsum::after { content: "▸"; margin-left: auto; color: var(--text-dim); transition: transform var(--dur-2) ease; }
+.pl-twap-fold[open] > .pl-twap-foldsum::after { transform: rotate(90deg); }
+.pl-twap-foldsum:hover { background: var(--g-wash); border-radius: var(--r-3); }
+/* on a phone the glowing station (the next thing to do) comes first */
+@media (max-width: 640px) { .scene[data-loc="twap"] .play-grid > .station-glow { order: -1; } }
+
+/* phones: a long status or countdown chip wraps instead of widening the page */
+.scene[data-loc="twap"] .scene-body .chip { white-space: normal; max-width: 100%; }
+/* the simple card (engine/front.js) */
+.is-front .pl-twap-sky { height: min(300px, 32vh); }

@@ -1,0 +1,107 @@
+/* Sendy celebrates you (js/engine/celebrate.js): a small pop at the edge (about 1.2 s, never in the way) and a
+   skippable cut scene with the 3D Sendy. The page's own stylesheet isn't needed: this one stands alone on every page.
+   House rules: every font-size is max(var(--text-floor, 14px), …); the words sit on their own dark plate, so they meet
+   WCAG AA over any game (the --cel-* colours below are checked by game/meta/test/celebrate.test.mjs); pink is not used;
+   nothing here flashes but .cel-flash (one soft flash a scene, rate-limited in the script). */
+.cel { --cel-plate: #0b0f16; --cel-title: #c6f000; --cel-text: #ffffff; --cel-hint: #d5dbe6; --cel-edge: #c6f000; font-family: var(--font-body, "Rubik", system-ui, sans-serif); box-sizing: border-box; }
+.cel *, .cel *::before, .cel *::after { box-sizing: border-box; }
+.cel-park { position: fixed; left: -9999px; top: 0; width: 320px; height: 320px; overflow: hidden; visibility: hidden; pointer-events: none; }
+.cel-park .cel-sendy { width: 320px; height: 320px; }
+
+/* --- the small pop: slides in from the right edge, takes no input ------------------------------------------------ */
+.cel-pop { position: fixed; z-index: 9400; right: max(12px, env(safe-area-inset-right)); top: 18%; display: flex; align-items: center; gap: 10px; max-width: min(360px, calc(100vw - 24px)); padding: 8px 14px 8px 8px; border-radius: 999px; background: var(--cel-plate); border: 2px solid var(--cel-edge); color: var(--cel-text); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); pointer-events: none; opacity: 0; transform: translateX(120%) scale(0.9); transition: transform 0.22s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.16s ease; }
+.cel-pop.on { opacity: 1; transform: none; }
+.cel-pop .cel-face { position: relative; flex: 0 0 auto; width: 72px; height: 72px; margin: -18px 0 -10px -6px; display: grid; place-items: center; }
+.cel-pop .cel-face img { width: 64px; height: 64px; object-fit: contain; }
+.cel-pop .cel-words { display: grid; min-width: 0; line-height: 1.15; }
+.cel-pop .cel-title { font-family: var(--font-disp, "Luckiest Guy", "Rubik", system-ui, sans-serif); font-weight: 400; letter-spacing: 0.4px; color: var(--cel-title); font-size: max(var(--text-floor, 14px), 1.25rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cel-pop .cel-sub { color: var(--cel-text); font-weight: 600; font-size: max(var(--text-floor, 14px), 0.85rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cel-pop .cel-badge { flex: 0 0 auto; font-size: max(var(--text-floor, 14px), 1.4rem); line-height: 1; }
+/* the 2D Sendy (engine/sendy2d.js) on pages without the app's stylesheet */
+.cel .sendy2d { position: relative; width: var(--sz); height: var(--sz); flex: 0 0 auto; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55)); }
+.cel .sendy2d-idle { position: absolute; inset: 0; background: url(../img/sendy-idle.png) 0 0 / 100% auto no-repeat; animation: cel-idle 2s steps(30) infinite; }
+@keyframes cel-idle { to { background-position: 0 calc(var(--sz) * -30); } }
+.cel .sendy2d-act { position: absolute; display: none; background-repeat: no-repeat; }
+.cel .sendy2d.acting .sendy2d-act { display: block; }
+.cel .sendy2d.acting .sendy2d-idle { visibility: hidden; }
+/* a phone: it is the one toast, under the top bar, compact */
+@media (max-width: 760px), (pointer: coarse) {
+  .cel-pop { top: calc(max(8px, env(safe-area-inset-top)) + 58px); gap: 8px; padding: 6px 12px 6px 6px; max-width: min(300px, calc(100vw - 16px)); right: max(8px, env(safe-area-inset-right)); }
+  .cel-pop .cel-face { width: 56px; height: 56px; margin: -12px 0 -8px -4px; }
+  .cel-pop .cel-face img { width: 50px; height: 50px; }
+  .cel-pop .cel-title { font-size: max(var(--text-floor, 14px), 1.05rem); }
+}
+
+/* --- the cut scene ------------------------------------------------------------------------------------------- */
+.cel-stage { position: fixed; inset: 0; z-index: 9500; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; align-items: end; gap: 10px; padding: max(14px, env(safe-area-inset-top)) 14px max(22px, env(safe-area-inset-bottom)); overflow: hidden; background: radial-gradient(ellipse at 50% 42%, rgba(34, 38, 27, 0.74) 0%, rgba(12, 14, 9, 0.9) 70%); color: var(--cel-text); opacity: 0; transition: opacity 0.24s ease; cursor: pointer; outline: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.cel-stage.on { opacity: 1; }
+.cel-beams { position: absolute; left: 50%; top: 44%; width: 170vmax; height: 170vmax; margin: -85vmax 0 0 -85vmax; pointer-events: none; opacity: 0.16; background: repeating-conic-gradient(from 0deg, #c6f000 0deg 7deg, transparent 7deg 30deg); -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 58%); mask-image: radial-gradient(circle, #000 0%, transparent 58%); animation: cel-turn 22s linear infinite; }
+@keyframes cel-turn { to { transform: rotate(360deg); } }
+.cel-cam { position: relative; width: min(58vh, 88vw, 560px); aspect-ratio: 1; align-self: center; will-change: transform; transform: scale(0.6); transition: transform 0.5s cubic-bezier(0.2, 1.3, 0.4, 1); }
+.cel-stage.on .cel-cam { transform: none; }
+.cel-sendy, .cel-sendy-2d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cel-sendy-2d { object-fit: contain; padding: 16%; filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.6)); }
+.cel-stage .cel-sendy { opacity: 0; transition: opacity 0.2s ease; }
+.cel-stage.cel-3d .cel-sendy { opacity: 1; }
+.cel-stage.cel-3d .cel-sendy-2d { opacity: 0; }
+.cel-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cel-flash { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 46%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 62%); animation: cel-flash 0.45s ease-out forwards; }
+@keyframes cel-flash { from { opacity: 1; } to { opacity: 0; } }
+.cel-stage .cel-words { position: relative; display: grid; justify-items: center; gap: 4px; width: min(560px, 100%); padding: 12px 18px 10px; border-radius: 18px; background: var(--cel-plate); border: 2px solid var(--cel-edge); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55); text-align: center; transform: translateY(24px); opacity: 0; transition: transform 0.35s cubic-bezier(0.2, 1.3, 0.4, 1) 0.12s, opacity 0.25s ease 0.12s; }
+.cel-stage.on .cel-words { transform: none; opacity: 1; }
+.cel-stage .cel-badge { position: absolute; top: -0.75em; left: 50%; transform: translateX(-50%); font-size: max(var(--text-floor, 14px), 1.9rem); line-height: 1; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.5)); }
+.cel-stage .cel-title { margin: 8px 0 0; font-family: var(--font-disp, "Luckiest Guy", "Rubik", system-ui, sans-serif); font-weight: 400; letter-spacing: 0.6px; line-height: 1.05; color: var(--cel-title); font-size: max(var(--text-floor, 14px), clamp(1.7rem, 6.2vw, 3rem)); overflow-wrap: anywhere; }
+.cel-stage .cel-sub { margin: 0; color: var(--cel-text); font-weight: 600; font-size: max(var(--text-floor, 14px), 1.05rem); overflow-wrap: anywhere; }
+.cel-stage .cel-hint { margin: 2px 0 0; color: var(--cel-hint); font-size: max(var(--text-floor, 14px), 0.8rem); }
+.cel-stage.cel-hit .cel-title { animation: cel-punch 0.4s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes cel-punch { 0% { transform: scale(1); } 45% { transform: scale(1.16); } 100% { transform: scale(1); } }
+
+/* what stands beside him */
+.cel-prop { position: absolute; pointer-events: none; }
+.cel-trophy { left: 50%; top: 20%; width: 24%; aspect-ratio: 1; transform: translate(-50%, -86%) scale(0); transition: transform 0.4s cubic-bezier(0.2, 1.5, 0.4, 1); filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)); }
+.cel-trophy svg { width: 100%; height: 100%; display: block; }
+.cel-hit .cel-trophy { transform: translate(-50%, -86%) scale(1); }
+.cel-podium { left: 50%; bottom: 1%; width: 78%; transform: translateX(-50%); display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; z-index: -1; }
+.cel-step { display: grid; place-items: start center; padding-top: 6px; border-radius: 10px 10px 0 0; background: var(--ctl-2-fill, #f4f6f0); border: 3px solid var(--ink-2, #0c0e09); border-bottom: 0; color: var(--ink-2, #0c0e09); font-style: normal; font-family: var(--font-disp, "Luckiest Guy", "Rubik", system-ui, sans-serif); font-size: max(var(--text-floor, 14px), 1.5rem); transform: translateY(100%); transition: transform 0.45s cubic-bezier(0.2, 1.2, 0.4, 1); }
+.cel-stage.on .cel-step { transform: none; }
+.cel-step-1 { height: clamp(56px, 13vh, 110px); background: #ffc94a; }
+.cel-step-2 { height: clamp(40px, 9vh, 78px); transition-delay: 0.08s; }
+.cel-step-3 { height: clamp(28px, 6.5vh, 56px); transition-delay: 0.16s; }
+.cel-step.you { background: #c6f000; }
+/* he stands on his own step */
+.cel-r-podium .cel-sendy, .cel-r-podium .cel-sendy-2d { transition: transform 0.45s ease, opacity 0.2s ease; transform: translateY(-9%) scale(0.86); }
+.cel-r-podium:has(.cel-podium[data-place="2"]) .cel-sendy, .cel-r-podium:has(.cel-podium[data-place="2"]) .cel-sendy-2d { transform: translate(-26%, -5%) scale(0.8); }
+.cel-r-podium:has(.cel-podium[data-place="3"]) .cel-sendy, .cel-r-podium:has(.cel-podium[data-place="3"]) .cel-sendy-2d { transform: translate(26%, -2%) scale(0.8); }
+.cel-rings { left: 50%; bottom: 8%; width: 0; height: 0; }
+.cel-rings i { position: absolute; left: 0; top: 0; width: min(300px, 60vw); aspect-ratio: 3.2; margin: 0; border: 4px solid #ffffff; border-radius: 50%; transform: translate(-50%, -50%) scale(0.2); opacity: 0; }
+.cel-hit .cel-rings i { animation: cel-ring 0.9s ease-out forwards; }
+.cel-hit .cel-rings i + i { animation-delay: 0.18s; border-color: #c6f000; }
+@keyframes cel-ring { 0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0.55; } 100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; } }
+.cel-streaks { inset: -20% 0 0; overflow: hidden; z-index: -1; }
+.cel-streaks i { position: absolute; top: -30%; width: 3px; height: 26%; border-radius: 3px; background: linear-gradient(#ffffff00, #ffffffb0); animation: cel-streak 0.7s linear infinite; }
+.cel-streaks i:nth-child(1) { left: 12%; animation-delay: 0s; }
+.cel-streaks i:nth-child(2) { left: 31%; animation-delay: 0.22s; }
+.cel-streaks i:nth-child(3) { left: 55%; animation-delay: 0.41s; }
+.cel-streaks i:nth-child(4) { left: 74%; animation-delay: 0.13s; }
+.cel-streaks i:nth-child(5) { left: 90%; animation-delay: 0.52s; }
+@keyframes cel-streak { to { transform: translateY(560%); } }
+
+@media (max-width: 760px), (pointer: coarse) {
+  .cel-cam { width: min(46vh, 84vw); }
+  .cel-stage .cel-words { padding: 10px 14px 8px; }
+}
+@media (max-height: 520px) {
+  .cel-stage { grid-template-rows: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+  .cel-cam { width: min(78vh, 44vw); }
+}
+
+/* --- reduced motion: a still card, nothing moves ------------------------------------------------------------- */
+.cel-still, .cel-still * { animation: none !important; transition: none !important; }
+.cel-pop.cel-still { transform: none; }
+.cel-stage.cel-still .cel-cam { transform: none; width: min(34vh, 60vw, 300px); }
+.cel-stage.cel-still .cel-beams { display: none; }
+.cel-stage.cel-still .cel-words { transform: none; opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .cel, .cel * { animation: none !important; transition: none !important; }
+}
+html.motion-off .cel, html.motion-off .cel * { animation: none !important; transition: none !important; }

@@ -1,0 +1,151 @@
+/* Season Hall's play layer: the season pass (its head, its strip of tabs, what is yours, each week), your items, the look,
+   challenges, the board, crowns and the pot. */
+
+/* rarity tints (the chain's rarity by week) */
+.pl-season-item, .pl-season-li, .pl-season-tab, .pl-season-rar { --rar: #c9cfc0; }
+.pl-season-item.r-uncommon, .pl-season-li.r-uncommon, .pl-season-tab.r-uncommon, .pl-season-rar.r-uncommon { --rar: #7ee08a; }
+.pl-season-item.r-rare, .pl-season-li.r-rare, .pl-season-tab.r-rare, .pl-season-rar.r-rare { --rar: var(--diamond); }
+.pl-season-item.r-epic, .pl-season-li.r-epic, .pl-season-tab.r-epic, .pl-season-rar.r-epic { --rar: #b98cff; }
+.pl-season-item.r-legendary, .pl-season-li.r-legendary, .pl-season-tab.r-legendary, .pl-season-rar.r-legendary { --rar: var(--gold); }
+
+.pl-season-picker { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: 0 0 0.6rem; }
+.pl-season-picker .chip.btnlike[aria-pressed="false"] { background: var(--ink-3); border-color: var(--ink-5); color: var(--text); }
+
+/* --- the pass: the first thing in the Hall, as wide as the page (placekit.js sections) --- */
+.place-stage > .pl-season-pass { grid-column: span var(--per, 3); }
+.place-stage[data-per="1"] > .pl-season-pass { grid-column: auto; }
+/* (its name is on the page's section buttons and the season's own is its title: the room goes to the items) */
+.place-stage > .pl-season-pass > .station-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.place-stage > .pl-season-pass { padding-top: 0.8rem; }
+.place-stage > .pl-season-pass > .station-actions:not([data-tall]) { padding-block: 0.5rem; }
+.scene:has(.pl-season-pass) .pl-idoffice-bar { margin-bottom: 0; }
+.pl-season-box { display: grid; gap: 0.6rem; min-width: 0; }
+/* its head: the season, the clock, your XP */
+.pl-season-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); gap: 0.6rem 1.4rem; align-items: center; }
+.pl-season-when, .pl-season-mine { display: grid; gap: 0.35rem; min-width: 0; }
+.pl-season-title { font-size: max(var(--text-floor), 1.5rem); color: var(--gold); line-height: 1.1; overflow-wrap: anywhere; }
+.pl-season-when .row { gap: 0.4rem; flex-wrap: wrap; }
+.pl-season-big { font-weight: 800; font-size: max(var(--text-floor), 1.05rem); }
+.pl-season-warn { font-weight: 700; color: var(--gold); }
+.pl-season-xp { display: flex; align-items: baseline; gap: 0.35rem; flex-wrap: wrap; }
+.pl-season-xp b { font-size: max(var(--text-floor), 1.9rem); color: var(--green-bright); line-height: 1; font-variant-numeric: tabular-nums; }
+.pl-season-xp small { color: var(--text-dim); font-weight: 800; font-size: max(var(--text-floor), 0.9rem); }
+.pl-season-facts { margin-left: auto; color: var(--text); font-weight: 800; font-size: max(var(--text-floor), 0.9rem); font-variant-numeric: tabular-nums; }
+.pl-season-mine .meter { margin: 0; }
+
+/* its tabs: yours, the 13 weeks, the crowns. One row; a narrow screen scrolls it sideways, the chosen tab in the middle */
+.pl-season-strip { position: relative; display: flex; gap: 0.35rem; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 9px 3px 3px; margin: -4px -3px 0; }
+.pl-season-strip::-webkit-scrollbar { display: none; }
+.pl-season-strip[hidden] { display: none; }
+.pl-season-tab { position: relative; flex: 1 0 58px; display: grid; justify-items: center; align-content: center; gap: 0.1rem; min-height: 52px; padding: 0.3rem 0.35rem; border-radius: var(--r-2); border: 1.5px solid var(--ink-5); border-bottom: 3px solid var(--rar); background: var(--ink-3); color: var(--text); font-family: var(--font-body); cursor: pointer; }
+.pl-season-tab b { font-size: max(var(--text-floor), 1.05rem); line-height: 1; font-weight: 900; }
+.pl-season-tab small { font-size: max(var(--text-floor), 0.72rem); font-weight: 800; color: var(--text-dim); white-space: nowrap; }
+.pl-season-tab:hover { border-color: var(--text-dim); border-bottom-color: var(--rar); }
+.pl-season-tab.is-you { --rar: var(--gold); flex-basis: 84px; }
+.pl-season-tab.is-whole small { color: var(--green-bright); }
+.pl-season-tab.is-soon { background: none; }
+.pl-season-tab.is-now { border-color: var(--gold); }
+.pl-season-tab.is-now small { color: var(--gold); }
+.pl-season-tab[aria-selected="true"] { background: var(--ctl-2-fill); border-color: var(--ctl-2-fill); color: var(--ctl-ink); }
+.pl-season-tab[aria-selected="true"] small { color: var(--ctl-ink); }
+.pl-season-count { position: absolute; top: -7px; right: -4px; min-width: 21px; height: 21px; padding: 0 5px; display: grid; place-items: center; border-radius: var(--r-pill); background: var(--gold); color: var(--ctl-ink); font-style: normal; font-weight: 900; font-size: max(var(--text-floor), 0.72rem); line-height: 1; box-shadow: 0 0 0 2px var(--ink-2); }
+
+/* ⭐ for you: ready to claim, up next, latest claims, side by side where they fit */
+.pl-season-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 0.8rem; align-items: start; }
+.pl-season-list { display: grid; gap: 0.5rem; align-content: start; min-width: 0; padding: 0.7rem; border-radius: var(--r-3); background: var(--ink-1); border: 1px solid var(--ink-5); }
+.pl-season-list.is-ready:has(li) { border-color: var(--gold); }
+.pl-season-list h4, .pl-season-ph h4 { margin: 0; display: flex; align-items: center; gap: 0.5rem; font-size: max(var(--text-floor), 1.05rem); font-weight: 900; color: var(--text); }
+.pl-season-list ul, .pl-season-crowns { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.pl-season-list p { margin: 0; }
+.pl-season-list > .row { flex-wrap: wrap; gap: 0.4rem; }
+.pl-season-li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 0.6rem; align-items: center; min-height: 56px; padding: 0.3rem 0.5rem 0.3rem 0.35rem; border-radius: var(--r-2); background: var(--ink-3); border-left: 4px solid var(--rar); }
+.pl-season-li .pl-season-ico { width: 44px; height: 44px; justify-self: center; }
+.pl-season-lt { display: grid; gap: 0.1rem; min-width: 0; }
+.pl-season-lt b { line-height: 1.2; font-size: max(var(--text-floor), 0.95rem); overflow-wrap: anywhere; }
+.pl-season-lt small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.8rem); }
+.pl-season-li .verb { min-height: 44px; padding: 0.25rem 0.8rem; }
+.pl-season-li .countdown { white-space: nowrap; }
+.pl-season-togo { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.82rem); }
+.pl-season-togo b { color: var(--gold); font-variant-numeric: tabular-nums; }
+.pl-season-bar { display: block; width: 100%; height: 6px; margin-top: 0.15rem; border-radius: 3px; background: var(--ink-5); overflow: hidden; }
+.pl-season-bar i { display: block; height: 100%; border-radius: 3px; background: var(--gold); }
+.pl-season-crowns { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+
+/* one week: its items, the same card each, the button or the state at its foot */
+.pl-season-panel { display: grid; gap: 0.5rem; min-width: 0; }
+.pl-season-ph { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.pl-season-rar { text-transform: capitalize; border-color: var(--rar); }
+.pl-season-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 0.5rem; }
+.pl-season-item { position: relative; display: grid; grid-template-rows: auto auto auto 1fr; justify-items: center; gap: 0.2rem; padding: 0.45rem 0.45rem 0.5rem; border-radius: var(--r-2); background: var(--ink-3); border: 1.5px solid color-mix(in srgb, var(--rar) 55%, transparent); text-align: center; min-width: 0; }
+.pl-season-item > :last-child { align-self: end; }
+.pl-season-item > .pl-season-ico { width: 56px; height: 56px; }
+.pl-season-item.is-soon > .pl-season-ico, .pl-season-item.is-closed > .pl-season-ico { opacity: 0.6; }
+.pl-season-item.is-claimable { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.pl-season-ico { display: grid; place-items: center; width: 44px; height: 44px; font-size: max(var(--text-floor), 1.9rem); line-height: 1; }
+.pl-season-ico img { width: 100%; height: 100%; object-fit: contain; }
+.pl-season-name { font-size: max(var(--text-floor), 0.9rem); line-height: 1.2; overflow-wrap: anywhere; }
+.pl-season-lv { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.78rem); }
+.pl-season-lv span { white-space: nowrap; }
+.pl-season-item .chip { font-size: max(var(--text-floor), 0.8rem); padding: 0 0.6rem; }
+.pl-season-item .verb { min-height: 44px; padding: 0.25rem 0.9rem; }
+.pl-season-short { display: grid; gap: 3px; width: 100%; }
+.pl-season-short small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.78rem); }
+.pl-season-lead:empty { display: none; }
+/* Your items: wider tiles, their buttons side by side */
+.pl-season-row.pl-season-stash { grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr)); }
+.pl-season-stash .row { justify-content: center; flex-wrap: wrap; gap: 0.3rem; }
+
+/* --- your look --- */
+.pl-season-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.6rem; }
+.pl-season-slot { display: grid; gap: 0.35rem; padding: 0.55rem; border-radius: var(--r-2); background: var(--ink-2); border: 1px solid var(--ink-5); min-width: 0; }
+.pl-season-slothead { display: flex; gap: 0.4rem; align-items: center; text-transform: capitalize; }
+.pl-season-worn { display: flex; gap: 0.45rem; align-items: center; font-weight: 800; min-width: 0; }
+.pl-season-worn .pl-season-ico { width: 40px; height: 40px; }
+.pl-season-slot select { width: 100%; min-width: 0; }
+
+/* --- challenges --- */
+.pl-season-chs { display: grid; gap: 0.45rem; }
+.pl-season-ch { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.4rem 0.7rem; align-items: center; padding: 0.5rem 0.65rem; border-radius: var(--r-2); background: var(--ink-2); border: 1px solid var(--ink-5); }
+.pl-season-ch.is-met { border-color: var(--gold); background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 16%, var(--ink-2)), var(--ink-2) 70%); }
+.pl-season-ch.is-done { opacity: 0.7; border-color: color-mix(in srgb, var(--green-bright) 45%, transparent); }
+.pl-season-ch.is-soon { opacity: 0.6; }
+.pl-season-chreg { font-size: max(var(--text-floor), 1.6rem); line-height: 1; }
+.pl-season-cht { display: grid; gap: 0.25rem; min-width: 0; }
+.pl-season-cht small { overflow-wrap: anywhere; font-size: max(var(--text-floor), 0.75rem); }
+.pl-season-chgo { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.35rem; max-width: 330px; }
+.pl-season-chgo .verb, .pl-season-slot .verb { min-height: 44px; padding: 0.3rem 0.85rem; }
+.pl-season-ch .meter { margin: 0; }
+@media (max-width: 560px) {
+  .pl-season-ch { grid-template-columns: auto minmax(0, 1fr); }
+  .pl-season-chgo { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: center; }
+  .pl-season-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pl-season-top { grid-template-columns: minmax(0, 1fr); }
+  .pl-season-title { font-size: max(var(--text-floor), 1.25rem); }
+}
+/* a phone, or a short window: the building's own head gives its room to the pass (its name and what is waiting stay) */
+@media (max-width: 560px), (max-height: 820px) {
+  .scene:not(.is-front):has(.pl-season-pass) .scene-blurb, .scene:has(.pl-season-pass) :is( .place-facts, .pl-idoffice-bar-t small) { display: none; }
+  .scene:has(.pl-season-pass) .place-glance { border-top: 0; padding-top: 0; align-content: center; }
+  .pl-season-ends, .scene:has(.pl-season-pass) .pl-idoffice-bar-face { display: none; }
+  .scene:has(.pl-season-pass) .pl-idoffice-bar { flex-wrap: nowrap; padding: 0.35rem 0.6rem; }
+  .scene:has(.pl-season-pass) .pl-idoffice-bar-t { flex-basis: 0; }
+  .place-stage > .pl-season-pass > .station-actions:not([data-tall]) .verb-big { min-height: 44px; padding-block: 0.4rem; }
+}
+@media (min-width: 561px) and (max-width: 760px) { .pl-season-top { grid-template-columns: minmax(0, 1fr); } }
+
+/* --- the board --- */
+.pl-season-board { display: grid; gap: 0.25rem; }
+.pl-season-place { display: grid; grid-template-columns: 2.6rem auto minmax(0, 1fr) auto auto; gap: 0.5rem; align-items: center; padding: 0.3rem 0.5rem; border-radius: var(--r-1); background: var(--ink-2); }
+.pl-season-place:nth-child(1) { background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 28%, var(--ink-2)), var(--ink-2)); }
+.pl-season-place.is-me { box-shadow: 0 0 0 2px var(--green-bright); }
+.pl-season-rank { font-variant-numeric: tabular-nums; }
+.pl-season-who { overflow-wrap: anywhere; font-weight: 700; }
+.pl-season-pts { color: var(--green-bright); font-variant-numeric: tabular-nums; }
+
+/* --- crowns, the pot, the archive, the desk --- */
+.pl-season-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.5rem; }
+.pl-season-out { display: grid; gap: 0.3rem; margin-top: 0.5rem; }
+.pl-season-out pre { margin: 0; max-height: 240px; overflow: auto; padding: 0.5rem; border-radius: var(--r-1); background: var(--ink-1); border: 1px solid var(--ink-5); font-size: max(var(--text-floor), 0.78rem); white-space: pre-wrap; overflow-wrap: anywhere; }
+.pl-season-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0.5rem; }
+.pl-season-form input, .pl-season-ta { width: 100%; min-width: 0; }
+.pl-season-ta { font-family: ui-monospace, Menlo, monospace; font-size: max(var(--text-floor), 0.8rem); }

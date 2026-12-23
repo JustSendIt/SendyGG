@@ -1,0 +1,245 @@
+{
+  "comment": "The platform's big features, for the About page's What's new (game/tools/about-sync.mjs). Add one when a feature ships; never edit an old one's id.",
+  "features": [
+    {
+      "id": "diamond",
+      "name": "The Send diamond: one ERC-2535 contract, every feature a facet",
+      "where": "loc/forge"
+    },
+    {
+      "id": "ledger",
+      "name": "One ERC-6909 ledger for SEND, ETH and every item",
+      "where": "loc/ledger"
+    },
+    {
+      "id": "kingdoms",
+      "name": "The Kingdom: heroes, quests, monsters and gear",
+      "where": "loc/hero"
+    },
+    {
+      "id": "farms",
+      "name": "The Market Quarter and Send Farms: the market, staking, farms and votes",
+      "where": "loc/amm"
+    },
+    {
+      "id": "frontier",
+      "name": "Side features: vesting, airdrops, locks, lending and more",
+      "where": "map"
+    },
+    {
+      "id": "sendTown",
+      "name": "Send Town: SendRH.com's features on the diamond",
+      "where": "loc/idoffice"
+    },
+    {
+      "id": "twoChains",
+      "name": "Two chains: Robinhood Chain Testnet with your own wallet, or the practice chain",
+      "where": "about/guide"
+    },
+    {
+      "id": "aboutGuide",
+      "name": "The About page: Sendy's Guide, the white paper and a guided tour",
+      "where": "about/guide"
+    },
+    {
+      "id": "seasons",
+      "name": "90-day seasons: season XP from everything you do, 13 weeks of items to win, crowns for the top 25",
+      "where": "loc/season"
+    },
+    {
+      "id": "powerEverywhere",
+      "name": "One level for everything: every building's real moves earn XP toward it, under a daily game budget",
+      "where": "loc/power"
+    },
+    {
+      "id": "universe",
+      "name": "Sendy Universe: a walkable 3D world in Sendy's toy style, with Send Town as the hub",
+      "where": "world"
+    },
+    {
+      "id": "menu3",
+      "name": "The Menu: every place, feature and contract function within three clicks, with search",
+      "where": "world"
+    },
+    {
+      "id": "tradeEveryItem",
+      "name": "Every item trades at the Send Marketplace for SEND or ETH: buy now, auctions, pools, layaway and offers in one place, one fee of 1%; season items are ledger items you can wear, send or sell",
+      "where": "loc/market"
+    },
+    {
+      "id": "multiplayer",
+      "name": "Play together: every Send ID holder in the world live, with chat, emotes, colors and the season items they wear",
+      "where": "world"
+    },
+    {
+      "id": "npcTalk",
+      "name": "Talk to the meme characters: each has its own brain and memory, and learns from players",
+      "where": "world"
+    },
+    {
+      "id": "rocketFlight",
+      "name": "Rocket flight: double-tap Space to fly, and Sendy floats gently down: no fall damage",
+      "where": "world"
+    },
+    {
+      "id": "oneScreenSignUp",
+      "name": "Sign up on one screen: pick your @handle and play as yourself",
+      "where": "world"
+    },
+    {
+      "id": "ownerSend",
+      "name": "One owner: @send, claimed with a one-time code from the game's computer",
+      "where": "about"
+    },
+    {
+      "id": "guests",
+      "name": "Explore as a guest: walk the world with no account, sign up when you like",
+      "where": "world"
+    },
+    {
+      "id": "sendrhSignIn",
+      "name": "Sign in with SendRH.com: one account on both, your sendrh.com @handle and Send ID in the game",
+      "where": "world"
+    },
+    {
+      "id": "realSun",
+      "name": "A real day in the 3D world: the sun rises and sets on your own clock, with dawn, dusk and a starry night",
+      "where": "world"
+    },
+    {
+      "id": "mountains",
+      "name": "Mountain ranges round the world: ridgelines, snow caps and haze in three layers",
+      "where": "world"
+    },
+    {
+      "id": "space",
+      "name": "Fly to space and the Send Moon: land on it, and collect the stars of space",
+      "where": "world"
+    },
+    {
+      "id": "skyRace",
+      "name": "The sky race: one ring in the sky for everyone, first through wins XP; a board for today and all-time",
+      "where": "world"
+    },
+    {
+      "id": "launchPads",
+      "name": "Rocket launch pads: 3… 2… 1… Send It! and a blast straight into space",
+      "where": "world"
+    },
+    {
+      "id": "sea",
+      "name": "The sea all round the land: waves, swimming and diving, meme fish and sea life, and four sea folk to talk to",
+      "where": "world"
+    },
+    {
+      "id": "airdropParty",
+      "name": "AirDrop Parties: throw SEND into the sky as drops for everyone to catch, into an AirDrop wallet on the diamond that redeems to your own wallet at $10",
+      "where": "loc/party"
+    },
+    {
+      "id": "quirks",
+      "name": "Quirks round the world: Boing Shrooms, a HODL Button, a hat vending machine, a talking rock, disco floors, ziplines, a beach ball, a teleporting duck and more to poke",
+      "where": "world"
+    },
+    {
+      "id": "livingMeadows",
+      "name": "Living meadows: flowers with real petals, seeds and leaves, and grass that parts round you as you walk, run or land, and lies over when a gust of wind sweeps across the land",
+      "where": "world"
+    },
+    {
+      "id": "dropWalkOver",
+      "name": "Catch an AirDrop Party drop by walking over it, as you pick up a crystal shard",
+      "where": "loc/party"
+    },
+    {
+      "id": "chatHideScroll",
+      "name": "A chat you can hide and scroll back: a 💬 pill counts what you missed, and the pill or T brings it back",
+      "where": "world"
+    },
+    {
+      "id": "phones",
+      "name": "Sendy Universe on a phone: a stick, big buttons in the corner, tap-to-walk, and panels that slide up from the bottom",
+      "where": "world"
+    },
+    {
+      "id": "noResetUpdates",
+      "name": "Updates without a reset: new code, art and even new diamond modules reach sendy.gg in place, and every account, Send ID and save is kept",
+      "where": "about/paper"
+    },
+    {
+      "id": "aboutWorld",
+      "name": "The About Guide, the white paper and Sendy's tour now cover Sendy Universe, with three new videos: a flight to the Moon, a swim in the sea and an AirDrop Party",
+      "where": "about/guide"
+    },
+    {
+      "id": "aboutRemade",
+      "name": "The About page's videos and stills are back, re-made in a practice world with a made-up player: 19 videos with captions and the game's own music, and 11 stills",
+      "where": "about/guide"
+    },
+    {
+      "id": "sendlings",
+      "name": "Sendlings in Sendling Gardens: your own character on the chain, with sixteen slots to dress from a wardrobe of 302 items (some fill two at once), a Pocket for the ERC-20s it carries, the Toy Workshop, Prize Draws, the Rarity Rally, Borrow a Buddy and Bazaar Offers, and a Slots bar that dresses it while you keep steering",
+      "where": "loc/sendling"
+    },
+    {
+      "id": "kingdomRealm",
+      "name": "The Kingdom Realm: a 3D action realm through the Realm Gate (fields, the three-floor Monster Lair and its two giants, the Colosseum, farm plots, the sea), with your hero, gear and loot on the diamond",
+      "where": "loc/realm"
+    },
+    {
+      "id": "sendlands",
+      "name": "The Sendlands: an open world round the Citadel, its only safe place (through the portal by the Realm Gate), with 13 skills from 1 to 99 that teach crypto by doing it, talent trees, quests, monsters and real stakes outside the walls, and every item earned by play, banked on the diamond and traded",
+      "where": "world"
+    },
+    {
+      "id": "zenScore",
+      "name": "A calm zen garden score everywhere: slow, soft koto, shakuhachi and temple bells over quiet strings, low horns, woodwind and harp on a slow downbeat, composed live as you play, never the same twice, following the place, the time of day and the fight, its key walking the seven chakra notes, with optional binaural beats on the strings' low note; the 🔊 on every page turns the music and the game sounds off apart, or mutes all",
+      "where": "world"
+    },
+    {
+      "id": "captureShare",
+      "name": "Pictures and clips from anywhere: take a picture or record a clip of up to 30 seconds as you play (P, then 📸 or 🎥, or R in the 3D world; the 📸 button on the map) as an MP4 every network takes (a tall 9:16 copy too, for Instagram, TikTok and Shorts), then save it, post it to X, Facebook, Instagram, TikTok or YouTube from your own account (your phone's share menu, or the site's own upload page on a computer), or post it to your SendRH.com Send Wall once your account is connected there and you ticked posting",
+      "where": "world"
+    },
+    {
+      "id": "skyCircuit",
+      "name": "The Send Sky Circuit: a neon race track on pylons all the way round the world, ten original Send supercars with real driving physics, their own engine notes and rocket nitro, a fastest-lap board the server times, and races of up to eight; every vehicle in the world glows with neon at night",
+      "where": "world"
+    },
+    {
+      "id": "skyCircuitPitStop",
+      "name": "The Send Sky Circuit's Pit Stop: step onto the track and you're in the Send Driftline, a tuned JDM-style drift coupé; then build any of eleven fully kitted cars your way (paint and finish, wheels, widebody kits, wings, canards, scoops, exhaust flames, underglow, tints, liveries and race numbers) on a live turntable, and everyone sees your build",
+      "where": "world"
+    },
+    {
+      "id": "sound3d",
+      "name": "3D sound: every sound in the world comes from where it is, left, right, ahead or behind, near or far, as your camera faces: other players' footsteps, emotes and rides, monsters and fights, the surf, the stadium crowds, the portals and golf shots (Settings → Sound: 3D sound)",
+      "where": "world"
+    },
+    {
+      "id": "skyCircuitRaces",
+      "name": "Send Sky Circuit races with items: drive up to the start line and press E for a grid box, everyone hits Go, 3, 2, 1, Send It! and three laps, first home wins; boost pads on the straights and Send crates that give you a Send Rocket, Neon Slick, Shock Pulse, Nitro Can or Bubble Shield to use on the cars around you",
+      "where": "world"
+    },
+    {
+      "id": "shoes",
+      "name": "Shoes for your Sendling: a 👟 feet slot of its own and a new pair to claim at Season Hall every week (thirteen of our own designs, from Canvas Sneakers and Puddle Boots to Send Jet Boots), each shoe walking and running with its foot; and every body piece sits flush on your Sendling now, covering it underneath, between the legs",
+      "where": "world"
+    },
+    {
+      "id": "emotes",
+      "name": "Emotes are items: six slots on each Sendling, filled on the launch pad; your starter set is free",
+      "where": "world"
+    },
+    {
+      "id": "aura",
+      "name": "Sendling auras after dark: a soft glow round every Sendling in its own colors, and round yours a light that lights up the ground, buildings, trees and players around you; it fades in at dusk and out at dawn, and shows wherever it's dark, underground, in the realm's halls and deep in the sea; press L (a gamepad's Back, or Settings → Graphics: Your aura) to switch yours off or on whenever you like, and everyone sees it off too",
+      "where": "world"
+    },
+    {
+      "id": "sendPowerPlan",
+      "name": "Send Power from SendRH.com only: your verified SendRH.com account's number, kept up to date while you play, on the HUD, nameplates, your Send ID and the Send Power Tower; everything you earn in Sendy Universe is XP toward one level that never goes down",
+      "where": "loc/power"
+    }
+  ]
+}

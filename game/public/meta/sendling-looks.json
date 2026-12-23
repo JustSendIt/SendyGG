@@ -1,0 +1,311 @@
+{
+ "version": 1,
+ "about": "A Sendling's traits made visible on the one avatar model (models/meta/sendling.glb), with no model per Sendling. Tint packs recolour the Tint_* materials. Eye Shape (trait 4) and Eye Colour (trait 5), each 0..99, pick a band; out-of-range values clamp to 0..99. The eye kit (eyeKit) holds every shape at identity: swap a band's pupil geometry into Pupil_L and Pupil_R (keep their Eye_Pupil material), add a clone of Iris under each Pupil node for a band with an iris (its Eye_Iris material set to the band's colour, emissive for glow), and add the band's Lid_<Shape>_L / _R and Lash_<Shape>_L / _R under Eye_L / Eye_R (the lids' Tint_Primary takes the pack's primary colour). Everything then blinks and looks with the rig's own clips. Written by game/assets-src/blender/wardrobe/looks.py; see game/assets-src/sendlings/TRAITS.md.",
+ "model": "models/meta/sendling.glb",
+ "eyeKit": "models/meta/sendling-eyes.glb",
+ "eyeKitRoot": "SendlingEyes",
+ "tints": [
+  "Tint_Primary",
+  "Tint_Secondary",
+  "Tint_Accent"
+ ],
+ "tintPacks": [
+  {
+   "id": 0,
+   "name": "Orange Soda",
+   "Tint_Primary": "#ffa22b",
+   "Tint_Secondary": "#ffe0a8",
+   "Tint_Accent": "#2f6bff"
+  },
+  {
+   "id": 1,
+   "name": "Grape Fizz",
+   "Tint_Primary": "#8e4dff",
+   "Tint_Secondary": "#cbb0ff",
+   "Tint_Accent": "#9eff3d"
+  },
+  {
+   "id": 2,
+   "name": "Liquorice",
+   "Tint_Primary": "#3b3344",
+   "Tint_Secondary": "#5f566e",
+   "Tint_Accent": "#ff2e63"
+  },
+  {
+   "id": 3,
+   "name": "Bubblegum Pop",
+   "Tint_Primary": "#ff7ac0",
+   "Tint_Secondary": "#ffc8e6",
+   "Tint_Accent": "#2fd8ff"
+  },
+  {
+   "id": 4,
+   "name": "Blueberry",
+   "Tint_Primary": "#3d5cff",
+   "Tint_Secondary": "#93a6ff",
+   "Tint_Accent": "#ff9a3d"
+  },
+  {
+   "id": 5,
+   "name": "Mint Leaf",
+   "Tint_Primary": "#3ddc97",
+   "Tint_Secondary": "#bff5dc",
+   "Tint_Accent": "#13855a"
+  },
+  {
+   "id": 6,
+   "name": "Pool Day",
+   "Tint_Primary": "#2ed3e6",
+   "Tint_Secondary": "#c9f7ff",
+   "Tint_Accent": "#ffd23f"
+  },
+  {
+   "id": 7,
+   "name": "Midnight",
+   "Tint_Primary": "#262c5e",
+   "Tint_Secondary": "#414a96",
+   "Tint_Accent": "#00e5ff"
+  },
+  {
+   "id": 8,
+   "name": "Strawberry Milk",
+   "Tint_Primary": "#ffa3b8",
+   "Tint_Secondary": "#fff0f3",
+   "Tint_Accent": "#e8344f"
+  },
+  {
+   "id": 9,
+   "name": "Sky High",
+   "Tint_Primary": "#7cc4ff",
+   "Tint_Secondary": "#e8f5ff",
+   "Tint_Accent": "#ffb340"
+  },
+  {
+   "id": 10,
+   "name": "Tangerine",
+   "Tint_Primary": "#ff6a1a",
+   "Tint_Secondary": "#ffb56e",
+   "Tint_Accent": "#35c95a"
+  },
+  {
+   "id": 11,
+   "name": "Lavender",
+   "Tint_Primary": "#b49cff",
+   "Tint_Secondary": "#e8deff",
+   "Tint_Accent": "#6f48c4"
+  },
+  {
+   "id": 12,
+   "name": "Neon Pink",
+   "Tint_Primary": "#ff2bd6",
+   "Tint_Secondary": "#ff9ce9",
+   "Tint_Accent": "#9ee81f"
+  }
+ ],
+ "eyeShape": {
+  "trait": 4,
+  "name": "Eye Shape",
+  "bands": [
+   {
+    "id": 0,
+    "name": "Starry",
+    "min": 0,
+    "max": 1,
+    "pupil": "Pupil_Star",
+    "lids": null,
+    "lashes": null
+   },
+   {
+    "id": 1,
+    "name": "Sparkle",
+    "min": 2,
+    "max": 5,
+    "pupil": "Pupil_Sparkle",
+    "lids": null,
+    "lashes": "Lash_Flutter"
+   },
+   {
+    "id": 2,
+    "name": "Sleepy",
+    "min": 6,
+    "max": 12,
+    "pupil": "Pupil_Classic",
+    "lids": "Lid_Sleepy",
+    "lashes": null
+   },
+   {
+    "id": 3,
+    "name": "Puppy",
+    "min": 13,
+    "max": 24,
+    "pupil": "Pupil_Big",
+    "lids": "Lid_Puppy",
+    "lashes": null
+   },
+   {
+    "id": 4,
+    "name": "Button",
+    "min": 25,
+    "max": 37,
+    "pupil": "Pupil_Button",
+    "lids": null,
+    "lashes": null
+   },
+   {
+    "id": 5,
+    "name": "Classic",
+    "min": 38,
+    "max": 61,
+    "pupil": "Pupil_Classic",
+    "lids": null,
+    "lashes": null
+   },
+   {
+    "id": 6,
+    "name": "Bean",
+    "min": 62,
+    "max": 74,
+    "pupil": "Pupil_Bean",
+    "lids": null,
+    "lashes": null
+   },
+   {
+    "id": 7,
+    "name": "Smiley",
+    "min": 75,
+    "max": 86,
+    "pupil": "Pupil_Classic",
+    "lids": "Lid_Smiley",
+    "lashes": null
+   },
+   {
+    "id": 8,
+    "name": "Fierce",
+    "min": 87,
+    "max": 93,
+    "pupil": "Pupil_Button",
+    "lids": "Lid_Fierce",
+    "lashes": null
+   },
+   {
+    "id": 9,
+    "name": "Diamond",
+    "min": 94,
+    "max": 97,
+    "pupil": "Pupil_Diamond",
+    "lids": null,
+    "lashes": "Lash_Flutter"
+   },
+   {
+    "id": 10,
+    "name": "Heart",
+    "min": 98,
+    "max": 99,
+    "pupil": "Pupil_Heart",
+    "lids": null,
+    "lashes": null
+   }
+  ]
+ },
+ "eyeColour": {
+  "trait": 5,
+  "name": "Eye Colour",
+  "pupil": "#101a06",
+  "bands": [
+   {
+    "id": 0,
+    "name": "Galaxy",
+    "min": 0,
+    "max": 1,
+    "iris": "#7a4dff",
+    "glow": 1.4,
+    "metal": 0.0
+   },
+   {
+    "id": 1,
+    "name": "Ruby",
+    "min": 2,
+    "max": 9,
+    "iris": "#e8264f",
+    "glow": 0.0,
+    "metal": 0.0
+   },
+   {
+    "id": 2,
+    "name": "Amber",
+    "min": 10,
+    "max": 24,
+    "iris": "#f2a516",
+    "glow": 0.0,
+    "metal": 0.0
+   },
+   {
+    "id": 3,
+    "name": "Ocean",
+    "min": 25,
+    "max": 41,
+    "iris": "#2f7df6",
+    "glow": 0.0,
+    "metal": 0.0
+   },
+   {
+    "id": 4,
+    "name": "Ink",
+    "min": 42,
+    "max": 57,
+    "iris": null,
+    "glow": 0.0,
+    "metal": 0.0
+   },
+   {
+    "id": 5,
+    "name": "Leaf",
+    "min": 58,
+    "max": 74,
+    "iris": "#2fb65a",
+    "glow": 0.0,
+    "metal": 0.0
+   },
+   {
+    "id": 6,
+    "name": "Bubblegum",
+    "min": 75,
+    "max": 89,
+    "iris": "#ff5fae",
+    "glow": 0.0,
+    "metal": 0.0
+   },
+   {
+    "id": 7,
+    "name": "Gold",
+    "min": 90,
+    "max": 97,
+    "iris": "#ffbf3a",
+    "glow": 0.0,
+    "metal": 0.4
+   },
+   {
+    "id": 8,
+    "name": "Neon Lime",
+    "min": 98,
+    "max": 99,
+    "iris": "#b8ff2e",
+    "glow": 1.8,
+    "metal": 0.0
+   }
+  ]
+ },
+ "attach": {
+  "head": "Attach_Head",
+  "eyes": "Attach_Face",
+  "face": "Attach_Face",
+  "body": "Attach_Body",
+  "hand": [
+   "Attach_Hand_R",
+   "Attach_Hand_L"
+  ],
+  "handLeft": "Attach_Hand_L",
+  "pet": "Attach_Pet",
+  "backdrop": "Attach_Backdrop"
+ }
+}

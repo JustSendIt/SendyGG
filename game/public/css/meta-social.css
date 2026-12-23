@@ -1,0 +1,389 @@
+/* Sendy's Universe, the social layer (js/meta/social/): nameplates, bubbles, emote pops, the chat
+   dock, the guest banner, the emote wheel, the NPC dialogue box and the Menu's social panels.
+   House rules: every font-size is max(var(--text-floor), …); controls are at least 40 px; labels on
+   light fills are near-black; motion stops with reduced motion or html.motion-off. */
+
+:root { --soc-glass: rgba(6, 9, 5, 0.88); --soc-ink: var(--ink-3, #14170f); --soc-cream: var(--text, #f2f6ec); }
+
+/* ===== over heads: nameplates, bubbles, emote pops ===== */
+.meta-plate-player { gap: 1px; padding: 0.2rem 0.75rem 0.26rem; border-radius: 14px; background: linear-gradient(180deg, rgba(34, 38, 27, 0.92), rgba(6, 9, 5, 0.9)); border: 1.5px solid rgba(198, 240, 0, 0.6); box-shadow: 0 0 14px rgba(198, 240, 0, 0.22), 0 4px 10px rgba(0, 0, 0, 0.45); }
+.meta-plate-player b { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.03em; color: #fff; text-shadow: 0 2px 0 var(--soc-ink); font-size: max(var(--text-floor), 0.95rem); }
+.meta-plate-player small { color: var(--meta-lime); font-weight: 800; letter-spacing: 0.02em; font-size: max(var(--text-floor), 0.72rem); }
+/* the trusted line (the SendRH.com badge with its Send Power, the Send ID, the level and title) wraps on a phone, never past the screen */
+.meta-plate-player > small:not(.meta-plate-pet) { max-width: min(20rem, 82vw); white-space: normal; text-align: center; text-wrap: balance; }
+/* the Sendling's own name: free text, so a line of its own, isolated from the badge and the Send ID above it */
+.meta-plate-player .meta-plate-pet, .meta-soc-who .meta-soc-pet { unicode-bidi: isolate; display: block; color: #ffe3f7; font-weight: 700; letter-spacing: 0.01em; font-size: max(var(--text-floor), 0.68rem); }
+.meta-plate-npc { gap: 1px; padding: 0.22rem 0.8rem 0.28rem; border-radius: 14px; background: linear-gradient(180deg, rgba(58, 30, 10, 0.92), rgba(12, 14, 9, 0.92)); border: 1.5px solid rgba(255, 179, 64, 0.85); box-shadow: 0 0 16px rgba(255, 179, 64, 0.3), 0 4px 10px rgba(0, 0, 0, 0.45); }
+.meta-plate-npc b { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.03em; color: var(--meta-gold); text-shadow: 0 2px 0 #2a1200; font-size: max(var(--text-floor), 1rem); }
+.meta-plate-npc small { color: var(--text, #f2f6ec); font-weight: 700; font-size: max(var(--text-floor), 0.72rem); }
+
+.meta-bubble { max-width: 270px; padding: 0.5rem 0.8rem; border-radius: 16px; background: var(--soc-cream); color: var(--ink-3, #14170f); border: 2px solid var(--soc-ink); box-shadow: 0 0 0 2px rgba(198, 240, 0, 0.55), 0 8px 18px rgba(0, 0, 0, 0.45); font-weight: 700; line-height: 1.3; text-align: center; white-space: normal; overflow-wrap: anywhere; }
+/* bubbles and emote pops float a few pixels clear of the nameplate under them, however far away the speaker is */
+.meta-bubble { top: -26px; z-index: 2; }
+.meta-emote-pop { top: -34px; z-index: 3; }
+.meta-bubble::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 13px; height: 13px; background: var(--soc-cream); border-right: 2px solid var(--soc-ink); border-bottom: 2px solid var(--soc-ink); transform: translateX(-50%) rotate(45deg); }
+.meta-bubble-you { box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.6), 0 8px 18px rgba(0, 0, 0, 0.45); }
+
+.meta-emote-pop { pointer-events: none; }
+.meta-emote-pop > span { display: grid; justify-items: center; animation: soc-pop 1.8s var(--ease-out, ease-out) forwards; }
+.meta-emote-pop i { font-style: normal; line-height: 1; font-size: max(var(--text-floor), 2.5rem); filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5)); }
+.meta-emote-pop b { font-family: var(--font-disp); font-weight: 400; color: var(--meta-lime); letter-spacing: 0.04em; text-shadow: 0 2px 0 var(--soc-ink), 0 0 12px rgba(198, 240, 0, 0.7); font-size: max(var(--text-floor), 1.15rem); }
+@keyframes soc-pop { 0% { transform: translateY(16px) scale(0.4); opacity: 0; } 16% { transform: translateY(0) scale(1.18); opacity: 1; } 28% { transform: scale(1); } 72% { opacity: 1; transform: translateY(-16px); } 100% { opacity: 0; transform: translateY(-34px); } }
+
+/* ===== the social column: the guest banner over the chat dock =====
+   One flex column on the left (meta.css's region tokens size it): with a mouse the banner sits at its top
+   and the dock at its bottom; on touch and narrow screens both stack from the top (the stick owns the
+   bottom left). Neither ever sits on the other, and the history shrinks to the room there is. */
+.meta-social { position: absolute; z-index: 3; left: var(--g-l, 12px); top: var(--g, 12px); bottom: var(--g-b, 12px); width: var(--left-w, min(380px, calc(100% - 24px))); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 0; pointer-events: none; transition: bottom 0.35s var(--ease-out, ease-out); }
+.meta-guest, .meta-notice { z-index: 3; display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.5rem 0.45rem 0.75rem; border-radius: 16px; color: #fff; font-weight: 700; line-height: 1.3; pointer-events: auto; font-size: max(var(--text-floor), 0.84rem); }
+.meta-guest { position: relative; flex: 0 0 auto; flex-wrap: wrap; max-width: 100%; background: linear-gradient(90deg, rgba(18, 26, 16, 0.96), rgba(6, 9, 5, 0.94)); border: 1.5px solid var(--meta-lime); box-shadow: 0 0 20px rgba(198, 240, 0, 0.22), 0 6px 16px rgba(0, 0, 0, 0.4); }
+.meta-guest[hidden], .meta-notice[hidden] { display: none; }
+.meta-guest-icon { font-size: max(var(--text-floor), 1.4rem); }
+.meta-guest-txt { flex: 1 1 13rem; min-width: 0; }
+.meta-guest-short { display: none; }
+.meta-social { container: social / inline-size; }
+@container social (max-width: 320px) { .meta-guest-long, .meta-guest-icon { display: none; } .meta-guest-short { display: inline; } } /* (a narrow column reads the short words) */
+@container social (max-width: 300px) { .meta-chat-hide .meta-chat-key { display: none; } } /* (the bar stays one row in a narrow column: its tip still says T) */
+.meta-guest-go, .meta-notice-go, .meta-chat-cta { flex: 0 0 auto; min-height: 40px; padding: 0 0.85rem; border-radius: 999px; border: 0; background: linear-gradient(180deg, #e6ff8a, var(--meta-lime)); color: var(--ink-1, #020301); font-weight: 900; white-space: nowrap; cursor: pointer; box-shadow: 0 3px 0 #6f8a00; font-size: max(var(--text-floor), 0.85rem); }
+.meta-guest-go:active, .meta-notice-go:active, .meta-chat-cta:active { transform: translateY(2px); box-shadow: 0 1px 0 #6f8a00; }
+.meta-notice { position: absolute; left: var(--mid-l, 12px); right: var(--mid-r, 12px); bottom: 20%; margin-inline: auto; width: fit-content; max-width: min(560px, calc(100% - var(--mid-l, 12px) - var(--mid-r, 12px))); background: rgba(12, 14, 9, 0.95); border: 1.5px solid var(--meta-gold); box-shadow: 0 0 22px rgba(255, 179, 64, 0.35); }
+
+/* ===== the chat dock ===== */
+.meta-chat { position: relative; z-index: 3; margin-top: auto; width: 100%; min-height: 0; flex: 0 1 auto; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+.meta-chat-bar, .meta-chat-form, .meta-chat-why, .meta-chat-pill { pointer-events: auto; }
+.meta-chat-logbox { position: relative; display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
+.meta-chat-log { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; flex: 0 1 auto; min-height: 0; max-height: 9.6em; overflow: hidden; overflow-anchor: none; -webkit-mask-image: linear-gradient(to top, #000 72%, transparent); mask-image: linear-gradient(to top, #000 72%, transparent); }
+.meta-chat-log:empty { display: none; }
+/* the history: taller, scrolled by the wheel, a finger (pan-y only: a drag elsewhere still looks around) or the keys */
+.meta-chat[data-state="expanded"] .meta-chat-log { display: flex; max-height: min(56vh, 520px); overflow-y: auto; pointer-events: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.5) transparent; -webkit-mask-image: none; mask-image: none; padding: 8px 8px 10px; border-radius: 14px; background: rgba(6, 9, 5, 0.92); border: 1px solid rgba(255, 255, 255, 0.3); }
+.meta-chat[data-state="expanded"] .meta-chat-log:empty::before { content: "No lines yet: say hi with the Chat button"; color: var(--text-dim, #b6beac); font-style: italic; font-size: max(var(--text-floor), 0.85rem); }
+.meta-chat-log:focus-visible { outline: 3px solid var(--focus, #f2f6ec); outline-offset: 2px; }
+.meta-chat-line { margin: 0; max-width: 100%; flex: 0 0 auto; padding: 0.18rem 0.6rem; border-radius: 10px; background: rgba(6, 9, 5, 0.74); color: var(--text, #f2f6ec); line-height: 1.35; overflow-wrap: anywhere; transition: opacity 0.9s ease; font-size: max(var(--text-floor), 0.86rem); }
+.meta-chat-line b { color: var(--who, var(--meta-lime)); font-weight: 800; }
+.meta-chat-line.is-you b { color: var(--meta-cyan); }
+/* 🚩 on another player's line (social/report.js): in the open history and the Menu's chat, never over the game */
+.meta-chat-flag { display: none; position: relative; margin-left: 0.4rem; min-width: 28px; min-height: 24px; padding: 0 0.25rem; border: 0; border-radius: 8px; background: none; font: inherit; line-height: 1; cursor: pointer; opacity: 0.6; vertical-align: baseline; }
+.meta-chat-flag::before { content: ""; position: absolute; inset: -4px -8px; } /* (44 px wide to a finger; no taller than its line) */
+.meta-chat-flag:hover, .meta-chat-flag:focus-visible, .meta-chat-flag[aria-expanded="true"] { opacity: 1; background: rgba(255, 255, 255, 0.14); }
+.meta-chat[data-state="expanded"] .meta-chat-flag, .meta-soc-log .meta-chat-flag { display: inline-block; }
+.meta-report { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.4rem; margin-top: 0.3rem; font-style: normal; font-weight: 700; }
+.meta-report-why { min-height: 32px; }
+.meta-report-x { position: relative; min-width: 32px; min-height: 32px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.12); color: inherit; font: inherit; cursor: pointer; }
+.meta-report-x::before { content: ""; position: absolute; inset: -6px; } /* (44 px to a finger, drawn at 32: it stops short of the reason beside it) */
+.meta-report-said.is-ok { color: var(--meta-lime); font-weight: 800; }
+.meta-report-said.is-err { color: #ffd0cb; }
+.meta-soc-player:has(> .meta-report) { flex-wrap: wrap; }
+.meta-soc-player > .meta-report { flex: 1 0 100%; margin-top: 0; }
+.meta-soc-flag { min-width: 40px; padding-inline: 0.4rem; }
+.meta-chat-line.is-sys { color: var(--text-dim, #b6beac); font-style: italic; background: rgba(34, 38, 27, 0.78); }
+.meta-chat-line.is-err { color: #ffe4e0; border-left: 3px solid #ff5d5d; background: rgba(44, 10, 8, 0.86); }
+.meta-chat[data-state="collapsed"]:not(.is-typing) .meta-chat-line.is-old { opacity: 0; }
+.meta-chat-latest { position: absolute; right: 10px; bottom: 8px; z-index: 1; min-height: 40px; padding: 0 0.85rem; border-radius: 999px; border: 0; background: linear-gradient(180deg, #e6ff8a, var(--meta-lime)); color: var(--ink-1, #020301); font-weight: 900; cursor: pointer; pointer-events: auto; box-shadow: 0 3px 0 #6f8a00, 0 4px 14px rgba(0, 0, 0, 0.5); font-size: max(var(--text-floor), 0.82rem); }
+.meta-chat-latest[hidden], .meta-chat[data-state="collapsed"] .meta-chat-latest { display: none; }
+.meta-chat-bar { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+.meta-chat-toggle, .meta-chat-pill { display: inline-flex; align-items: center; gap: 0.35rem; flex: 0 0 auto; min-height: 44px; padding: 0 0.85rem; border-radius: 999px; border: 1.5px solid rgba(198, 240, 0, 0.65); background: var(--soc-glass); color: #fff; font-weight: 800; cursor: pointer; box-shadow: 0 0 14px rgba(198, 240, 0, 0.2); font-size: max(var(--text-floor), 0.9rem); }
+.meta-chat-toggle b, .meta-chat-pill-txt { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.03em; }
+.meta-chat-toggle kbd, .meta-chat-key, .meta-talk kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 6px; background: var(--meta-lime); color: var(--ink-1, #020301); font-family: var(--font-disp); box-shadow: 0 2px 0 #6f8a00; font-size: max(var(--text-floor), 0.78rem); }
+.meta-chat-here { flex: 1 1 auto; min-width: 0; color: var(--meta-lime); font-weight: 800; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: max(var(--text-floor), 0.78rem); }
+.meta-chat-here:empty { flex: 1 1 0; }
+.meta-chat-expand, .meta-chat-hide { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; min-width: 44px; height: 44px; padding: 0 0.7rem; border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, 0.6); background: var(--soc-glass); color: #fff; font-weight: 900; cursor: pointer; font-size: max(var(--text-floor), 0.9rem); }
+.meta-chat-expand { padding: 0; }
+/* hidden: only the pill (with what you missed) */
+.meta-chat-pill { align-self: flex-start; }
+.meta-chat-pill[hidden] { display: none; }
+.meta-chat.is-hidden > :not(.meta-chat-pill) { display: none; }
+.meta-chat-unread { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; background: var(--meta-white); color: var(--ink-3, #14170f); font-weight: 900; font-variant-numeric: tabular-nums; box-shadow: 0 0 10px rgba(255, 255, 255, 0.6); font-size: max(var(--text-floor), 0.78rem); }
+.meta-chat-unread[hidden] { display: none; }
+.meta-chat-form { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; width: 100%; padding: 5px 5px 5px 4px; border-radius: 999px; background: rgba(6, 9, 5, 0.96); border: 1.5px solid var(--meta-lime); box-shadow: 0 0 18px rgba(198, 240, 0, 0.3); }
+.meta-chat-form[hidden], .meta-chat-why[hidden], .meta-chat-form.is-blocked { display: none; }
+.meta-chat-input { flex: 1; min-width: 0; min-height: 40px; padding: 0 0.7rem; border: 0; outline: none; background: transparent; color: #fff; font-size: max(var(--text-floor), 0.95rem); }
+.meta-chat-input::placeholder { color: var(--text-dim, #b6beac); }
+/* (the field itself has no edge: its pill shows the keyboard's focus) */
+.meta-chat-form:has(.meta-chat-input:focus-visible), .meta-soc-form:has(.meta-chat-input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.meta-chat-input:disabled { cursor: not-allowed; }
+.meta-chat-count { color: var(--meta-gold); font-weight: 800; font-variant-numeric: tabular-nums; font-size: max(var(--text-floor), 0.75rem); }
+.meta-chat-send { min-height: 40px; padding: 0 1rem; border-radius: 999px; border: 0; background: linear-gradient(180deg, #e6ff8a, var(--meta-lime)); color: var(--ink-1, #020301); font-weight: 900; cursor: pointer; font-size: max(var(--text-floor), 0.9rem); }
+.meta-chat-send:disabled { filter: grayscale(0.8) brightness(0.7); cursor: not-allowed; }
+.meta-chat-why { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 0 1 auto; min-height: 0; overflow-y: auto; width: 100%; padding: 0.5rem 0.6rem 0.5rem 0.8rem; border-radius: 16px; background: rgba(12, 14, 9, 0.96); border: 1.5px solid var(--meta-gold); color: #fff; line-height: 1.35; font-size: max(var(--text-floor), 0.85rem); }
+.meta-chat-why span { flex: 1 1 200px; }
+.meta-chat button, .meta-guest button, .meta-notice button { touch-action: manipulation; }
+
+/* ===== the emote button and its wheel ===== */
+.meta-emotes { position: absolute; z-index: 3; width: 54px; height: 54px; pointer-events: auto; }
+.meta-emote-btn { width: 54px; height: 54px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.4); background: radial-gradient(circle at 35% 30%, #f4ffd6, var(--meta-lime) 62%, #6f8f00); box-shadow: 0 4px 0 #4a5f00, 0 0 18px rgba(198, 240, 0, 0.4); cursor: pointer; font-size: max(var(--text-floor), 1.6rem); line-height: 1; }
+.meta-emotes.open .meta-emote-btn { transform: scale(0.92); box-shadow: 0 2px 0 #4a5f00, 0 0 26px rgba(255, 255, 255, 0.6); }
+.meta-emote-wheel { position: absolute; left: -70px; top: -76px; width: 0; height: 0; }
+.meta-emote-wheel[hidden] { display: none; }
+.meta-emote-wheel::before { content: ""; position: absolute; left: -96px; top: -96px; width: 192px; height: 192px; border-radius: 50%; background: radial-gradient(circle, rgba(6, 9, 5, 0.82) 30%, rgba(6, 9, 5, 0.55) 62%, transparent 72%); border: 1.5px dashed rgba(255, 255, 255, 0.45); }
+.meta-emote-opt { position: absolute; left: -29px; top: -29px; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; align-content: center; gap: 0; padding: 0; border: 2px solid rgba(198, 240, 0, 0.7); background: radial-gradient(circle at 35% 30%, var(--ink-5, #3a4032), var(--ink-2, #0c0e09)); color: #fff; cursor: pointer; transform: rotate(var(--a)) translate(68px) rotate(calc(-1 * var(--a))); animation: soc-wheel 0.18s var(--ease-out, ease-out); }
+.meta-emote-opt:hover, .meta-emote-opt:focus-visible { border-color: var(--meta-lime); background: radial-gradient(circle at 35% 30%, var(--green-dark, #7e9a00), var(--ink-3, #14170f)); box-shadow: 0 0 16px rgba(198, 240, 0, 0.55); }
+.meta-emote-opt i { font-style: normal; line-height: 1; font-size: max(var(--text-floor), 1.35rem); }
+.meta-emote-opt small { font-weight: 800; line-height: 1; color: var(--meta-lime); font-size: max(var(--text-floor), 0.6rem); }
+@keyframes soc-wheel { from { opacity: 0; transform: rotate(var(--a)) translate(20px) rotate(calc(-1 * var(--a))) scale(0.6); } }
+
+/* ===== the NPC dialogue box ===== */
+.meta-talk { position: fixed; left: 50%; bottom: max(var(--talk-bottom, 16px), calc(env(safe-area-inset-bottom, 0px) + 6px)); z-index: 250; width: min(900px, calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))); display: grid; grid-template-columns: 170px minmax(0, 1fr); align-items: end; opacity: 0; transform: translate(-50%, 26px); transition: opacity 0.18s ease, transform 0.22s var(--ease-out, ease-out); pointer-events: none; }
+.meta-talk.open { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.meta-talk[hidden] { display: none; }
+.meta-talk-portrait { position: relative; z-index: 2; width: 170px; height: 170px; margin-right: -26px; margin-bottom: 14px; border-radius: 26px; padding: 4px; background: conic-gradient(from 200deg, var(--meta-white), var(--meta-cyan), var(--meta-lime), var(--meta-white)); box-shadow: 0 0 26px rgba(255, 255, 255, 0.3), 0 14px 30px rgba(0, 0, 0, 0.55); transform: rotate(-3deg); }
+.meta-talk-portrait::before { content: ""; position: absolute; inset: 4px; border-radius: 22px; background: radial-gradient(circle at 50% 38%, var(--ink-5, #3a4032), var(--ink-3, #14170f) 58%, var(--ink, #050604)); }
+.meta-talk-portrait img { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.45)); }
+.meta-talk-portrait[data-mood="happy"] img { animation: soc-hop 0.45s var(--ease-out, ease-out); }
+@keyframes soc-hop { 40% { transform: translateY(-8px) scale(1.04); } }
+.meta-talk-main { position: relative; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; max-height: var(--talk-max, 70vh); padding: 0.75rem 0.9rem 0.75rem 2.3rem; border-radius: 24px; color: var(--text, #f2f6ec);
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 3px), linear-gradient(180deg, rgba(34, 38, 27, 0.97), rgba(12, 14, 9, 0.98));
+  border: 2px solid var(--soc-ink); box-shadow: 0 0 0 2px var(--meta-lime), 0 0 34px rgba(198, 240, 0, 0.25), inset 0 0 0 1px rgba(0, 229, 255, 0.25), 0 24px 60px rgba(0, 0, 0, 0.6); }
+.meta-talk-head { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.meta-talk-names { flex: 1; min-width: 0; display: grid; line-height: 1.1; }
+.meta-talk-name { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.04em; color: var(--meta-lime); text-shadow: 0 3px 0 var(--soc-ink), 0 0 14px rgba(198, 240, 0, 0.45); font-size: max(var(--text-floor), 1.55rem); }
+.meta-talk-title { color: var(--text-dim, #b6beac); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: max(var(--text-floor), 0.8rem); }
+.meta-talk-brain { flex: 0 0 auto; padding: 0.18rem 0.6rem; border-radius: 999px; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; font-size: max(var(--text-floor), 0.66rem); }
+.meta-talk-brain.is-claude { background: var(--meta-lime); color: var(--ink-1, #020301); box-shadow: 0 0 12px rgba(198, 240, 0, 0.5); }
+.meta-talk-brain.is-offline { background: var(--ink-4, #22261b); color: var(--text, #f2f6ec); border: 1px solid var(--edge-ctl, #7e8a6e); }
+.meta-talk-tool, .meta-talk-x { flex: 0 0 auto; min-width: 40px; min-height: 40px; padding: 0 0.6rem; border-radius: 999px; border: 1.5px solid rgba(0, 229, 255, 0.55); background: rgba(4, 6, 4, 0.6); color: #fff; font-weight: 800; cursor: pointer; font-size: max(var(--text-floor), 0.82rem); }
+.meta-talk-tool[aria-pressed="true"] { background: #1a3b4a; border-color: var(--meta-cyan); }
+.meta-talk-x { padding: 0; border-color: rgba(255, 255, 255, 0.6); }
+.meta-talk-hist { flex: 0 1 auto; min-height: 0; max-height: 4.4em; overflow-y: auto; display: grid; gap: 0.25rem; padding-right: 0.3rem; overscroll-behavior: contain; }
+.meta-talk-hist[hidden] { display: none; }
+.meta-talk-line { margin: 0; color: var(--text-dim, #b6beac); line-height: 1.35; font-size: max(var(--text-floor), 0.84rem); }
+.meta-talk-line b { margin-right: 0.15rem; }
+.meta-talk-line.is-you b { color: var(--meta-cyan); }
+.meta-talk-line.is-npc b { color: var(--meta-lime); }
+.meta-talk-text { flex: 0 1 auto; min-height: 3.2em; max-height: 7.6em; overflow-y: auto; margin: 0; padding: 0.55rem 0.8rem; border-radius: 14px; background: rgba(4, 6, 4, 0.55); border: 1px solid rgba(255, 255, 255, 0.08); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; cursor: pointer; font-size: max(var(--text-floor), 1.08rem); }
+.meta-talk-text.is-thinking::before { content: "· · ·"; color: var(--meta-lime); letter-spacing: 0.2em; animation: soc-dots 1s steps(3) infinite; }
+@keyframes soc-dots { 50% { opacity: 0.35; } }
+.meta-talk-more { display: inline-block; margin-left: 0.35rem; color: var(--meta-lime); font-size: max(var(--text-floor), 0.75rem); animation: soc-bob 0.8s ease-in-out infinite; }
+.meta-talk-more[hidden] { display: none; }
+@keyframes soc-bob { 50% { transform: translateY(3px); } }
+.meta-talk-ask { display: flex; align-items: center; gap: 0.4rem; padding: 4px 4px 4px 2px; border-radius: 999px; background: rgba(4, 6, 4, 0.75); border: 1.5px solid rgba(198, 240, 0, 0.6); }
+.meta-talk-ask:focus-within { border-color: var(--meta-lime); box-shadow: 0 0 16px rgba(198, 240, 0, 0.35); }
+.meta-talk-ask:has(.meta-talk-input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.meta-talk-input { flex: 1; min-width: 0; min-height: 42px; padding: 0 0.75rem; border: 0; outline: none; background: transparent; color: #fff; font-size: max(var(--text-floor), 1rem); }
+.meta-talk-input::placeholder { color: var(--text-dim, #b6beac); }
+.meta-talk-count { color: var(--meta-gold); font-weight: 800; font-variant-numeric: tabular-nums; font-size: max(var(--text-floor), 0.75rem); }
+.meta-talk-say { min-height: 42px; padding: 0 1.1rem; border-radius: 999px; border: 0; background: linear-gradient(180deg, #e6ff8a, var(--meta-lime)); color: var(--ink-1, #020301); font-family: var(--font-disp); letter-spacing: 0.04em; cursor: pointer; box-shadow: 0 3px 0 #6f8a00; font-size: max(var(--text-floor), 1rem); }
+.meta-talk-say:disabled { filter: grayscale(0.7) brightness(0.75); cursor: wait; }
+.meta-talk-note { margin: 0; padding: 0.35rem 0.7rem; border-radius: 12px; line-height: 1.35; font-size: max(var(--text-floor), 0.82rem); }
+.meta-talk-note[hidden] { display: none; }
+.meta-talk-note[data-kind="warn"] { background: rgba(255, 179, 64, 0.14); border: 1px solid rgba(255, 179, 64, 0.6); color: #ffe7c2; }
+.meta-talk-note[data-kind="info"] { background: rgba(0, 229, 255, 0.08); border: 1px solid rgba(0, 229, 255, 0.35); color: #d6f6ff; }
+.meta-talk-mem { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: grid; gap: 0.45rem; padding: 0.6rem 0.8rem; border-radius: 14px; background: rgba(0, 229, 255, 0.07); border: 1px solid rgba(0, 229, 255, 0.4); }
+.meta-talk-mem[hidden] { display: none; }
+.meta-talk-mem-h { margin: 0; color: var(--meta-cyan); font-weight: 900; font-size: max(var(--text-floor), 0.9rem); }
+.meta-talk-notes { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.2rem; font-size: max(var(--text-floor), 0.88rem); }
+.meta-talk-dim { margin: 0; color: var(--text-dim, #b6beac); line-height: 1.4; font-size: max(var(--text-floor), 0.85rem); }
+.meta-talk-small { font-size: max(var(--text-floor), 0.75rem); }
+.meta-talk-ok { margin: 0; color: var(--meta-lime); font-weight: 800; font-size: max(var(--text-floor), 0.88rem); }
+.meta-talk-err { margin: 0; color: #ff8a7a; font-weight: 700; font-size: max(var(--text-floor), 0.85rem); }
+.meta-talk-forget, .meta-talk-cta { justify-self: start; min-height: 40px; padding: 0 0.9rem; border-radius: 999px; border: 0; background: linear-gradient(180deg, #f4ffd6, var(--meta-lime)); color: #0b0f08; font-weight: 900; cursor: pointer; box-shadow: 0 3px 0 #4a5f00; font-size: max(var(--text-floor), 0.88rem); }
+.meta-talk-cta { background: linear-gradient(180deg, #e6ff8a, var(--meta-lime)); color: var(--ink-1, #020301); box-shadow: 0 3px 0 #6f8a00; }
+@media (max-width: 760px) { .meta-talk-tool-txt { display: none; } }
+@media (max-width: 560px) {
+  .meta-talk { left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); width: auto; grid-template-columns: minmax(0, 1fr); transform: translateY(26px); }
+  .meta-talk.open { transform: none; }
+  .meta-talk-portrait { position: absolute; left: 6px; top: -50px; width: 88px; height: 88px; margin: 0; border-radius: 20px; padding: 3px; }
+  .meta-talk-portrait::before { inset: 3px; border-radius: 17px; }
+  .meta-talk-main { padding: 0.55rem 0.6rem 0.6rem; border-radius: 20px; gap: 0.4rem; }
+  .meta-talk-head { padding-left: 92px; min-height: 44px; }
+  .meta-talk-name { font-size: max(var(--text-floor), 1.25rem); }
+  .meta-talk-brain { position: absolute; right: 0.6rem; top: -0.75rem; }
+  .meta-talk-hist { max-height: 5.5em; }
+  .meta-talk-text { max-height: 9em; padding: 0.45rem 0.6rem; font-size: max(var(--text-floor), 1rem); }
+  .meta-talk-say { padding: 0 0.8rem; }
+}
+
+/* a phone on its side: a smaller portrait, and the box scrolls in the room it has (its last line never falls off the screen) */
+@media (orientation: landscape) and (max-height: 460px) and (min-width: 561px) {
+  .meta-talk { grid-template-columns: 112px minmax(0, 1fr); }
+  .meta-talk-portrait { width: 112px; height: 112px; margin-right: -20px; margin-bottom: 8px; border-radius: 20px; padding: 3px; }
+  .meta-talk-portrait::before { inset: 3px; border-radius: 17px; }
+  .meta-talk-main { overflow-y: auto; overscroll-behavior: contain; padding-left: 1.6rem; }
+}
+
+/* while you talk to an NPC the social column and the touch cluster step back (the box and its portrait sit over
+   them, and the dialogue has the controls) */
+html.meta-talking .meta-social { opacity: 0; pointer-events: none; }
+html.meta-talking .meta-social * { pointer-events: none !important; }
+html.meta-talking .meta-touch, html.meta-talking .meta-emotes, html.meta-talking .meta-nitro-gauge, html.meta-talking .meta-prompt, html.meta-talking .meta-hint { visibility: hidden; }
+html.meta-talking .fun-hud { visibility: hidden; }
+@media (max-width: 760px), (pointer: coarse) { html.meta-talking .meta-minimap-wrap, html.meta-talking .meta-go, html.meta-talking .meta-banner { visibility: hidden; } } /* (the box fills a phone) */
+
+/* ===== the Menu's social panels ===== */
+.meta-soc, .meta-me { display: grid; gap: 1rem; }
+.meta-soc-jump { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.meta-soc-h { margin: 0 0 0.5rem; font-family: var(--font-disp); font-weight: 400; color: var(--green-bright); letter-spacing: 0.02em; font-size: max(var(--text-floor), 1.2rem); }
+.meta-soc-h small { font-family: var(--font-body); color: var(--text-dim); font-weight: 700; letter-spacing: 0; font-size: max(var(--text-floor), 0.8rem); }
+.meta-soc-note, .meta-soc-friends { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.4rem 0; color: var(--text-dim); font-size: max(var(--text-floor), 0.88rem); }
+.meta-soc-players { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.meta-soc-player { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.4rem 0.35rem 0.6rem; border-radius: var(--r-2); background: rgba(4, 6, 4, 0.55); border: 1px solid rgba(198, 240, 0, 0.25); }
+.meta-soc-sw, .meta-preset-sw { flex: 0 0 34px; height: 34px; border-radius: 50%; background: conic-gradient(var(--a) 0 50%, var(--b) 0 75%, var(--c) 0); border: 2px solid var(--soc-ink); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.4); }
+.meta-soc-who { flex: 1; min-width: 0; display: grid; line-height: 1.2; }
+.meta-soc-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: max(var(--text-floor), 0.95rem); }
+.meta-soc-who small { color: var(--meta-lime); font-weight: 800; font-size: max(var(--text-floor), 0.75rem); }
+.meta-soc-npcs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 0.5rem; }
+.meta-soc-npc { display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.5rem 0.45rem 0.45rem; border-radius: var(--r-3); background: linear-gradient(180deg, rgba(58, 30, 10, 0.55), rgba(12, 14, 9, 0.7)); border: 1px solid rgba(255, 179, 64, 0.45); }
+.meta-soc-face { flex: 0 0 64px; height: 64px; border-radius: 16px; background: radial-gradient(circle at 50% 38%, var(--ink-5, #3a4032), var(--ink-3, #14170f) 60%, var(--ink, #050604)); border: 2px solid rgba(255, 179, 64, 0.6); overflow: hidden; display: grid; place-items: center; }
+.meta-soc-face img { width: 100%; height: 100%; object-fit: contain; }
+.meta-soc-npc-txt { flex: 1; min-width: 0; display: grid; line-height: 1.2; }
+.meta-soc-npc-txt b { font-family: var(--font-disp); font-weight: 400; color: var(--meta-gold); letter-spacing: 0.03em; font-size: max(var(--text-floor), 1.02rem); }
+.meta-soc-npc-txt small { color: var(--text-dim); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; font-size: max(var(--text-floor), 0.75rem); }
+.meta-soc-npc-txt small.meta-soc-home { -webkit-line-clamp: 1; }
+.meta-soc-home { color: var(--text-dim, #b6beac) !important; }
+.meta-soc-npc .meta-soc-warp { flex: 0 0 auto; min-height: 40px; padding: 0 0.75rem; font-size: max(var(--text-floor), 0.88rem); }
+.meta-soc-log { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 0.5rem; border-radius: var(--r-2); background: rgba(4, 6, 4, 0.6); border: 1px solid rgba(255, 255, 255, 0.28); }
+.meta-soc-log .meta-chat-line { opacity: 1 !important; }
+/* friends (social/friends.js): who's in the world, warp, wave */
+.meta-soc-friendsec { position: relative; }
+.meta-soc-friendsec > .meta-soc-h { padding-right: 52px; }
+.meta-soc-h .meta-soc-refresh { position: absolute; right: 0; top: -4px; min-width: 44px; min-height: 44px; padding: 0; }
+.meta-soc-ava { flex: 0 0 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: hsl(var(--ava-hue, 280) 62% 34%); border: 2px solid var(--soc-ink); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.4); color: #fff; font-weight: 900; line-height: 1; font-size: max(var(--text-floor), 0.95rem); }
+.meta-soc-friend .meta-soc-who small.is-off { color: var(--text-dim); font-weight: 700; }
+.meta-soc-friend.is-on { border-color: rgba(198, 240, 0, 0.6); box-shadow: 0 0 12px rgba(198, 240, 0, 0.14); }
+.meta-soc-acts { flex: 0 0 auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; }
+.meta-soc-acts .btn-sm { min-height: 40px; }
+.meta-soc-counts { margin: 0.35rem 0 0; font-size: max(var(--text-floor), 0.8rem); }
+@container (max-width: 470px) { .meta-soc-friend { flex-wrap: wrap; } .meta-soc-friend .meta-soc-acts { flex-basis: 100%; justify-content: flex-start; padding-left: calc(34px + 0.6rem); } }
+.meta-soc-friendsec { container-type: inline-size; }
+/* what the NPCs learned (social/lessons.js: owner and moderators) */
+.meta-soc-lessons-row { align-items: center; gap: 0.5rem; margin: 0 0 0.5rem; }
+.meta-soc-lessons-row[hidden] { display: none; }
+.meta-lesson-npc h4 { margin: 0.5rem 0 0.4rem; color: var(--meta-gold); font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.02em; font-size: max(var(--text-floor), 1.05rem); }
+.meta-lesson-npc h4 small { font-family: var(--font-body); color: var(--text-dim); font-size: max(var(--text-floor), 0.8rem); }
+.meta-lesson-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.meta-report-lines { margin: 0.2rem 0; padding-left: 1.1rem; display: grid; gap: 0.15rem; }
+.meta-lesson { display: grid; gap: 0.3rem; padding: 0.5rem 0.65rem; border-radius: var(--r-2); background: rgba(4, 6, 4, 0.55); border: 1px solid rgba(255, 179, 64, 0.35); }
+.meta-lesson-text { color: var(--text, #f2f6ec); line-height: 1.45; overflow-wrap: anywhere; font-size: max(var(--text-floor), 0.92rem); }
+.meta-lesson-meta { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.75rem); }
+.meta-lesson-acts { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.meta-soc-form { display: flex; gap: 0.4rem; margin-top: 0.5rem; padding: 4px 4px 4px 2px; border-radius: 999px; background: rgba(4, 6, 4, 0.7); border: 1.5px solid rgba(198, 240, 0, 0.55); }
+
+/* My Send ID & Send Power */
+.meta-me-card { display: grid; gap: 0.6rem; padding: 0.8rem 0.9rem; border-radius: var(--r-3); background: linear-gradient(135deg, rgba(198, 240, 0, 0.12), rgba(255, 255, 255, 0.07) 60%, rgba(0, 229, 255, 0.1)); border: 1.5px solid rgba(198, 240, 0, 0.45); }
+.meta-me-id { display: flex; align-items: center; gap: 0.7rem; }
+.meta-me-id > div:nth-child(2) { flex: 1; min-width: 0; display: grid; line-height: 1.2; }
+.meta-me-id small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.8rem); }
+.meta-me-badge { flex: 0 0 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, var(--ink-5, #3a4032), var(--ink-3, #14170f)); border: 2px solid var(--meta-lime); font-size: max(var(--text-floor), 1.6rem); }
+.meta-me-name { font-family: var(--font-disp); font-weight: 400; color: #fff; letter-spacing: 0.03em; line-height: 1.2; overflow-wrap: anywhere; font-size: max(var(--text-floor), 1.35rem); }
+.meta-me-power { display: grid; justify-items: end; line-height: 1.1; }
+.meta-me-lv { font-family: var(--font-disp); color: var(--meta-lime); text-shadow: 0 0 12px rgba(198, 240, 0, 0.5); font-size: max(var(--text-floor), 1.35rem); }
+.meta-me-power small { color: var(--meta-gold); font-weight: 800; font-size: max(var(--text-floor), 0.78rem); }
+.meta-me-meter { display: grid; gap: 0.25rem; }
+.meta-me-meter small { color: var(--text-dim); font-weight: 700; font-variant-numeric: tabular-nums; font-size: max(var(--text-floor), 0.8rem); }
+.meta-me-bar { position: relative; height: 12px; border-radius: 999px; background: var(--ink-4, #2a2a2a); overflow: hidden; }
+.meta-me-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: linear-gradient(90deg, var(--green-dark, #6f8a00), var(--meta-lime)); box-shadow: 0 0 10px rgba(198, 240, 0, 0.6); }
+.meta-me-grid { display: grid; grid-template-columns: minmax(260px, 330px) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.meta-me-stage { display: grid; gap: 0.6rem; }
+.meta-turn { position: relative; border-radius: var(--r-3); overflow: hidden; background: radial-gradient(circle at 50% 78%, rgba(198, 240, 0, 0.22), transparent 55%), radial-gradient(circle at 50% 20%, rgba(255, 255, 255, 0.16), transparent 60%), linear-gradient(180deg, var(--ink-5, #3a4032), var(--ink, #050604)); border: 1.5px solid rgba(198, 240, 0, 0.45); }
+.meta-turn-canvas { display: block; width: 100%; height: 340px; touch-action: none; cursor: grab; }
+/* the hint sits under the stage, never over the Sendling or its pedestal: one small line in the body font */
+.meta-turn-hint { display: block; margin: 0; padding: 0.15rem 0.5rem 0.3rem; text-align: center; color: var(--text-dim); font-family: var(--font-body); font-weight: 600; font-size: max(var(--text-floor), 0.72rem); line-height: 1.2; letter-spacing: 0; text-transform: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.meta-colors { display: grid; gap: 0.55rem; }
+.meta-colors-row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-start; }
+.meta-color { flex: 1 1 140px; display: grid; justify-items: start; gap: 0.25rem; color: var(--text-dim); font-weight: 800; font-size: max(var(--text-floor), 0.78rem); min-width: 0; }
+.meta-color-in .cpick-btn { width: 100%; }
+.meta-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.35rem; }
+.meta-preset { display: grid; justify-items: center; gap: 0.15rem; min-height: 64px; padding: 0.3rem 0.2rem; border-radius: var(--r-2); border: 1.5px solid rgba(255, 255, 255, 0.12); background: rgba(4, 6, 4, 0.55); color: var(--text); cursor: pointer; }
+.meta-preset:hover, .meta-preset:focus-visible { border-color: var(--meta-lime); }
+.meta-preset small { font-weight: 700; line-height: 1.1; text-align: center; font-size: max(var(--text-floor), 0.66rem); }
+.meta-colors-actions { align-items: center; gap: 0.5rem; }
+.meta-colors-status { color: var(--meta-lime); font-weight: 700; font-size: max(var(--text-floor), 0.8rem); }
+.meta-ward-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; margin-bottom: 0.4rem; }
+.meta-ward-slot { display: grid; justify-items: center; align-content: start; gap: 0.2rem; padding: 0.45rem 0.3rem; border-radius: var(--r-2); background: rgba(4, 6, 4, 0.6); border: 1.5px dashed rgba(255, 255, 255, 0.18); text-align: center; }
+.meta-ward-slot.is-worn { border: 1.5px solid rgba(198, 240, 0, 0.6); background: rgba(198, 240, 0, 0.08); }
+.meta-ward-slotname { color: var(--text-dim); font-weight: 800; font-size: max(var(--text-floor), 0.72rem); }
+.meta-ward-ico { display: grid; place-items: center; width: 44px; height: 44px; font-size: max(var(--text-floor), 1.4rem); }
+.meta-ward-ico img { width: 44px; height: 44px; object-fit: contain; }
+.meta-ward-ico.is-empty { color: rgba(255, 255, 255, 0.3); }
+.meta-ward-nm { font-weight: 700; line-height: 1.15; font-size: max(var(--text-floor), 0.72rem); }
+.meta-ward-off { min-height: 32px; padding: 0 0.6rem; border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, 0.6); background: rgba(4, 6, 4, 0.6); color: #fff; font-weight: 800; cursor: pointer; font-size: max(var(--text-floor), 0.72rem); }
+.meta-ward-status { margin: 0; min-height: 1.3em; color: var(--meta-lime); font-weight: 700; font-size: max(var(--text-floor), 0.82rem); }
+.meta-ward-group h4 { margin: 0.4rem 0 0.35rem; color: var(--text); font-size: max(var(--text-floor), 0.95rem); }
+.meta-ward-group h4 small { color: var(--text-dim); }
+.meta-ward-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.35rem; }
+.meta-ward-item { --rar: var(--text-dim, #b6beac); display: flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.35rem 0.25rem 0.25rem; border-radius: var(--r-2); background: rgba(4, 6, 4, 0.6); border: 1.5px solid color-mix(in srgb, var(--rar) 45%, transparent); border-left: 5px solid var(--rar); }
+.meta-ward-item.rar-uncommon { --rar: #7dff9a; }
+.meta-ward-item.rar-rare { --rar: var(--neon-cyan, #45e5ff); }
+.meta-ward-item.rar-epic { --rar: var(--neon-violet, #a45cff); }
+.meta-ward-item.rar-legendary { --rar: var(--gold, #ffb340); }
+.meta-ward-item.is-on { background: rgba(198, 240, 0, 0.1); }
+.meta-ward-try { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.4rem; min-height: 48px; padding: 0.1rem 0.2rem; border: 0; border-radius: 10px; background: none; color: var(--text); text-align: left; cursor: pointer; }
+.meta-ward-try:hover, .meta-ward-try:focus-visible { background: rgba(255, 255, 255, 0.06); }
+.meta-ward-txt { min-width: 0; display: grid; line-height: 1.2; }
+.meta-ward-txt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: max(var(--text-floor), 0.88rem); }
+.meta-ward-txt small { color: var(--rar); font-weight: 800; text-transform: capitalize; font-size: max(var(--text-floor), 0.7rem); }
+.meta-ward-wearing { flex: 0 0 auto; padding: 0 0.4rem; color: var(--meta-lime); font-weight: 900; white-space: nowrap; font-size: max(var(--text-floor), 0.78rem); }
+.meta-ward-links { margin-top: 0.6rem; }
+@media (max-width: 760px) {
+  .meta-me-grid { grid-template-columns: minmax(0, 1fr); }
+  .meta-turn-canvas { height: 260px; }
+  .meta-soc-npcs { grid-template-columns: minmax(0, 1fr); }
+  .meta-ward-list { grid-template-columns: minmax(0, 1fr); }
+  .meta-me-name { font-size: max(var(--text-floor), 1.1rem); }
+}
+
+/* ===== phones and touch: the social column stacks from the top (the stick owns the bottom left) ===== */
+@media (max-width: 760px), (pointer: coarse) {
+  .meta-social { top: calc(var(--g) + var(--top-off, 0px)); bottom: auto; max-height: var(--social-max, 50%); transition: top 0.25s var(--ease-out, ease-out); }
+  .meta-guest, .meta-notice { padding: 0.3rem 0.35rem 0.3rem 0.6rem; gap: 0.4rem; font-size: max(var(--text-floor), 0.8rem); }
+  .meta-guest-icon, .meta-guest-long { display: none; }
+  .meta-guest-short { display: inline; }
+  .meta-guest-go { min-height: 40px; padding: 0 0.6rem; }
+  .meta-notice { left: var(--g-l); right: var(--g-r); max-width: calc(100% - var(--g-l) - var(--g-r)); bottom: calc(var(--band-b, 40%) + var(--prompt-h, 0px) + 8px); }
+  .meta-chat { margin-top: 0; }
+  .meta-social:has(.meta-chat.is-typing) > .meta-guest { display: none; } /* (typing, the reason box says the same, with its button) */
+  .meta-chat-bar { order: -2; }
+  .meta-chat-form, .meta-chat-why { order: -1; }
+  .meta-chat-log { max-height: 6.8em; -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+  .meta-chat-here { display: none; }
+  .meta-chat-bar::after { content: ""; flex: 1 1 0; } /* (the bar's buttons stay together on the left) */
+}
+@media (max-width: 359px) { .meta-chat-toggle b { display: none; } .meta-chat-toggle { padding: 0 0.75rem; } } /* (the 💬 says it) */
+@media (pointer: coarse) {
+  .meta-chat-toggle kbd, .meta-chat-key { display: none; } /* (no / or T on a touch screen: the buttons say it) */
+  /* iOS zooms into a field whose text is under 16px: the chat and the NPC's field stay at 16 or more */
+  .meta-chat-input, .meta-talk-input { font-size: max(var(--text-floor), 16px, 0.95rem); }
+}
+
+/* the emote button: the bottom right corner with a mouse; on touch, the top of the cluster (meta.css) */
+.meta-emotes { right: var(--g-r, 14px); bottom: var(--g-b, 14px); }
+@media (pointer: coarse) {
+  .meta-emotes { right: calc(var(--g-r) + (var(--t-jump) - var(--t-sm)) / 2); bottom: calc(var(--g-b) + var(--t-jump) + 2 * var(--t-gap) + var(--t-sm)); width: var(--t-sm); height: var(--t-sm); }
+  .meta-emote-btn { width: var(--t-sm); height: var(--t-sm); touch-action: manipulation; }
+}
+/* a phone on its side: the wheel opens beside the button, not up under the HUD */
+@media (pointer: coarse) and (orientation: landscape) { .meta-emote-wheel { left: -84px; top: calc(var(--t-sm) / 2); } }
+
+/* reduced motion */
+html.motion-off .meta-emote-pop > span, html.motion-off .meta-emote-opt, html.motion-off .meta-talk-portrait img, html.motion-off .meta-talk-more, html.motion-off .meta-talk-text.is-thinking::before { animation: none; }
+html.motion-off .meta-talk, html.motion-off .meta-social, html.motion-off .meta-chat-line { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .meta-emote-pop > span, .meta-emote-opt, .meta-talk-portrait img, .meta-talk-more { animation: none; }
+  .meta-talk, .meta-social, .meta-chat-line { transition: none; }
+}
+
+/* ===== Chat, Frens & NPCs on one view (social/panels.js showPane) =====
+   The card never scrolls as a whole. People, NPCs and Chat are tabs, each pane scrolling inside itself; the chat's field
+   is the last thing in its pane and stays in view while the lines above it scroll. A wide card gives the chat its own
+   column beside the other two. These rules are the tabbed card's alone (.meta-soc-tabbed): the moderators' lessons and
+   reports screens are .meta-soc too, plain lists that scroll with the sheet. */
+.meta-sheet-card:has(> .meta-sheet-body > .meta-soc-tabbed) { height: min(780px, calc(100vh - var(--hud-h) - 1.4rem - env(safe-area-inset-bottom, 0px))); }
+.meta-sheet-body:has(> .meta-soc-tabbed) { overflow: hidden; display: flex; flex: 1; min-height: 0; }
+.meta-sheet-body > .meta-soc-tabbed { flex: 1; min-width: 0; min-height: 0; grid-template-rows: auto minmax(0, 1fr); gap: 0.7rem; }
+.meta-soc-tabs { display: flex; gap: 0.35rem; }
+.meta-soc-tab { flex: 1 1 0; min-height: 44px; padding: 0.35rem 0.8rem; border-radius: var(--r-pill); border: 2px solid var(--ctl-2-edge); background: transparent; color: var(--text); font-weight: 800; white-space: nowrap; cursor: pointer; font-size: max(var(--text-floor), 0.92rem); }
+.meta-soc-tab:hover { border-color: var(--text); }
+.meta-soc-tab[aria-selected="true"] { background: var(--ctl-2-fill); color: var(--ctl-ink); border-color: var(--ctl-2-fill); }
+.meta-soc-pane { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 1rem; align-content: start; padding-right: 4px; }
+.meta-soc-pane[hidden] { display: none; }
+.meta-soc-pane.meta-soc-chat { display: flex; flex-direction: column; gap: 0; overflow: hidden; padding-right: 0; }
+.meta-soc-pane.meta-soc-chat[hidden] { display: none; }
+.meta-soc-chat > .meta-soc-log { flex: 1 1 0; min-height: 0; max-height: none; }
+.meta-soc-chat > .meta-soc-form { flex: none; }
+@media (min-width: 980px) {
+  .meta-sheet-body > .meta-soc-tabbed { grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr); column-gap: 1.2rem; }
+  .meta-soc-tabs { grid-column: 1; }
+  .meta-soc-tab { flex: 0 1 auto; }
+  .meta-soc-tab[data-pane="chat"] { display: none; } /* (the chat is always there, in its own column) */
+  .meta-soc-pane { grid-column: 1; grid-row: 2; }
+  .meta-soc-pane.meta-soc-chat { grid-column: 2; grid-row: 1 / -1; }
+}

@@ -1,0 +1,47 @@
+/* The Adventurers' Gate. Every font-size is max(var(--text-floor), …). */
+.pl-quest-road { position: relative; height: 240px; border-radius: var(--r-3); overflow: hidden; border: 1px solid var(--hair);
+  background: radial-gradient(40% 30% at 85% 30%, rgba(255, 179, 64, 0.16), transparent 70%), linear-gradient(180deg, #16210f 0%, #1c2a12 52%, #3b301c 52%, #2c2415 100%); }
+.pl-quest-road.is-empty { height: auto; padding: 1rem; }
+.pl-quest-road.is-ready { box-shadow: inset 0 0 40px rgba(255, 179, 64, 0.25); }
+.pl-quest-gate, .pl-quest-dest { position: absolute; bottom: 22%; font-size: max(var(--text-floor), 3.2rem); line-height: 1; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.55)); z-index: 1; }
+.pl-quest-gate { left: 2%; }
+.pl-quest-dest { right: 2%; }
+.pl-quest-path { position: absolute; left: 8%; right: 8%; bottom: 18%; height: 8px; border-radius: 999px; background: repeating-linear-gradient(90deg, rgba(214, 185, 138, 0.55) 0 14px, transparent 14px 24px); }
+.pl-quest-path i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--from); border-radius: inherit; background: linear-gradient(90deg, rgba(255, 179, 64, 0.2), var(--gold)); animation: pl-quest-path linear forwards; }
+@keyframes pl-quest-path { from { width: var(--from); } to { width: 100%; } }
+.pl-quest-walker { position: absolute; bottom: 14%; left: var(--at); transform: translateX(-50%); z-index: 2; display: grid; place-items: center; }
+.is-out .pl-quest-walker { animation: pl-quest-walk linear forwards; }
+@keyframes pl-quest-walk { from { left: var(--at); } to { left: var(--to); } }
+.pl-quest-sack { position: absolute; right: -10%; bottom: 8%; font-size: max(var(--text-floor), 1.9rem); animation: pl-quest-bounce 1.2s ease-in-out infinite; }
+@keyframes pl-quest-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.pl-quest-cap { position: absolute; top: 0.6rem; left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 0.3rem; z-index: 3; width: max-content; max-width: 92%; }
+.pl-quest-title { font-size: max(var(--text-floor), 1.3rem); color: var(--gold); text-shadow: 0 2px 0 #3a2500; text-align: center; }
+.pl-quest-cd { font-size: max(var(--text-floor), 1rem); padding: 0.35rem 0.9rem; background: rgba(2, 3, 1, 0.75); white-space: normal; text-align: center; }
+
+/* the board: parchment notes */
+.pl-quest-notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 1rem; padding: 0.3rem; }
+.pl-quest-note { position: relative; display: grid; gap: 0.45rem; align-content: start; padding: 1.1rem 0.95rem 0.95rem; border-radius: 6px; color: #2b1d0c; transform: rotate(var(--tilt)); transition: transform var(--dur-2) var(--ease-out);
+  background: radial-gradient(120% 90% at 30% 10%, #fff3d6, #f0d9a8 60%, #e2c287 100%); box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45), inset 0 0 26px rgba(120, 80, 20, 0.25); }
+.pl-quest-note:hover { transform: rotate(0deg) translateY(-3px); }
+.pl-quest-pin { position: absolute; top: -7px; left: 50%; width: 16px; height: 16px; border-radius: 50%; transform: translateX(-50%); background: radial-gradient(circle at 35% 35%, #ff9a9a, #b32020); box-shadow: 0 3px 4px rgba(0, 0, 0, 0.45); }
+.pl-quest-name { font-size: max(var(--text-floor), 1.2rem); letter-spacing: 0.03em; color: #3a2408; line-height: 1.15; }
+.pl-quest-reward { font-family: var(--font-disp); font-size: max(var(--text-floor), 1.5rem); color: #7a4a00; }
+.pl-quest-reward small { font-family: var(--font-body); font-weight: 800; font-size: max(var(--text-floor), 0.8rem); }
+.pl-quest-terms { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.15rem 0.6rem; font-weight: 700; font-size: max(var(--text-floor), 0.84rem); }
+.pl-quest-note .chip.red { background: #6b1414; color: #ffe4e4; border-color: #6b1414; }
+.pl-quest-note .verb { justify-self: start; }
+
+.pl-quest-fellow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.6rem; align-items: center; padding: 0.4rem 0.6rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--hair); }
+.pl-quest-fellow > .verb { grid-column: 1 / -1; justify-self: start; }
+.pl-quest-fellow .pl-hero-art::before { display: none; }
+.pl-quest-fellow .stack { gap: 0.15rem; justify-items: start; }
+.pl-quest-face { font-size: max(var(--text-floor), 2rem); }
+.pl-quest-desk { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 0.6rem; align-items: end; }
+.pl-quest-loadwrap { display: flex; align-items: end; }
+@media (max-width: 560px) {
+  .pl-quest-road { height: 220px; }
+  .is-front .pl-quest-road { height: 190px; } /* (the simple card: the road, what it pays and the button all in view) */
+  .pl-quest-gate, .pl-quest-dest { font-size: max(var(--text-floor), 2.4rem); }
+}
+@media (prefers-reduced-motion: reduce) { .pl-quest-path i, .is-out .pl-quest-walker, .pl-quest-sack { animation: none; } }
+html.motion-off .pl-quest-path i, html.motion-off .is-out .pl-quest-walker, html.motion-off .pl-quest-sack { animation: none; }

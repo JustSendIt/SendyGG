@@ -1,0 +1,43 @@
+/* Send's brand, as sendrh.com wears it (its public/styles.css :root): the acid greens, gold and diamond, the green-black
+   inks, the three text tones, the control fills and their matrix tile, the glass, the radii and the two faces. The game's
+   own pages (css/game.css) carry the same tokens; this sheet gives them to the pages that stand alone (Send Golf, Send
+   Sports, Send Racing, Send Skiing, Support, the Realm pages), so one name means one colour everywhere on sendy.gg.
+   brand.test.mjs holds the two sheets (and sendrh.com's values) to each other. */
+:root {
+  --green: #a8ce00; --green-bright: #c6f000; --green-dark: #7e9a00;
+  --rh-green: #00C805; --gold: #ffb340; --gold-deep: #e07b00;
+  --diamond: #9fe0ff; --diamond-deep: #2a7fb0; --red: #ff5d5d;
+  --neon-magenta: #ff3ba7; --neon-violet: #a45cff; --neon-cyan: #45e5ff;
+  --void: #000000; --ink: #050604; --ink-1: #020301; --ink-2: #0c0e09; --ink-3: #14170f; --ink-4: #22261b; --ink-5: #3a4032;
+  --text: #f2f6ec; --text-dim: #b6beac; --text-mute: #949c8a;
+  --focus: #f2f6ec; --focus-halo: rgba(5,3,14,0.92);
+  --on-green: var(--ink-1); --on-gold: var(--ink-1); --on-diamond: #04121c; --on-red: #140606;
+  --ctl-fill: var(--green); --ctl-fill-hi: var(--green-bright); --ctl-fill-lo: var(--green-dark);
+  --ctl-fill-dis: color-mix(in srgb, var(--green-dark) 80%, var(--ink-4) 20%);
+  --mx-line: color-mix(in srgb, var(--ink-1) 26%, transparent); --mx-cell: var(--green-bright);
+  --mx-glow: color-mix(in srgb, var(--green-bright) 55%, transparent); --mx-size: 7px;
+  --ctl-ink: var(--ink-1); --edge-ctl: #7e8a6e; --edge-ctl-lit: var(--green);
+  --ctl-2-fill: #f4f6f0; --ctl-2-fill-hi: #ffffff; --ctl-2-edge: var(--green-dark);
+  --g-wash: color-mix(in srgb, var(--green) 7%, transparent); --g-tint: color-mix(in srgb, var(--green) 13%, transparent);
+  --g-veil: color-mix(in srgb, var(--green) 22%, transparent); --g-edge: color-mix(in srgb, var(--green) 33%, transparent);
+  --g-lit: color-mix(in srgb, var(--green) 45%, transparent);
+  --o-tint: color-mix(in srgb, var(--gold) 13%, transparent); --o-edge: color-mix(in srgb, var(--gold) 35%, transparent);
+  --r-tint: color-mix(in srgb, var(--red) 15%, transparent); --r-edge: color-mix(in srgb, var(--red) 40%, transparent);
+  --d-tint: color-mix(in srgb, var(--diamond) 12%, transparent); --d-edge: color-mix(in srgb, var(--diamond) 40%, transparent);
+  --glass-nav: rgba(5, 6, 4, 0.86); --glass-hi: rgba(20, 23, 15, 0.82); --glass-lo: rgba(12, 14, 9, 0.86); --glass-well: rgba(2, 3, 1, 0.55);
+  --glass-sheen: color-mix(in srgb, var(--green) 9%, transparent); --glass-edge: color-mix(in srgb, var(--green) 20%, transparent);
+  --hair: color-mix(in srgb, var(--green) 14%, transparent);
+  --glow-g: color-mix(in srgb, var(--green) 55%, transparent); --glow-o: color-mix(in srgb, var(--gold) 50%, transparent);
+  --shadow-1: 0 2px 10px rgba(3,2,10,0.45); --shadow-2: 0 12px 30px rgba(3,2,10,0.50); --shadow-3: 0 24px 56px rgba(3,2,10,0.60);
+  --grid-line: color-mix(in srgb, var(--green) 9%, transparent); --grid-line-2: color-mix(in srgb, var(--green) 15%, transparent);
+  --grid-gap: 48px; --grid-tilt: 58deg; --grid-persp: 340px; --scan: rgba(255,255,255,0.026); --scan-period: 3px;
+  --r-1: 10px; --r-2: 14px; --r-3: 18px; --r-4: 22px; --r-pill: 999px;
+  --dur-1: 120ms; --dur-2: 180ms; --dur-3: 320ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1); --ease-pop: cubic-bezier(0.2, 2.2, 0.4, 1);
+  --font-body: 'Rubik', system-ui, -apple-system, sans-serif;
+  --font-disp: 'Luckiest Guy', 'Rubik', cursive;
+  --mono: var(--font-mono);
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* the game's text floor: sendrh.com's formula with a lower ceiling (a game screen holds far more controls than a page) */
+  --text-floor: clamp(14px, calc(14px + (100vw - 375px) * 0.0034), 17px);
+}

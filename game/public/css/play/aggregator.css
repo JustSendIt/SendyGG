@@ -1,0 +1,64 @@
+/* The Route Finder's play layer: the compass dial, the venue quotes, the surveyor's table, the logbook. */
+.pl-aggregator-chat:empty { display: none; }
+.pl-aggregator-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem 1.4rem; align-items: center; }
+.pl-aggregator-dial {
+  --a: 180deg; position: relative; width: 220px; height: 220px; border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, transparent 58%, color-mix(in srgb, var(--text) 16%, transparent) 59%, transparent 61%),
+    conic-gradient(from 0deg, var(--ink-3), var(--ink-2), var(--ink-3), var(--ink-2), var(--ink-3)),
+    var(--ink-1);
+  border: 3px solid color-mix(in srgb, var(--text) 55%, transparent); box-shadow: inset 0 0 26px rgba(0,0,0,.7), 0 0 22px color-mix(in srgb, var(--text) 18%, transparent);
+}
+.pl-aggregator-pt { position: absolute; font-weight: 900; font-size: max(var(--text-floor), 0.8rem); color: var(--text-dim); white-space: nowrap; transition: color var(--dur-2, 200ms) ease; }
+.pl-aggregator-pt.is-n { top: 8px; left: 50%; transform: translateX(-50%); }
+.pl-aggregator-pt.is-s { bottom: 8px; left: 50%; transform: translateX(-50%); }
+.pl-aggregator-pt.is-w { left: 8px; top: 50%; transform: translateY(-50%); }
+.pl-aggregator-pt.is-e { right: 8px; top: 50%; transform: translateY(-50%); }
+.pl-aggregator-dial[data-route="1"] .is-w, .pl-aggregator-dial[data-route="2"] .is-e, .pl-aggregator-dial[data-route="3"] .is-n { color: var(--gold); text-shadow: 0 0 10px var(--glow-o); }
+.pl-aggregator-dial[data-route="0"] .is-s { color: var(--red); }
+.pl-aggregator-needle {
+  position: absolute; left: 50%; top: 50%; width: 14px; height: 150px; margin: -75px 0 0 -7px;
+  transform: rotate(var(--a)); transition: transform 900ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  background: linear-gradient(180deg, var(--gold) 0 50%, var(--ink-5) 50% 100%);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); filter: drop-shadow(0 0 6px var(--glow-o));
+}
+.pl-aggregator-hub { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffffff, #c9d0bf); box-shadow: 0 0 10px rgba(255, 255, 255, 0.7); }
+@media (prefers-reduced-motion: reduce) { .pl-aggregator-needle { transition: none; } }
+
+.pl-aggregator-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 0.6rem; margin-top: 0.4rem; }
+.pl-aggregator-card {
+  display: grid; gap: 0.15rem; align-content: start; padding: 0.7rem 0.8rem; border-radius: var(--r-3);
+  background: var(--glass-well); border: 2px solid var(--ink-5);
+}
+.pl-aggregator-card b { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.05rem); letter-spacing: 0.02em; }
+.pl-aggregator-card strong { font-size: max(var(--text-floor), 1.15rem); color: var(--text); overflow-wrap: anywhere; }
+.pl-aggregator-card small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.78rem); overflow-wrap: anywhere; }
+.pl-aggregator-card-i { font-size: max(var(--text-floor), 1.5rem); line-height: 1; }
+.pl-aggregator-card.is-win { border-color: var(--gold); background: radial-gradient(90% 70% at 20% 0%, var(--o-tint), transparent 70%), var(--glass-well); box-shadow: 0 0 18px var(--glow-o); }
+.pl-aggregator-card.is-win b::after { content: " · best road"; color: var(--gold); font-family: var(--font-body); font-weight: 900; font-size: max(var(--text-floor), 0.75rem); }
+.pl-aggregator-card.is-shut { opacity: 0.6; }
+.pl-aggregator-verdict:empty { display: none; }
+.pl-aggregator-venues { display: grid; gap: 0.5rem; }
+.pl-aggregator-venue { display: grid; gap: 0.2rem; padding: 0.6rem 0.7rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--ink-5); }
+.pl-aggregator-venue small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.8rem); overflow-wrap: anywhere; }
+.pl-aggregator-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.5rem; }
+
+/* the owner's desk: a folded shelf at the bottom of the building */
+.pl-aggregator-fold { grid-column: 1 / -1; margin-top: 0.4rem; border-radius: var(--r-3); border: 1.5px dashed var(--o-edge); background: linear-gradient(180deg, var(--o-tint), transparent 70%), var(--glass-lo); }
+.pl-aggregator-fold > summary { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: baseline; padding: 0.8rem 1rem; cursor: pointer; list-style: none; }
+.pl-aggregator-fold > summary::-webkit-details-marker { display: none; }
+.pl-aggregator-fold > summary::before { content: "▸"; color: var(--gold); font-weight: 900; }
+.pl-aggregator-fold[open] > summary::before { content: "▾"; }
+.pl-aggregator-fold-t { font-weight: 400; color: var(--gold); font-size: max(var(--text-floor), 1.2rem); }
+.pl-aggregator-fold > summary small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.85rem); }
+.pl-aggregator-fold > .play-grid { padding: 0 0.8rem 0.8rem; }
+
+@media (max-width: 640px) {
+  .pl-aggregator-row { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .pl-aggregator-row > .stack { justify-self: stretch; }
+  .pl-aggregator-dial { width: 190px; height: 190px; }
+  .pl-aggregator-needle { height: 128px; margin-top: -64px; }
+}
+
+/* the picked currency, direction or slippage chip */
+.pl-aggregator-grid .chip.btnlike[aria-checked="true"] { background: var(--green-bright); border-color: var(--green-bright); box-shadow: 0 0 12px var(--glow-g); }

@@ -1,0 +1,103 @@
+/* The Kingdom Realm's features on the Universe's engine (js/meta/land/realm-*.js): your hero's row on the land card
+   (coins, level and XP, the bag, a potion, a smoke bomb), the card's tip line, the realm's sheets (the bag, a shop, the
+   crafting table: Menu.panel), the farm's seed and build bars over the prompt, the Colosseum's tally, kill feed and
+   knockout. The Universe's tokens and house rules: every font-size max(var(--text-floor), …), 44 px targets on touch. */
+.realm-hud { --realm-gold: var(--meta-gold, #ffb340); --realm-line: rgba(159, 224, 255, 0.5); }
+.realm-me { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-weight: 800; font-size: max(var(--text-floor), 0.82rem); color: var(--text, #f2f6ec); }
+.realm-me > span { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.14rem 0.6rem; border-radius: var(--r-pill, 999px); background: rgba(6, 9, 5, 0.86); border: 1.5px solid var(--realm-line); line-height: 1.3; font-variant-numeric: tabular-nums; pointer-events: auto; }
+.realm-coins { border-color: color-mix(in srgb, var(--realm-gold) 70%, transparent) !important; }
+.realm-coins b { color: var(--realm-gold); }
+.realm-lv b { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.04em; color: var(--meta-lime, #c6f000); }
+.realm-xp { position: relative; display: inline-block; width: 54px; height: 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.realm-xp s { position: absolute; inset: 0; transform-origin: left center; transform: scaleX(0); background: linear-gradient(90deg, #7ae0ff, var(--meta-lime, #c6f000)); text-decoration: none; transition: transform 0.3s; }
+.realm-lv small { font-weight: 700; font-size: max(var(--text-floor), 0.72rem); color: var(--cit-dim, var(--text-dim, #b6beac)); }
+.realm-quick .cit-hud-btn { padding: 0.15rem 0.6rem 0.15rem 0.45rem; gap: 0.3rem; }
+.realm-quick .cit-hud-btn kbd { margin-left: 0; }
+.realm-quick .cit-hud-btn.dim { opacity: 0.6; }
+.realm-quick .cit-hud-btn b { font-variant-numeric: tabular-nums; }
+.realm-tip { margin: 0; padding: 0.3rem 0.7rem; border-radius: var(--r-2, 14px); background: rgba(6, 9, 5, 0.86); border: 1.5px solid var(--realm-line); border-left: 4px solid var(--meta-lime, #c6f000); font-weight: 700; font-size: max(var(--text-floor), 0.82rem); line-height: 1.35; color: var(--text, #f2f6ec); }
+.realm-tip[hidden] { display: none; }
+/* a plot's sign (labels.js places it) */
+.meta-label.realm-plot small { display: block; }
+
+/* --- the sheets (the bag, a shop, the crafting table) --- */
+.realm-sheet .meta-sheet-body { gap: 0.6rem; }
+.realm-purse { margin: 0; font-weight: 800; font-size: max(var(--text-floor), 0.95rem); }
+.realm-purse b { color: var(--realm-gold, #ffb340); font-variant-numeric: tabular-nums; }
+.realm-dim { margin: 0; color: var(--text-dim, var(--text-dim, #b6beac)); font-weight: 600; font-size: max(var(--text-floor), 0.88rem); }
+.realm-greet { margin: 0; font-size: max(var(--text-floor), 0.92rem); color: var(--text-dim, var(--text-dim, #b6beac)); }
+.realm-greet b { color: var(--text, #f2f6ec); }
+.realm-bag { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.5rem; }
+.realm-item { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.45rem; min-height: 48px; padding: 0.35rem 0.6rem; border-radius: var(--r-2, 14px); border: 1.5px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.05); color: var(--text, #f2f6ec); font: 700 max(var(--text-floor), 0.88rem) var(--font-body); text-align: left; }
+button.realm-item { cursor: pointer; border-color: color-mix(in srgb, var(--meta-lime, #c6f000) 55%, transparent); }
+button.realm-item:hover, button.realm-item:focus-visible { background: rgba(198, 240, 0, 0.12); }
+.realm-item .ico, .realm-row .ico { display: grid; place-items: center; width: 34px; height: 34px; font-size: max(var(--text-floor), 1.35rem); }
+.realm-item .ico img, .realm-row .ico img { width: 34px; height: 34px; object-fit: contain; }
+.realm-item b { color: var(--realm-gold, #ffb340); font-variant-numeric: tabular-nums; }
+.realm-bank, .realm-row-btns { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.realm-tabs { display: flex; gap: 0.4rem; }
+.realm-tabs button { min-height: 40px; padding: 0.3rem 1.1rem; border-radius: var(--r-pill, 999px); border: 1.5px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.06); color: var(--text, #f2f6ec); font: 800 max(var(--text-floor), 0.92rem) var(--font-body); cursor: pointer; }
+.realm-tabs button[aria-selected="true"] { background: var(--meta-lime, #c6f000); border-color: var(--meta-lime, #c6f000); color: var(--meta-ink, var(--ink-3, #14170f)); }
+.realm-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.6rem; padding: 0.45rem 0.55rem; border-radius: var(--r-2, 14px); background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); }
+.realm-row .txt { display: grid; gap: 0.1rem; min-width: 0; }
+.realm-row .txt b { font-size: max(var(--text-floor), 0.95rem); color: var(--text, #f2f6ec); }
+.realm-row .txt small { font-size: max(var(--text-floor), 0.8rem); color: var(--text-dim, var(--text-dim, #b6beac)); font-weight: 600; }
+.realm-row .btns { display: flex; gap: 0.35rem; flex-wrap: wrap; justify-content: flex-end; }
+.realm-row .btns .btn { white-space: nowrap; }
+@media (max-width: 520px) {
+  .realm-row { grid-template-columns: auto 1fr; }
+  .realm-row .btns { grid-column: 1 / -1; justify-content: flex-start; }
+  .realm-bag { grid-template-columns: 1fr 1fr; }
+}
+
+/* --- the farm: the seed bar on your plot, the build bar in build mode (over the prompt), the build buttons --- */
+.realm-farmbar { position: absolute; z-index: 3; left: var(--mid-l); right: var(--mid-r-low); bottom: calc(var(--band-b) + var(--prompt-h, 48px) + 10px); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+.realm-farmbar > * { pointer-events: auto; }
+.realm-bar { max-width: 100%; display: flex; align-items: stretch; gap: 6px; padding: 6px; border-radius: 16px; background: rgba(6, 9, 5, 0.86); border: 1.5px solid color-mix(in srgb, var(--meta-lime, #c6f000) 50%, transparent); overflow-x: auto; scrollbar-width: thin; color: var(--text, #f2f6ec); box-sizing: border-box; }
+.realm-bar[hidden], .realm-tools[hidden], .realm-tools button[hidden] { display: none; }
+.realm-bar .h { align-self: center; padding: 0 0.4rem; font-family: var(--font-disp); font-size: max(var(--text-floor), 0.9rem); letter-spacing: 0.03em; color: var(--meta-lime, #c6f000); white-space: nowrap; }
+.realm-bar button { position: relative; flex: none; display: grid; justify-items: center; align-content: center; gap: 1px; min-width: 76px; min-height: 52px; padding: 0.25rem 0.45rem; border-radius: 12px; border: 1.5px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.05); color: var(--text, #f2f6ec); font: 800 max(var(--text-floor), 0.78rem) var(--font-body); cursor: pointer; }
+.realm-bar button.on { border-color: var(--meta-lime, #c6f000); background: rgba(198, 240, 0, 0.16); box-shadow: 0 0 10px rgba(198, 240, 0, 0.35); }
+.realm-bar button .e { font-size: max(var(--text-floor), 1.25rem); line-height: 1; }
+.realm-bar button i { font-style: normal; font-weight: 700; color: var(--realm-gold, #ffb340); font-size: max(var(--text-floor), 0.72rem); }
+.realm-bar button kbd { position: absolute; top: 2px; left: 5px; font: 700 max(var(--text-floor), 0.66rem) var(--font-body); opacity: 0.7; }
+.realm-tools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.realm-tools button { min-height: 40px; padding: 0.2rem 0.9rem; border-radius: var(--r-pill, 999px); border: 1.5px solid rgba(159, 224, 255, 0.5); background: rgba(6, 9, 5, 0.9); color: var(--text, #f2f6ec); font: 800 max(var(--text-floor), 0.86rem) var(--font-body); cursor: pointer; }
+.realm-tools button.on { border-color: #ff8a5a; background: rgba(255, 138, 90, 0.22); }
+.realm-tools button[data-b="build"] { border-color: var(--meta-lime, #c6f000); }
+@media (pointer: coarse) {
+  .realm-tools button { min-height: 44px; }
+}
+/* a phone: the fight's buttons lift the prompt high, so the seeds and pieces are a list down the left, over your health */
+@media (pointer: coarse) and (max-width: 700px) {
+  .realm-farmbar { left: var(--g-l); right: auto; bottom: calc(var(--g-b) + 64px); width: min(210px, calc(100% - var(--g-l) - var(--g-r) - var(--low-w, 180px) - var(--g))); align-items: stretch; }
+  .realm-tools { justify-content: flex-start; }
+  .realm-tools button { flex: 1 1 auto; padding: 0.2rem 0.6rem; }
+  .realm-bar { flex-direction: column; max-height: min(26vh, 220px); overflow-x: hidden; overflow-y: auto; padding: 4px; gap: 4px; }
+  .realm-bar .h { display: none; }
+  .realm-bar button { display: grid; grid-template-columns: auto 1fr auto; justify-items: start; align-items: center; column-gap: 0.4rem; min-width: 0; min-height: 44px; padding: 0.2rem 0.5rem; text-align: left; }
+  .realm-bar button kbd { display: none; }
+  .realm-quick .cit-hud-btn:is([data-q="potion"], [data-q="smoke"]) b { display: inline; } /* (a potion's count: the card keeps it) */
+}
+
+/* --- the Colosseum: the tally and the way out, the kill feed, the knockout --- */
+.realm-arena { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-weight: 800; font-size: max(var(--text-floor), 0.82rem); }
+.realm-kd { padding: 0.14rem 0.6rem; border-radius: var(--r-pill, 999px); background: rgba(6, 9, 5, 0.86); border: 1.5px solid #ff6a3a; line-height: 1.3; pointer-events: auto; font-variant-numeric: tabular-nums; }
+.realm-feed { display: grid; gap: 3px; }
+.realm-feed:empty { display: none; }
+.realm-feed .kill { justify-self: start; padding: 0.12rem 0.55rem; border-radius: var(--r-pill, 999px); background: rgba(6, 9, 5, 0.86); border: 1px solid rgba(255, 255, 255, 0.2); font-weight: 800; font-size: max(var(--text-floor), 0.8rem); transition: opacity 0.6s; }
+.realm-feed .kill.mine { border-color: var(--meta-lime, #c6f000); }
+.realm-feed .kill.gone { opacity: 0; }
+.realm-ko { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: var(--g, 12px); background: rgba(40, 0, 10, 0.5); pointer-events: auto; }
+.realm-ko[hidden] { display: none; }
+.realm-ko .card { width: min(380px, 100%); display: grid; gap: 0.5rem; justify-items: center; text-align: center; padding: 1.1rem 1.2rem; border-radius: var(--r-4, 22px); background: linear-gradient(180deg, rgba(56, 10, 26, 0.97), rgba(9, 11, 7, 0.98)); border: 2px solid var(--red, #ff5d5d); box-shadow: 0 0 40px rgba(255, 60, 90, 0.4); color: var(--text, #f2f6ec); }
+.realm-ko h2 { margin: 0; color: #ff8a8a; font-size: max(var(--text-floor), 1.8rem); }
+.realm-ko p { margin: 0; font-weight: 700; font-size: max(var(--text-floor), 0.92rem); }
+.realm-ko .cd { color: var(--text-dim, var(--text-dim, #b6beac)); }
+.realm-ko .row { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }
+.meta-layer.is-photo :is(.realm-farmbar, .realm-ko) { display: none; }
+
+/* --- the Fossil Dig's overlay (world3d/fossil.js, unchanged): over the Universe's HUD, its words at the text floor --- */
+#fossilDig { z-index: 330 !important; }
+#fossilDig .cell, #fossilDig .msg, #fossilDig .wl, #fossilDig .cn, #fossilDig button { font-size: max(var(--text-floor), 0.8rem) !important; }
+#fossilDig button { min-height: 40px; }

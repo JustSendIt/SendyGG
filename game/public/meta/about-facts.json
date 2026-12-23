@@ -1,0 +1,32 @@
+{
+  "updated": "2026-12-15",
+  "counts": {
+    "modules": 82,
+    "groups": 8,
+    "facets": 202,
+    "functions": 1671,
+    "places": 76,
+    "regions": 6,
+    "npcs": 121,
+    "seasonItems": 112
+  },
+  "tests": {
+    "solidity": 2513,
+    "mocha": 182,
+    "server": 1075,
+    "profiles": 1,
+    "total": 2695,
+    "recordedAt": "2026-12-03T05:20:27.061Z",
+    "date": "2026-12-03",
+    "stale": true
+  },
+  "guide": {
+    "sections": 51,
+    "uncoveredModules": [
+      "sendlingElementSets",
+      "sendlingZeroStart",
+      "seasonServerCredit"
+    ],
+    "uncoveredPlaces": []
+  }
+}

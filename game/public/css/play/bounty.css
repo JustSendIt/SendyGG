@@ -1,0 +1,59 @@
+/* The Bounty Billboard's play layer: cork posters with memes pinned on sticky notes. */
+.scene[data-loc="bounty"] .play-grid > * { min-width: 0; }
+.pl-bounty-k { font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-mute); font-size: max(var(--text-floor), 0.72rem); }
+.pl-bounty-text { width: 100%; resize: vertical; min-height: 3.2em; line-height: 1.45; }
+.pl-bounty-pin { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.pl-bounty-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; align-items: end; }
+.pl-bounty-empty { display: grid; justify-items: center; gap: 0.3rem; text-align: center; color: var(--text-dim); padding: 0.6rem; }
+.pl-bounty-empty span { font-size: max(var(--text-floor), 2.6rem); }
+
+/* posters on cork */
+.pl-bounty-board { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 470px), 1fr)); align-items: start; }
+.pl-bounty-poster {
+  display: grid; gap: 0.6rem; align-content: start; padding: 0.9rem; border-radius: 10px; color: #2a1708;
+  background: radial-gradient(circle at 20% 30%, rgba(0, 0, 0, 0.08) 0 2px, transparent 3px) 0 0 / 18px 18px, radial-gradient(circle at 70% 60%, rgba(255, 255, 255, 0.08) 0 2px, transparent 3px) 0 0 / 22px 22px, linear-gradient(180deg, #c99a63, #b0824d);
+  border: 8px solid #5c3a18; box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.35), var(--shadow-2);
+}
+.pl-bounty-poster.st-2 { filter: grayscale(0.7); }
+.pl-bounty-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.7rem; align-items: start; }
+.pl-bounty-title { font-weight: 400; font-size: max(var(--text-floor), 1.3rem); color: #3b1f06; line-height: 1.1; }
+.pl-bounty-desc { font-weight: 700; line-height: 1.4; font-size: max(var(--text-floor), 0.95rem); }
+.pl-bounty-poster-by, .pl-bounty-me { font-weight: 700; color: #4a2a0c; font-size: max(var(--text-floor), 0.8rem); }
+.pl-bounty-prize { display: grid; justify-items: center; padding: 0.45rem 0.8rem; border-radius: 10px; background: linear-gradient(180deg, #ffe27a, var(--gold)); color: var(--on-gold); box-shadow: 0 4px 0 var(--gold-deep), 0 0 18px rgba(255, 179, 64, 0.45); transform: rotate(3deg); }
+.pl-bounty-prize small { font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; font-size: max(var(--text-floor), 0.68rem); }
+.pl-bounty-prize b { font-weight: 400; font-size: max(var(--text-floor), 1.3rem); line-height: 1.1; white-space: nowrap; }
+.pl-bounty-status { display: inline-flex; padding: 0.2rem 0.7rem; border-radius: 999px; font-weight: 900; font-size: max(var(--text-floor), 0.8rem); background: #2a1708; color: #ffe9b3; }
+.pl-bounty-status.st-1 { background: #2d5206; color: #eaffc2; }
+
+/* meme cards */
+.pl-bounty-memes { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); padding: 0.3rem 0.1rem; }
+.pl-bounty-meme {
+  position: relative; display: grid; gap: 0.35rem; align-content: start; padding: 0.9rem 0.7rem 0.6rem; border-radius: 4px; color: #2a1d00;
+  background: linear-gradient(180deg, #fff8c4, #fbe98a); box-shadow: 0 6px 12px rgba(0, 0, 0, 0.35); transform: rotate(var(--tilt, 0deg)); transition: transform var(--dur-2) ease;
+}
+.pl-bounty-meme:hover { transform: rotate(0deg) scale(1.02); }
+.pl-bounty-meme.top { box-shadow: 0 0 0 3px var(--green-bright), 0 0 20px rgba(198, 240, 0, 0.55), 0 6px 12px rgba(0, 0, 0, 0.35); }
+.pl-bounty-meme.won { box-shadow: 0 0 0 4px var(--gold), 0 0 26px rgba(255, 179, 64, 0.7); }
+.pl-bounty-meme.won::after { content: "👑"; position: absolute; top: -18px; right: -6px; font-size: max(var(--text-floor), 1.8rem); }
+.pl-bounty-pin-dot { position: absolute; top: -6px; left: 50%; width: 14px; height: 14px; border-radius: 50%; transform: translateX(-50%); background: radial-gradient(circle at 35% 30%, #ff8a8a, #c0392b); box-shadow: 0 2px 3px rgba(0, 0, 0, 0.5); }
+.pl-bounty-caption { font-weight: 800; line-height: 1.35; font-size: max(var(--text-floor), 0.95rem); overflow-wrap: anywhere; }
+.pl-bounty-by { display: flex; gap: 0.35rem; align-items: center; }
+.pl-bounty-by span { font-size: max(var(--text-floor), 1.2rem); }
+.pl-bounty-by small, .pl-bounty-vn { font-weight: 700; font-size: max(var(--text-floor), 0.75rem); color: #5a4300; }
+.pl-bounty-votes { height: 10px; border-radius: 999px; background: rgba(90, 67, 0, 0.18); overflow: hidden; }
+.pl-bounty-votes i { display: block; height: 100%; background: linear-gradient(90deg, #c9d0bf, #ffffff); border-radius: inherit; transition: width 0.6s var(--ease-out); }
+.pl-bounty-none { font-weight: 700; color: #4a2a0c; }
+.pl-bounty-mod > summary { cursor: pointer; font-weight: 800; color: #3b1f06; font-size: max(var(--text-floor), 0.85rem); }
+.pl-bounty-mod[open] > summary { margin-bottom: 0.5rem; }
+
+@media (max-width: 720px) {
+  .pl-bounty-pin, .pl-bounty-two { grid-template-columns: 1fr; }
+  .pl-bounty-head { grid-template-columns: 1fr; }
+  .pl-bounty-prize { justify-self: start; transform: none; }
+  .pl-bounty-poster { border-width: 5px; padding: 0.7rem; }
+}
+@media (prefers-reduced-motion: reduce) { .pl-bounty-meme { transform: none; transition: none; } }
+html.motion-off .pl-bounty-meme { transform: none; transition: none; }
+
+/* phones: a long status or countdown chip wraps instead of widening the page */
+.scene[data-loc="bounty"] .scene-body .chip { white-space: normal; max-width: 100%; }

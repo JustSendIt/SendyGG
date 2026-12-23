@@ -1,0 +1,50 @@
+/* The Lock Vault's play layer: a round vault door, a wall of lockers with dates on their doors, the public register. */
+.pl-lockVault-vaultart { position: relative; display: grid; place-items: center; height: 96px; border-radius: var(--r-3); overflow: hidden;
+  background: radial-gradient(circle at 50% 50%, #5d6a78 0 34px, #3a4450 35px 44px, transparent 45px), repeating-linear-gradient(90deg, #1b2330 0 46px, #222c3b 46px 92px); border: 1px solid var(--d-edge); }
+.pl-lockVault-vaultart span { position: absolute; font-size: max(var(--text-floor), 2rem); line-height: 1; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.6)); }
+.pl-lockVault-vaultart .pl-lockVault-wheel { font-size: max(var(--text-floor), 3.2rem); opacity: 0.55; animation: pl-lockVault-spin 14s linear infinite; }
+.pl-lockVault-chips { gap: 0.35rem; }
+.pl-lockVault-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 0.5rem; align-items: end; }
+.pl-lockVault-tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 0.8rem; align-items: start; }
+@media (max-width: 760px) { .pl-lockVault-tools { grid-template-columns: minmax(0, 1fr); } }
+.pl-lockVault-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 0.45rem; }
+.pl-lockVault-chat:empty { display: none; }
+
+/* the wall of lockers */
+.pl-lockVault-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 0.6rem; padding: 0.6rem; border-radius: var(--r-3);
+  background: repeating-linear-gradient(0deg, #1d2633 0 2px, transparent 2px 64px), #141b25; border: 1px solid var(--hair); }
+.pl-lockVault-locker { display: grid; gap: 0.35rem; justify-items: start; padding: 0.6rem; border-radius: 10px; background: linear-gradient(180deg, #4b5866, #353f4b); border: 2px solid #232b35; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 0 #10161e; }
+.pl-lockVault-locker.is-open { background: linear-gradient(180deg, #6b5a2a, #4a3d1b); border-color: var(--o-edge); box-shadow: 0 0 18px rgba(255, 179, 64, 0.22), 0 3px 0 #10161e; }
+.pl-lockVault-locker.is-offered { outline: 2px dashed var(--gold); outline-offset: 2px; }
+.pl-lockVault-doorface { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+.pl-lockVault-dial { font-size: max(var(--text-floor), 1.7rem); line-height: 1; }
+.pl-lockVault-plate { padding: 0.05rem 0.5rem; border-radius: 6px; background: #c9b37a; color: #1b1408; font-weight: 900; font-size: max(var(--text-floor), 0.8rem); }
+.pl-lockVault-what { font-size: max(var(--text-floor), 0.95rem); }
+.pl-lockVault-amt { font-family: var(--font-disp); color: var(--diamond); font-size: max(var(--text-floor), 1.1rem); }
+.pl-lockVault-acts { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.pl-lockVault-acts .verb { min-height: 44px; padding: 0.3rem 0.7rem; font-size: max(var(--text-floor), 0.84rem); }
+.pl-lockVault-none { display: grid; justify-items: center; gap: 0.2rem; padding: 0.6rem; text-align: center; }
+.pl-lockVault-none span { font-size: max(var(--text-floor), 2.4rem); }
+.pl-lockVault-none p { margin: 0; color: var(--text-dim); }
+
+/* rows: offers, the register, the regulars */
+.pl-lockVault-ledger { display: grid; gap: 0.35rem; }
+.pl-lockVault-row { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: center; padding: 0.35rem 0.6rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--hair); font-size: max(var(--text-floor), 0.9rem); }
+.pl-lockVault-row > span:first-child { font-size: max(var(--text-floor), 1.25rem); }
+.pl-lockVault-row small { flex: 1 1 100px; }
+.pl-lockVault-row .verb { min-height: 44px; padding: 0.3rem 0.75rem; font-size: max(var(--text-floor), 0.86rem); }
+.pl-lockVault-row.is-gone { opacity: 0.6; }
+.pl-lockVault-castbar .verb { padding: 0.5rem 0.9rem; font-size: max(var(--text-floor), 0.9rem); }
+
+/* folded shelf: the owner's desk, collapsed at the bottom of the building */
+.pl-lockVault-fold { grid-column: 1 / -1; display: grid; gap: 0.8rem; }
+.pl-lockVault-fold > summary { list-style: none; cursor: pointer; justify-self: start; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; padding: 0.6rem 1.15rem; border-radius: 18px; background: var(--ctl-fill); color: var(--ctl-ink); border: 2px solid var(--ctl-fill); font-weight: 900; font-size: max(var(--text-floor), 1rem); box-shadow: 0 4px 0 var(--green-dark); }
+.pl-lockVault-fold > summary::-webkit-details-marker { display: none; }
+.pl-lockVault-fold > summary::after { content: "▾"; transition: transform var(--dur-2) ease; }
+.pl-lockVault-fold[open] > summary::after { transform: rotate(180deg); }
+.pl-lockVault-fold > summary:hover { background: var(--ctl-fill-hi); }
+.pl-lockVault-fold > summary small { font-weight: 700; font-size: max(var(--text-floor), 0.8rem); opacity: 0.85; }
+
+@keyframes pl-lockVault-spin { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .pl-lockVault-vaultart .pl-lockVault-wheel { animation: none; } }
+html.motion-off .pl-lockVault-vaultart .pl-lockVault-wheel { animation: none; }

@@ -1,0 +1,47 @@
+{
+  "name": "SendSolidityTest",
+  "version": "1.0.0",
+  "type": "module",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-ethers": "^4.2.0",
+    "@nomicfoundation/hardhat-ignition": "^3.1.8",
+    "@nomicfoundation/hardhat-toolbox-mocha-ethers": "^4.0.0",
+    "@types/chai": "^5.2.3",
+    "@types/chai-as-promised": "^8.0.2",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.20.5",
+    "chai": "^6.3.0",
+    "ethers": "^6.17.0",
+    "forge-std": "github:foundry-rs/forge-std#v1.16.2",
+    "hardhat": "^3.19.0",
+    "mocha": "^12.0.3",
+    "typescript": "~6.0.3"
+  },
+  "scripts": {
+    "build": "hardhat build",
+    "test": "hardhat test",
+    "test:solidity": "hardhat test solidity",
+    "test:mocha": "hardhat test mocha",
+    "typecheck": "hardhat build && tsc --noEmit",
+    "game": "hardhat build && node game/server.mjs",
+    "game:testnet-cast": "node game/tools/testnet-cast.mjs",
+    "game:testnet-operator": "node game/tools/testnet-operator.mjs",
+    "deploy:local": "hardhat ignition deploy ignition/modules/Send.ts",
+    "test:production": "NODE_OPTIONS=--max-old-space-size=12288 hardhat test --build-profile production",
+    "test:fork": "hardhat test mocha test/robinhood-fork.ts",
+    "deploy:robinhood-testnet": "hardhat ignition deploy ignition/modules/Send.ts --network robinhoodTestnet --verify",
+    "deploy:game-testnet": "NODE_OPTIONS=--max-old-space-size=12288 hardhat run --build-profile production scripts/deploy-testnet.ts --network robinhoodTestnet",
+    "verify:game-testnet": "NODE_OPTIONS=--max-old-space-size=12288 hardhat run --build-profile production scripts/verify-testnet.ts --network robinhoodTestnet",
+    "deploy:robinhood": "hardhat ignition deploy ignition/modules/Send.ts --network robinhood --verify",
+    "verify:robinhood-testnet": "NODE_OPTIONS=--max-old-space-size=12288 hardhat build --build-profile production && hardhat ignition verify chain-46630 --network robinhoodTestnet --build-profile production",
+    "verify:robinhood": "NODE_OPTIONS=--max-old-space-size=12288 hardhat build --build-profile production && hardhat ignition verify chain-4663 --network robinhood --build-profile production"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.3.0",
+    "three": "0.186.1"
+  },
+  "overrides": {
+    "undici": "^7.30.5",
+    "ws": "^8.23.2"
+  }
+}

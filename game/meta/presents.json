@@ -1,0 +1,210 @@
+{
+ "about": "Sendy's Present Hunt (contracts/sendlings/PRESENTS.md): where each day's present stands in the 3D world and the hint the Menu gives for it. Server-side only (game/meta/presents.mjs): the client is told a day's spot once that day has come (GET /api/rh/meta/presents), and the server opens a present only for a player standing within `reach` meters of it. Day n's present appears at the hunt's start (on chain: presentsHunt) plus n - 1 days and stays to be found until the hunt ends. `decor` is when the Christmas decorations are up (UTC). y is the ground's height there when it was placed (the client sits the present on the ground it finds).",
+ "decor": {
+  "from": "2026-12-01T00:00:00Z",
+  "to": "2026-12-26T00:00:00Z"
+ },
+ "reach": 9,
+ "spots": [
+  {
+   "day": 1,
+   "x": -3.5,
+   "z": -24.1,
+   "y": 0.46,
+   "where": "Frens Plaza, Send Town",
+   "hint": "Where friends meet in Send Town, beside the big tree."
+  },
+  {
+   "day": 2,
+   "x": -25.8,
+   "z": -30.2,
+   "y": 0.46,
+   "where": "The Send Wall, Send Town",
+   "hint": "Where everyone posts their sends: by the Send Wall."
+  },
+  {
+   "day": 3,
+   "x": 130.8,
+   "z": -153,
+   "y": 0,
+   "where": "The Fitting Room, Sendling Isle",
+   "hint": "A present for your Sendling, by the place it tries things on."
+  },
+  {
+   "day": 4,
+   "x": 3.5,
+   "z": -175.3,
+   "y": 0,
+   "where": "The Diamond Forge",
+   "hint": "Where the whole realm was cut: the Diamond Forge."
+  },
+  {
+   "day": 5,
+   "x": 113.6,
+   "z": -14.4,
+   "y": 0.46,
+   "where": "Riverside Market, the Valley",
+   "hint": "Swaps and splashes: the Valley's riverside market."
+  },
+  {
+   "day": 6,
+   "x": -174.9,
+   "z": 16,
+   "y": 0,
+   "where": "The Colosseum, the Kingdom",
+   "hint": "The Kingdom's loudest building: the Colosseum."
+  },
+  {
+   "day": 7,
+   "x": 16.5,
+   "z": 165.3,
+   "y": 0,
+   "where": "Send Marketplace, the Frontier",
+   "hint": "Out on the Frontier, where things are bought and sold: the Send Marketplace."
+  },
+  {
+   "day": 8,
+   "x": 694.2,
+   "z": 58,
+   "y": 6,
+   "where": "Send Summit's plaza",
+   "hint": "Up the Sky Gondola to Send Summit: look round its plaza."
+  },
+  {
+   "day": 9,
+   "x": -3.5,
+   "z": 29.4,
+   "y": 0.46,
+   "where": "Send Arcade, Send Town",
+   "hint": "Feeling lucky? Try the arcade in Send Town."
+  },
+  {
+   "day": 10,
+   "x": 60,
+   "z": 56,
+   "y": 0.9,
+   "where": "The bridge from Send Town to the Valley",
+   "hint": "Halfway across the bridge from Send Town to the Valley."
+  },
+  {
+   "day": 11,
+   "x": 131.4,
+   "z": 661.3,
+   "y": 6,
+   "where": "Neon Bowl's plaza",
+   "hint": "The mountain that glows: Neon Bowl's plaza."
+  },
+  {
+   "day": 12,
+   "x": 209.5,
+   "z": 54.5,
+   "y": 0,
+   "where": "The Lighthouse, the Valley",
+   "hint": "The light at the edge of the Valley."
+  },
+  {
+   "day": 13,
+   "x": 94.4,
+   "z": -165.6,
+   "y": 0,
+   "where": "Prize Booth, Sendling Isle",
+   "hint": "Everyone's a winner at the Prize Booth on Sendling Isle."
+  },
+  {
+   "day": 14,
+   "x": -432.5,
+   "z": 495,
+   "y": 6,
+   "where": "Glacier Glitch's plaza",
+   "hint": "Cold and a little buggy: Glacier Glitch's plaza."
+  },
+  {
+   "day": 15,
+   "x": -96.1,
+   "z": 49,
+   "y": 0.46,
+   "where": "Monster Lair, the Kingdom",
+   "hint": "Something growls at the Kingdom's Monster Lair."
+  },
+  {
+   "day": 16,
+   "x": 1725.6,
+   "z": 338.3,
+   "y": 550.8,
+   "where": "The top of the Summit Express",
+   "hint": "Ride the Summit Express all the way up: it's on the deck at the top."
+  },
+  {
+   "day": 17,
+   "x": 232.1,
+   "z": -636.2,
+   "y": 6,
+   "where": "The mountain-bike mountain's plaza",
+   "hint": "The mountain with no snow: its plaza, where the bikes are."
+  },
+  {
+   "day": 18,
+   "x": -3.5,
+   "z": -125.1,
+   "y": 0.46,
+   "where": "The Codex Library, the Forge",
+   "hint": "Look it up: the Codex Library by the Forge."
+  },
+  {
+   "day": 19,
+   "x": -648.7,
+   "z": -51.9,
+   "y": 6,
+   "where": "Comet Ridge's plaza",
+   "hint": "Big air at Comet Ridge: its plaza, under the Send X Park."
+  },
+  {
+   "day": 20,
+   "x": 2.8,
+   "z": 177,
+   "y": 0,
+   "where": "Beside the Send Marketplace, the Frontier",
+   "hint": "Going once, going twice: round the side of the Frontier's Send Marketplace, where the auctions are."
+  },
+  {
+   "day": 21,
+   "x": 77.5,
+   "z": 1534.5,
+   "y": 430.2,
+   "where": "The top of the Neon Chair",
+   "hint": "Ride the Neon Chair to the top and step off."
+  },
+  {
+   "day": 22,
+   "x": -350.8,
+   "z": -558.9,
+   "y": 6,
+   "where": "Sunset Slopes' plaza",
+   "hint": "Where the sun goes down on the mountains: Sunset Slopes' plaza."
+  },
+  {
+   "day": 23,
+   "x": 20.8,
+   "z": -34,
+   "y": 0,
+   "where": "The Sky Port, Send Town",
+   "hint": "Before you fly: the Sky Port in Send Town."
+  },
+  {
+   "day": 24,
+   "x": -1034.2,
+   "z": 1120.7,
+   "y": 491.6,
+   "where": "The top of the Glacier Lift",
+   "hint": "The coldest ride of all: the top of the Glacier Lift."
+  },
+  {
+   "day": 25,
+   "x": -3.5,
+   "z": 1.4,
+   "y": 0.45,
+   "where": "Season Hall, Send Town",
+   "hint": "Christmas Day: season's greetings from Season Hall."
+  }
+ ]
+}

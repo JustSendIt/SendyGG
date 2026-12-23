@@ -1,0 +1,25 @@
+WEBVTT
+
+1
+00:00:02.517 --> 00:00:04.609
+Send is built for Robinhood Chain.
+
+2
+00:00:05.787 --> 00:00:11.138
+That's an Arbitrum Orbit layer two, chain 4663, the home of the real SEND token.
+
+3
+00:00:11.178 --> 00:00:15.712
+Every SEND amount in every module is sized for SEND's 10 billion supply and its price.
+
+4
+00:00:15.752 --> 00:00:20.309
+And the ledger handles the token's own transfer fee, the way the real token charges it.
+
+5
+00:00:20.349 --> 00:00:25.369
+The game plays on Robinhood Chain Testnet, deployed by one script that resumes where it stopped.
+
+6
+00:00:25.409 --> 00:00:28.969
+Nothing is on mainnet yet, and the game never touches real money.

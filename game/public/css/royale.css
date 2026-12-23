@@ -1,0 +1,344 @@
+/* Send Royale's HUD (js/meta/royale/hud.js): the lobby card, the match's vitals, slots, gear, clock, feed, markers, the
+   island's map and the results. Pearl panels on the night glass, thin gilt rules: a touch of the Crystal Palace. Pink is
+   only ever an accent; no light text sits on a green fill. */
+.ry { position: absolute; inset: 0; pointer-events: none; z-index: 4; --ry-gold: #e2b65a; --ry-pearl: #f1ecff; --ry-glass: rgba(12, 14, 9, 0.78); --ry-rule: rgba(226, 182, 90, 0.75); color: #fff; }
+.ry [hidden] { display: none !important; }
+.ry button, .ry input { pointer-events: auto; font: inherit; }
+
+/* the lobby card */
+.ry-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100% - 32px)); box-sizing: border-box; padding: 20px 22px 16px; border-radius: 18px; background: var(--ry-glass); border: 1px solid var(--ry-rule); box-shadow: 0 0 0 4px rgba(241, 236, 255, 0.08), 0 18px 48px rgba(0, 0, 0, 0.5); pointer-events: auto; text-align: center; }
+.ry-card::before, .ry-card::after { content: ""; position: absolute; width: 14px; height: 14px; border: 2px solid var(--ry-gold); transform: rotate(45deg); top: -8px; background: #16122a; }
+.ry-card::before { left: 22px; }
+.ry-card::after { right: 22px; }
+.ry-card h2 { margin: 0; font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.04em; font-size: max(var(--text-floor), 2rem); color: var(--ry-pearl); }
+.ry-lede { margin: 2px 0 14px; font-size: max(var(--text-floor), 1rem); opacity: 0.9; }
+.ry-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+.ry-modes button, .ry-party button, .ry-play, .ry-again, .ry-unparty { cursor: pointer; border-radius: 10px; border: 1px solid rgba(241, 236, 255, 0.35); background: rgba(241, 236, 255, 0.08); color: #fff; padding: 8px 10px; font-weight: 800; font-size: max(var(--text-floor), 0.95rem); }
+.ry-modes button[aria-pressed="true"] { background: var(--ry-pearl); color: #16122a; border-color: var(--ry-gold); }
+.ry-party { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.ry-join { display: flex; gap: 6px; }
+.ry-join input { width: 8.5em; border-radius: 10px; border: 1px solid rgba(241, 236, 255, 0.35); background: rgba(0, 0, 0, 0.35); color: #fff; padding: 7px 9px; text-transform: uppercase; letter-spacing: 0.12em; font-size: max(var(--text-floor), 0.95rem); }
+.ry-pcode { margin: 10px 0 0; font-size: max(var(--text-floor), 0.95rem); }
+.ry-pcode b { font-family: var(--font-disp); letter-spacing: 0.12em; color: var(--ry-gold); font-weight: 400; }
+.ry-unparty { padding: 3px 8px; margin-left: 6px; }
+.ry-play { display: block; width: 100%; margin: 14px 0 6px; padding: 12px; font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.06em; font-size: max(var(--text-floor), 1.4rem); background: linear-gradient(180deg, #fff6dc, var(--ry-gold)); color: #241a06; border-color: #fff6dc; }
+.ry-play.on { background: rgba(241, 236, 255, 0.12); color: #fff; border-color: rgba(241, 236, 255, 0.4); }
+.ry-status { min-height: 1.3em; margin: 4px 0 0; font-size: max(var(--text-floor), 0.95rem); color: var(--ry-pearl); }
+.ry-keys { margin: 10px 0 0; font-size: max(var(--text-floor), 0.78rem); opacity: 0.75; line-height: 1.45; }
+
+/* the match: the clock and who's left, top middle */
+.ry-top { position: absolute; top: max(10px, var(--g-t, 10px)); left: 50%; transform: translateX(-50%); display: flex; gap: 14px; padding: 6px 14px; border-radius: 12px; background: var(--ry-glass); border: 1px solid var(--ry-rule); font-weight: 800; font-size: max(var(--text-floor), 0.95rem); white-space: nowrap; }
+.ry-zone { color: var(--ry-pearl); }
+.ry-feed { position: absolute; top: calc(max(10px, var(--g-t, 10px)) + 44px); left: 50%; transform: translateX(-50%); margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; justify-items: center; }
+.ry-feed li { padding: 2px 10px; border-radius: 8px; background: rgba(12, 14, 9, 0.62); font-size: max(var(--text-floor), 0.85rem); }
+.ry-feed b { color: var(--ry-pearl); }
+.ry-feed .me { color: var(--ry-gold); }
+
+/* your vitals, bottom middle: shield (pearl) over health (green), the numbers beside, never on, the bars */
+.ry-vitals { position: absolute; left: 50%; bottom: var(--g-b, 18px); transform: translateX(-50%); width: min(320px, calc(100% - 40px)); display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; padding: 8px 12px; border-radius: 12px; background: var(--ry-glass); border: 1px solid var(--ry-rule); }
+.ry-bar { position: relative; height: 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.14); overflow: hidden; grid-column: 1; }
+.ry-bar > span { position: absolute; inset: 0; transform-origin: left center; border-radius: inherit; transition: transform 0.12s linear; }
+.ry-hp { height: 14px; }
+.ry-hp > span { background: linear-gradient(90deg, #2fae4e, #7ee08a); }
+.ry-sh > span { background: linear-gradient(90deg, #7fd4ff, var(--ry-pearl)); }
+.ry-num { grid-column: 2; grid-row: 1 / span 2; font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.25rem); }
+.ry-vitals.low { border-color: #ff5d5d; box-shadow: 0 0 16px rgba(255, 70, 70, 0.5); }
+
+/* the five slots, over the vitals */
+.ry-slots { position: absolute; left: 50%; bottom: calc(var(--g-b, 18px) + 64px); transform: translateX(-50%); display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ry-slot { pointer-events: auto; cursor: pointer; position: relative; width: 104px; min-height: 44px; box-sizing: border-box; padding: 4px 6px 4px 18px; border-radius: 10px; background: var(--ry-glass); border: 1px solid rgba(241, 236, 255, 0.25); border-bottom: 3px solid var(--rar, transparent); }
+.ry-slot.cur { border-color: var(--ry-gold); box-shadow: 0 0 0 2px rgba(226, 182, 90, 0.4); }
+.ry-slot i { position: absolute; left: 6px; top: 4px; font-style: normal; opacity: 0.7; font-size: max(var(--text-floor), 0.75rem); }
+.ry-slot b { display: block; font-size: max(var(--text-floor), 0.75rem); line-height: 1.15; }
+.ry-slot small { display: block; font-weight: 800; font-size: max(var(--text-floor), 0.8rem); color: var(--ry-pearl); }
+
+/* your gear, beside the vitals */
+.ry-items { position: absolute; right: calc(50% + 252px); bottom: var(--g-b, 18px); align-items: flex-end; display: flex; flex-direction: column; gap: 4px; }
+.ry-item { pointer-events: auto; cursor: pointer; display: flex; gap: 8px; justify-content: space-between; min-width: 132px; padding: 4px 8px; border-radius: 9px; border: 1px solid rgba(241, 236, 255, 0.3); background: var(--ry-glass); color: #fff; font-size: max(var(--text-floor), 0.78rem); }
+.ry-item[data-id="jetpack"] { cursor: default; border-color: var(--ry-rule); }
+
+/* the drop's hint, using something (what's here is the world's own prompt, E: css/meta.css .meta-prompt) */
+.ry-hint { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); box-sizing: border-box; text-align: center; margin: 0; padding: 10px 18px; border-radius: 14px; background: var(--ry-glass); border: 1px solid var(--ry-rule); font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.04em; font-size: max(var(--text-floor), 1.35rem); text-align: center; }
+.ry-hint small { display: block; font-family: inherit; letter-spacing: 0; font-size: max(var(--text-floor), 0.85rem); opacity: 0.85; }
+.ry-using { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); width: 220px; text-align: center; font-weight: 800; font-size: max(var(--text-floor), 0.9rem); }
+.ry-using .ry-bar { margin-top: 4px; }
+.ry-using .ry-bar > span { background: var(--ry-pearl); }
+
+/* hit markers, hurts, outside the zone */
+.ry-hitx { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; transform: translate(-50%, -50%) rotate(45deg); opacity: 0; }
+.ry-hitx::before, .ry-hitx::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 2px #000; }
+.ry-hitx::before { left: 12px; top: 0; width: 2px; height: 26px; clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%, 0 65%, 100% 65%, 100% 100%, 0 100%); }
+.ry-hitx::after { top: 12px; left: 0; height: 2px; width: 26px; clip-path: polygon(0 0, 35% 0, 35% 100%, 0 100%, 0 0, 65% 0, 100% 0, 100% 100%, 65% 100%); }
+.ry-hitx.on { opacity: 1; }
+.ry-hitx.head::before, .ry-hitx.head::after { background: var(--ry-gold); }
+.ry-hurt { position: absolute; inset: 0; opacity: 0; transition: opacity 0.35s; box-shadow: inset 0 0 120px rgba(255, 40, 40, 0.8); }
+.ry-hurt.on { opacity: 1; transition: none; }
+.ry-arrow { position: absolute; left: 50%; top: 50%; width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-bottom: 22px solid rgba(255, 70, 70, 0.9); opacity: 0; transition: opacity 0.5s; }
+.ry-arrow.on { opacity: 1; transition: none; }
+.ry-outside { position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s; box-shadow: inset 0 0 160px rgba(160, 110, 255, 0.55); background: rgba(90, 60, 160, 0.08); }
+.ry-outside.on { opacity: 1; }
+
+/* the results */
+.ry-results { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); min-width: 280px; padding: 18px 24px; border-radius: 18px; text-align: center; background: var(--ry-glass); border: 1px solid var(--ry-rule); pointer-events: auto; }
+.ry-results h2 { margin: 0 0 4px; font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 2rem); color: var(--ry-pearl); }
+.ry-results p { margin: 2px 0; font-size: max(var(--text-floor), 1rem); }
+.ry-results .ry-by { opacity: 0.8; }
+.ry-again { margin-top: 12px; padding: 10px 22px; background: linear-gradient(180deg, #fff6dc, var(--ry-gold)); color: #241a06; border-color: #fff6dc; }
+
+/* the island's map */
+.ry-map { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 8px; background: rgba(5, 6, 4, 0.6); pointer-events: auto; }
+.ry-map canvas { width: min(82vmin, 720px); height: min(82vmin, 720px); width: min(82cqmin, 720px); height: min(82cqmin, 720px); border-radius: 16px; border: 2px solid var(--ry-gold); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6); }
+.ry-map p { margin: 0; font-size: max(var(--text-floor), 0.85rem); opacity: 0.85; }
+@media (max-width: 767px) {
+  .ry-slot { width: min(62px, calc((100vw - 40px) / 5)); }
+  .ry-items { right: auto; left: 8px; bottom: calc(var(--g-b, 18px) + 160px); flex-direction: row; flex-wrap: wrap; max-width: calc(100% - 16px); align-items: flex-start; }
+  .ry-item { min-width: 0; }
+  .ry-top { left: 8px; transform: none; max-width: calc(100% - 16px - var(--map, 128px) - var(--g, 8px)); flex-wrap: wrap; gap: 2px 10px; }
+  .ry-feed { left: auto; right: 8px; transform: none; top: calc(2 * var(--g, 8px) + var(--map, 128px)); justify-items: end; max-width: 62%; }
+}
+.ry-keys-touch { display: none; }
+/* a match, not the Universe: the Universe's side pills (the Toy Box, Sendling slots, the AirDrop Party) wait outside */
+body:has(.ry) :is(.fun-hud, .sl-hud) { display: none !important; }
+/* (and the world's own key hint: Royale's card and HUD say its keys, and there's no flying here) */
+body:has(.ry) .meta-hint { display: none !important; }
+/* a touch screen (the stick on the left, the touch kit's buttons on the right: css/meta.css, meta-combat.css): your
+   vitals, slots and gear stack bottom left, clear of the buttons; a slot is tapped to pick it, the prompt to do it */
+@media (pointer: coarse) {
+  .ry-keys-touch { display: block; }
+  .ry-keys-mouse { display: none; }
+  .ry { --ry-l: var(--g-l, 12px); --ry-w: calc(100% - var(--ry-l) - var(--low-w, 148px) - var(--g-r, 18px) - 3 * var(--g, 8px)); }
+  /* the clock and who's left, top left beside the minimap; the feed under the minimap */
+  .ry-top { left: var(--ry-l); transform: none; top: var(--g, 8px); max-width: calc(100% - var(--ry-l) - var(--map, 128px) - var(--g-r, 18px) - 2 * var(--g, 8px)); flex-wrap: wrap; gap: 2px 10px; padding: 5px 10px; }
+  .ry-feed { left: auto; right: var(--g-r, 18px); transform: none; top: calc(2 * var(--g, 8px) + var(--map, 128px)); justify-items: end; max-width: min(260px, 62%); }
+  .ry-feed li:nth-child(n + 4) { display: none; } /* (the newest three) */
+  /* the slots, a column down the left (tap one to hold it); your vitals and the jetpack bottom left, under the stick */
+  .ry-slots { left: var(--ry-l); transform: none; top: calc(var(--g, 8px) + 58px); bottom: auto; flex-direction: column; gap: 4px; }
+  .ry-slot { width: 84px; min-height: 40px; padding-left: 16px; }
+  .ry-slot b { overflow-wrap: anywhere; }
+  .ry-slot b { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .ry-vitals { left: var(--ry-l); transform: none; width: min(260px, var(--ry-w)); }
+  .ry-items { right: auto; left: var(--ry-l); bottom: calc(var(--g-b, 18px) + 58px); }
+  .ry-item:not([data-id="jetpack"]) { display: none; } /* (❤️ and 🛡 use your best) */
+  .ry-item[data-id="jetpack"] { pointer-events: none; min-width: 0; }
+  .ry-using { top: 42%; }
+  /* the fight's buttons over the jump column: 🔫 big over ⤒, 🎯 beside it, 🔄 over 🔫, ❤️ and 🛡 over 🎯 (the world's
+     ground-pound and ⚡ wait outside a match: their places are the fight's) */
+  body:has(.ry) :is(.meta-pound, .meta-nitro) { display: none !important; } /* (nitro: flick the stick forward twice) */
+  .meta-touch .ry-t[hidden] { display: none !important; }
+  .meta-touch .ry-t { --ry-b0: calc(var(--g-b) + var(--t-jump) + var(--t-gap)); font-family: inherit; line-height: 1; padding: 0; font-size: max(var(--text-floor), 1.4rem); background: radial-gradient(circle at 35% 30%, #ffffff, var(--ry-pearl, #f1ecff) 65%, #b9b0d6); box-shadow: 0 4px 0 #6d6690, 0 0 14px rgba(241, 236, 255, 0.45); }
+  .meta-touch .ry-t-fire { width: var(--t-jump); height: var(--t-jump); right: var(--g-r); bottom: var(--ry-b0); font-size: max(var(--text-floor), 1.9rem); background: radial-gradient(circle at 35% 30%, #fff6dc, #e2b65a 65%, #a7791f); box-shadow: 0 5px 0 #6b4c12, 0 0 18px rgba(226, 182, 90, 0.55); }
+  .meta-touch .ry-t-aim { right: calc(var(--g-r) + var(--t-jump) + var(--t-gap)); bottom: calc(var(--ry-b0) + (var(--t-jump) - var(--t-btn)) / 2); }
+  .meta-touch .ry-t-aim.on { box-shadow: 0 4px 0 #6d6690, 0 0 0 4px #e2b65a, 0 0 18px rgba(226, 182, 90, 0.6); }
+  .meta-touch :is(.ry-t-reload, .ry-t-heal, .ry-t-shield) { width: var(--t-sm); height: var(--t-sm); font-size: max(var(--text-floor), 1.2rem); bottom: calc(var(--ry-b0) + var(--t-jump) + var(--t-gap)); }
+  .meta-touch .ry-t-reload { right: calc(var(--g-r) + (var(--t-jump) - var(--t-sm)) / 2); }
+  .meta-touch .ry-t-heal { right: calc(var(--g-r) + var(--t-jump) + var(--t-gap) + (var(--t-btn) - var(--t-sm)) / 2); }
+  .meta-touch .ry-t-shield { right: calc(var(--g-r) + var(--t-jump) + var(--t-gap) + (var(--t-btn) - var(--t-sm)) / 2); bottom: calc(var(--ry-b0) + var(--t-jump) + 2 * var(--t-gap) + var(--t-sm)); }
+}
+/* a phone (the layer is the screen between the HUD's rows): the lobby card sits low, clear of the minimap and ⤒, its list scrolling inside if it must; the help pair (Ask
+   Sendy, Support: css/support.css) waits top left, under the HUD, off the card's buttons */
+@media (max-width: 760px) {
+  .ry-card { --ry-cb: calc(var(--g-b, 18px) + var(--t-jump, 0px) + 12px); top: auto; bottom: var(--ry-cb); transform: translateX(-50%); max-height: calc(100% - var(--ry-cb) - 144px); overflow-y: auto; padding: 14px 16px 12px; }
+  .ry-card h2 { font-size: max(var(--text-floor), 1.6rem); }
+  .ry-card .ry-lede { margin-bottom: 10px; }
+  .ry-party { flex-wrap: nowrap; }
+  .ry-join { flex: 1; min-width: 0; }
+  .ry-join input { width: auto; flex: 1; min-width: 0; }
+  .ry-play { margin: 10px 0 4px; padding: 10px; }
+  body:has(.ry-card:not([hidden])) .sg-root:not(.moved) .sg-dock { top: calc(var(--hud-h, 96px) + 10px); bottom: auto; left: calc(16px + env(safe-area-inset-left, 0px)); right: auto; flex-direction: row; }
+}
+@media (max-height: 700px) { .ry-keys { display: none; } }
+/* a small phone (320 × 568): the lobby is only the card; the minimap and the help pair wait for the match (Ask Sendy and
+   Support stay in the Menu) */
+@media (max-width: 760px) and (max-height: 640px) {
+  .ry-card { max-height: calc(100% - var(--ry-cb) - 8px); padding-top: 10px; padding-bottom: 8px; }
+  .ry-card .ry-lede { display: none; }
+  .ry-card .ry-status { line-height: 1.25; }
+  body:has(.ry-card:not([hidden])) :is(.meta-minimap-wrap, .sg-root:not(.open) .sg-dock) { display: none; }
+}
+/* a phone on its side: the card in two columns (the modes and the party beside Play) so it fits the short screen */
+@media (max-height: 500px) and (min-width: 560px) {
+  .ry-card { width: min(640px, calc(100% - 32px)); top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100% - 16px); overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; align-items: start; padding: 12px 18px 10px; }
+  .ry-card h2, .ry-card .ry-lede { grid-column: 1 / -1; }
+  .ry-card h2 { font-size: max(var(--text-floor), 1.5rem); }
+  .ry-card .ry-lede { margin-bottom: 8px; }
+  .ry-card .ry-modes, .ry-card .ry-party, .ry-card .ry-pcode { grid-column: 1; }
+  .ry-card .ry-play, .ry-card .ry-status { grid-column: 2; }
+  .ry-card .ry-play { grid-row: 3; margin: 0 0 6px; }
+  .ry-card .ry-status { grid-row: 4; }
+  body:has(.ry-card:not([hidden])) .sg-root:not(.moved) .sg-dock { top: auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); left: calc(16px + env(safe-area-inset-left, 0px)); right: auto; }
+}
+/* in a match: the world's prompt (E: what's here, a ride) stands over your slots, the place-name banner waits (the
+   minimap names the place), and toasts drop below the clock and the feed */
+.meta-layer:has(.ry-vitals:not([hidden])) > .meta-prompt { bottom: calc(var(--g-b, 18px) + 168px); z-index: 5; }
+.meta-layer:has(.ry-top:not([hidden])) > .meta-banner { display: none; }
+@media (min-width: 761px) and (pointer: fine) {
+  html:has(.ry-top:not([hidden])):not(:has(.meta-sheet.open, .meta-menu.open, .sheet.open)) #toast-zone { top: calc(var(--hud-h) + 230px); bottom: auto; }
+}
+@media (max-width: 767px) and (pointer: fine) {
+  .meta-layer:has(.ry-vitals:not([hidden])) > .meta-prompt { bottom: calc(var(--g-b, 18px) + 240px); }
+}
+@media (pointer: coarse) {
+  .meta-layer:has(.ry-vitals:not([hidden])) > .meta-prompt { top: 56%; bottom: auto; left: var(--g-l, 12px); right: var(--g-r, 18px); margin-inline: auto; max-width: calc(100% - 32px); }
+  .ry-modes button, .ry-party button, .ry-join input, .ry-unparty { min-height: 44px; }
+}
+/* a short touch screen (a phone on its side): the slots a row along the top beside the clock, so the column can't run
+   over your vitals and the jetpack */
+@media (pointer: coarse) and (max-height: 560px) and (orientation: landscape) {
+  .ry-slots { flex-direction: row; top: var(--g, 8px); left: calc(var(--ry-l) + 232px); gap: 4px; }
+  /* (five across in the room left of the minimap: 66px each from about 680px wide, narrower on the smallest phones) */
+  .ry-slot { width: clamp(44px, calc((100cqw - var(--ry-l) - 232px - var(--map, 72px) - var(--g-r, 18px) - var(--g, 8px) - 16px) / 5), 66px); min-height: 36px; padding: 2px 4px 2px 14px; }
+  .ry-slot b { -webkit-line-clamp: 1; }
+  .ry-slot :is(b, small) { line-height: 1.15; }
+  .ry-top { max-width: 224px; }
+  /* (the feed under the slots, off the fight's buttons down the right) */
+  .ry-feed { top: calc(var(--g, 8px) + 60px); left: calc(var(--ry-l) + 232px); right: auto; justify-items: start; max-width: min(360px, max(120px, calc(100% - var(--ry-l) - 232px - 140px))); }
+}
+/* a short screen (a phone on its side, a short window): the feed keeps its newest two, clear of the slots */
+@media (max-height: 500px) {
+  .ry-feed li:nth-child(n + 3) { display: none; }
+}
+
+/* ---- Send Royale Arenas (royale/arena-hud.js, the lobby card's Arenas) ---- */
+.ry-kind { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 0 4px; }
+.ry-kind button, .ry-amodes button { cursor: pointer; border-radius: 10px; border: 1px solid rgba(241, 236, 255, 0.35); background: rgba(241, 236, 255, 0.08); color: #fff; padding: 8px 10px; font-weight: 800; font-size: max(var(--text-floor), 0.95rem); }
+.ry-kind button[aria-pressed="true"], .ry-amodes button[aria-pressed="true"] { background: var(--ry-pearl); color: #16122a; border-color: var(--ry-gold); }
+.ry-amodes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.ry-amodes button { padding: 6px 4px; font-size: max(var(--text-floor), 0.85rem); }
+.ry-ablurb { margin: 8px 0; min-height: 2.6em; font-size: max(var(--text-floor), 0.85rem); line-height: 1.35; color: var(--ry-pearl); }
+.ry-ablurb b { color: var(--ry-gold); margin-right: 4px; }
+.ry-aopts { display: flex; flex-wrap: wrap; gap: 8px 12px; justify-content: center; align-items: center; margin-bottom: 10px; font-size: max(var(--text-floor), 0.9rem); }
+.ry-amap { display: flex; gap: 6px; align-items: center; }
+.ry-amap select { border-radius: 9px; border: 1px solid rgba(241, 236, 255, 0.35); background: rgba(0, 0, 0, 0.45); color: #fff; padding: 6px 8px; font-size: max(var(--text-floor), 0.9rem); }
+.ry-afill { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.ry-afill input { accent-color: var(--ry-gold); width: 18px; height: 18px; }
+.ry-arena .ry-top, .ry-arena .ry-items { display: none; }
+.ar-score { position: absolute; top: max(10px, var(--g-t, 10px)); left: 50%; transform: translateX(-50%); display: flex; align-items: stretch; border-radius: 12px; overflow: hidden; background: var(--ry-glass); border: 1px solid var(--ry-rule); white-space: nowrap; }
+.ar-score > b { display: grid; place-items: center; min-width: 2.4em; padding: 4px 12px; font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.6rem); color: #0f1a22; }
+.ar-score .ar-mine { background: #7fd4ff; }
+.ar-score .ar-theirs { background: #ff8a5c; color: #1d0f08; }
+.ar-score.alone .ar-mine { background: var(--ry-pearl); color: #16122a; }
+.ar-score.alone .ar-theirs { background: var(--ry-gold); color: #241a06; }
+.ar-mid { display: grid; justify-items: center; padding: 3px 14px; line-height: 1.15; }
+.ar-mid i { font-style: normal; font-weight: 800; font-size: max(var(--text-floor), 0.75rem); letter-spacing: 0.08em; color: var(--ry-gold); }
+.ar-mid strong { font-size: max(var(--text-floor), 1.1rem); }
+.ar-mid small { font-size: max(var(--text-floor), 0.72rem); color: var(--ry-pearl); }
+.ar-goal { position: absolute; top: calc(max(10px, var(--g-t, 10px)) + 58px); left: 50%; transform: translateX(-50%); margin: 0; padding: 3px 12px; border-radius: 9px; background: rgba(12, 14, 9, 0.62); font-weight: 700; font-size: max(var(--text-floor), 0.9rem); max-width: calc(100% - 24px); overflow-wrap: anywhere; text-align: center; }
+.ry-arena .ry-feed { top: auto; bottom: calc(var(--g-b, 18px) + 120px); left: auto; right: 12px; transform: none; justify-items: end; }
+@media (pointer: coarse) { /* (by touch the buttons have the bottom right: the feed goes up under the map, the newest three) */
+  .ry-arena .ry-feed { top: calc(2 * var(--g, 8px) + var(--map, 128px) + 6px); bottom: auto; max-width: min(260px, 62%); }
+  .ry-arena .ry-feed li:nth-child(n + 4) { display: none; }
+}
+.ar-banner { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); display: grid; justify-items: center; gap: 2px; padding: 10px 26px; border-radius: 16px; background: var(--ry-glass); border: 1px solid var(--ry-rule); text-align: center; }
+.ar-banner b { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.04em; font-size: max(var(--text-floor), 2rem); color: var(--ry-pearl); }
+.ar-banner small { font-size: max(var(--text-floor), 1rem); color: var(--ry-gold); }
+.ar-back { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); margin: 0; padding: 8px 20px; border-radius: 14px; background: var(--ry-glass); border: 1px solid var(--ry-rule); font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.6rem); }
+.ar-kits { position: absolute; left: 50%; bottom: calc(var(--g-b, 18px) + 74px); transform: translateX(-50%); width: min(720px, calc(100% - 24px)); box-sizing: border-box; padding: 10px 12px; border-radius: 16px; background: var(--ry-glass); border: 1px solid var(--ry-rule); pointer-events: auto; text-align: center; }
+.ar-kits h3 { margin: 0 0 6px; font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.1rem); color: var(--ry-pearl); }
+.ar-kitrow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+/* (the picker stands where your weapons do: they step aside for it, never showing through its words) */
+:has(> .ar-kits:not([hidden])) .ry-slots { visibility: hidden; }
+.ar-kit { cursor: pointer; border-radius: 10px; border: 1px solid rgba(241, 236, 255, 0.3); background: rgba(241, 236, 255, 0.07); color: #fff; padding: 6px; text-align: left; }
+.ar-kit b { display: block; font-size: max(var(--text-floor), 0.9rem); }
+.ar-kit small { display: block; font-size: max(var(--text-floor), 0.72rem); color: var(--ry-pearl); line-height: 1.25; }
+.ar-kit[aria-pressed="true"] { background: var(--ry-pearl); border-color: var(--ry-gold); color: #16122a; }
+.ar-kit[aria-pressed="true"] small { color: #3a3150; }
+.ar-kitnote { margin: 6px 0 0; font-size: max(var(--text-floor), 0.8rem); color: var(--ry-gold); min-height: 1em; }
+.ar-boardbtn { position: absolute; top: max(10px, var(--g-t, 10px)); right: 12px; pointer-events: auto; cursor: pointer; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--ry-rule); background: var(--ry-glass); color: #fff; font-size: max(var(--text-floor), 1.2rem); }
+.ar-board { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(760px, calc(100% - 24px)); max-height: calc(100% - 140px); box-sizing: border-box; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 14px; border-radius: 16px; background: rgba(12, 14, 9, 0.88); border: 1px solid var(--ry-rule); pointer-events: auto; }
+.ar-boardhead { grid-column: 1 / -1; margin: 0; text-align: center; font-weight: 800; font-size: max(var(--text-floor), 0.9rem); color: var(--ry-gold); }
+.ar-col h3 { margin: 0 0 4px; font-size: max(var(--text-floor), 0.95rem); }
+.ar-col.mine h3 { color: #7fd4ff; }
+.ar-col.theirs h3 { color: #ff8a5c; }
+.ar-col:only-of-type { grid-column: 1 / -1; }
+.ar-board table { width: 100%; border-collapse: collapse; font-size: max(var(--text-floor), 0.85rem); }
+.ar-board th, .ar-board td { padding: 3px 6px; text-align: right; }
+.ar-board th:first-child, .ar-board td:first-child { text-align: left; }
+.ar-board th { color: var(--ry-pearl); font-weight: 700; border-bottom: 1px solid var(--ry-rule); }
+.ar-board tr.you td { color: var(--ry-gold); font-weight: 800; }
+.ar-board tr.down td { opacity: 0.55; }
+.ar-board small { opacity: 0.7; }
+.ar-results { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); min-width: 280px; padding: 18px 24px; border-radius: 18px; text-align: center; background: var(--ry-glass); border: 1px solid var(--ry-rule); pointer-events: auto; }
+.ar-results h2 { margin: 0 0 4px; font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 2.2rem); color: var(--ry-pearl); }
+.ar-results p { margin: 2px 0; font-size: max(var(--text-floor), 1rem); }
+.ar-final { font-family: var(--font-disp); font-size: max(var(--text-floor), 1.6rem) !important; color: var(--ry-gold); }
+.ar-endbtns { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
+.ar-lobby { cursor: pointer; border-radius: 10px; border: 1px solid rgba(241, 236, 255, 0.35); background: rgba(241, 236, 255, 0.08); color: #fff; padding: 8px 14px; font-weight: 800; font-size: max(var(--text-floor), 0.95rem); }
+@media (max-width: 760px) {
+  .ar-kitrow { grid-template-columns: repeat(2, 1fr); }
+  .ar-board { grid-template-columns: 1fr; max-height: calc(100% - 120px); overflow: auto; }
+  .ar-score > b { font-size: max(var(--text-floor), 1.25rem); padding: 3px 9px; }
+  .ar-banner b { font-size: max(var(--text-floor), 1.5rem); }
+  .ar-goal { top: calc(max(10px, var(--g-t, 10px)) + 50px); }
+}
+/* the Arenas' lobby on a phone: every choice and Play in view, no scrolling (the minimap and the help dock step aside
+   while it's up, the chips sit six a row, map and fill share a line) */
+@media (max-width: 760px) {
+  .ry-card:has(.ry-ar:not([hidden])) { max-height: calc(100% - var(--ry-cb) - 8px); padding-top: 12px; }
+  .ry-card:has(.ry-ar:not([hidden])) h2 { font-size: max(var(--text-floor), 1.35rem); }
+  .ry-card:has(.ry-ar:not([hidden])) .ry-lede { display: none; }
+  .ry-card:has(.ry-ar:not([hidden])) .ry-kind { margin-top: 8px; }
+  body:has(.ry-card:not([hidden]) .ry-ar:not([hidden])) :is(.meta-minimap-wrap, .sg-root:not(.open) .sg-dock) { display: none; }
+  .ry-amodes { grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .ry-amodes button { padding: 7px 1px; }
+  .ry-ablurb { min-height: 0; margin: 6px 0; }
+  .ry-aopts { gap: 6px 8px; margin-bottom: 8px; }
+  .ry-amap span { display: none; }
+}
+/* (its key hints only where they fit whole) */
+@media (max-width: 760px) and (max-height: 860px) { .ry-card:has(.ry-ar:not([hidden])) .ry-keys { display: none; } }
+/* wider than a phone: two columns, what you play beside how you start it, so it all fits under the top bar */
+@media (min-width: 761px), (min-width: 560px) and (max-height: 500px) {
+  .ry-card:has(.ry-ar:not([hidden])) { width: min(840px, calc(100% - 32px)); max-height: calc(100% - 16px); display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; align-items: start; }
+  .ry-card:has(.ry-ar:not([hidden])) .ry-ar { display: contents; }
+  .ry-card:has(.ry-ar:not([hidden])) :is(h2, .ry-lede, .ry-keys) { grid-column: 1 / -1; }
+  .ry-card:has(.ry-ar:not([hidden])) .ry-lede { margin-bottom: 8px; }
+  .ry-card:has(.ry-ar:not([hidden])) .ry-kind { grid-area: 3 / 1; margin: 0 0 8px; }
+  .ry-card:has(.ry-ar:not([hidden])) .ry-amodes { grid-area: 4 / 1 / span 3; }
+  .ry-card:has(.ry-ar:not([hidden])) .ry-ablurb { grid-area: 7 / 1; min-height: 0; }
+  .ry-card:has(.ry-ar:not([hidden])) .ry-aopts { grid-area: 3 / 2; margin: 0 0 8px; min-height: 40px; flex-wrap: nowrap; }
+  .ry-card:has(.ry-ar:not([hidden])) .ry-amap span { display: none; }
+  .ry-card:has(.ry-ar:not([hidden])) .ry-party { grid-area: 4 / 2; flex-wrap: nowrap; }
+  .ry-card:has(.ry-ar:not([hidden])) .ry-join { flex: 1; min-width: 0; }
+  .ry-card:has(.ry-ar:not([hidden])) .ry-join input { flex: 1; min-width: 0; width: auto; }
+  .ry-card:has(.ry-ar:not([hidden])) .ry-pcode { grid-area: 5 / 2; margin: 6px 0 0; }
+  .ry-card:has(.ry-ar:not([hidden])) .ry-play { grid-area: 6 / 2; margin: 10px 0 0; }
+  .ry-card:has(.ry-ar:not([hidden])) .ry-status { grid-area: 7 / 2; margin: 8px 0; }
+  .ry-card:has(.ry-ar:not([hidden])) .ry-keys { margin-top: 2px; }
+}
+/* (a phone on its side has about 200px under the top bar: the choices and Play, nothing else) */
+@media (min-width: 560px) and (max-height: 500px) {
+  .ry-card:has(.ry-ar:not([hidden])) { padding: 10px 14px 6px; }
+  .ry-card:has(.ry-ar:not([hidden])) :is(h2, .ry-lede) { display: none; }
+  .ry-card:has(.ry-ar:not([hidden])) .ry-amodes { grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .ry-card:has(.ry-ar:not([hidden])) .ry-amodes button { padding: 7px 1px; }
+  .ry-card:has(.ry-ar:not([hidden])) .ry-play { padding: 6px; margin-top: 6px; }
+  .ry-card:has(.ry-ar:not([hidden])) :is(.ry-status, .ry-ablurb) { margin: 4px 0; }
+}
+/* (a window the card nearly fills: the minimap, the nitro bar and the help pair wait for the match) */
+@media (max-width: 1279px), (max-height: 600px) {
+  body:has(.ry-card:not([hidden]) .ry-ar:not([hidden])) :is(.meta-minimap-wrap, .meta-nitro-gauge, .sg-root:not(.open) .sg-dock) { display: none; }
+}
+/* feel.js: the crosshair opens with the gun's spread; low on health the screen's edge pulses red */
+.meta-crosshair { transform: translate(-50%, -50%) scale(var(--bloom, 1)); }
+html.ry-low body::after { content: ""; position: fixed; inset: 0; z-index: 2; pointer-events: none; box-shadow: inset 0 0 140px 36px rgba(196, 18, 40, 0.5); animation: ry-low 1s ease-in-out infinite; }
+@keyframes ry-low { 50% { box-shadow: inset 0 0 110px 22px rgba(196, 18, 40, 0.32); } }
+@media (prefers-reduced-motion: reduce) { html.ry-low body::after { animation: none; } }
+/* aimstick.js: the second stick, aiming (touch only), left of the jump button */
+.meta-touch .ry-aimstick { position: absolute; width: 112px; height: 112px; right: calc(var(--g-r, 16px) + var(--t-jump, 76px) + var(--t-gap, 12px)); bottom: var(--g-b, 18px); border-radius: 50%; touch-action: none; pointer-events: auto; background: radial-gradient(circle, rgba(20, 23, 15, 0.3) 0 58%, rgba(241, 236, 255, 0.16) 59% 100%); border: 2px solid rgba(241, 236, 255, 0.55); box-shadow: 0 0 0 3px rgba(226, 182, 90, 0.28); }
+.meta-touch .ry-aimstick[hidden] { display: none; }
+.meta-touch .ry-aimstick.on { border-color: var(--ry-gold, #e2b65a); }
+.meta-touch .ry-aimstick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffffff, var(--ry-pearl, #f1ecff) 65%, #b9b0d6); box-shadow: 0 3px 0 #6d6690; }
+.meta-touch .ry-aimstick i::after { content: ""; position: absolute; inset: 14px; border-radius: 50%; border: 2px solid #6d6690; }
+/* the mouse or trackpad: a click takes the pointer for aiming */
+.ar-aimhint { position: absolute; left: 50%; top: calc(50% + 46px); transform: translateX(-50%); z-index: 3; pointer-events: none; padding: 6px 12px; border-radius: 10px; background: rgba(20, 23, 15, 0.78); border: 1px solid var(--ry-rule, rgba(241, 236, 255, 0.3)); color: #fff; font-weight: 700; font-size: max(var(--text-floor), 0.9rem); white-space: nowrap; }
+.ar-aimhint[hidden] { display: none; }
+@media (pointer: coarse) { .ar-aimhint { display: none; } }
+/* guns3d.js: down the sights the gun's own sight is the crosshair; a scope aimed is its own view (a ring, a reticle) */
+.meta-crosshair.ry-scoped { opacity: 0; }
+.meta-crosshair.ry-ads { opacity: 0.5; transform: translate(-50%, -50%) scale(0.5); } /* (down the sights: a faint dot over the sight, where the shot goes) */
+.ry-scope { position: absolute; inset: 0; z-index: 0; pointer-events: none; container-type: size; background: radial-gradient(circle closest-side, transparent 0 96%, rgba(0, 0, 0, 0.6) 97%, #050507 100%); }
+.ry-scope[hidden] { display: none; }
+.ry-scope i { position: absolute; left: 50%; top: 50%; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); transform: translate(-50%, -50%); border-radius: 50%; box-shadow: inset 0 0 40px 8px rgba(0, 0, 0, 0.55); background: linear-gradient(#111, #111) center / 100% 1.5px no-repeat, linear-gradient(#111, #111) center / 1.5px 100% no-repeat; }
+.ry-scope i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 6px #ff3b3b; }
+/* with the aim stick out, the 🎯 aim button sits just above it (the stick has the corner by the fire button) */
+.meta-touch:has(.ry-aimstick:not([hidden])) .ry-t-aim { right: calc(var(--g-r, 16px) + var(--t-jump, 76px) + var(--t-gap, 12px) + (112px - var(--t-btn, 62px)) / 2); bottom: calc(var(--g-b, 18px) + 112px + var(--t-gap, 12px)); }

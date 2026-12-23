@@ -1,0 +1,50 @@
+/* Pictures and clips (js/capture.js): the REC pill while a clip records, the camera flash, and the preview sheet
+   (Save; the shape; Post to X, Facebook, Instagram, TikTok or YouTube; Post to my SendRH.com profile). Every size keeps to the text floor; motion stops for reduced motion. */
+.cap-rec {
+  position: fixed; top: calc(var(--hud-h, 64px) + 10px); left: 50%; transform: translateX(-50%); z-index: 60;
+  display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.4rem 0.5rem 0.4rem 0.9rem; border-radius: var(--r-pill);
+  background: rgba(6, 9, 5, 0.9); color: #fff; box-shadow: var(--shadow-2); border: 1px solid var(--r-edge);
+  font-size: max(var(--text-floor), 0.95rem); font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.cap-rec-dot { width: 0.75em; height: 0.75em; border-radius: 50%; background: var(--red); animation: cap-pulse 1s ease-in-out infinite; }
+.cap-rec-max { color: var(--text-dim, var(--text-dim, #b6beac)); font-weight: 600; margin-left: -0.4rem; }
+@keyframes cap-pulse { 50% { opacity: 0.25; } }
+.cap-flash { position: fixed; inset: 0; z-index: 70; background: #fff; pointer-events: none; animation: cap-flash 0.4s ease-out forwards; }
+@keyframes cap-flash { from { opacity: 0.75; } to { opacity: 0; } }
+
+.cap-body { display: grid; gap: 0.7rem; }
+.cap-frame { border-radius: var(--r-2); overflow: hidden; background: #000; display: grid; place-items: center; max-height: min(52vh, 480px); }
+.cap-media { display: block; max-width: 100%; max-height: min(52vh, 480px); width: auto; height: auto; }
+.cap-meta { margin: 0; color: var(--text-dim, var(--text-dim, #b6beac)); font-size: max(var(--text-floor), 0.85rem); }
+.cap-caption-row { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0.5rem; }
+.cap-caption {
+  width: 100%; resize: vertical; min-height: 2.6em; padding: 0.5rem 0.65rem; border-radius: var(--r-1); border: 1px solid var(--ctl-fill-lo, #7e9a00);
+  background: rgba(255, 255, 255, 0.04); color: inherit; font: inherit; font-size: max(var(--text-floor), 1rem);
+}
+.cap-caption-side { display: grid; justify-items: end; gap: 0.35rem; }
+.cap-count { color: var(--text-dim, var(--text-dim, #b6beac)); font-size: max(var(--text-floor), 0.8rem); font-variant-numeric: tabular-nums; }
+.cap-shapes { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.cap-shape-btn[aria-pressed="true"] { border-color: rgba(255, 255, 255, 0.7); background: var(--ctl-fill-hi); }
+.cap-nets { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.cap-net { flex: 1 1 auto; justify-content: center; white-space: nowrap; padding-inline: 0.8rem; }
+.cap-net-note { color: var(--text-dim, var(--text-dim, #b6beac)); }
+.cap-note { margin: 0; font-size: max(var(--text-floor), 0.88rem); line-height: 1.45; }
+.cap-status { margin: 0; min-height: 1.4em; font-size: max(var(--text-floor), 0.92rem); font-weight: 700; }
+.cap-status.ok { color: var(--green-bright); }
+.cap-status.bad { color: var(--red); }
+.cap-status a { color: inherit; text-decoration: underline; }
+.cap-side { display: contents; }
+.map-snap-btn { font-size: max(var(--text-floor), 1.25rem); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cap-rec-dot { animation: none; }
+  .cap-flash { display: none; }
+}
+@media (max-width: 520px) {
+  .cap-rec { gap: 0.4rem; padding-left: 0.7rem; }
+  .cap-rec-label { display: none; }
+  .cap-nets { display: grid; grid-template-columns: 1fr 1fr; }
+  .cap-net { padding-inline: 0.4rem; white-space: normal; }
+  .cap-net:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .cap-frame, .cap-media { max-height: min(38vh, 340px); }
+}

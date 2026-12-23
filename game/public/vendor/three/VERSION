@@ -1,0 +1,6 @@
+three.js r186 (npm three@0.186.1), vendored from node_modules/three by the 3D client (game/public/js/meta/).
+Only what the client imports: build/three.module.js + build/three.core.js, and from examples/jsm:
+loaders/GLTFLoader.js, utils/BufferGeometryUtils.js, utils/SkeletonUtils.js,
+postprocessing/{EffectComposer,RenderPass,UnrealBloomPass,OutputPass,ShaderPass,MaskPass,Pass}.js,
+shaders/{CopyShader,LuminosityHighPassShader,OutputShader}.js. Files are unmodified; LICENSE is three.js's MIT licence.
+The page's import map (index.html) maps "three" to build/three.module.js and "three/addons/" to examples/jsm/.

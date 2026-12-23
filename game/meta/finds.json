@@ -1,0 +1,136 @@
+{
+ "about": "Map finds (game/meta/wearables.mjs; contracts/sendlings/WEARABLES.md \"Map finds\"): thirteen wearables (the thirteenth a trail, the Falling Leaves, under a maple picked at random from Send Valley's trees), each found only at its own spot, once per Send ID (a wearables gift, giftId, given by the operator). A player must be within reach m across of a spot (and reachY m up or down where it has a y; a spot with a region instead is found anywhere in that region). The hint is all a player is shown before finding it.",
+ "reach": 10,
+ "reachY": 10,
+ "finds": [
+  {
+   "giftId": 2,
+   "id": "wrecks",
+   "typeId": 364,
+   "x": 152,
+   "y": -110.7,
+   "z": -374,
+   "where": "the galleon wreck, 113 m down",
+   "hint": "Something barnacled waits on the old galleon wreck, deep below the south of the islands: dive with your scuba gear on."
+  },
+  {
+   "giftId": 3,
+   "id": "spire",
+   "typeId": 365,
+   "x": 764.1,
+   "y": 590.9,
+   "z": 892.3,
+   "where": "the top of the Send Spire",
+   "hint": "Only climbers see it: a flag left on the very top of the Send Spire, by the BASE exit."
+  },
+  {
+   "giftId": 4,
+   "id": "shredlands",
+   "typeId": 366,
+   "x": 136.5,
+   "y": null,
+   "z": -685.9,
+   "where": "the Thunder Wall bike rack, Sendy’s Shredlands",
+   "hint": "A race jersey hangs by the bike rack on Thunder Wall, up in Sendy’s Shredlands."
+  },
+  {
+   "giftId": 5,
+   "id": "circuit",
+   "typeId": 367,
+   "x": 410.2,
+   "y": 33.4,
+   "z": 351.2,
+   "where": "the Send Sky Circuit’s garage",
+   "hint": "Up on the Send Sky Circuit, the garage keeps a chequered surprise for drivers."
+  },
+  {
+   "giftId": 6,
+   "id": "holomoon",
+   "typeId": 368,
+   "region": "space",
+   "where": "the Holo Moon club",
+   "hint": "Dance under the Holo Moon (warp there from the launch pad), then pick it up from this list while you’re in the club."
+  },
+  {
+   "giftId": 7,
+   "id": "xmastrees",
+   "typeId": 369,
+   "x": 15.2,
+   "y": null,
+   "z": -8.1,
+   "where": "the big Christmas tree in Send Town",
+   "hint": "Two baubles fell off the big Christmas tree in Send Town. Look round its foot."
+  },
+  {
+   "giftId": 8,
+   "id": "surf",
+   "typeId": 370,
+   "x": 595,
+   "y": null,
+   "z": 328,
+   "where": "the surf break’s board rack",
+   "hint": "Surfers leave their zinc by the surfboard rack on the east shore’s break."
+  },
+  {
+   "giftId": 9,
+   "id": "quadlands",
+   "typeId": 371,
+   "x": -1027,
+   "y": null,
+   "z": -861,
+   "where": "the Quadlands quad rack",
+   "hint": "Mud flies at the Quadlands, far out in the north-west mountains: look by the quads."
+  },
+  {
+   "giftId": 10,
+   "id": "golf",
+   "typeId": 372,
+   "x": -194.1,
+   "y": null,
+   "z": -258.5,
+   "where": "inside the Send Golf Clubhouse’s gate",
+   "hint": "A cap was left at the Send Golf Clubhouse’s gate, out on its island to the south-west."
+  },
+  {
+   "giftId": 11,
+   "id": "sendlands",
+   "typeId": 373,
+   "x": -101,
+   "y": null,
+   "z": -11.3,
+   "where": "the Realm Gate’s door, the way to the Sendlands",
+   "hint": "A squire dropped a shield at the Realm Gate, the way into the realm’s lands."
+  },
+  {
+   "giftId": 12,
+   "id": "sendium",
+   "typeId": 374,
+   "x": -5.6,
+   "y": null,
+   "z": -253.2,
+   "where": "inside the Sendium’s main gate",
+   "hint": "A match ball rolled out of the Sendium’s main gate, on the stadium island to the south."
+  },
+  {
+   "giftId": 13,
+   "id": "skipatrol",
+   "typeId": 375,
+   "x": 714.9,
+   "y": null,
+   "z": 40.7,
+   "where": "the Sendy Ski Resort lodge",
+   "hint": "Ski patrol left a puffer at the ski resort’s lodge, east in the mountains."
+  },
+  {
+   "giftId": 14,
+   "id": "leaves",
+   "typeId": 389,
+   "x": 100.3,
+   "y": null,
+   "z": 52,
+   "tree": true,
+   "where": "a maple in Send Valley",
+   "hint": "One maple in Send Valley never stops dropping its leaves. Find the tree shedding them and stand under it to take its trail of falling leaves."
+  }
+ ]
+}

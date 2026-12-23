@@ -1,0 +1,273 @@
+/* The Sendy World Kit's screens (js/kit/ui.js, editor.js, hub.js): the house look (ink panels, white text, Luckiest
+   Guy for the big words), each world's own accent on its buttons (--kit-accent, with a readable --kit-on-accent). */
+.kit-ui { position: absolute; inset: 0; pointer-events: none; font-family: var(--font-body); color: #fff; z-index: 6; }
+.kit-ui button, .kit-ui a, .kit-ui input, .kit-ui textarea, .kit-ui select, .kit-sheet, .kit-card, .kit-banner { pointer-events: auto; }
+
+/* the banner: a showcase's "unofficial fan world" line, top middle, folds to a dot */
+.kit-banner { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); max-width: min(640px, calc(100vw - 180px)); display: flex; gap: 0.5rem; align-items: center; padding: 0.4rem 0.5rem 0.4rem 0.8rem; border-radius: 999px; background: rgba(8, 10, 14, 0.86); border: 1px solid rgba(255, 255, 255, 0.22); font-size: max(var(--text-floor), 0.8rem); line-height: 1.3; }
+.kit-banner span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.kit-banner.is-min { cursor: pointer; padding: 0.3rem 0.6rem; }
+.kit-banner.is-min span { -webkit-line-clamp: 1; max-width: 9rem; }
+.kit-banner.is-min .kit-banner-x { display: none; }
+.kit-banner-x { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.14); color: #fff; cursor: pointer; font-size: max(var(--text-floor), 0.8rem); }
+
+/* the quest card: left, under the HUD's top row */
+.kit-card { position: absolute; left: 12px; top: 92px; width: min(300px, calc(100vw - 24px)); padding: 0.7rem 0.8rem 0.65rem; border-radius: 14px; background: rgba(8, 10, 14, 0.86); border: 1px solid rgba(255, 255, 255, 0.18); border-left: 4px solid var(--kit-accent); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35); }
+.kit-card-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.kit-card-title { font-size: max(var(--text-floor), 0.72rem); text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255, 255, 255, 0.78); }
+.kit-card-fold { width: 26px; height: 26px; border-radius: 8px; border: 0; background: rgba(255, 255, 255, 0.12); color: #fff; cursor: pointer; font-size: max(var(--text-floor), 0.9rem); line-height: 1; }
+.kit-card-btn { margin-left: auto; height: 26px; padding: 0 0.6rem; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.1); color: #fff; cursor: pointer; font-size: max(var(--text-floor), 0.78rem); white-space: nowrap; }
+.kit-card-btn + .kit-card-fold { margin-left: 0; }
+/* the Rooms list: the courtyard, then every room in its order */
+.kit-rooms { display: flex; flex-direction: column; gap: 0.35rem; margin: 0.4rem 0 0.3rem; }
+.kit-room { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; min-height: 44px; padding: 0.55rem 0.75rem; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.06); color: #fff; text-align: left; cursor: pointer; font: inherit; }
+.kit-room small { flex: none; color: rgba(255, 255, 255, 0.75); font-size: max(var(--text-floor), 0.78rem); }
+.kit-room:hover, .kit-room:focus-visible { border-color: var(--kit-accent); }
+.kit-room:focus-visible, .kit-pic-pick:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.kit-card-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.kit-card-step { display: block; margin-top: 0.25rem; font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.15rem); letter-spacing: 0.02em; }
+.kit-card-text { margin: 0.3rem 0 0; font-size: max(var(--text-floor), 0.86rem); line-height: 1.4; color: rgba(255, 255, 255, 0.9); }
+.kit-card-go { display: flex; align-items: center; gap: 0.45rem; margin-top: 0.45rem; font-size: max(var(--text-floor), 0.82rem); color: #fff; }
+.kit-card-arrow { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--kit-accent); color: var(--kit-on-accent); font-style: normal; font-size: max(var(--text-floor), 0.8rem); transition: transform 0.15s linear; }
+.kit-card.is-folded .kit-card-text, .kit-card.is-folded .kit-card-go { display: none; }
+
+/* sheets: centred on a wide screen, a bottom sheet on a phone */
+.kit-scrim { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.42); pointer-events: auto; z-index: 3; }
+.kit-sheet { width: min(460px, 100%); max-height: min(80vh, 640px); display: flex; flex-direction: column; border-radius: 18px; background: #0d1014; border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); overflow: hidden; }
+.kit-sheet-head { position: relative; padding: 1rem 3.2rem 0.4rem 1.1rem; border-top: 4px solid var(--kit-accent); }
+.kit-sheet-head small { display: block; font-size: max(var(--text-floor), 0.72rem); text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255, 255, 255, 0.72); }
+.kit-sheet-head h3 { margin: 0.15rem 0 0; font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.45rem); letter-spacing: 0.02em; overflow-wrap: anywhere; }
+.kit-sheet-x { position: absolute; top: 0.7rem; right: 0.7rem; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.12); color: #fff; cursor: pointer; font-size: max(var(--text-floor), 0.95rem); }
+.kit-sheet-body { padding: 0.3rem 1.1rem 0.4rem; overflow-y: auto; font-size: max(var(--text-floor), 0.95rem); line-height: 1.5; }
+.kit-sheet-body p { margin: 0.5rem 0; white-space: pre-line; overflow-wrap: anywhere; }
+.kit-sheet-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.7rem 1.1rem 1rem; }
+.kit-btn { flex: 1 1 auto; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 1rem; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.28); background: transparent; color: #fff; font: inherit; font-size: max(var(--text-floor), 0.92rem); font-weight: 600; text-decoration: none; cursor: pointer; }
+.kit-btn.is-primary { background: var(--kit-accent); border-color: transparent; color: var(--kit-on-accent); }
+.kit-btn:focus-visible, .kit-sheet-x:focus-visible, .kit-card-fold:focus-visible, .kit-banner-x:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* pictures: the editor's chosen ones, and the picker (js/kit/pictures.js) */
+.kit-ed-pics { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+.kit-ed-pic-in { position: relative; }
+.kit-ed-pic-in img, .kit-pic-pick img { display: block; width: 96px; height: 72px; object-fit: cover; border-radius: 8px; background: rgba(255, 255, 255, 0.06); }
+.kit-ed-pic-in .kit-ed-btn { position: absolute; top: 3px; right: 3px; min-height: 30px; padding: 0 0.45rem; background: rgba(0, 0, 0, 0.72); }
+.kit-pic { position: relative; }
+.kit-pic-pick { padding: 0; border: 2px solid transparent; border-radius: 10px; background: none; cursor: pointer; }
+.kit-pic-pick:hover, .kit-pic-pick:focus-visible { border-color: var(--kit-accent); }
+.kit-pic-del { position: absolute; top: 4px; right: 4px; min-width: 32px; min-height: 32px; border-radius: 999px; border: 0; background: rgba(0, 0, 0, 0.72); color: #fff; font: inherit; cursor: pointer; }
+.kit-pic-file { display: none; }
+.kit-pic-note { display: block; margin: 0.4rem 0 0.6rem; color: rgba(255, 255, 255, 0.75); }
+.kit-screen-pics { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0.5rem; margin: 0.3rem 0 0.6rem; }
+.kit-screen-pics img { width: 100%; max-height: 220px; object-fit: contain; border-radius: 10px; background: rgba(255, 255, 255, 0.05); }
+.kit-sheet textarea { width: 100%; min-height: 80px; box-sizing: border-box; padding: 0.5rem; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.24); background: var(--ink-3, #14170f); color: #fff; font: inherit; }
+.kit-sheet.is-leave .kit-sheet-body p:last-child { padding: 0.6rem 0.7rem; border-radius: 10px; background: rgba(255, 255, 255, 0.08); }
+
+@media (max-width: 600px) {
+  .kit-scrim { place-items: end stretch; padding: 0; }
+  .kit-sheet { width: 100%; max-height: 78vh; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  .kit-card { top: 64px; left: 8px; width: min(240px, calc(100vw - 165px)); padding: 0.55rem 0.65rem; }
+  .kit-card-step { font-size: max(var(--text-floor), 1rem); }
+  .kit-banner { top: auto; bottom: calc(150px + env(safe-area-inset-bottom)); max-width: calc(100vw - 24px); }
+}
+
+/* the editor: a side panel on a wide screen (the minimap steps aside), a bottom sheet on a phone */
+html.kit-editing .meta-minimap-wrap { display: none; }
+.kit-edit-btn { position: absolute; right: 12px; bottom: calc(20px + env(safe-area-inset-bottom)); min-height: 44px; padding: 0 1rem; border-radius: 999px; border: 0; background: var(--kit-accent); color: var(--kit-on-accent); font: inherit; font-weight: 700; font-size: max(var(--text-floor), 0.9rem); cursor: pointer; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+.kit-editor { position: absolute; top: 10px; right: 12px; bottom: 16px; width: min(390px, 36vw); display: flex; flex-direction: column; border-radius: 16px; background: rgba(10, 12, 16, 0.94); border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: 0 16px 44px rgba(0, 0, 0, 0.45); pointer-events: auto; overflow: hidden; }
+.kit-ed-head { display: flex; align-items: flex-start; gap: 0.3rem; padding: 0.55rem 0.55rem 0.35rem; border-top: 4px solid var(--kit-accent); }
+.kit-ed-bar { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.kit-ed-name { flex: 1 1 100%; min-width: 0; font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.1rem); letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kit-ed-status { flex: 1 1 auto; font-size: max(var(--text-floor), 0.74rem); color: rgba(255, 255, 255, 0.75); }
+.kit-ed-status[data-state="error"] { color: #ffb3b3; }
+.kit-ed-fold { flex: none; width: 34px; height: 34px; border-radius: 10px; border: 0; background: rgba(255, 255, 255, 0.12); color: #fff; cursor: pointer; }
+.kit-ed-tabs { display: flex; gap: 0.25rem; padding: 0 0.55rem 0.45rem; overflow-x: auto; scrollbar-width: none; }
+.kit-ed-tabs .kit-ed-btn { flex: 1 0 auto; padding: 0 0.45rem; font-size: max(var(--text-floor), 0.8rem); }
+.kit-ed-tabs .kit-ed-btn[aria-selected="true"] { background: #fff; color: var(--ink-2, #0c0e09); border-color: #fff; }
+.kit-ed-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0.2rem 0.7rem 0.9rem; display: flex; flex-direction: column; gap: 0.5rem; font-size: max(var(--text-floor), 0.88rem); }
+.kit-ed-btn { min-height: 36px; padding: 0 0.7rem; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.26); background: rgba(255, 255, 255, 0.06); color: #fff; font: inherit; font-size: max(var(--text-floor), 0.84rem); font-weight: 600; cursor: pointer; }
+.kit-ed-btn:disabled { opacity: 0.4; cursor: default; }
+.kit-ed-btn.is-primary { background: var(--kit-accent); border-color: transparent; color: var(--kit-on-accent); }
+/* the editor's view from above (js/kit/overview.js): the quest card, the nameplates up close, what's in reach, the
+   crosshair and the touch kit step aside; a strip says what the next tap on the ground does */
+html.kit-overview .kit-card, html.kit-overview .meta-crosshair, html.kit-overview .meta-touch, html.kit-overview .meta-prompt, html.kit-overview .meta-hint { display: none !important; }
+html.kit-overview .kit-plate { visibility: hidden !important; }
+.kit-ed-arm { flex: none; display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.9rem; background: var(--kit-accent); color: var(--kit-on-accent); font-weight: 700; font-size: max(var(--text-floor), 0.9rem); }
+.kit-ed-arm[hidden] { display: none; }
+.kit-ed-arm span { flex: 1; }
+.kit-ed-arm .kit-ed-btn { min-height: 40px; border-color: currentColor; background: transparent; color: inherit; }
+.kit-ov-label { pointer-events: none; opacity: 0.92; }
+.kit-editor > .kit-ed-head, .kit-editor > .kit-ed-tabs { flex: none; } /* (the strip above them never squeezes them: the body scrolls instead) */
+.kit-ed-btn:focus-visible, .kit-ed-item:focus-visible, .kit-ed-pick:focus-visible, .kit-ed-fold:focus-visible, .kit-edit-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.kit-ed-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.4rem; }
+.kit-ed-row > .kit-ed-field { flex: 1 1 7rem; }
+.kit-ed-field { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.kit-ed-field > span { font-size: max(var(--text-floor), 0.74rem); color: rgba(255, 255, 255, 0.78); }
+.kit-ed-field > small, .kit-ed-hint { font-size: max(var(--text-floor), 0.74rem); color: rgba(255, 255, 255, 0.7); margin: 0; line-height: 1.4; }
+.kit-editor input:not([type="color"]):not([type="range"]), .kit-editor select, .kit-editor textarea { width: 100%; min-height: 36px; box-sizing: border-box; padding: 0.35rem 0.55rem; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.24); background: var(--ink-3, #14170f); color: #fff; font: inherit; font-size: max(var(--text-floor), 0.86rem); }
+.kit-editor textarea { min-height: 72px; resize: vertical; }
+.kit-editor input[type="color"] { width: 100%; height: 36px; padding: 2px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.24); background: var(--ink-3, #14170f); }
+.kit-editor input[type="range"] { width: 100%; accent-color: var(--kit-accent); }
+.kit-ed-row > input, .kit-ed-row > select { flex: 1 1 6rem; width: auto; }
+.kit-ed-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 0.4rem; }
+.kit-ed-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; min-height: 64px; padding: 0.4rem; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.05); color: #fff; font: inherit; font-size: max(var(--text-floor), 0.74rem); line-height: 1.2; text-align: center; cursor: pointer; }
+.kit-ed-item img { width: 100%; max-height: 60px; object-fit: contain; }
+.kit-ed-item .kit-ed-pic { height: 60px; }
+.kit-ed-item.is-drawing .kit-ed-pic { border-radius: 8px; background: linear-gradient(100deg, rgba(255, 255, 255, 0.05) 30%, rgba(255, 255, 255, 0.14) 50%, rgba(255, 255, 255, 0.05) 70%) 0 0 / 300% 100%; animation: kit-pic 1.2s linear infinite; }
+@keyframes kit-pic { to { background-position: -150% 0; } }
+@media (prefers-reduced-motion: reduce) { .kit-ed-item.is-drawing .kit-ed-pic { animation: none; } }
+.kit-ed-item.is-armed { border-color: var(--kit-accent); background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 2px var(--kit-accent); }
+.kit-ed-list { display: flex; flex-direction: column; gap: 0.3rem; }
+.kit-ed-pick { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.6rem; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04); color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.kit-ed-pick small { color: rgba(255, 255, 255, 0.7); }
+.kit-ed-title { display: flex; flex-direction: column; }
+.kit-ed-title b { font-size: max(var(--text-floor), 1rem); }
+.kit-ed-title small { color: rgba(255, 255, 255, 0.72); }
+.kit-ed-pad { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.5rem; border-radius: 12px; background: rgba(255, 255, 255, 0.05); }
+.kit-ed-pad .kit-ed-row .kit-ed-btn { flex: 1 1 auto; }
+.kit-ed-val { min-width: 4.5rem; text-align: center; font-variant-numeric: tabular-nums; }
+.kit-ed-card { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.55rem; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.03); }
+.kit-ed-body h4 { margin: 0.4rem 0 0; font-size: max(var(--text-floor), 0.82rem); text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255, 255, 255, 0.75); }
+@media (max-width: 700px) {
+  .kit-editor { top: auto; left: 0; right: 0; bottom: calc(68px + env(safe-area-inset-bottom)); width: auto; height: min(52vh, 500px); border-radius: 18px 18px 0 0; }
+  .kit-ed-tabs { flex-wrap: wrap; }
+  html.kit-overview .kit-editor:not(.is-folded) { height: min(44vh, 420px); } /* (more of the world in view from above) */
+  .kit-editor.is-folded { height: auto; }
+  .kit-editor.is-folded .kit-ed-tabs, .kit-editor.is-folded .kit-ed-body { display: none; }
+  .kit-ed-name { font-size: max(var(--text-floor), 1rem); }
+  html.kit-editing .kit-card { display: none; }
+  .kit-edit-btn { bottom: calc(170px + env(safe-area-inset-bottom)); }
+}
+
+/* starting a world (js/kit/start.js): "Describe it" or "Start blank" */
+.kit-sheet.is-start { width: min(560px, 100%); }
+.kit-start-card { display: flex; flex-direction: column; gap: 0.35rem; margin: 0.4rem 0 0.7rem; padding: 0.7rem 0.8rem; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.04); }
+.kit-start-card h4 { margin: 0; font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.1rem); letter-spacing: 0.02em; }
+.kit-start-card p { margin: 0; }
+.kit-start-card .kit-sheet-buttons { padding: 0.3rem 0 0; }
+.kit-start-go { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.kit-start-go .kit-btn { flex: 0 1 auto; }
+.kit-start-count { font-size: max(var(--text-floor), 0.72rem); color: rgba(255, 255, 255, 0.7); }
+.kit-start-try { font-size: max(var(--text-floor), 0.74rem); color: rgba(255, 255, 255, 0.72); }
+.kit-sheet .kit-start-out { min-height: 1.2em; margin: 0; color: #ffd0d0; }
+.kit-start-chips, .kit-helper-chips, .kit-sv-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.kit-chip { min-height: 34px; max-width: 100%; padding: 0.25rem 0.7rem; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.24); background: rgba(255, 255, 255, 0.06); color: #fff; font: inherit; font-size: max(var(--text-floor), 0.78rem); text-align: left; cursor: pointer; }
+.kit-chip:hover { background: rgba(255, 255, 255, 0.12); }
+.kit-chip:focus-visible, .kit-helper .kit-ed-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* a note over the editor's tabs (a draft made, a blank start, the walkthrough done) */
+.kit-ed-notice { flex: none; display: flex; flex-direction: column; gap: 0.3rem; margin: 0 0.55rem 0.45rem; padding: 0.55rem 0.65rem; border-radius: 12px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.22); font-size: max(var(--text-floor), 0.84rem); }
+.kit-ed-notice[hidden] { display: none; }
+.kit-ed-notice b { font-size: max(var(--text-floor), 0.92rem); overflow-wrap: anywhere; }
+.kit-ed-notice p { margin: 0; line-height: 1.4; }
+/* the walkthrough (js/kit/survey.js) */
+.kit-sv-head small { font-size: max(var(--text-floor), 0.72rem); text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255, 255, 255, 0.75); }
+.kit-sv-head h3 { margin: 0.1rem 0 0.2rem; font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.25rem); letter-spacing: 0.02em; }
+.kit-sv-head p { margin: 0; line-height: 1.4; color: rgba(255, 255, 255, 0.88); }
+.kit-sv-dots { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.kit-sv-dots .kit-ed-btn { min-width: 34px; min-height: 34px; padding: 0; border-radius: 999px; font-size: max(var(--text-floor), 0.76rem); }
+.kit-sv-dots .kit-ed-btn.is-seen { background: rgba(255, 255, 255, 0.18); }
+.kit-sv-dots .kit-ed-btn.is-on { background: #fff; border-color: #fff; color: var(--ink-2, #0c0e09); }
+.kit-sv-chips .kit-ed-btn { font-weight: 500; }
+/* (Back, Skip and Next stay in reach however long the step: stuck to the panel's foot when they'd be below it) */
+.kit-sv-nav { position: sticky; bottom: 0; z-index: 1; margin: 0 -0.7rem; padding: 0.45rem 0.7rem; background: rgba(10, 12, 16, 0.97); box-shadow: 0 -8px 14px rgba(10, 12, 16, 0.85); }
+/* Ask Sendy (js/kit/helper.js): beside the editor on a wide screen, over the top of the world on a phone */
+.kit-helper { position: absolute; top: 10px; right: calc(24px + min(390px, 36vw)); width: min(340px, 30vw); max-height: calc(100% - 26px); box-sizing: border-box; display: flex; flex-direction: column; gap: 0.45rem; padding: 0.6rem; border-radius: 16px; background: rgba(10, 12, 16, 0.95); border: 1px solid rgba(255, 255, 255, 0.16); border-top: 4px solid var(--kit-accent); box-shadow: 0 16px 44px rgba(0, 0, 0, 0.45); color: #fff; font-family: var(--font-body); font-size: max(var(--text-floor), 0.88rem); pointer-events: auto; }
+.kit-helper-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.kit-helper-head b { font-size: max(var(--text-floor), 0.95rem); }
+.kit-helper-log { flex: 1 1 auto; min-height: 80px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.4rem; }
+.kit-helper-msg { max-width: 92%; display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; padding: 0.45rem 0.6rem; border-radius: 12px; }
+.kit-helper-msg p { margin: 0; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+.kit-helper-msg small { font-size: max(var(--text-floor), 0.72rem); color: rgba(255, 255, 255, 0.72); }
+.kit-helper-msg.is-sendy { align-self: flex-start; background: rgba(255, 255, 255, 0.08); }
+.kit-helper-msg.is-you { align-self: flex-end; background: #fff; color: var(--ink-2, #0c0e09); }
+.kit-helper-row { display: flex; align-items: flex-end; gap: 0.4rem; }
+.kit-helper-in { flex: 1 1 auto; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 0.4rem 0.55rem; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.24); background: var(--ink-3, #14170f); color: #fff; font: inherit; resize: none; }
+.kit-helper-row .kit-ed-btn { min-height: 44px; }
+.kit-helper-foot { font-size: max(var(--text-floor), 0.72rem); color: rgba(255, 255, 255, 0.72); }
+@media (max-width: 700px) {
+  .kit-helper { top: max(8px, env(safe-area-inset-top)); left: 8px; right: 8px; width: auto; max-height: min(38vh, 330px); }
+}
+
+/* /worlds and /admin: the hub (js/kit/hub.js) */
+.kit-hub { --kit-accent: #c6f000; --kit-on-accent: #0b0d10; display: flex; flex-direction: column; gap: 1.4rem; max-width: 1100px; margin: 0 auto; padding: 0.5rem 0 3rem; font-family: var(--font-body); color: #fff; }
+.kit-hub-head h1 { margin: 0.1rem 0 0.4rem; font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), clamp(2rem, 4vw, 2.8rem)); letter-spacing: 0.02em; }
+.kit-hub-head p { margin: 0; max-width: 62ch; color: rgba(255, 255, 255, 0.85); line-height: 1.5; font-size: max(var(--text-floor), 1rem); }
+.kit-hub-kicker { font-size: max(var(--text-floor), 0.76rem); text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255, 255, 255, 0.72); }
+.kit-hub-sec { display: flex; flex-direction: column; gap: 0.7rem; }
+.kit-hub-sec h2 { margin: 0; font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.4rem); letter-spacing: 0.02em; }
+.kit-hub-sec > input[type="search"] { max-width: 420px; min-height: 44px; padding: 0 0.8rem; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.24); background: var(--ink-3, #14170f); color: #fff; font: inherit; font-size: max(var(--text-floor), 0.95rem); }
+.kit-hub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0.8rem; }
+.kit-hub-note { margin: 0; color: rgba(255, 255, 255, 0.8); font-size: max(var(--text-floor), 0.9rem); }
+.kit-hub-note.is-bad { color: #ffc2c2; }
+.kit-hub-form { display: flex; flex-direction: column; gap: 0.5rem; }
+.kit-hub-form textarea, .kit-wcard input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.5rem 0.7rem; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.24); background: var(--ink-3, #14170f); color: #fff; font: inherit; font-size: max(var(--text-floor), 0.9rem); }
+.kit-hub-form textarea { min-height: 80px; resize: vertical; }
+.kit-wcard { display: flex; flex-direction: column; gap: 0.45rem; padding: 1rem; border-radius: 16px; background: #0f1216; border: 1px solid rgba(255, 255, 255, 0.14); border-top: 4px solid var(--kit-accent, #c6f000); min-width: 0; }
+.kit-wcard h3 { margin: 0; font-size: max(var(--text-floor), 1.15rem); overflow-wrap: anywhere; }
+.kit-wcard p { margin: 0; color: rgba(255, 255, 255, 0.86); font-size: max(var(--text-floor), 0.9rem); line-height: 1.45; overflow-wrap: anywhere; }
+.kit-wcard-meta { color: rgba(255, 255, 255, 0.72); font-size: max(var(--text-floor), 0.78rem); }
+.kit-wcard-banner { padding: 0.45rem 0.6rem; border-radius: 10px; background: rgba(255, 255, 255, 0.07); font-size: max(var(--text-floor), 0.8rem) !important; }
+.kit-wcard-buttons { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: auto; padding-top: 0.3rem; }
+.kit-wcard .kit-btn { flex: 1 1 auto; min-height: 44px; }
+.kit-wcard.is-new { border-style: dashed; }
+/* what's next before a world of your own (js/kit/verify.js): one line, one button; Remix is there once you may make one */
+.kit-verify { display: flex; flex-direction: column; gap: 0.5rem; }
+.kit-verify .kit-verify-line { margin: 0; color: #fff; font-size: max(var(--text-floor), 1rem); line-height: 1.4; }
+.kit-verify .kit-wcard-buttons { margin-top: 0; }
+.kit-verify .kit-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; text-align: center; text-decoration: none; }
+.kit-verify-hint { color: rgba(255, 255, 255, 0.8); font-size: max(var(--text-floor), 0.85rem); line-height: 1.4; }
+.kit-hub:not([data-standing="ok"]) .kit-remix { display: none; }
+
+/* the 💎 tab and the Diamond Hall (js/kit/diamond.js) */
+.kit-dm-status { white-space: pre-line; color: #ffd0d0; }
+.kit-dm-status:empty { display: none; }
+.kit-dm-kit, .kit-dm-tpl { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.5rem; border-radius: 10px; background: rgba(255, 255, 255, 0.04); }
+.kit-dm-tpl small, .kit-ed-card > small { color: rgba(255, 255, 255, 0.74); line-height: 1.4; overflow-wrap: anywhere; }
+.kit-editor textarea.kit-dm-code { min-height: 220px; font-family: var(--mono); font-size: max(var(--text-floor), 0.76rem); white-space: pre; overflow-wrap: normal; tab-size: 4; }
+.kit-dm-fns { display: flex; flex-direction: column; gap: 0.45rem; }
+.kit-dm-fn { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding: 0.4rem; border-radius: 9px; background: rgba(255, 255, 255, 0.04); }
+.kit-dm-fn code { flex: 1 1 100%; font-family: var(--mono); font-size: max(var(--text-floor), 0.74rem); overflow-wrap: anywhere; }
+.kit-dm-fn input { flex: 1 1 8rem; min-height: 36px; padding: 0 0.5rem; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.24); background: var(--ink-3, #14170f); color: #fff; font: inherit; font-size: max(var(--text-floor), 0.82rem); }
+.kit-dm-out { flex: 1 1 100%; font-family: var(--mono); font-size: max(var(--text-floor), 0.74rem); overflow-wrap: anywhere; color: rgba(255, 255, 255, 0.85); }
+.kit-sheet .kit-dm-fns { margin: 0.4rem 0; }
+.kit-sheet .kit-dm-fn .kit-ed-btn { min-height: 40px; }
+.kit-ed-presence { flex: 1 1 100%; font-size: max(var(--text-floor), 0.74rem); color: rgba(255, 255, 255, 0.82); }
+.kit-ed-presence:empty { display: none; }
+
+/* ===== the worlds hub on one view (kit/hub.js) =====
+   It uses the app's own width. From 1280 px the four lists sit two by two, each scrolling inside itself, so "Make a
+   world" (in Your worlds) is always in view. Narrower, one list shows at a time, picked by the tabs, and it alone scrolls.
+   The page itself stays still. The HUD stays over the hub (and a phone's dock under it): the hub's box is the screen
+   less those, whatever their height (--hud-h is measured, engine/hud.js), so it is the same one view whether the hub
+   was opened from the world or after the About page (whose stylesheet hides the HUD on its own screen only). */
+.kit-hub { max-width: 1320px; }
+/* (about.css hides the HUD and shortens main's top padding on "an about page on its own screen"; the hub shares that
+   view's name (main.js) but has no way back of its own, and about.css is there only once About has been opened: these
+   two outweigh its rules, so the hub is the same in either order) */
+body[data-view="about"]:has(main > .kit-hub) > .hud { display: flex; }
+body[data-view="about"] main:has(> .kit-hub) { padding-top: calc(var(--hud-h) + 1rem); }
+.kit-hub-sec:empty { display: none; }
+.kit-hub-tabs { display: flex; gap: 0.35rem; overflow-x: auto; scrollbar-width: thin; padding: 2px 2px 4px; }
+/* a phone: the four tabs sit two by two, so none waits off the edge (seen on live at 390 px, 2026-12-09: "Players'"
+   was out of sight with nothing to say the row scrolls) */
+@media (max-width: 519.98px) { .kit-hub-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; } }
+.kit-hub-tab { flex: 1 0 auto; min-height: 44px; padding: 0.35rem 0.9rem; border-radius: 999px; border: 2px solid rgba(255, 255, 255, 0.4); background: transparent; color: #fff; font: inherit; font-weight: 800; white-space: nowrap; cursor: pointer; font-size: max(var(--text-floor), 0.92rem); }
+.kit-hub-tab[aria-selected="true"] { background: #f4f6f0; border-color: #f4f6f0; color: var(--ink-2, #0c0e09); }
+.kit-hub-tab:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (min-height: 520px) {
+  /* (main is the screen; its own padding clears the HUD above and, on a phone, the dock below: engine.css) */
+  body[data-view="about"] main:has(> .kit-hub:not(.is-admin)) { box-sizing: border-box; height: 100dvh; }
+  .kit-hub:not(.is-admin) { height: 100%; padding: 0; gap: 0.8rem; }
+  .kit-hub:not(.is-admin) > .kit-hub-sec { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+  .kit-hub:not(.is-admin) > .kit-hub-sec > * { flex-shrink: 0; }
+  .kit-hub:not(.is-admin) .kit-hub-head h1 { margin: 0; font-size: max(var(--text-floor), clamp(1.6rem, 3vw, 2.2rem)); }
+}
+@media (min-height: 520px) and (max-width: 1279.98px) {
+  .kit-hub:not(.is-admin) > .kit-hub-sec[data-sec] { display: none; flex: 1 1 0; }
+  /* (each selector outweighs the rule above: the picked list must win) */
+  .kit-hub:not(.is-admin)[data-sec="mine"] > .kit-hub-sec[data-sec="mine"], .kit-hub:not(.is-admin)[data-sec="showcase"] > .kit-hub-sec[data-sec="showcase"], .kit-hub:not(.is-admin)[data-sec="community"] > .kit-hub-sec[data-sec="community"], .kit-hub:not(.is-admin)[data-sec="players"] > .kit-hub-sec[data-sec="players"] { display: flex; }
+}
+@media (min-height: 520px) and (min-width: 1280px) {
+  .kit-hub:not(.is-admin) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto fit-content(55%) minmax(10rem, 1fr); gap: 0.9rem 1.5rem; } /* (the top row: as tall as its cards, to a limit; the bottom row keeps room for a heading and its lines under the HUD) */
+  .kit-hub:not(.is-admin) > .kit-hub-head { grid-column: 1 / -1; }
+  .kit-hub-tabs { display: none; }
+}
+@media (min-height: 520px) and (min-width: 761px) { body[data-view="about"] main:has(> .kit-hub:not(.is-admin)) { padding-bottom: 1rem; } }
+@media (max-height: 519.98px) { .kit-hub-tabs { display: none; } }

@@ -1,0 +1,70 @@
+/* The fight's HUD (js/meta/combat/): the vitals pill at the bottom of the middle band, the numbers off a hit, slow
+   time's edge, a hurt's flash, the foes' tags and the touch kit's fight buttons. Only on a world that installs combat
+   (the layer gets .cb-on). */
+.cb-vitals { position: absolute; z-index: 3; left: 50%; bottom: var(--g-b); transform: translateX(-50%); width: min(340px, calc(100% - var(--mid-l) - var(--mid-r-low))); min-width: 200px; box-sizing: border-box; display: grid; gap: 4px; padding: 6px 10px 7px; border-radius: 14px; border: 2px solid color-mix(in srgb, var(--meta-lime) 55%, transparent); background: rgba(6, 9, 5, 0.84); box-shadow: 0 0 0 2px rgba(4, 6, 4, 0.7), 0 0 14px rgba(198, 240, 0, 0.18); pointer-events: none; color: var(--text, #f2f6ec); font-weight: 800; }
+@media (pointer: fine) { .meta-layer.cb-on { --band-b: max(7%, calc(var(--g-b) + 72px)); } } /* (the prompt and the rest of the band sit over the vitals, never behind them) */
+.cb-vitals .cb-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cb-bar { position: relative; height: 9px; border-radius: 6px; background: rgba(255, 255, 255, 0.13); overflow: hidden; }
+.cb-bar > span { position: absolute; inset: 0; transform-origin: left center; border-radius: inherit; transition: transform 0.12s linear; }
+.cb-bar > b, .cb-bar > small { position: absolute; top: 50%; transform: translateY(-50%); line-height: 1; font-size: max(var(--text-floor), 0.72rem); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8); }
+.cb-bar > b { left: 6px; font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.05em; }
+.cb-bar > small { right: 6px; font-weight: 800; }
+.cb-hp { height: 16px; }
+.cb-hp > span { background: linear-gradient(90deg, #e8322e, var(--red, #ff5d5d)); }
+.cb-st > span { background: var(--meta-lime); }
+.cb-mp { height: 9px; }
+.cb-mp > span { background: linear-gradient(90deg, #00b8e6, var(--diamond, #9fe0ff)); }
+.cb-mp.endless > span { background: linear-gradient(90deg, var(--diamond, #9fe0ff), #ffffff); box-shadow: 0 0 8px var(--diamond, #9fe0ff); }
+.cb-mp.empty { animation: cb-empty 0.4s ease-out; }
+@keyframes cb-empty { 0%, 100% { box-shadow: none; } 40% { box-shadow: 0 0 0 2px var(--red, #ff5d5d); } }
+.cb-po { height: 4px; opacity: 0; transition: opacity 0.3s; }
+.cb-po.on { opacity: 1; }
+.cb-po > span { background: linear-gradient(90deg, #ffd23a, #ff5a2a); }
+.cb-vitals.low { border-color: #ff3b3b; box-shadow: 0 0 0 2px rgba(4, 6, 4, 0.7), 0 0 18px rgba(255, 59, 59, 0.55); }
+.cb-float { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; white-space: nowrap; font-family: var(--font-disp); font-size: max(var(--text-floor), 1.05rem); letter-spacing: 0.03em; text-shadow: 0 2px 0 rgba(4, 6, 4, 0.9), 0 0 10px rgba(4, 6, 4, 0.6); will-change: transform, opacity; }
+.cb-float.crit { font-size: max(var(--text-floor), 1.5rem); }
+.cb-float.heavy { font-size: max(var(--text-floor), 1.3rem); }
+.cb-slow { position: absolute; inset: 0; z-index: 2; pointer-events: none; box-shadow: inset 0 0 90px rgba(120, 210, 255, 0.55); background: rgba(90, 160, 255, 0.06); }
+.cb-hurt { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; box-shadow: inset 0 0 110px rgba(255, 40, 40, 0.85); }
+/* the foes' name tags (labels.js places them; the markup is the realm's, so monsters.js's own tag styles apply) */
+.meta-label.cb-foe { padding: 2px 8px 3px; border-radius: 10px; background: rgba(20, 23, 15, 0.78); border: 1px solid rgba(255, 255, 255, 0.25); color: #fff; font-family: var(--font-disp); font-size: max(var(--text-floor), 0.8rem); letter-spacing: 0.03em; text-align: center; white-space: nowrap; pointer-events: none; }
+.meta-label.cb-foe .thp { width: 64px; height: 4px; margin: 3px auto 0; border-radius: 2px; background: #3a0a1a; overflow: hidden; }
+.meta-label.cb-foe .thp[hidden] { display: none; }
+.meta-label.cb-foe .thp i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #e8322e, var(--red, #ff5d5d)); }
+.meta-label.cb-foe .tpo { width: 64px; margin-left: auto; margin-right: auto; }
+.meta-layer.is-photo :is(.cb-vitals, .cb-float) { display: none; }
+/* a touch screen puts the health bar in the bottom-left corner, where the move hint lives: in a fighting land the hint gives
+   way (it sat on the HP numbers) */
+@media (pointer: coarse) { .meta-layer:has(> .cb-vitals) > .meta-hint { display: none; } }
+html.motion-off .cb-mp.empty { animation: none; }
+/* the touch kit's fight buttons, over the cluster (jump, act, pound, nitro and the emote button keep their places):
+   ⚔ swing (held: a charge) over the jump column, ✨ cast over the act column, 🛡 guard (held) beside it; 🌀 roll and
+   🎯 lock-on small over those. The band's pieces (the prompt, Sendy's box) sit over the taller cluster on a phone. */
+.meta-cb { display: none; }
+@media (pointer: coarse) {
+  .meta-layer.cb-on { --cb-h: calc(var(--t-btn) + var(--t-sm) + 2 * var(--t-gap)); --cb-b: calc(var(--g-b) + var(--t-jump) + 3 * var(--t-gap) + 2 * var(--t-sm)); }
+  .meta-touch .meta-cb { display: block; }
+  .meta-cb.meta-tbtn { font-family: inherit; font-size: max(var(--text-floor), 1.45rem); line-height: 1; padding: 0; }
+  .meta-cb-swing { right: calc(var(--g-r) + (var(--t-jump) - var(--t-btn)) / 2); bottom: var(--cb-b); background: radial-gradient(circle at 35% 30%, #ffffff, #e9ede2 65%, #aeb6a2); box-shadow: 0 5px 0 #5d6650, 0 0 18px rgba(255, 255, 255, 0.4); color: var(--ink-3, #14170f); }
+  .meta-cb-cast { right: calc(var(--g-r) + var(--t-jump) + var(--t-gap)); bottom: var(--cb-b); background: radial-gradient(circle at 35% 30%, #d6fbff, var(--meta-cyan) 65%, #007f99); box-shadow: 0 5px 0 #005466, 0 0 18px rgba(0, 229, 255, 0.45); }
+  .meta-cb-guard { right: calc(var(--g-r) + var(--t-jump) + 2 * var(--t-gap) + var(--t-btn)); bottom: calc(var(--cb-b) + (var(--t-btn) - var(--t-sm)) / 2); width: var(--t-sm); height: var(--t-sm); font-size: max(var(--text-floor), 1.25rem); background: radial-gradient(circle at 35% 30%, #fff1c9, var(--meta-gold) 65%, #c27a00); box-shadow: 0 4px 0 #8a5600; }
+  .meta-cb-roll, .meta-cb-lock { width: var(--t-sm); height: var(--t-sm); bottom: calc(var(--cb-b) + var(--t-btn) + var(--t-gap)); font-size: max(var(--text-floor), 1.2rem); background: radial-gradient(circle at 35% 30%, #ffffff, var(--ctl-2-fill, #f4f6f0) 65%, #b6beac); box-shadow: 0 4px 0 #7e8a6e; }
+  .meta-cb-roll { right: calc(var(--g-r) + (var(--t-jump) - var(--t-sm)) / 2); }
+  .meta-cb-lock { right: calc(var(--g-r) + var(--t-jump) + var(--t-gap) + (var(--t-btn) - var(--t-sm)) / 2); }
+  .meta-cb-lock.on { box-shadow: 0 4px 0 #7e8a6e, 0 0 0 4px var(--meta-lime, #c6f000), 0 0 18px rgba(198, 240, 0, 0.6); }
+  .meta-layer.is-aiming .meta-cb-lock { display: none; } /* (the crosshair aims in those views) */
+  .cb-vitals { left: var(--g-l); transform: none; bottom: var(--g-b); width: min(240px, calc(100% - var(--g-l) - var(--low-w) - 3 * var(--g))); min-width: 0; padding: 5px 8px 6px; }
+}
+@media (pointer: coarse) and (max-width: 700px) {
+  .meta-layer.cb-on { --band-b: calc(var(--g-b) + var(--low-h) + var(--cb-h) + var(--g)); }
+}
+/* a phone on its side: over the cluster is the minimap's, so the fight buttons are a row just left of the cluster, over
+   the prompt's row (⚔ nearest the thumb, then ✨ 🛡 🌀 🎯) */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 460px) {
+  .meta-layer.cb-on { --cb-b: calc(var(--g-b) + var(--prompt-h, 44px) + var(--g)); --cb-r: calc(var(--g-r) + var(--low-w) + var(--g)); --cb-sm-b: calc(var(--cb-b) + (var(--t-btn) - var(--t-sm)) / 2); }
+  .meta-cb-swing { right: var(--cb-r); }
+  .meta-cb-cast { right: calc(var(--cb-r) + var(--t-btn) + var(--t-gap)); }
+  .meta-cb-guard { right: calc(var(--cb-r) + 2 * (var(--t-btn) + var(--t-gap))); bottom: var(--cb-sm-b); }
+  .meta-cb-roll { right: calc(var(--cb-r) + 2 * (var(--t-btn) + var(--t-gap)) + var(--t-sm) + var(--t-gap)); bottom: var(--cb-sm-b); }
+  .meta-cb-lock { right: calc(var(--cb-r) + 2 * (var(--t-btn) + var(--t-gap)) + 2 * (var(--t-sm) + var(--t-gap))); bottom: var(--cb-sm-b); }
+}

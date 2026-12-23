@@ -1,0 +1,45 @@
+/* The Summoning Circle. Every font-size is max(var(--text-floor), …). */
+.pl-heroDrop-top { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 1rem; align-items: center; }
+.pl-heroDrop-altar { position: relative; height: 260px; border-radius: var(--r-3); overflow: hidden; display: grid; place-items: center; border: 1px solid rgba(185, 140, 255, 0.35);
+  background: radial-gradient(50% 50% at 50% 55%, rgba(185, 140, 255, 0.22), transparent 70%), radial-gradient(circle at 50% 120%, #2a1450, #0b0614 70%); }
+.pl-heroDrop-ring { position: absolute; inset: 8%; color: #b98cff; display: grid; place-items: center; transform: perspective(500px) rotateX(55deg) translateY(18%); }
+.pl-heroDrop-rune { position: absolute; inset: 0; animation: pl-heroDrop-spin 24s linear infinite; }
+.pl-heroDrop-rune.r2 { inset: 18%; animation-duration: 16s; animation-direction: reverse; color: #9fe0ff; }
+.pl-heroDrop-rune svg { width: 100%; height: 100%; overflow: visible; }
+.pl-heroDrop-rune text { fill: currentColor; text-anchor: middle; dominant-baseline: middle; }
+.pl-heroDrop-core { width: 26%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, 0.9), rgba(185, 140, 255, 0.4) 45%, transparent 70%); opacity: 0.55; animation: pl-heroDrop-pulse 2.4s ease-in-out infinite; }
+.pl-heroDrop-ring.is-hot { color: #ffd27a; filter: drop-shadow(0 0 10px rgba(255, 179, 64, 0.7)); }
+.pl-heroDrop-ring.is-casting .pl-heroDrop-rune { animation-duration: 1.2s; }
+.pl-heroDrop-ring.is-casting .pl-heroDrop-core { opacity: 1; animation-duration: 0.4s; }
+@keyframes pl-heroDrop-spin { to { transform: rotate(360deg); } }
+@keyframes pl-heroDrop-pulse { 0%, 100% { transform: scale(0.85); } 50% { transform: scale(1.15); } }
+.pl-heroDrop-riser { position: relative; z-index: 2; opacity: 0; }
+.pl-heroDrop-riser.up { animation: pl-heroDrop-rise 1.3s cubic-bezier(0.2, 1.2, 0.4, 1) forwards; }
+@keyframes pl-heroDrop-rise { from { opacity: 0; transform: translateY(40%) scale(0.6); filter: brightness(3); } to { opacity: 1; transform: translateY(0) scale(1); filter: none; } }
+.pl-heroDrop-drops { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 0.6rem; }
+.pl-heroDrop-drop { display: grid; gap: 0.4rem; justify-items: start; text-align: left; padding: 0.7rem 0.8rem; border-radius: var(--r-3); background: var(--glass-well); border: 1.5px solid rgba(185, 140, 255, 0.3); color: var(--text); font: inherit; cursor: pointer; min-width: 0; }
+.pl-heroDrop-drop:hover { border-color: rgba(185, 140, 255, 0.7); }
+.pl-heroDrop-drop.is-scroll { border-color: var(--o-edge); background: radial-gradient(80% 80% at 0% 0%, var(--o-tint), transparent 70%), var(--glass-well); }
+.pl-heroDrop-drop.is-chosen { box-shadow: 0 0 0 3px var(--green-bright), 0 0 18px var(--glow-g); }
+.pl-heroDrop-drophead { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; width: 100%; }
+.pl-heroDrop-drophead b { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.1rem); letter-spacing: 0.03em; overflow-wrap: anywhere; }
+.pl-heroDrop-faces { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+.pl-heroDrop-face { position: relative; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--ink-3); border: 1.5px solid var(--ink-5); font-size: max(var(--text-floor), 1.2rem); filter: grayscale(0.6); }
+.pl-heroDrop-face.done { filter: none; border-color: var(--g-lit); }
+.pl-heroDrop-face i { position: absolute; right: -4px; bottom: -4px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--green-bright); color: var(--ink-1); font-style: normal; font-weight: 900; font-size: max(var(--text-floor), 0.65rem); }
+.pl-heroDrop-paladin { grid-column: 1 / -1; display: flex; gap: 0.7rem; align-items: center; padding: 0.5rem 0.8rem; border-radius: var(--r-3); border: 1.5px solid var(--o-edge); background: var(--o-tint); }
+.pl-heroDrop-paladin .pl-hero-fig { animation: none; }
+.pl-heroDrop-kins { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0.5rem; }
+.pl-heroDrop-kin { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.6rem; align-items: center; padding: 0.35rem 0.6rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--hair); }
+.pl-heroDrop-kin .stack { min-width: 0; }
+.pl-heroDrop-kin .stack { gap: 0.1rem; }
+.pl-heroDrop-kinface { font-size: max(var(--text-floor), 1.8rem); }
+.pl-heroDrop-page { display: grid; gap: 0.5rem; padding: 0.7rem; border-radius: var(--r-3); border: 1px dashed rgba(185, 140, 255, 0.45); background: repeating-linear-gradient(0deg, rgba(185, 140, 255, 0.04) 0 2px, transparent 2px 7px), var(--glass-well); }
+.pl-heroDrop-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 0.6rem; }
+@media (max-width: 760px) {
+  .pl-heroDrop-top { grid-template-columns: 1fr; }
+  .pl-heroDrop-altar { height: 220px; }
+}
+@media (max-width: 480px) { .pl-heroDrop-kin { grid-template-columns: auto minmax(0, 1fr); } .pl-heroDrop-kin > .verb { grid-column: 1 / -1; justify-self: start; } }
+@media (prefers-reduced-motion: reduce) { .pl-heroDrop-rune, .pl-heroDrop-core, .pl-heroDrop-riser.up { animation: none; } .pl-heroDrop-riser.up { opacity: 1; } }
+html.motion-off .pl-heroDrop-rune, html.motion-off .pl-heroDrop-core, html.motion-off .pl-heroDrop-riser.up { animation: none; } html.motion-off .pl-heroDrop-riser.up { opacity: 1; }

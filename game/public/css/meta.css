@@ -1,0 +1,588 @@
+/* Sendy's Universe: the 3D world (js/meta/), its HUD layer and the Menu.
+   House rules hold here too: every font-size is max(var(--text-floor), …); control
+   labels are near-black on a light fill; motion stops with reduced motion or html.motion-off. */
+
+:root { --meta-void: var(--ink, #050604); --meta-ink: var(--ink-3, #14170f); --meta-lime: var(--green-bright, #c6f000); --meta-cyan: var(--neon-cyan, #45e5ff); --meta-gold: var(--gold, #ffb340); --meta-white: var(--ctl-2-fill, #f4f6f0); }
+
+/* ===== the world under the HUD ===== */
+.meta-host { position: fixed; left: 0; right: 0; top: var(--hud-h); bottom: 0; z-index: 1; overflow: hidden; background: var(--meta-void); outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+.meta-host[hidden] { display: none; }
+.meta-canvas { display: block; width: 100%; height: 100%; }
+@media (max-width: 760px) { .meta-host { bottom: var(--dock-h); } }
+body[data-view="world"] { overflow: hidden; overscroll-behavior: none; }
+/* playing: no pull-to-refresh, bounce or page pinch-zoom from the bars (the canvas takes its own gestures; taps still press) */
+html:has(> body[data-view="world"]) { overscroll-behavior: none; }
+body[data-view="world"] .hud { touch-action: none; }
+body[data-view="world"] main { display: none; }
+html.meta-on body::before, html.meta-on body::after { display: none; }
+
+/* a place's page over the paused, dimmed world: the page scrolls, the world waits behind it */
+.meta-host.is-under .meta-canvas { filter: brightness(0.42) saturate(0.85); }
+.meta-host.is-under .meta-layer { display: none; }
+html.meta-overlay main { position: relative; z-index: 2; }
+html.meta-overlay body[data-view="scene"] main::before { content: ""; position: fixed; inset: var(--hud-h) 0 0 0; z-index: -1; pointer-events: none; background: radial-gradient(120% 90% at 50% 0%, rgba(20, 23, 15, 0.55), rgba(4, 6, 4, 0.82) 70%); }
+html.meta-overlay .scene { background: linear-gradient(180deg, rgba(12, 14, 9, 0.86), rgba(12, 14, 9, 0.93)); border: 1px solid color-mix(in srgb, var(--region) 30%, transparent); border-radius: var(--r-4); padding: 1rem; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+@media (max-width: 760px) { html.meta-overlay .scene { padding: 0.7rem; border-radius: var(--r-3); } }
+
+/* ===== the world's HUD layer ===== */
+.meta-layer { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+/* The HUD's regions. One set of tokens per layout, and every piece places itself from them, so no two
+   ever meet: the social column on the left (the guest banner over the chat, social/chat.js), the
+   minimap and its chips top right, the bottom right (the emote button and the nitro gauge with a
+   mouse, the touch cluster on a touch screen), and the middle band between them (the Go card and the
+   banners up top; the prompt and Sendy's box below). The layer is a size container: its cqw/cqh are
+   the world's own room under the HUD and over the phone's dock. */
+.meta-layer { container: hud / size; --top-off: 0px; /* (phones: the Go bar's room at the top) */ }
+/* (on :root, so the page's own fixed pieces, the toasts and the story's box, can keep to them too) */
+:root {
+  --g: 12px;                                                   /* the gutter */
+  --g-l: calc(var(--g) + env(safe-area-inset-left, 0px));
+  --g-r: calc(var(--g) + env(safe-area-inset-right, 0px));
+  --g-b: calc(var(--g) + max(0px, env(safe-area-inset-bottom, 0px) - var(--dock-h, 0px))); /* (the home bar, unless the dock is already over it) */
+  --map: 200px;                                                /* the minimap (wide enough that the Send Moon reads on it) */
+  --right-w: var(--map);                                       /* the top right column */
+  --left-w: clamp(250px, 30vw, 380px);                         /* the social column */
+  --low-w: 220px;                                              /* the bottom right: the nitro gauge's width */
+  --low-h: calc(54px + 12px + 34px);                           /* the emote button and the gauge over it */
+  --mid-l: calc(var(--g-l) + var(--left-w) + var(--g));        /* the middle band */
+  --mid-r: calc(var(--g-r) + var(--right-w) + var(--g));
+  --mid-r-low: calc(var(--g-r) + var(--low-w) + var(--g));
+  --prompt-h: 48px;
+  --band-b: max(7%, var(--g-b));                               /* where the band's bottom pieces sit */
+}
+/* toasts over the world keep to the middle band, clear of the columns (phones: over the band at the bottom, below) */
+body[data-view="world"] #toast-zone { left: var(--mid-l); right: var(--mid-r); }
+/* a sheet or the Menu open on a wide screen: a toast goes to the bottom edge, never over its title, search and ✕ (a phone's
+   toasts are at the bottom already) */
+@media (min-width: 761px) { body:has(.meta-sheet.open, .meta-menu.open, .sheet.open) #toast-zone { top: auto; bottom: 1rem; } }
+.meta-layer button { touch-action: manipulation; } /* (no double-tap zoom on a HUD button; the touch kit's own say none) */
+@media (max-width: 1100px) { :root { --low-w: 160px; } } /* (the gauge drops its word) */
+.meta-layer button, .meta-layer .meta-go, .meta-layer .meta-photo { pointer-events: auto; }
+.meta-labels { position: absolute; inset: 0; overflow: hidden; }
+.meta-label { position: absolute; left: 0; top: 0; will-change: transform; white-space: nowrap; }
+.meta-nameplate { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.28rem 0.7rem 0.28rem 0.32rem; border-radius: var(--r-pill); background: rgba(6, 9, 5, 0.82); border: 1.5px solid color-mix(in srgb, var(--fam, var(--meta-lime)) 70%, transparent); box-shadow: 0 0 14px color-mix(in srgb, var(--fam, var(--meta-lime)) 35%, transparent), 0 6px 14px rgba(0, 0, 0, 0.45); font-weight: 800; font-size: max(var(--text-floor), 0.88rem); color: var(--text, #f2f6ec); }
+.meta-nameplate b { font-weight: 800; }
+.meta-np-token { display: inline-grid; width: 22px; height: 22px; }
+.meta-np-token svg { width: 22px; height: 22px; }
+.meta-np-badge { font-style: normal; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--r-pill); background: var(--meta-gold); color: #120a02; font-weight: 900; display: inline-grid; place-items: center; font-size: max(var(--text-floor), 0.75rem); }
+.meta-np-state { display: none; color: var(--diamond); font-weight: 700; font-size: max(var(--text-floor), 0.75rem); }
+.meta-nameplate[data-state="scaffold"] .meta-np-state, .meta-nameplate[data-state="ruin"] .meta-np-state { display: inline; }
+.meta-nameplate[data-state="scaffold"] .meta-np-state::before { content: "🚧 build site"; }
+.meta-nameplate[data-state="ruin"] .meta-np-state::before { content: "not here yet"; }
+.meta-ringsign { display: grid; justify-items: center; line-height: 1.1; padding: 0.3rem 0.75rem; border-radius: var(--r-2); background: rgba(6, 9, 5, 0.78); border: 1.5px solid var(--fam); box-shadow: 0 0 18px color-mix(in srgb, var(--fam) 45%, transparent); color: #fff; font-size: max(var(--text-floor), 0.85rem); }
+.meta-ringsign small { color: var(--fam); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; font-size: max(var(--text-floor), 0.68rem); }
+.meta-ringsign b { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.03em; font-size: max(var(--text-floor), 1rem); }
+.meta-beacon { padding: 0.3rem 0.75rem; border-radius: var(--r-pill); background: var(--meta-gold); color: #160c02; font-weight: 800; font-size: max(var(--text-floor), 0.9rem); box-shadow: 0 0 22px rgba(255, 179, 64, 0.6); }
+.meta-beacon:empty { display: none; }
+.meta-beacon span { opacity: 0.8; font-variant-numeric: tabular-nums; }
+.meta-plate { display: grid; justify-items: center; line-height: 1.1; padding: 0.2rem 0.6rem; border-radius: var(--r-pill); background: rgba(6, 9, 5, 0.78); color: #fff; font-size: max(var(--text-floor), 0.82rem); border: 1px solid rgba(198, 240, 0, 0.45); }
+.meta-plate small { color: var(--text-dim); font-size: max(var(--text-floor), 0.7rem); }
+.meta-plate small[hidden] { display: none; }
+.meta-plate-npc { border-color: var(--meta-gold); }
+.meta-bubble { max-width: 240px; white-space: normal; padding: 0.45rem 0.7rem; border-radius: 14px 14px 14px 4px; background: var(--ctl-2-fill, #f4f6f0); color: var(--ink-3, #14170f); font-weight: 700; font-size: max(var(--text-floor), 0.86rem); box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4); }
+.meta-bubble[hidden] { display: none; }
+
+/* the minimap */
+.meta-minimap-wrap { position: absolute; top: var(--g); right: var(--g-r); width: var(--map); height: var(--map); touch-action: none; }
+.meta-minimap { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border-radius: 50%; overflow: hidden; border: 2px solid color-mix(in srgb, var(--meta-lime) 60%, transparent); box-shadow: 0 0 0 4px rgba(4, 6, 4, 0.7), 0 0 22px rgba(198, 240, 0, 0.25); background: #060905; cursor: pointer; }
+.meta-minimap canvas { width: 100%; height: 100%; display: block; }
+.meta-minimap-name { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); width: max-content; max-width: 66%; overflow: hidden; padding: 0.05rem 0.5rem; border-radius: var(--r-tile, 12px); background: rgba(4, 6, 4, 0.82); color: #fff; font-weight: 800; line-height: 1.15; text-align: center; text-wrap: balance; font-size: max(var(--text-floor), 0.72rem); }
+.meta-minimap-name:empty { display: none; }
+.meta-minimap-zoom { position: absolute; z-index: 2; left: 6px; top: 50%; transform: translateY(-50%); display: grid; gap: 4px; pointer-events: none; }
+/* drawn 28 px; its ::before reaches 44 px wide and outward (up from the +, down from the −) so the pair is easy to hit
+   and the two never overlap */
+.meta-minimap-zoom-btn::before { content: ""; position: absolute; inset: -8px -8px -2px; }
+.meta-minimap-zoom-btn:last-child::before { inset: -2px -8px -8px; }
+.meta-minimap-zoom-btn { position: relative; pointer-events: auto; width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 2px solid var(--ink-3, #14170f); background: var(--meta-lime); color: var(--ink-1, #020301); font-family: var(--font-disp); font-size: max(var(--text-floor), 1.15rem); line-height: 1; box-shadow: 0 2px 0 #5a6e00, 0 0 12px rgba(198, 240, 0, 0.55); }
+.meta-minimap-zoom-btn:disabled { opacity: 0.4; filter: saturate(0.4); }
+/* the key to the players' marks (hud3d.js mapKey), under the map while anyone else is on it; the Menu's Places tab keeps
+   the whole key (menu.js mapKey). A phone shows it for a few seconds on a tap of the ? at the map's corner. Each mark is
+   a shape as well as a colour. */
+.meta-minimap-key { position: absolute; top: calc(100% + 6px); right: 0; display: flex; gap: 0.6rem; padding: 0.12rem 0.55rem; border-radius: var(--r-pill); background: rgba(4, 6, 4, 0.82); color: #fff; font-weight: 800; white-space: nowrap; font-size: max(var(--text-floor), 0.72rem); pointer-events: auto; }
+.meta-minimap-key[hidden], .meta-minimap-key-item[hidden] { display: none; }
+.meta-minimap-key-item { display: inline-flex; align-items: center; gap: 0.38rem; }
+.meta-minimap-mark { flex: none; display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--ink-3, #14170f); background: #fff; }
+.meta-minimap-mark-verified { background: #2fe07a; box-shadow: 0 0 0 1.5px var(--ink-3, #14170f), 0 0 0 3px #2fe07a; margin-inline: 3px; }
+.meta-minimap-mark-npc { border-radius: 1px; transform: rotate(45deg); background: #f4f6f0; }
+.meta-minimap-mark-place { border-radius: 1px; background: #fff4dc; box-shadow: 0 0 0 1.5px var(--ink-3, #14170f); border: 0; width: 7px; height: 7px; margin-inline: 2px; }
+.meta-minimap-mark-home { background: transparent; border: 2px solid var(--meta-lime); width: 11px; height: 11px; }
+.meta-layer:has(.meta-minimap-key:not([hidden])) > .fun-hud { margin-top: 26px; } /* (the chips under the map make room for it) */
+.meta-minimap-keybtn { display: none; }
+@media (max-width: 760px), (pointer: coarse) {
+  .meta-minimap-key { display: none; }
+  .meta-minimap-wrap.key-on > .meta-minimap-key:not([hidden]) { display: flex; z-index: 4; }
+  .meta-layer:has(.meta-minimap-key:not([hidden])) > .fun-hud { margin-top: 0; }
+  .meta-minimap-keybtn { display: grid; place-items: center; position: absolute; z-index: 3; left: -4px; bottom: -4px; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid var(--ink-3, #14170f); background: var(--meta-lime); color: var(--ink-1, #020301); font-family: var(--font-disp); font-weight: 900; font-size: max(var(--text-floor), 0.8rem); line-height: 1; pointer-events: auto; touch-action: manipulation; cursor: pointer; }
+  .meta-minimap-keybtn::before { content: ""; position: absolute; inset: -9px; } /* (44 px to press) */
+  .meta-minimap-keybtn[aria-expanded="true"] { background: #fff; }
+  .meta-minimap-key[hidden] + .meta-minimap-keybtn { display: none; } /* (nobody else on the map: nothing to explain) */
+}
+.meta-mapkey { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.9rem; margin: 0.6rem 0 0; padding: 0.45rem 0.7rem; border-radius: var(--r-3); background: rgba(4, 6, 4, 0.6); color: #fff; font-weight: 700; font-size: max(var(--text-floor), 0.8rem); }
+.meta-mapkey > span { display: inline-flex; align-items: center; gap: 0.4rem; }
+
+/* the region banner */
+.meta-banner { position: absolute; left: var(--mid-l); right: var(--mid-r); top: 14%; margin-inline: auto; width: fit-content; max-width: calc(100% - var(--mid-l) - var(--mid-r)); transform: translateY(-10px); display: grid; justify-items: center; opacity: 0; transition: opacity 0.5s ease, transform 0.5s var(--ease-out); text-align: center; text-wrap: balance; pointer-events: none; }
+.meta-banner.on { opacity: 1; transform: none; }
+.meta-banner small { color: #fff; letter-spacing: 0.3em; text-transform: uppercase; font-weight: 800; text-shadow: 0 2px 8px #000; font-size: max(var(--text-floor), 0.8rem); }
+.meta-banner b { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), clamp(2rem, 6vw, 3.6rem)); color: var(--region, var(--meta-lime)); letter-spacing: 0.04em; text-shadow: 0 0 16px var(--region, var(--meta-lime)), 0 4px 0 var(--ink-3, #14170f), 0 8px 22px rgba(0, 0, 0, 0.7); }
+
+/* the prompt */
+.meta-prompt { position: absolute; left: var(--mid-l); right: var(--mid-r-low); bottom: var(--band-b); margin-inline: auto; width: fit-content; transform: translateY(12px); display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.45rem 1rem 0.45rem 0.45rem; border-radius: var(--r-pill); background: rgba(6, 9, 5, 0.9); border: 1.5px solid var(--meta-lime); color: #fff; font-size: max(var(--text-floor), 1.02rem); box-shadow: 0 0 22px rgba(198, 240, 0, 0.35); opacity: 0; transition: opacity 0.18s ease, transform 0.18s var(--ease-out); white-space: nowrap; max-width: calc(100% - var(--mid-l) - var(--mid-r-low)); }
+.meta-prompt.on { opacity: 1; transform: none; }
+.meta-prompt-hold { font-style: normal; color: var(--meta-lime); }
+.meta-prompt.holding::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 3px; height: 3px; border-radius: 2px; background: var(--meta-lime); transform-origin: left; transform: scaleX(var(--hold, 0)); }
+.meta-prompt kbd { display: inline-grid; place-items: center; min-width: 34px; height: 34px; border-radius: 9px; background: var(--meta-lime); color: var(--ink-1, #020301); font-family: var(--font-disp); font-size: max(var(--text-floor), 1.1rem); box-shadow: 0 3px 0 #6f8a00; }
+.meta-prompt-token svg { width: 26px; height: 26px; display: block; }
+.meta-prompt > span:last-child, .meta-prompt-what { overflow: hidden; text-overflow: ellipsis; }
+/* on a ride: E is its way off, and what F does there stands beside it */
+.meta-prompt-alt { display: inline-flex; align-items: center; gap: 0.4rem; flex: none; padding-left: 0.6rem; border-left: 2px solid rgba(255, 255, 255, 0.22); white-space: nowrap; }
+
+/* the Go ▶ card */
+.meta-go { position: absolute; left: var(--mid-l); right: var(--mid-r); top: var(--g); margin-inline: auto; width: fit-content; transform: translateY(-12px); display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.5rem 0.45rem 0.9rem; border-radius: var(--r-3); background: rgba(12, 14, 9, 0.94); border: 1.5px solid var(--meta-gold); box-shadow: 0 0 24px rgba(255, 179, 64, 0.35); opacity: 0; pointer-events: none !important; transition: opacity 0.2s ease, transform 0.2s var(--ease-out); max-width: calc(100% - var(--mid-l) - var(--mid-r)); }
+.meta-go.on { opacity: 1; transform: none; pointer-events: auto !important; }
+.meta-go-txt { display: grid; line-height: 1.15; min-width: 0; }
+.meta-go-txt small { color: var(--meta-gold); font-weight: 800; font-size: max(var(--text-floor), 0.72rem); text-transform: uppercase; letter-spacing: 0.08em; }
+.meta-go-txt b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: max(var(--text-floor), 1rem); }
+.meta-go-d { color: var(--text-dim); font-size: max(var(--text-floor), 0.78rem); font-variant-numeric: tabular-nums; }
+
+/* the hint, photo mode, the warp flash */
+.meta-hint { position: absolute; left: var(--g-l); bottom: var(--g-b); max-width: var(--left-w); padding: 0.45rem 0.8rem; border-radius: var(--r-2); background: rgba(6, 9, 5, 0.8); color: var(--text-dim); font-size: max(var(--text-floor), 0.82rem); opacity: 0; transition: opacity 0.6s ease; }
+.meta-hint.on { opacity: 1; }
+/* typing, the open history or the stick in use put the hint away (it comes back with H) */
+.meta-layer:has(.meta-chat.is-typing, .meta-chat[data-state="expanded"], .meta-stick.on) > .meta-hint { opacity: 0; }
+@media (min-width: 761px) and (pointer: fine) {
+  /* the hint is up: the chat stands on it (by its real height, which wraps differently at each width) */
+  .meta-layer:has(> .meta-hint.on) > .meta-social:not(:has(.meta-chat.is-typing, .meta-chat[data-state="expanded"])) { bottom: calc(var(--g-b) + var(--meta-hint-h, 104px)); }
+}
+.meta-hint kbd { display: inline-block; padding: 0 0.35rem; border-radius: 5px; background: var(--ink-4); color: #fff; font-family: var(--mono); font-size: max(var(--text-floor), 0.78rem); }
+.meta-photo { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: none; align-items: center; gap: 0.6rem; padding: 0.45rem 0.6rem 0.45rem 1rem; border-radius: var(--r-pill); background: rgba(6, 9, 5, 0.88); color: #fff; font-size: max(var(--text-floor), 0.9rem); }
+.meta-photo.on { display: inline-flex; }
+.meta-layer.is-photo > :not(.meta-photo):not(.meta-labels) { display: none; }
+.meta-layer.is-photo .meta-labels { opacity: 0; }
+html.meta-photo-on .hud { opacity: 0.12; transition: opacity 0.3s ease; }
+html.meta-photo-on .hud:hover { opacity: 1; }
+.meta-flash { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.meta-flash.on { animation: meta-flash 0.55s ease-out; }
+@keyframes meta-flash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+
+/* speed lines: streaks round the edge of the view during a blast-off (dying away) and nitro (held) */
+.meta-speed { position: absolute; inset: 0; opacity: 0; pointer-events: none; display: none;
+  background: repeating-conic-gradient(from 0deg at 50% 54%, transparent 0deg 3.1deg, rgba(255, 244, 220, 0.5) 3.1deg 3.5deg, transparent 3.5deg 7.3deg, rgba(255, 200, 120, 0.32) 7.3deg 7.6deg, transparent 7.6deg 11deg);
+  -webkit-mask-image: radial-gradient(ellipse 72% 68% at 50% 54%, transparent 46%, #000 92%); mask-image: radial-gradient(ellipse 72% 68% at 50% 54%, transparent 46%, #000 92%);
+  animation: meta-speed 0.24s steps(3) infinite; }
+.meta-speed.on { display: block; }
+.meta-speed.hot { background: repeating-conic-gradient(from 0deg at 50% 54%, transparent 0deg 2.6deg, rgba(225, 250, 255, 0.75) 2.6deg 3.1deg, transparent 3.1deg 6.1deg, rgba(120, 220, 255, 0.5) 6.1deg 6.5deg, transparent 6.5deg 9.4deg); }
+@keyframes meta-speed { 0% { transform: rotate(0deg) scale(1); } 100% { transform: rotate(2.4deg) scale(1.06); } }
+
+/* the nitro gauge: ready (lime), burning (white-blue, draining), recharging (dim, filling) */
+.meta-nitro-gauge { position: absolute; right: var(--g-r); bottom: calc(var(--g-b) + 54px + 12px); z-index: 3; box-sizing: border-box; width: var(--low-w); justify-content: space-between; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.65rem 0.25rem 0.45rem; border-radius: var(--r-pill); border: 2px solid color-mix(in srgb, var(--meta-lime) 70%, transparent); background: rgba(6, 9, 5, 0.86); color: var(--text, #f2f6ec); font-weight: 800; font-size: max(var(--text-floor), 0.86rem); box-shadow: 0 0 0 2px rgba(4, 6, 4, 0.7), 0 0 14px rgba(198, 240, 0, 0.25); pointer-events: none; white-space: nowrap; }
+.meta-nitro-gauge i { font-style: normal; font-size: max(var(--text-floor), 1.05rem); line-height: 1; }
+.meta-nitro-gauge b { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.05em; text-transform: uppercase; color: var(--meta-lime); font-size: max(var(--text-floor), 0.86rem); }
+.meta-nitro-bar { position: relative; width: 58px; height: 9px; border-radius: 6px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.meta-nitro-bar > span { position: absolute; inset: 0; transform-origin: left center; background: var(--meta-lime); border-radius: inherit; }
+.meta-nitro-gauge small { min-width: 3.4em; text-align: right; color: var(--text-dim, #b6beac); font-size: max(var(--text-floor), 0.8rem); }
+.meta-nitro-gauge[data-state="active"] { border-color: #bff2ff; box-shadow: 0 0 0 2px rgba(4, 6, 4, 0.7), 0 0 22px rgba(159, 224, 255, 0.75); }
+.meta-nitro-gauge[data-state="active"] b, .meta-nitro-gauge[data-state="active"] small { color: #dff8ff; }
+.meta-nitro-gauge[data-state="active"] .meta-nitro-bar > span { background: linear-gradient(90deg, #9fe0ff, #ffffff); }
+.meta-nitro-gauge[data-state="cool"] { border-color: rgba(255, 255, 255, 0.25); box-shadow: 0 0 0 2px rgba(4, 6, 4, 0.7); }
+.meta-nitro-gauge[data-state="cool"] b { color: var(--text-dim, #b6beac); }
+.meta-nitro-gauge[data-state="cool"] .meta-nitro-bar > span { background: var(--text-mute, #949c8a); }
+.meta-nitro-gauge.no { animation: meta-nitro-no 0.3s ease-out; }
+@keyframes meta-nitro-no { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.meta-layer.is-photo .meta-nitro-gauge, .meta-layer.is-photo .meta-speed { display: none; }
+@media (max-width: 1100px) { .meta-nitro-gauge b { display: none; } }
+
+/* ===== phones, narrow windows and touch screens: the regions re-packed =====
+   the social column stacks from the top left, the minimap and its chips top right, the bottom right is
+   the touch cluster (or the emote button and gauge with a mouse); the band's bottom pieces sit right
+   over it, so the prompt is next to the E it names. Three sizes of cluster: tall, short and a phone on
+   its side, every button at least 44 px. */
+@media (max-width: 760px), (pointer: coarse) {
+  :root {
+    --g: 8px;
+    --map: 128px;
+    --right-w: 128px;                                          /* (the map, and the chips under it) */
+    --left-w: calc(100cqw - var(--g-l) - var(--g-r) - var(--right-w) - var(--g));
+    --band-b: calc(var(--g-b) + var(--low-h) + var(--g));
+  }
+  .meta-layer { --social-max: calc(100cqh - var(--band-b) - var(--prompt-h) - var(--top-off) - 2 * var(--g)); }
+  /* playing on a phone: toasts come up over the band (above the cluster and the prompt), not over the columns up top */
+  body[data-view="world"] #toast-zone { top: auto; bottom: calc(var(--dock-h, 0px) + var(--band-b) + var(--prompt-h) + 6px); left: var(--g-l); right: var(--g-r); }
+  /* the Go card is a bar across the top (under the objective it came from): the columns step down for it */
+  .meta-layer:has(> .meta-go.on) { --top-off: 60px; }
+  .meta-minimap-wrap { top: calc(var(--g) + var(--top-off)); transition: top 0.25s var(--ease-out); }
+  .meta-minimap-zoom { left: 4px; gap: 3px; }
+  .meta-minimap-zoom-btn { width: 30px; height: 30px; }
+  /* the small round map keeps a region's whole name ("Sendling Isle" is the longest): less padding, and high enough
+     that the circle is wider than the name there (on a 128 px map the chord 24 px up is about 100 px) */
+  .meta-minimap-name { bottom: 24px; max-width: 80%; padding: 0.05rem 0.35rem; letter-spacing: -0.01em; }
+  /* the band's bottom pieces: right over the cluster, the prompt flush right (by the E it names) */
+  .meta-prompt { left: var(--g-l); right: var(--g-r); margin-right: 0; max-width: calc(100% - var(--g-l) - var(--g-r)); }
+  .meta-go { top: var(--g); left: var(--g-l); right: var(--g-r); margin: 0; width: auto; max-width: none; height: 52px; box-sizing: border-box; gap: 0.3rem; padding: 0.2rem 0.3rem 0.2rem 0.65rem; }
+  .meta-go-txt small { display: none; }
+  .meta-go-txt b { font-size: max(var(--text-floor), 0.9rem); }
+  .meta-go .btn-sm { min-height: 42px; padding: 0.3rem 0.55rem; }
+  .meta-banner { left: var(--g-l); right: var(--g-r); top: auto; bottom: calc(var(--band-b) + var(--prompt-h) + 8px); max-width: calc(100% - var(--g-l) - var(--g-r)); }
+}
+/* the crosshair's views (third person over the shoulder, first person: camera.js, controls.js setAim): the player's own
+   crosshair (Settings → Crosshair, js/meta/crosshair.js draws it as an svg in currentColor; the game's own is a lime ring
+   round a white dot, each ringed in ink so they read over the sky and the snow alike); red over something you can hit */
+.meta-crosshair { position: absolute; left: 50%; top: 50%; z-index: 3; transform: translate(-50%, -50%); line-height: 0; color: var(--xh, var(--meta-lime)); pointer-events: none; }
+.meta-crosshair[hidden] { display: none; }
+.meta-crosshair svg { display: block; }
+.meta-crosshair.hot { color: var(--xh-hot, var(--red, #ff5d5d)); }
+.meta-layer.is-photo .meta-crosshair { display: none; }
+.meta-touch { display: none; }
+@media (pointer: coarse) {
+  :root {
+    --t-jump: 76px; --t-btn: 62px; --t-sm: 52px; --t-gap: 10px;
+    --low-w: calc(var(--t-jump) + var(--t-gap) + var(--t-btn));
+    --low-h: calc(var(--t-jump) + 2 * var(--t-gap) + 2 * var(--t-sm));
+  }
+  .meta-touch { display: block; position: absolute; inset: 0; pointer-events: none; }
+  /* the stick lands wherever the left thumb does, clear of the cluster */
+  .meta-stick-zone { position: absolute; left: 0; bottom: 0; width: calc(100% - var(--low-w) - var(--g-r) - 2 * var(--g)); height: 55%; pointer-events: auto; touch-action: none; }
+  .meta-stick { position: absolute; left: 0; top: 0; width: 120px; height: 120px; border-radius: 50%; border: 2px solid rgba(198, 240, 0, 0.5); background: radial-gradient(circle, rgba(198, 240, 0, 0.1), rgba(6, 9, 5, 0.45)); opacity: 0; transition: opacity 0.12s ease; }
+  .meta-stick.on { opacity: 1; }
+  .meta-stick i { position: absolute; left: 36px; top: 36px; width: 48px; height: 48px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e6ff8a, var(--meta-lime) 60%, #7e9a00); box-shadow: 0 0 14px rgba(198, 240, 0, 0.6); }
+  .meta-tbtn { position: absolute; width: var(--t-btn); height: var(--t-btn); border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.35); font-family: var(--font-disp); font-size: max(var(--text-floor), 1.6rem); color: var(--ink-1, #020301); background: radial-gradient(circle at 35% 30%, #e6ff8a, var(--meta-lime) 65%, #7e9a00); box-shadow: 0 5px 0 #5a6e00, 0 0 18px rgba(198, 240, 0, 0.45); pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  .meta-tbtn.down { transform: translateY(3px) scale(0.95); box-shadow: 0 2px 0 #5a6e00; }
+  /* the cluster: ⤒ in the corner, E beside it, ⬇/⤓ and ⚡ over them, the emote button (social) on top */
+  .meta-jump { right: var(--g-r); bottom: var(--g-b); width: var(--t-jump); height: var(--t-jump); }
+  .meta-act { right: calc(var(--g-r) + var(--t-jump) + var(--t-gap)); bottom: calc(var(--g-b) + (var(--t-jump) - var(--t-btn)) / 2); background: radial-gradient(circle at 35% 30%, #fff1c9, var(--meta-gold) 65%, #c27a00); box-shadow: 0 5px 0 #8a5600, 0 0 18px rgba(255, 179, 64, 0.5); }
+  .meta-act[hidden] { display: none; }
+  /* F: what's here from a ride (a lift's loading spot), over ⤒ where ⬇/⤓ stand on foot (never on a ride) */
+  .meta-act2 { right: calc(var(--g-r) + (var(--t-jump) - var(--t-sm)) / 2); bottom: calc(var(--g-b) + var(--t-jump) + var(--t-gap)); width: var(--t-sm); height: var(--t-sm); font-size: max(var(--text-floor), 1.3rem); background: radial-gradient(circle at 35% 30%, #fff1c9, var(--meta-gold) 65%, #c27a00); box-shadow: 0 4px 0 #8a5600, 0 0 16px rgba(255, 179, 64, 0.5); }
+  .meta-act2[hidden] { display: none; }
+  .meta-act2:not([hidden]) ~ :is(.meta-pound, .meta-down) { display: none; }
+  .meta-pound, .meta-down { right: calc(var(--g-r) + (var(--t-jump) - var(--t-sm)) / 2); bottom: calc(var(--g-b) + var(--t-jump) + var(--t-gap)); width: var(--t-sm); height: var(--t-sm); font-size: max(var(--text-floor), 1.3rem); display: none; }
+  .meta-pound { background: radial-gradient(circle at 35% 30%, #f4ffd6, var(--meta-lime) 65%, #6f8f00); box-shadow: 0 4px 0 #4a5f00; }
+  .meta-pound.show { display: block; }
+  /* rocket flight (and swimming): ⤓ takes the pound button's spot (no pounding mid-flight) */
+  .meta-down { color: #00121a; background: radial-gradient(circle at 35% 30%, #d6fbff, var(--meta-cyan) 65%, #007f99); box-shadow: 0 4px 0 #005466, 0 0 16px rgba(0, 229, 255, 0.45); }
+  .meta-down.show { display: block; }
+  .meta-down.show ~ .meta-jump { box-shadow: 0 5px 0 #5a6e00, 0 0 26px rgba(255, 179, 64, 0.75); }
+  /* nitro: ⚡ over E, its ring the gauge (dark where it isn't charged yet) */
+  .meta-nitro { right: calc(var(--g-r) + var(--t-jump) + var(--t-gap) + (var(--t-btn) - var(--t-sm)) / 2); bottom: calc(var(--g-b) + var(--t-jump) + var(--t-gap)); width: var(--t-sm); height: var(--t-sm); font-size: max(var(--text-floor), 1.35rem); color: #00121a; background: conic-gradient(transparent 0 var(--k, 100%), rgba(6, 9, 5, 0.62) var(--k, 100%) 100%), radial-gradient(circle at 35% 30%, var(--ctl-2-fill, #f4f6f0), var(--meta-cyan) 62%, #0088a8); box-shadow: 0 4px 0 #005466, 0 0 18px rgba(0, 229, 255, 0.5); }
+  .meta-nitro[data-state="active"] { border-color: #ffffff; box-shadow: 0 4px 0 #005466, 0 0 30px rgba(191, 242, 255, 0.95); }
+  .meta-nitro[data-state="cool"] { filter: saturate(0.3) brightness(0.85); }
+  .meta-nitro-gauge { display: none; } /* (the ⚡ button's ring is the gauge on a touch screen) */
+  /* on foot on the islands: 🫱 uses what you hold (over ⚡, level with the emote button), 🥊 the fight stance beside it */
+  .meta-use, .meta-stance { bottom: calc(var(--g-b) + var(--t-jump) + 2 * var(--t-gap) + var(--t-sm)); width: var(--t-sm); height: var(--t-sm); font-family: inherit; font-size: max(var(--text-floor), 1.3rem); line-height: 1; padding: 0; }
+  .meta-use { right: calc(var(--g-r) + var(--t-jump) + var(--t-gap) + (var(--t-btn) - var(--t-sm)) / 2); background: radial-gradient(circle at 35% 30%, #fff1c9, var(--meta-gold) 65%, #c27a00); box-shadow: 0 4px 0 #8a5600, 0 0 16px rgba(255, 179, 64, 0.45); }
+  .meta-stance { right: calc(var(--g-r) + var(--t-jump) + 2 * var(--t-gap) + var(--t-btn)); background: radial-gradient(circle at 35% 30%, #ffffff, #e9ede2 65%, #aeb6a2); box-shadow: 0 4px 0 #5d6650; color: var(--ink-3, #14170f); }
+  .meta-stance.on { box-shadow: 0 4px 0 #5d6650, 0 0 0 3px #c6f000, 0 0 20px rgba(198, 240, 0, 0.7); }
+  .meta-use[hidden], .meta-stance[hidden] { display: none; }
+  /* the touch hint: short, bottom left, gone the moment the stick is used */
+  .meta-hint { left: var(--g-l); bottom: var(--g-b); max-width: min(330px, calc(100% - var(--low-w) - var(--g-r) - 2 * var(--g))); padding: 0.35rem 0.65rem; line-height: 1.35; }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  :root { --left-w: clamp(240px, 36cqw, 380px); }
+  .meta-layer { --social-max: calc(60cqh - var(--g)); }
+  .meta-layer:has(> .meta-go.on) { --top-off: 0px; }
+  body[data-view="world"] #toast-zone { bottom: calc(var(--g-b) + env(safe-area-inset-bottom, 0px)); left: calc(var(--g-l) + 6rem); right: calc(var(--g-r) + var(--low-w) + var(--g)); }
+  /* on its side the Go card sits low in the middle, between the stick's corner and the cluster */
+  .meta-go { top: auto; bottom: var(--g-b); left: var(--g-l); right: calc(var(--g-r) + var(--low-w) + var(--g)); margin-inline: auto; width: fit-content; max-width: calc(100% - var(--g-l) - var(--g-r) - var(--low-w) - var(--g)); }
+  .meta-layer:has(> .meta-go.on) > .meta-hint { opacity: 0; }
+}
+/* short screens (a small phone, or any on its side): a smaller map and cluster */
+@media (pointer: coarse) and (max-height: 700px) {
+  :root { --t-jump: 66px; --t-btn: 56px; --t-sm: 46px; --t-gap: 8px; --map: 88px; }
+}
+@media (pointer: coarse) and (max-height: 460px) {
+  :root { --t-jump: 60px; --t-btn: 52px; --t-sm: 44px; --map: 72px; --right-w: 72px; --prompt-h: 44px; }
+  .meta-minimap-name { display: none; }
+}
+/* a phone on its side (844×390 down to 568×320): over the cluster there's no room under the minimap, so the band's
+   bottom pieces (the prompt, the Go card) sit low in the middle, between the stick's corner and the cluster, and the
+   readouts that stood over the cluster (the altimeter, the air meter) stand just above that row. Near a door the
+   prompt has the row: the Go card (its Go ▶ is still in the top bar) and the hint stand down. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 460px) {
+  .meta-prompt { left: var(--g-l); right: calc(var(--g-r) + var(--low-w) + var(--g)); bottom: var(--g-b); margin-inline: auto; max-width: calc(100% - var(--g-l) - var(--g-r) - var(--low-w) - var(--g)); }
+  .meta-layer:has(> .meta-prompt.on) > :is(.meta-go, .meta-hint) { visibility: hidden; }
+  .meta-layer > :is(.sky-alt, .meta-breath), .meta-layer:has(> .meta-prompt.on) > .sky-alt { right: calc(var(--g-r) + var(--low-w) + var(--g)); bottom: calc(var(--g-b) + 52px + var(--g)); }
+  body[data-view="world"] #toast-zone { bottom: calc(var(--g-b) + 52px + 2 * var(--g)); }
+  .meta-layer:has(> .meta-prompt.on) > .fun-say { bottom: calc(var(--g-b) + var(--prompt-h) + var(--g)); } /* (Sendy's box over the prompt, never on it) */
+  .meta-layer > .sky-count { top: 58%; }
+  /* the region's banner in the top middle, between the columns (the chips there step back for it, below) */
+  .meta-banner { top: var(--g); bottom: auto; left: calc(var(--g-l) + var(--left-w) + var(--g)); right: calc(var(--g-r) + var(--right-w) + var(--g)); max-width: calc(100% - var(--g-l) - var(--left-w) - var(--g-r) - var(--right-w) - 2 * var(--g)); }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 360px) { .meta-banner b { font-size: max(var(--text-floor), 2rem); } }
+
+/* ===== a message that comes and goes, on a small screen =====
+   On a phone up to 430 px wide, or one on its side, a short-lived message has no free corner: the region's banner,
+   Sendy's box, the launch countdown, the race news and a star's banner land over the chat column and the chips (and
+   on the smallest, a toast too). While one shows, those step back (they fade, and come back a beat after it's gone);
+   Sendy's box is tall, so upright the minimap steps back for it too. The messages leave quickly here, so nothing is
+   half-covered on the way. */
+@media (max-width: 430px), (pointer: coarse) and (orientation: landscape) and (max-height: 460px) {
+  /* (they come back a beat after the message has gone, never while it's still fading) */
+  .meta-layer > :is(.meta-social, .fun-hud, .meta-minimap-wrap) { transition: opacity 0.16s ease 0.16s, visibility 0s linear 0.16s; }
+  .meta-layer > :is(.meta-banner, .fun-say, .sky-feed) { transition-duration: 0.12s; }
+  .meta-layer:has(> :is(.meta-banner.on, .fun-say.on, .sky-count.on, .sky-feed.on, .fun-banner.on)) > :is(.meta-social, .fun-hud) { opacity: 0; visibility: hidden; transition-delay: 0s; }
+}
+@media (max-width: 430px), (pointer: coarse) and (orientation: landscape) and (max-height: 360px) {
+  body:has(> #toast-zone > *) .meta-layer > :is(.meta-social, .fun-hud) { opacity: 0; visibility: hidden; transition-delay: 0s; }
+}
+@media (max-width: 430px) { .meta-layer:has(> .fun-say.on) > .meta-minimap-wrap { opacity: 0; visibility: hidden; transition-delay: 0s; } }
+/* an upright phone up to 430 px: the region's banner shows at the top, which is its own while it shows (above), and the
+   launch countdown just above the middle, clear of the prompt */
+@media (max-width: 430px) and (orientation: portrait) {
+  .meta-banner { top: calc(var(--g) + var(--top-off)); bottom: auto; }
+  .meta-layer:has(> .meta-banner.on) > .meta-minimap-wrap { opacity: 0; visibility: hidden; transition-delay: 0s; }
+  .meta-layer > .sky-count { top: 40%; }
+}
+html.motion-off .meta-layer > :is(.meta-social, .fun-hud, .meta-minimap-wrap) { transition: none; }
+
+/* the 🙈 (or U): the buttons on the screen hidden, the 👁 in the corner brings them back (js/engine/hideui.js). The HUD
+   and its dock, the minimap, the chips, chat, the labels and tips go; the touch controls, a prompt, the gauges of a
+   ride and anything you opened stay, and the world takes the whole screen */
+html.ui-off { --dock-h: 0px; }
+html.ui-off :is(.hud, .tip-bubble),
+html.ui-off .meta-layer > :is(.meta-minimap-wrap, .fun-hud, .meta-social, .meta-emotes, .meta-labels, .meta-hint, .meta-guest, .meta-go) { display: none !important; }
+html.ui-off .meta-host { top: 0; bottom: 0; }
+
+/* a phone: fewer things on the screen. The chips under the map are their icons (the words are in their sheets and the
+   Menu), the folded chat is its 💬, and the map zooms with a pinch (no + and −) */
+@media (max-width: 760px), (pointer: coarse) {
+  .meta-layer :is(.sl-pill-n, .sl-pill-sub, .sl-hud-label, .party-pill-n, .party-pill-sub) { display: none; }
+  .meta-layer :is(.sl-pill, .sl-hud-toggle, .party-pill) { padding: 0.15rem 0.35rem; gap: 0; }
+  .meta-chat-pill :is(.meta-chat-pill-txt, .meta-chat-key) { display: none; }
+  .meta-chat-pill { padding: 0 0.7rem; }
+}
+@media (pointer: coarse) { .meta-minimap-zoom { display: none; } }
+
+/* the frame a cue keeps to (the race ring's marker or edge arrow, a drop's): the free middle, with room for the
+   cue's own words under its arrow. hud3d.js reads it (layer.cueFrame); nothing draws it. */
+.meta-cue-frame { position: absolute; visibility: hidden; pointer-events: none; left: calc(var(--mid-l) + 56px); right: calc(var(--mid-r) + 56px); top: calc(var(--g) + 80px); bottom: calc(var(--band-b) + var(--prompt-h) + 70px); }
+/* phones: the left of the screen under the chat's column (the right is the minimap's column and the cluster's);
+   near a door the prompt takes that row, and the cues step back for it */
+@media (max-width: 760px), (pointer: coarse) {
+  .meta-cue-frame { left: calc(var(--g-l) + 30px); right: calc(var(--g-r) + max(var(--right-w), var(--low-w)) + 40px); top: max(calc(var(--g) + var(--top-off) + 200px), 38%); bottom: calc(var(--g-b) + 64px); }
+  .meta-layer:has(> .meta-prompt.on) > :is(.sky-cue, .party-cue) { visibility: hidden; }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .meta-cue-frame { left: calc(var(--g-l) + var(--left-w) + 40px); right: calc(var(--g-r) + var(--low-w) + 50px); top: calc(var(--g) + var(--map) + 30px); bottom: calc(var(--g-b) + 64px); }
+}
+/* the story's dialogue (engine/story.js .dlg) over the world: the HUD it covers steps back while it talks (it has the
+   controls) */
+body:has(> .dlg.open:not(.dlg-min)) .meta-layer > :is(.meta-hint, .meta-prompt, .fun-say, .meta-nitro-gauge, .meta-emotes, .meta-touch, .sky-alt, .meta-breath),
+body:has(> .dlg.open:not(.dlg-min)) .meta-social > .meta-chat { visibility: hidden; }
+@media (max-width: 760px), (pointer: coarse) { body:has(> .dlg.open:not(.dlg-min)) .meta-layer > :is(.fun-hud, .meta-go, .sky-cue, .party-cue) { visibility: hidden; } } /* (the box fills a phone) */
+/* a phone: the guest's sign-up card rides with the chat (the HUD has its own Sign up): folded chat, no card */
+@media (max-width: 760px), (pointer: coarse) { .meta-social:has(> .meta-chat.is-hidden) > .meta-guest { display: none; } }
+
+/* the debug overlay (?debug=1) */
+.meta-debug { position: absolute; left: 8px; top: 8px; z-index: 5; margin: 0; padding: 0.4rem 0.6rem; border-radius: 8px; background: rgba(0, 0, 0, 0.72); color: #c6f000; font-family: var(--mono); font-size: max(var(--text-floor), 0.75rem); line-height: 1.35; pointer-events: none; white-space: pre; }
+/* the frame counter (Settings → Graphics: Show FPS; js/meta/perf.js): bottom centre, clear of the chat row; on a phone
+   over the dock's left end, where the stick's zone is */
+.meta-host .sendy-fps { left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); transform: translateX(-50%); }
+@media (max-width: 760px) { .meta-host .sendy-fps { left: calc(env(safe-area-inset-left, 0px) + 8px); bottom: calc(var(--dock-h) + 8px); transform: none; } }
+
+/* ===== the HUD: the Menu button and the Send Power meter ===== */
+.meta-menu-btn { width: auto; min-width: 44px; padding: 0 0.7rem; gap: 0.35rem; display: inline-flex; align-items: center; background: var(--green-bright); border-color: var(--green-bright); font-weight: 900; }
+.meta-menu-btn .meta-burger { font-size: max(var(--text-floor), 1.15rem); line-height: 1; }
+.meta-menu-word { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 0.95rem); letter-spacing: 0.03em; }
+@media (max-width: 1150px) { .meta-menu-word { display: none; } .meta-menu-btn { padding: 0; width: 44px; justify-content: center; } }
+.meta-power { gap: 0.4rem; cursor: pointer; border-color: color-mix(in srgb, var(--green-bright) 45%, var(--ink-5)); }
+.meta-power-lv { font-weight: 900; white-space: nowrap; }
+.meta-power-bar { position: relative; width: 58px; height: 8px; border-radius: 999px; background: var(--ink-4); overflow: hidden; }
+.meta-power-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: linear-gradient(90deg, var(--green-dark), var(--green-bright)); box-shadow: 0 0 8px var(--glow-g); }
+.meta-power-n { font-variant-numeric: tabular-nums; }
+.meta-power-join { border-color: var(--gold); color: var(--text); }
+/* Send Power is SendRH.com's (meta/sendpower.js): where it comes from, and a reconnect when it isn't kept live */
+.meta-power-src { font-size: max(var(--text-floor), 0.62rem); font-weight: 800; letter-spacing: 0.04em; color: var(--text-dim, var(--text)); }
+.meta-power-connect, .meta-power-stale { border-color: var(--gold); color: var(--text); }
+.meta-power-again { font-weight: 900; color: var(--gold); white-space: nowrap; }
+@media (max-width: 760px) { .meta-power-src, .meta-power-again-w { display: none; } .meta-power-bar { width: 36px; } }
+@media (max-width: 420px) { .meta-power-lv { font-size: max(var(--text-floor), 0.8rem); } }
+@media (max-width: 400px) { .meta-power-bar { display: none; } } /* (the level says it; the meter's sheet has the bar) */
+@media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) { .meta-power-src, .meta-power-bar { display: none; } }
+
+/* ===== the Menu ===== */
+.meta-menu { position: fixed; inset: 0; z-index: 300; display: none; align-items: flex-start; justify-content: center; padding: calc(var(--hud-h) + 0.6rem) max(0.8rem, env(safe-area-inset-right, 0px)) max(0.8rem, env(safe-area-inset-bottom, 0px)) max(0.8rem, env(safe-area-inset-left, 0px)); background: rgba(4, 6, 4, 0.6); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.meta-menu.open { display: flex; animation: meta-in var(--dur-2) var(--ease-out); }
+@keyframes meta-in { from { opacity: 0; transform: translateY(8px); } }
+.meta-menu-card { width: min(980px, 100%); max-height: calc(100vh - var(--hud-h) - 1.4rem - env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; border-radius: var(--r-4); background: linear-gradient(180deg, rgba(16, 22, 14, 0.97), rgba(6, 9, 5, 0.98)); border: 1.5px solid color-mix(in srgb, var(--meta-lime) 45%, transparent); box-shadow: 0 0 0 1px rgba(244, 246, 240, 0.1), 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 60px rgba(198, 240, 0, 0.12); overflow: hidden; }
+.meta-menu-head { display: flex; align-items: center; gap: 0.7rem; padding: 0.8rem 0.9rem; border-bottom: 1px solid rgba(255, 255, 255, 0.22); }
+.meta-menu-head h2 { font-size: max(var(--text-floor), 1.6rem); color: var(--green-bright); }
+/* one Menu a world (menu.js, menuworld.js): its name and icon in the head, in its accent; past Sendy Universe a side tab
+   holds the Universe's Menu (a rail beside it, a row on a phone) */
+.meta-menu-head { border-bottom-color: color-mix(in srgb, var(--world-accent, #c6f000) 55%, transparent); }
+.meta-menu-head h2.meta-title { color: var(--world-accent, var(--green-bright)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 38%; }
+/* the Menu's body (menu.js drawMain): the Launch pad, first of all (menuworld.js FIRST), and the tabs in a rail on the
+   left; one list at a time on the right, scrolling by itself, so the Launch pad, the tabs and the search never move
+   (a phone: the Launch pad, the tabs in a row, then the list). The card keeps one height whatever the tab. */
+.meta-menu-card { height: min(780px, calc(100vh - var(--hud-h) - 1.4rem - env(safe-area-inset-bottom, 0px))); }
+.meta-menu-main { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(170px, 215px) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 0.55rem 0.8rem; }
+.meta-features.meta-first { grid-column: 1; grid-row: 1; grid-template-columns: minmax(0, 1fr); }
+.meta-tabs { grid-column: 1; grid-row: 2; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.4rem; padding: 4px; margin: -4px; }
+.meta-tabpanels { grid-column: 2; grid-row: 1 / span 2; min-width: 0; min-height: 0; display: flex; }
+.meta-tabbody { flex: 1 1 auto; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 4px 4px; }
+.meta-tabbody[hidden] { display: none; }
+.meta-tab-short { display: none; }
+.meta-tab { display: flex; align-items: center; gap: 0.5rem; min-height: 48px; padding: 0.3rem 0.8rem; border-radius: var(--r-3); border: 1.5px solid rgba(255, 255, 255, 0.22); background: rgba(4, 6, 4, 0.6); color: var(--text); font-weight: 800; font-size: max(var(--text-floor), 0.92rem); text-align: left; cursor: pointer; }
+.meta-tab-icon { flex: 0 0 auto; font-size: max(var(--text-floor), 1.15rem); line-height: 1; }
+.meta-tab-word, .meta-tab-short { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta-tab:hover, .meta-tab:focus-visible { border-color: rgba(255, 255, 255, 0.6); }
+.meta-tab[aria-selected="true"] { border-color: var(--world-accent, #c6f000); background: color-mix(in srgb, var(--world-accent, #c6f000) 24%, rgba(4, 6, 4, 0.6)); }
+.meta-tab[data-tab="universe"][aria-selected="true"] { border-color: #c6f000; background: rgba(198, 240, 0, 0.2); }
+.meta-tabbody > .meta-sub:first-child, .meta-tabbody > section:first-child > .meta-sub:first-child { margin-top: 0; }
+.meta-tabbody > section:first-child > .meta-more:first-child { margin-top: 0; }
+.meta-note { margin: 0 0 0.6rem; color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.88rem); }
+.meta-universe { margin-bottom: 0.6rem; }
+.meta-search { flex: 1; min-width: 0; min-height: 46px; padding: 0 1rem; border-radius: var(--r-pill); border: 1.5px solid rgba(198, 240, 0, 0.45); background: rgba(4, 6, 4, 0.7); color: var(--text); font-size: max(var(--text-floor), 1rem); }
+.meta-search:focus { border-color: var(--green-bright); box-shadow: 0 0 0 3px rgba(198, 240, 0, 0.25); }
+.meta-search:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.meta-x { flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 0 !important; }
+.meta-menu-scroll { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: 0.9rem; }
+.meta-features { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.55rem; }
+.meta-feature { display: flex; align-items: center; gap: 0.6rem; min-height: 60px; padding: 0.55rem 0.8rem; border-radius: var(--r-3); border: 1.5px solid var(--ctl-fill-lo); background: linear-gradient(180deg, var(--green-bright), var(--green-dark)); color: var(--on-green); text-align: left; cursor: pointer; transition: transform var(--dur-1) ease; }
+.meta-feature:hover { transform: translateY(-2px); }
+.meta-feature-icon { font-size: max(var(--text-floor), 1.6rem); }
+.meta-feature-txt { display: grid; line-height: 1.15; }
+.meta-feature-txt b { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.02rem); letter-spacing: 0.02em; }
+.meta-feature-txt small { font-weight: 700; font-size: max(var(--text-floor), 0.78rem); opacity: 0.85; }
+.meta-more { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.7rem 0 0.2rem; }
+/* (🎮 Games: Send Sports, each sport and the skate park, and the park's own sheets as a row of chips when you're in it) */
+.meta-sports > .meta-sports-h { margin: 0.8rem 0 0.4rem; }
+.meta-here-row { align-items: center; margin: 0.5rem 0 0; }
+.meta-games .meta-feature-txt small { display: none; } /* (its tip says it: every game on one screen) */
+.meta-sub { margin: 1rem 0 0.5rem; font-family: var(--font-disp); font-weight: 400; color: var(--green-bright); font-size: max(var(--text-floor), 1.25rem); }
+.meta-sub small { font-family: var(--font-body); color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.8rem); }
+.meta-region { margin-bottom: 0.7rem; }
+.meta-region h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 0.3rem 0 0.4rem; color: var(--region); font-size: max(var(--text-floor), 1rem); text-shadow: 0 0 10px color-mix(in srgb, var(--region) 45%, transparent); }
+.meta-region-warp { min-height: 34px; padding: 0 0.7rem; border-radius: var(--r-pill); border: 1.5px solid var(--ctl-2-edge); background: var(--ctl-2-fill); color: var(--ctl-ink); font-weight: 800; cursor: pointer; font-size: max(var(--text-floor), 0.78rem); }
+.meta-region-warp:hover, .meta-place-warp:hover { background: var(--ctl-2-fill-hi); border-color: var(--green-bright); }
+.meta-region-fold { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 44px; padding: 0 0.4rem 0 0; border: 0; background: none; color: inherit; font: inherit; text-shadow: inherit; cursor: pointer; border-radius: var(--r-2); }
+.meta-region-does { flex: 1 1 auto; color: var(--text); font-family: var(--font-body); font-weight: 700; font-size: max(var(--text-floor), 0.86rem); letter-spacing: 0; text-transform: none; text-shadow: none; }
+@media (max-width: 760px) { /* (a phone: the name and its warp on one line, what it is for under them) */
+  .meta-region h4:has(.meta-region-does) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.05rem 0.6rem; }
+  .meta-region-does { grid-row: 2; grid-column: 1 / -1; }
+}
+.meta-region-fold::before { content: "▸"; display: inline-block; transition: transform 0.15s ease; }
+.meta-region-fold[aria-expanded="true"]::before { transform: rotate(90deg); }
+.meta-region-n { color: var(--text-dim); font-weight: 700; text-shadow: none; font-size: max(var(--text-floor), 0.8rem); }
+.meta-place-list[hidden] { display: none; }
+.meta-place-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.35rem; }
+.meta-place { display: flex; gap: 0.25rem; }
+.meta-place-go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.45rem; min-height: 44px; padding: 0.3rem 0.6rem 0.3rem 0.35rem; border-radius: var(--r-2); border: 1.5px solid color-mix(in srgb, var(--region) 40%, transparent); background: var(--ctl-2-fill); color: var(--ctl-ink); font-weight: 800; text-align: left; cursor: pointer; font-size: max(var(--text-floor), 0.88rem); }
+.meta-place-go:hover { background: var(--ctl-2-fill-hi); border-color: var(--region); }
+.meta-place-token { flex: 0 0 22px; height: 22px; }
+.meta-place-token svg { display: block; }
+.meta-place-name { min-width: 0; line-height: 1.15; overflow-wrap: anywhere; } /* (a long name takes a second line: it is never cut short) */
+.meta-place-state { margin-left: auto; color: color-mix(in srgb, var(--ctl-ink) 78%, var(--ctl-2-fill)); font-weight: 700; font-size: max(var(--text-floor), 0.7rem); white-space: nowrap; }
+.meta-place-warp { flex: 0 0 44px; min-height: 44px; border-radius: var(--r-2); border: 1.5px solid var(--ctl-2-edge); background: var(--ctl-2-fill); color: var(--ctl-ink); font-weight: 900; cursor: pointer; font-size: max(var(--text-floor), 1rem); }
+.meta-view { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-top: 1rem; padding-top: 0.8rem; border-top: 1px solid rgba(255, 255, 255, 0.18); }
+.meta-results { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: 0.35rem; align-content: start; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px; }
+.meta-results[hidden], .meta-menu-main[hidden] { display: none; }
+.meta-result { display: flex; align-items: center; gap: 0.65rem; min-height: 52px; padding: 0.4rem 0.7rem; border-radius: var(--r-2); border: 1.5px solid transparent; background: var(--ctl-2-fill); color: var(--ctl-ink); text-align: left; cursor: pointer; }
+.meta-result:hover, .meta-result:focus-visible { background: var(--ctl-2-fill-hi); border-color: var(--green-bright); }
+/* a world not open yet (the Sendlands for anyone but @send): greyed, nothing to press */
+.meta-result:disabled { cursor: not-allowed; filter: grayscale(1); opacity: 0.55; }
+.meta-result:disabled:hover { background: var(--ctl-2-fill); border-color: transparent; }
+.meta-result-icon { font-size: max(var(--text-floor), 1.3rem); }
+.meta-result-txt { flex: 1; min-width: 0; display: grid; line-height: 1.2; }
+.meta-result-txt b { font-size: max(var(--text-floor), 0.95rem); }
+.meta-result-txt small { color: color-mix(in srgb, var(--ctl-ink) 76%, var(--ctl-2-fill)); text-wrap: pretty; font-size: max(var(--text-floor), 0.75rem); } /* (the whole line: a long one wraps) */
+.meta-result-kind { padding: 0.1rem 0.5rem; border-radius: var(--r-pill); background: color-mix(in srgb, var(--ctl-ink) 12%, var(--ctl-2-fill)); color: var(--ctl-ink); white-space: nowrap; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; font-size: max(var(--text-floor), 0.66rem); }
+.meta-result-verb .meta-result-kind { background: #e6ff8a; color: #2a3600; }
+@media (max-width: 760px) {
+  .meta-menu { padding: calc(var(--hud-h) + 0.3rem) max(0.35rem, env(safe-area-inset-right, 0px)) calc(max(var(--dock-h), env(safe-area-inset-bottom, 0px)) + 0.3rem) max(0.35rem, env(safe-area-inset-left, 0px)); }
+  .meta-menu-card { max-height: calc(100vh - var(--hud-h) - max(var(--dock-h), env(safe-area-inset-bottom, 0px)) - 0.6rem); }
+  .meta-menu-head h2 { display: none; }
+  .meta-menu-head h2.meta-title { display: block; max-width: 34%; font-size: max(var(--text-floor), 1rem); white-space: normal; line-height: 1.1; }
+  .meta-menu-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); gap: 0.45rem; }
+  .meta-features.meta-first, .meta-tabs, .meta-tabpanels { grid-column: 1; }
+  .meta-features.meta-first { grid-row: 1; }
+  .meta-tabs { grid-row: 2; flex-direction: row; overflow: visible; }
+  .meta-tabpanels { grid-row: 3; }
+  .meta-tab { flex: 1 1 0; min-width: 0; min-height: 52px; flex-direction: column; justify-content: center; gap: 0.1rem; padding: 0.25rem 0.2rem; text-align: center; }
+  .meta-tab-word { display: none; }
+  .meta-tab-short { display: block; max-width: 100%; font-size: max(var(--text-floor), 0.8rem); }
+  .meta-menu-scroll { padding: 0.6rem; }
+  .meta-region-fold { flex: 1 1 auto; min-width: 0; }
+  .meta-features { grid-template-columns: 1fr 1fr; }
+  .meta-feature { min-height: 56px; padding: 0.45rem 0.55rem; gap: 0.4rem; }
+  .meta-feature-icon { font-size: max(var(--text-floor), 1.3rem); }
+  .meta-feature-txt small { display: none; }
+  /* (the 🎮 Games tab on a phone: three across, the icon over the name, every game on one screen; the You tab one grid
+     four across, its tiles and its small ones alike, like a phone's own home screen) */
+  .meta-games { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; }
+  .meta-sports > .meta-sports-h { margin: 0.45rem 0 0.25rem; } .meta-sports-h small { display: none; }
+  .meta-here-row { display: none; } /* (a phone has them on screen: the 🛹 Park button) */
+  .meta-shared { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.35rem; }
+  .meta-shared > :is(.meta-features, .meta-more) { display: contents; }
+  .meta-shared > .meta-more > .chip { flex-direction: column; justify-content: center; text-align: center; white-space: normal; gap: 0.1rem; padding: 0.35rem 0.2rem; border-radius: var(--r-3); line-height: 1.05; font-size: max(var(--text-floor), 0.9rem); }
+  .meta-shared .meta-chip-icon { font-size: max(var(--text-floor), 1.15rem); line-height: 1.2; }
+  :is(.meta-games, .meta-shared > .meta-features) .meta-feature { flex-direction: column; justify-content: center; text-align: center; min-height: 0; padding: 0.35rem 0.2rem; gap: 0.1rem; }
+  :is(.meta-games, .meta-shared > .meta-features) .meta-feature-icon { font-size: max(var(--text-floor), 1.15rem); }
+  :is(.meta-games, .meta-shared > .meta-features) .meta-feature-txt b { line-height: 1.05; font-size: max(var(--text-floor), 0.9rem); }
+  .meta-place-list { grid-template-columns: 1fr; }
+}
+
+/* ===== the panel (Menu.panel): stubs today, the Season Pass and dialogues in phase 2 ===== */
+.meta-sheet { position: fixed; inset: 0; z-index: 310; display: flex; align-items: center; justify-content: center; padding: calc(var(--hud-h) + 0.6rem) max(0.8rem, env(safe-area-inset-right, 0px)) max(0.8rem, env(safe-area-inset-bottom, 0px)) max(0.8rem, env(safe-area-inset-left, 0px)); background: rgba(4, 6, 4, 0.55); opacity: 0; transition: opacity var(--dur-2) ease; }
+.meta-sheet.open { opacity: 1; }
+.meta-sheet-card { width: min(560px, 100%); max-height: calc(100vh - var(--hud-h) - 1.4rem - env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; border-radius: var(--r-4); background: linear-gradient(180deg, rgba(16, 22, 14, 0.98), rgba(6, 9, 5, 0.99)); border: 1.5px solid rgba(198, 240, 0, 0.4); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); overflow: hidden; }
+.meta-sheet.wide .meta-sheet-card { width: min(980px, 100%); }
+/* a big screen: the Menu and the sheets use its width (a fifth column of the Menu's entries, wider rows), so less is
+   below the fold */
+@media (min-width: 1400px) { .meta-menu-card, .meta-sheet.wide .meta-sheet-card { width: min(1240px, 100%); } .meta-sheet-card { width: min(640px, 100%); } }
+.meta-sheet-head { display: flex; align-items: center; gap: 0.6rem; padding: 0.8rem 0.9rem; border-bottom: 1px solid rgba(198, 240, 0, 0.2); }
+.meta-sheet-head h2 { flex: 1; color: var(--green-bright); font-size: max(var(--text-floor), 1.4rem); }
+.meta-sheet-body { padding: 1rem; overflow-y: auto; display: grid; gap: 0.8rem; }
+@media (max-width: 760px) { .meta-sheet { padding: calc(var(--hud-h) + 0.3rem) max(0.35rem, env(safe-area-inset-right, 0px)) calc(max(var(--dock-h), env(safe-area-inset-bottom, 0px)) + 0.3rem) max(0.35rem, env(safe-area-inset-left, 0px)); } }
+/* phones: the Menu and its panels are bottom sheets over the dock (in thumb reach), sliding up */
+@media (max-width: 760px) {
+  .meta-menu, .meta-sheet:not(.fun-battle-sheet) { align-items: flex-end; }
+  .meta-menu-card, .meta-sheet:not(.fun-battle-sheet) .meta-sheet-card { max-height: calc(100vh - var(--hud-h) - max(var(--dock-h), env(safe-area-inset-bottom, 0px)) - 0.6rem); max-height: calc(100dvh - var(--hud-h) - max(var(--dock-h), env(safe-area-inset-bottom, 0px)) - 0.6rem); }
+  .meta-menu-card { height: calc(100vh - var(--hud-h) - max(var(--dock-h), env(safe-area-inset-bottom, 0px)) - 0.6rem); height: calc(100dvh - var(--hud-h) - max(var(--dock-h), env(safe-area-inset-bottom, 0px)) - 0.6rem); }
+  .meta-menu-card, .meta-sheet:not(.fun-battle-sheet) .meta-sheet-card { border-radius: var(--r-4) var(--r-4) var(--r-2) var(--r-2); }
+  .meta-menu.open { animation: meta-up var(--dur-2) var(--ease-out); }
+  .meta-sheet:not(.fun-battle-sheet) .meta-sheet-card { transform: translateY(24px); transition: transform var(--dur-2) var(--ease-out); }
+  .meta-sheet.open .meta-sheet-card { transform: none; }
+}
+@keyframes meta-up { from { opacity: 0; transform: translateY(24px); } }
+/* a short phone: the Menu takes the whole screen, over the bar and the dock, so every list has the room to show at once */
+@media (max-width: 760px) and (max-height: 700px) {
+  .meta-menu { padding: max(0.3rem, env(safe-area-inset-top, 0px)) max(0.3rem, env(safe-area-inset-right, 0px)) max(0.3rem, env(safe-area-inset-bottom, 0px)) max(0.3rem, env(safe-area-inset-left, 0px)); }
+  .meta-menu-card { max-height: calc(100vh - 0.6rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - 0.6rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); height: calc(100vh - 0.6rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); height: calc(100dvh - 0.6rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
+}
+html.motion-off .meta-sheet-card { transform: none; transition: none; }
+@media (prefers-reduced-motion: reduce) { .meta-sheet-card { transform: none !important; transition: none; } }
+
+/* reduced motion: nothing slides or flashes */
+html.motion-off .meta-banner, html.motion-off .meta-prompt, html.motion-off .meta-go, html.motion-off .meta-menu.open, html.motion-off .meta-sheet { transition: none; animation: none; }
+html.motion-off .meta-flash.on, html.motion-off .meta-speed, html.motion-off .meta-nitro-gauge.no { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .meta-banner, .meta-prompt, .meta-go, .meta-sheet { transition: none; }
+  .meta-menu.open, .meta-flash.on, .meta-speed, .meta-nitro-gauge.no { animation: none; }
+}
+
+/* the HUD's 🚀 players-online pill beside the Menu button, and its numbers panel (js/meta/online.js) */
+.hud-menu > .hud-online { min-height: 44px; padding: 0 0.6rem; gap: 0.3rem; border-radius: 12px; flex: none; }
+.online-pop { position: fixed; z-index: 430; padding: 0.75rem 0.9rem 0.7rem; border-radius: var(--r-3); background: var(--glass-lo); border: 1px solid var(--glass-edge); box-shadow: var(--shadow-2); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: var(--text); font-size: max(var(--text-floor), 0.9rem); }
+.online-head { display: flex; align-items: center; gap: 0.25rem; margin-bottom: 0.55rem; }
+.online-head b { font-size: max(var(--text-floor), 1.1rem); font-variant-numeric: tabular-nums; }
+.online-head span { color: var(--text-dim); }
+.online-x { margin-left: auto; width: 34px; height: 34px; border-radius: 10px; border: 0; background: transparent; color: var(--text-dim); cursor: pointer; font-size: max(var(--text-floor), 0.9rem); }
+.online-x:hover { color: var(--text); background: var(--ink-3); }
+.online-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.online-rows li { display: flex; align-items: center; gap: 0.5rem; }
+.online-rows i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.online-rows span { color: var(--text-dim); }
+.online-rows b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.online-chart { margin-top: 0.7rem; touch-action: none; cursor: crosshair; }
+.online-chart svg { display: block; width: 100%; height: 110px; border-bottom: 1px solid var(--hair); overflow: visible; }
+.online-axis, .online-foot { color: var(--text-mute); font-size: max(var(--text-floor), 0.75rem); }
+.online-axis { display: flex; justify-content: space-between; margin-top: 0.2rem; }
+.online-foot { margin-top: 0.3rem; }
+
+/* Send Power from SendRH.com (meta/sendpower.js): the panels' line, its three states and its button */
+.sp-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; }
+.sp-line .sp-what { font-weight: 800; font-variant-numeric: tabular-nums; }
+.sp-line .sp-what b { color: var(--gold); }
+.sp-line small { font-size: max(var(--text-floor), 0.78rem); }
+.sp-connect .sp-what b { color: var(--text); }
+.sp-line .sp-btn { margin-left: auto; }

@@ -1,0 +1,61 @@
+/* The Cutting Lab's play layer. */
+.pl-lab-bench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1rem; align-items: start; }
+.pl-lab-stage { background: radial-gradient(60% 60% at 50% 50%, rgba(185, 140, 255, 0.16), transparent 70%), var(--glass-well); }
+.pl-lab-stage svg { width: min(100%, 300px); height: auto; display: block; }
+.pl-lab-halo { fill: none; stroke: rgba(185, 140, 255, 0.28); stroke-width: 2; stroke-dasharray: 4 7; }
+.pl-lab-face { stroke: rgba(10, 4, 16, 0.85); stroke-width: 1.2; transition: fill 0.4s ease; }
+.pl-lab-face.is-empty { stroke: rgba(185, 140, 255, 0.35); stroke-dasharray: 3 4; }
+.pl-lab-face.is-fresh { animation: pl-lab-fresh 1.4s ease-out; }
+@keyframes pl-lab-fresh { 0% { filter: brightness(2.4) drop-shadow(0 0 10px #fff); } 100% { filter: none; } }
+.pl-lab-table { fill: #12081c; stroke: #b98cff; stroke-width: 1.5; }
+.pl-lab-centre { fill: var(--green-bright); font-family: var(--font-disp); font-size: max(var(--text-floor), 24px); }
+.pl-lab-centre-sub { fill: var(--text-dim); font-family: var(--font-body); font-weight: 800; font-size: max(var(--text-floor), 14px); }
+.pl-lab-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 0.5rem; }
+.pl-lab-sockets { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.pl-lab-socket { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.6rem; border-radius: 999px; font-family: var(--mono); font-weight: 700; font-size: max(var(--text-floor), 0.78rem); border: 1.5px solid var(--ink-5); background: var(--ink-2); color: var(--text-mute); }
+.pl-lab-socket i { width: 10px; height: 10px; border-radius: 3px; border: 1px solid rgba(185, 140, 255, 0.5); }
+.pl-lab-socket.is-A, .pl-lab-socket.is-B { color: var(--text); border-color: rgba(185, 140, 255, 0.55); }
+
+/* the power cell: a battery that fills with getValue() */
+.pl-lab-cell { --fill: 0%; position: relative; height: 54px; border-radius: 14px; border: 2px solid var(--o-edge); background: var(--ink-2); overflow: hidden; display: grid; place-items: center; }
+.pl-lab-cell::after { content: ""; position: absolute; right: -9px; top: 16px; width: 8px; height: 18px; border-radius: 0 4px 4px 0; background: var(--o-edge); }
+.pl-lab-cell-fill { position: absolute; left: 0; top: 0; bottom: 0; width: var(--fill); background: linear-gradient(90deg, var(--gold-deep), var(--gold)); transition: width 0.9s var(--ease-out); box-shadow: 0 0 22px var(--glow-o); }
+.pl-lab-cell-text { position: relative; font-family: var(--font-disp); font-size: max(var(--text-floor), 1.35rem); color: var(--text); text-shadow: 0 2px 6px #000; }
+.pl-lab-power { font-weight: 400; font-variant-numeric: tabular-nums; }
+
+/* the echo chamber */
+.pl-lab-echo { place-items: stretch; padding: 0.6rem 0.8rem; background: radial-gradient(70% 90% at 50% 50%, rgba(69, 229, 255, 0.10), transparent 70%), var(--glass-well); }
+.pl-lab-echo-lines { position: relative; z-index: 1; display: grid; gap: 0.35rem; align-content: center; font-size: max(var(--text-floor), 0.9rem); overflow-wrap: anywhere; }
+.pl-lab-echo-lines code { font-family: var(--mono); color: var(--diamond); font-weight: 700; }
+.pl-lab-echo::before, .pl-lab-echo::after { content: ""; position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 2px solid rgba(69, 229, 255, 0.6); opacity: 0; pointer-events: none; }
+.pl-lab-echo.is-ringing::before { animation: pl-lab-ring 1.1s ease-out; }
+.pl-lab-echo.is-ringing::after { animation: pl-lab-ring 1.1s 0.25s ease-out; }
+@keyframes pl-lab-ring { 0% { transform: scale(0.4); opacity: 0.9; } 100% { transform: scale(9); opacity: 0; } }
+
+.pl-lab-vrow { display: flex; align-items: baseline; gap: 0.6rem; }
+.pl-lab-ver { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 2rem); color: var(--diamond); }
+.pl-lab-out { min-height: 1.4em; font-size: max(var(--text-floor), 0.86rem); overflow-wrap: anywhere; }
+
+/* the ritual circle */
+.pl-lab-ring { position: relative; width: 120px; height: 120px; margin: 0 auto; border-radius: 50%; border: 2px dashed rgba(185, 140, 255, 0.5); box-shadow: inset 0 0 26px rgba(185, 140, 255, 0.18); }
+.pl-lab-ring span { position: absolute; font-size: max(var(--text-floor), 1.1rem); color: #b98cff; }
+.pl-lab-ring span:nth-child(1) { left: 50%; top: -12px; transform: translateX(-50%); }
+.pl-lab-ring span:nth-child(2) { right: -8px; top: 50%; transform: translateY(-50%); }
+.pl-lab-ring span:nth-child(3) { left: 50%; bottom: -12px; transform: translateX(-50%); }
+.pl-lab-ring span:nth-child(4) { left: -8px; top: 50%; transform: translateY(-50%); }
+.pl-lab-ring.is-lit { animation: pl-lab-ritual 1.6s ease-out; }
+@keyframes pl-lab-ritual { 0% { transform: rotate(0); box-shadow: inset 0 0 26px rgba(185, 140, 255, 0.18); } 40% { box-shadow: 0 0 40px rgba(185, 140, 255, 0.8), inset 0 0 40px rgba(185, 140, 255, 0.7); } 100% { transform: rotate(360deg); } }
+
+/* the blast chamber */
+.pl-lab-blast { padding: 0.8rem; background: radial-gradient(70% 90% at 50% 100%, rgba(255, 93, 93, 0.16), transparent 70%), var(--glass-well); }
+.pl-lab-blast-line { font-weight: 700; text-align: center; font-size: max(var(--text-floor), 0.9rem); color: var(--text-dim); }
+
+@media (max-width: 760px) { .pl-lab-bench { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .pl-lab-face.is-fresh, .pl-lab-echo::before, .pl-lab-echo::after, .pl-lab-ring.is-lit { animation: none !important; } }
+html.motion-off .pl-lab-face.is-fresh, html.motion-off .pl-lab-echo::before, html.motion-off .pl-lab-echo::after, html.motion-off .pl-lab-ring.is-lit { animation: none !important; }
+
+/* phones: the station to do next comes first */
+@media (max-width: 700px) { .pl-lab-grid > .station-glow { order: -1; } }
+
+/* your pocket diamond */
+.pl-lab-addr { display: block; overflow-wrap: anywhere; font-size: max(var(--text-floor), 0.8rem); }

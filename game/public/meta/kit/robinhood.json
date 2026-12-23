@@ -1,0 +1,899 @@
+{
+  "kit": 1,
+  "name": "Robinhood World",
+  "slug": "robinhood",
+  "about": "An unofficial, educational fan world: a concentric medieval castle on a lake, a room for everything Robinhood does round one courtyard, each explaining it and linking to its real page on robinhood.com.",
+  "banner": "Unofficial fan world made with the Sendy World Kit. This world is not affiliated with, endorsed by, or officially connected with Robinhood Markets, Inc. Nothing here is financial advice.",
+  "theme": {
+    "style": "rounded",
+    "sky": "day",
+    "music": "valley",
+    "accent": "#ccff00",
+    "trim": "#ccff00",
+    "trim2": "#ffffff",
+    "ink": "#000000",
+    "paper": "#ffffff",
+    "building": "#cbc3b2",
+    "roof": "#2f343b",
+    "water": "#23434e",
+    "ground": {
+      "top": "#55633f",
+      "lip": "#6a7550",
+      "rock": "#5a5246",
+      "rock2": "#3b352d",
+      "road": "#8a7f6a"
+    },
+    "land": "contained",
+    "stone": "#cbc3b2",
+    "slate": "#2f343b"
+  },
+  "islands": [
+    {
+      "id": "castle",
+      "name": "The Castle Isle",
+      "x": 0,
+      "z": 0,
+      "r": 98,
+      "biome": "commons",
+      "plants": "some"
+    }
+  ],
+  "bridges": [],
+  "spawn": {
+    "x": 0,
+    "z": 18,
+    "ry": 180
+  },
+  "objects": [
+    {
+      "id": "readme",
+      "kind": "kit",
+      "ref": "room",
+      "x": 14,
+      "z": 34,
+      "ry": 180,
+      "s": 1,
+      "label": "The Welcome Room",
+      "act": {
+        "type": "read",
+        "title": "Before you start",
+        "text": "An unofficial fan world, not affiliated with, endorsed by, or officially connected with Robinhood Markets, Inc..\n\nEach building teaches one thing and links to the real page. Nobody here will ever ask for your keys or seed phrase."
+      }
+    },
+    {
+      "id": "castle",
+      "kind": "kit",
+      "ref": "roomgate",
+      "x": 0,
+      "z": 34,
+      "ry": 180,
+      "s": 1,
+      "label": "The Gate Hall",
+      "act": {
+        "type": "link",
+        "url": "https://robinhood.com/us/en/",
+        "title": "What is Robinhood?",
+        "text": "Robinhood is an app for managing a portfolio: stocks, ETFs, crypto, options, futures and more, on your phone or the web. All investing involves risk, including the possible loss of money you put in."
+      }
+    },
+    {
+      "id": "market",
+      "kind": "kit",
+      "ref": "roomexchange",
+      "x": -14,
+      "z": 34,
+      "ry": 180,
+      "s": 1,
+      "label": "Market Orders",
+      "act": {
+        "type": "link",
+        "url": "https://robinhood.com/us/en/support/articles/market-order-update/",
+        "title": "A market order",
+        "text": "A market order prefers speed over price: you take the next available price, and a certain price isn't guaranteed. Outside regular market hours it waits for the next open."
+      }
+    },
+    {
+      "id": "limit",
+      "kind": "kit",
+      "ref": "roomexchange",
+      "x": -28,
+      "z": 34,
+      "ry": 180,
+      "s": 1,
+      "label": "Limit Orders",
+      "act": {
+        "type": "link",
+        "url": "https://robinhood.com/us/en/support/articles/limit-order/",
+        "title": "A limit order",
+        "text": "A limit order fills only at your limit price or better: a buy at that price or lower, a sell at that price or higher. It isn't guaranteed to fill if the price never gets there."
+      }
+    },
+    {
+      "id": "invest",
+      "kind": "kit",
+      "ref": "room",
+      "x": -41,
+      "z": 21,
+      "ry": 90,
+      "s": 1,
+      "label": "The Investing Hall",
+      "act": {
+        "type": "link",
+        "url": "https://robinhood.com/us/en/invest/",
+        "title": "Stocks and ETFs",
+        "text": "Robinhood says it charges no commission fees on stocks, ETFs and their options (index options have a contract fee, and other fees may apply). Investing involves risk, including possible loss of principal."
+      }
+    },
+    {
+      "id": "crypto",
+      "kind": "kit",
+      "ref": "roomtreasury",
+      "x": -41,
+      "z": 7,
+      "ry": 90,
+      "s": 1,
+      "label": "The Crypto Treasury",
+      "act": {
+        "type": "link",
+        "url": "https://robinhood.com/us/en/crypto/",
+        "title": "Crypto on Robinhood",
+        "text": "Buy, sell and transfer crypto such as bitcoin and ether through Robinhood Crypto. Trading and owning digital assets involves significant risk, including the risk of substantial loss."
+      }
+    },
+    {
+      "id": "keeperroom",
+      "kind": "kit",
+      "ref": "roomguard",
+      "x": -41,
+      "z": -7,
+      "ry": 90,
+      "s": 1,
+      "label": "The Keeper's Lodge"
+    },
+    {
+      "id": "wallet",
+      "kind": "kit",
+      "ref": "roomvault",
+      "x": -41,
+      "z": -21,
+      "ry": 90,
+      "s": 1,
+      "label": "The Wallet Strongroom",
+      "act": {
+        "type": "link",
+        "url": "https://robinhood.com/us/en/crypto/wallet/",
+        "title": "Robinhood Wallet",
+        "text": "Robinhood Wallet is a self-custody wallet: it's managed by you. That means keeping your seed phrase and keys safe is your job. Never type them anywhere, and never share them with anyone."
+      }
+    },
+    {
+      "id": "chain",
+      "kind": "kit",
+      "ref": "roommap",
+      "x": -28,
+      "z": -34,
+      "ry": 0,
+      "s": 1,
+      "label": "The Chain Map Room",
+      "act": {
+        "type": "link",
+        "url": "https://robinhood.com/us/en/crypto/chain/",
+        "title": "Robinhood Chain",
+        "text": "Robinhood Chain is a permissionless, Ethereum-compatible Layer 2 blockchain built on Arbitrum technology, with ETH as its gas token. Mainnet is chain 4663; its testnet is chain 46630."
+      }
+    },
+    {
+      "id": "faucet",
+      "kind": "kit",
+      "ref": "roomfountain",
+      "x": -14,
+      "z": -34,
+      "ry": 0,
+      "s": 1,
+      "label": "The Faucet Fountain",
+      "act": {
+        "type": "link",
+        "url": "https://faucet.testnet.chain.robinhood.com/",
+        "title": "The testnet faucet",
+        "text": "Builders get free testnet tokens on Robinhood Chain Testnet here. Testnet tokens have no real value: they're for trying things out."
+      }
+    },
+    {
+      "id": "bridge",
+      "kind": "kit",
+      "ref": "roomgate",
+      "x": 0,
+      "z": -34,
+      "ry": 0,
+      "s": 1,
+      "label": "The Water Gate",
+      "act": {
+        "type": "link",
+        "url": "https://docs.robinhood.com/chain/bridging/",
+        "title": "Bridging",
+        "text": "The canonical bridge moves ETH and tokens between Ethereum and Robinhood Chain: deposits take about 10 minutes, withdrawals about 7 days (the challenge period). The docs list faster partner routes too."
+      }
+    },
+    {
+      "id": "docs",
+      "kind": "kit",
+      "ref": "roomlibrary",
+      "x": 14,
+      "z": -34,
+      "ry": 0,
+      "s": 1,
+      "label": "The Builders' Library",
+      "act": {
+        "type": "link",
+        "url": "https://docs.robinhood.com/chain/",
+        "title": "Robinhood Chain docs",
+        "text": "How to connect a wallet, bridge, and build on Robinhood Chain."
+      }
+    },
+    {
+      "id": "legend",
+      "kind": "kit",
+      "ref": "roomcouncil",
+      "x": 28,
+      "z": -34,
+      "ry": 0,
+      "s": 1,
+      "label": "The Legend Chamber",
+      "act": {
+        "type": "link",
+        "url": "https://robinhood.com/us/en/legend/",
+        "title": "Robinhood Legend",
+        "text": "Robinhood Legend is a desktop platform for charting and trading, available to anyone with a Robinhood account."
+      }
+    },
+    {
+      "id": "gold",
+      "kind": "kit",
+      "ref": "roomtreasury",
+      "x": 41,
+      "z": -21,
+      "ry": -90,
+      "s": 1,
+      "label": "The Gold Treasury",
+      "act": {
+        "type": "link",
+        "url": "https://robinhood.com/us/en/gold/",
+        "title": "Robinhood Gold",
+        "text": "Robinhood Gold is a paid monthly membership with extras for your brokerage account. Its page lists the current price, features and terms."
+      }
+    },
+    {
+      "id": "retire",
+      "kind": "kit",
+      "ref": "roomvault",
+      "x": 41,
+      "z": -7,
+      "ry": -90,
+      "s": 1,
+      "label": "The Retirement Vault",
+      "act": {
+        "type": "link",
+        "url": "https://robinhood.com/us/en/about/retirement/",
+        "title": "Retirement (IRA)",
+        "text": "Robinhood offers traditional and Roth IRAs with a match on eligible contributions. The page has the current match rates, limits and terms."
+      }
+    },
+    {
+      "id": "learn",
+      "kind": "kit",
+      "ref": "roomlibrary",
+      "x": 41,
+      "z": 7,
+      "ry": -90,
+      "s": 1,
+      "label": "The Learning Library",
+      "act": {
+        "type": "link",
+        "url": "https://robinhood.com/us/en/learn/",
+        "title": "Robinhood Learn",
+        "text": "Robinhood's free articles that explain investing words and ideas in plain language."
+      }
+    },
+    {
+      "id": "sageroom",
+      "kind": "kit",
+      "ref": "roomworkshop",
+      "x": 41,
+      "z": 21,
+      "ry": -90,
+      "s": 1,
+      "label": "The Sage's Study"
+    },
+    {
+      "id": "help",
+      "kind": "kit",
+      "ref": "roomchapel",
+      "x": 28,
+      "z": 34,
+      "ry": 180,
+      "s": 1,
+      "label": "The Help Chapel",
+      "act": {
+        "type": "link",
+        "url": "https://robinhood.com/us/en/support/",
+        "title": "Robinhood's Help Center",
+        "text": "Robinhood's own help pages: investing, crypto, wallet, Robinhood Chain, your account and more."
+      }
+    },
+    {
+      "id": "ctm4740",
+      "kind": "kit",
+      "ref": "drumtower",
+      "x": -47,
+      "z": 40,
+      "ry": 130,
+      "s": 1
+    },
+    {
+      "id": "ct4740",
+      "kind": "kit",
+      "ref": "drumtower",
+      "x": 47,
+      "z": 40,
+      "ry": -130,
+      "s": 1
+    },
+    {
+      "id": "ctm47m40",
+      "kind": "kit",
+      "ref": "drumtower",
+      "x": -47,
+      "z": -40,
+      "ry": 50,
+      "s": 1
+    },
+    {
+      "id": "ct47m40",
+      "kind": "kit",
+      "ref": "drumtower",
+      "x": 47,
+      "z": -40,
+      "ry": -50,
+      "s": 1
+    },
+    {
+      "id": "fountain",
+      "kind": "kit",
+      "ref": "fountaintiered",
+      "x": 0,
+      "z": -4,
+      "ry": 0,
+      "s": 1,
+      "label": "The courtyard fountain"
+    },
+    {
+      "id": "well",
+      "kind": "kit",
+      "ref": "well",
+      "x": 22,
+      "z": -14,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "banm912",
+      "kind": "kit",
+      "ref": "banner",
+      "x": -9,
+      "z": 12,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "ban912",
+      "kind": "kit",
+      "ref": "banner",
+      "x": 9,
+      "z": 12,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "banm24m12",
+      "kind": "kit",
+      "ref": "banner",
+      "x": -24,
+      "z": -12,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "ban242",
+      "kind": "kit",
+      "ref": "banner",
+      "x": 24,
+      "z": 2,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "toarb",
+      "kind": "portal",
+      "ref": "ring",
+      "x": -24,
+      "z": 16,
+      "ry": 0,
+      "s": 1,
+      "label": "Arbitrum World",
+      "act": {
+        "type": "portal",
+        "to": "arbitrumworld"
+      }
+    },
+    {
+      "id": "home",
+      "kind": "portal",
+      "ref": "ring",
+      "x": 24,
+      "z": 16,
+      "ry": 0,
+      "s": 1,
+      "label": "Sendy Universe",
+      "act": {
+        "type": "portal",
+        "to": "world"
+      }
+    },
+    {
+      "id": "worlds",
+      "kind": "portal",
+      "ref": "ring",
+      "x": 24,
+      "z": 4,
+      "ry": 0,
+      "s": 1,
+      "label": "Worlds",
+      "act": {
+        "type": "portal",
+        "to": "worlds"
+      }
+    },
+    {
+      "id": "ot0",
+      "kind": "kit",
+      "ref": "drumtower",
+      "x": 14.8,
+      "z": 74.5,
+      "ry": -169,
+      "s": 1
+    },
+    {
+      "id": "ot1",
+      "kind": "kit",
+      "ref": "drumtower",
+      "x": -14.8,
+      "z": 74.5,
+      "ry": 169,
+      "s": 1
+    },
+    {
+      "id": "ot2",
+      "kind": "kit",
+      "ref": "drumtower",
+      "x": -42.2,
+      "z": 63.2,
+      "ry": 146,
+      "s": 1
+    },
+    {
+      "id": "ot3",
+      "kind": "kit",
+      "ref": "drumtower",
+      "x": -63.2,
+      "z": 42.2,
+      "ry": 124,
+      "s": 1
+    },
+    {
+      "id": "ot4",
+      "kind": "kit",
+      "ref": "drumtower",
+      "x": -74.5,
+      "z": 14.8,
+      "ry": 101,
+      "s": 1
+    },
+    {
+      "id": "ot5",
+      "kind": "kit",
+      "ref": "drumtower",
+      "x": -74.5,
+      "z": -14.8,
+      "ry": 79,
+      "s": 1
+    },
+    {
+      "id": "ot6",
+      "kind": "kit",
+      "ref": "drumtower",
+      "x": -63.2,
+      "z": -42.2,
+      "ry": 56,
+      "s": 1
+    },
+    {
+      "id": "ot7",
+      "kind": "kit",
+      "ref": "drumtower",
+      "x": -42.2,
+      "z": -63.2,
+      "ry": 34,
+      "s": 1
+    },
+    {
+      "id": "ot8",
+      "kind": "kit",
+      "ref": "drumtower",
+      "x": -14.8,
+      "z": -74.5,
+      "ry": 11,
+      "s": 1
+    },
+    {
+      "id": "ot9",
+      "kind": "kit",
+      "ref": "drumtower",
+      "x": 14.8,
+      "z": -74.5,
+      "ry": -11,
+      "s": 1
+    },
+    {
+      "id": "ot10",
+      "kind": "kit",
+      "ref": "drumtower",
+      "x": 42.2,
+      "z": -63.2,
+      "ry": -34,
+      "s": 1
+    },
+    {
+      "id": "ot11",
+      "kind": "kit",
+      "ref": "drumtower",
+      "x": 63.2,
+      "z": -42.2,
+      "ry": -56,
+      "s": 1
+    },
+    {
+      "id": "ot12",
+      "kind": "kit",
+      "ref": "drumtower",
+      "x": 74.5,
+      "z": -14.8,
+      "ry": -79,
+      "s": 1
+    },
+    {
+      "id": "ot13",
+      "kind": "kit",
+      "ref": "drumtower",
+      "x": 74.5,
+      "z": 14.8,
+      "ry": -101,
+      "s": 1
+    },
+    {
+      "id": "ot14",
+      "kind": "kit",
+      "ref": "drumtower",
+      "x": 63.2,
+      "z": 42.2,
+      "ry": -124,
+      "s": 1
+    },
+    {
+      "id": "ot15",
+      "kind": "kit",
+      "ref": "drumtower",
+      "x": 42.2,
+      "z": 63.2,
+      "ry": -146,
+      "s": 1
+    },
+    {
+      "id": "neongate",
+      "kind": "kit",
+      "ref": "gatehouse",
+      "x": 0,
+      "z": 74.5,
+      "ry": 0,
+      "s": 1,
+      "label": "The Neon Gate"
+    },
+    {
+      "id": "ow1",
+      "kind": "kit",
+      "ref": "curtain",
+      "x": -28.5,
+      "z": 68.9,
+      "ry": -22,
+      "s": 1
+    },
+    {
+      "id": "ow2",
+      "kind": "kit",
+      "ref": "curtain",
+      "x": -52.7,
+      "z": 52.7,
+      "ry": -45,
+      "s": 1
+    },
+    {
+      "id": "ow3",
+      "kind": "kit",
+      "ref": "curtain",
+      "x": -68.9,
+      "z": 28.5,
+      "ry": -67,
+      "s": 1
+    },
+    {
+      "id": "ow4",
+      "kind": "kit",
+      "ref": "curtain",
+      "x": -74.5,
+      "z": 0,
+      "ry": -90,
+      "s": 1
+    },
+    {
+      "id": "ow5",
+      "kind": "kit",
+      "ref": "curtain",
+      "x": -68.9,
+      "z": -28.5,
+      "ry": -112,
+      "s": 1
+    },
+    {
+      "id": "ow6",
+      "kind": "kit",
+      "ref": "curtain",
+      "x": -52.7,
+      "z": -52.7,
+      "ry": -135,
+      "s": 1
+    },
+    {
+      "id": "ow7",
+      "kind": "kit",
+      "ref": "curtain",
+      "x": -28.5,
+      "z": -68.9,
+      "ry": -157,
+      "s": 1
+    },
+    {
+      "id": "watergate",
+      "kind": "kit",
+      "ref": "gatehouse",
+      "x": 0,
+      "z": -74.5,
+      "ry": -180,
+      "s": 0.85,
+      "label": "The Water Gate (outer)"
+    },
+    {
+      "id": "ow9",
+      "kind": "kit",
+      "ref": "curtain",
+      "x": 28.5,
+      "z": -68.9,
+      "ry": 158,
+      "s": 1
+    },
+    {
+      "id": "ow10",
+      "kind": "kit",
+      "ref": "curtain",
+      "x": 52.7,
+      "z": -52.7,
+      "ry": 135,
+      "s": 1
+    },
+    {
+      "id": "ow11",
+      "kind": "kit",
+      "ref": "curtain",
+      "x": 68.9,
+      "z": -28.5,
+      "ry": 113,
+      "s": 1
+    },
+    {
+      "id": "ow12",
+      "kind": "kit",
+      "ref": "curtain",
+      "x": 74.5,
+      "z": 0,
+      "ry": 90,
+      "s": 1
+    },
+    {
+      "id": "ow13",
+      "kind": "kit",
+      "ref": "curtain",
+      "x": 68.9,
+      "z": 28.5,
+      "ry": 68,
+      "s": 1
+    },
+    {
+      "id": "ow14",
+      "kind": "kit",
+      "ref": "curtain",
+      "x": 52.7,
+      "z": 52.7,
+      "ry": 45,
+      "s": 1
+    },
+    {
+      "id": "ow15",
+      "kind": "kit",
+      "ref": "curtain",
+      "x": 28.5,
+      "z": 68.9,
+      "ry": 23,
+      "s": 1
+    },
+    {
+      "id": "drawbridge",
+      "kind": "kit",
+      "ref": "drawbridge",
+      "x": 0,
+      "z": 100,
+      "ry": 0,
+      "s": 1.3,
+      "label": "The drawbridge"
+    },
+    {
+      "id": "pier",
+      "kind": "kit",
+      "ref": "drawbridge",
+      "x": 0,
+      "z": -100,
+      "ry": 180,
+      "s": 1,
+      "label": "The pier"
+    }
+  ],
+  "npcs": [
+    {
+      "id": "neon",
+      "name": "Neon",
+      "look": "sendy",
+      "x": 5,
+      "z": 19,
+      "ry": 200,
+      "lines": [
+        "gm! Welcome to Robinhood World, an unofficial fan world.",
+        "Each building teaches one thing about Robinhood and links to its real page. Follow the quest card, and press E at each door.",
+        "One rule above all: nobody here, and no page you open, will ever need your password, keys or seed phrase."
+      ]
+    },
+    {
+      "id": "keeper",
+      "name": "Keeper",
+      "look": "ser",
+      "x": -42.4,
+      "z": -10,
+      "ry": 90,
+      "lines": [
+        "Self-custody means you hold the keys, so nobody can reset them for you.",
+        "Write your seed phrase down offline, and never type it into a website, a game or a chat.",
+        "Anyone who asks for it is trying to take your crypto."
+      ]
+    },
+    {
+      "id": "sage",
+      "name": "Sage",
+      "look": "gigabrain",
+      "x": 42.4,
+      "z": 24,
+      "ry": -90,
+      "lines": [
+        "Stocks are small pieces of companies. ETFs hold many investments in one.",
+        "Prices go up and down: all investing involves risk, including losing money.",
+        "This world explains, it doesn't advise. Decide with your own research."
+      ]
+    }
+  ],
+  "loop": {
+    "title": "Robinhood 101",
+    "intro": "You're in the castle's courtyard. Its rooms go round it, each opening into the next: twelve stops, from your guide to the Water Gate. Each room explains something and links to its real page on robinhood.com. The Rooms button on your quest card hops you to any room.",
+    "done": "You've toured Robinhood World: investing, order types, crypto, self-custody, Robinhood Chain, the testnet faucet and the bridge. Remember: never share your seed phrase. The rooms on round the courtyard lead you back to where you arrived.",
+    "steps": [
+      {
+        "id": "s1",
+        "title": "Say gm to Neon",
+        "text": "Your guide is by the spawn. Press E to talk.",
+        "target": "neon",
+        "do": "talk"
+      },
+      {
+        "id": "s2",
+        "title": "The Welcome Room",
+        "text": "Behind you as you arrive: the room to the right of the gate hall. Read its notice.",
+        "target": "readme",
+        "do": "read"
+      },
+      {
+        "id": "s3",
+        "title": "The Gate Hall",
+        "text": "Next door west: the castle's gate hall, where the way in from the lake comes through.",
+        "target": "castle",
+        "do": "link"
+      },
+      {
+        "id": "s4",
+        "title": "Market Orders",
+        "text": "Through the gate hall's west door: the counting house next to it.",
+        "target": "market",
+        "do": "link"
+      },
+      {
+        "id": "s5",
+        "title": "Limit Orders",
+        "text": "On through the next door west.",
+        "target": "limit",
+        "do": "link"
+      },
+      {
+        "id": "s6",
+        "title": "The Investing Hall",
+        "text": "Through the corner passage into the west range: its first room.",
+        "target": "invest",
+        "do": "link"
+      },
+      {
+        "id": "s7",
+        "title": "The Crypto Treasury",
+        "text": "The next room north along the west range.",
+        "target": "crypto",
+        "do": "link"
+      },
+      {
+        "id": "s8",
+        "title": "Talk to the Keeper",
+        "text": "In the Keeper's Lodge, the next room north. Ask about self-custody.",
+        "target": "keeper",
+        "do": "talk"
+      },
+      {
+        "id": "s9",
+        "title": "The Wallet Strongroom",
+        "text": "The last room of the west range: Robinhood Wallet, and your seed phrase.",
+        "target": "wallet",
+        "do": "link"
+      },
+      {
+        "id": "s10",
+        "title": "The Chain Map Room",
+        "text": "Round the corner into the north range: Robinhood Chain.",
+        "target": "chain",
+        "do": "link"
+      },
+      {
+        "id": "s11",
+        "title": "The Faucet Fountain",
+        "text": "Next door east: the fountain room, and the testnet faucet.",
+        "target": "faucet",
+        "do": "link"
+      },
+      {
+        "id": "s12",
+        "title": "The Water Gate",
+        "text": "The middle of the north range: the gate out to the lake and the bridge.",
+        "target": "bridge",
+        "do": "link"
+      }
+    ]
+  }
+}

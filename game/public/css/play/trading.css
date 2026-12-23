@@ -1,0 +1,56 @@
+/* The Trading Desk: SendRH.com's live market on three screens, and the practice desk of play dollars. */
+.pl-trading-top { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; }
+.pl-trading-syms { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.pl-trading-syms .chip { min-height: 44px; padding: 0.3rem 0.9rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pl-trading-syms .chip[aria-pressed="true"] { background: var(--green-bright); border-color: var(--green-bright); color: var(--ink-1, #0b0d10); }
+.pl-trading-price { display: flex; flex-wrap: wrap; gap: 0.3rem 0.7rem; align-items: baseline; }
+.pl-trading-price b { font-size: max(var(--text-floor), 1.7rem); color: #fff; font-variant-numeric: tabular-nums; }
+.pl-trading-chg, .pl-trading-table .is-up { color: var(--green-bright); font-weight: 800; font-variant-numeric: tabular-nums; }
+.pl-trading-chg.is-down, .pl-trading-table .is-down { color: #ff9ccb; }
+.pl-trading-chart { min-height: 160px; border-radius: 14px; background: #0c100a; border: 1px solid var(--hair); padding: 0.5rem; }
+.pl-trading-chart svg { display: block; width: 100%; height: auto;  }
+.pl-trading-chart .pl-tg { stroke: rgba(244, 246, 240, 0.14); stroke-width: 1; }
+.pl-trading-chart .pl-tx { fill: #dfe6d6; font: 700 14px/1 var(--font-body, system-ui); }
+.pl-trading-wait { margin: 0; padding: 1rem; text-align: center; }
+.pl-trading-asof { margin: 0; color: var(--text-dim); font-size: max(var(--text-floor), 0.82rem); }
+.pl-trading-asof:empty { display: none; }
+
+.pl-trading-dial { position: relative; display: grid; justify-items: center; }
+.pl-trading-dial > div:first-child { width: min(100%, 260px); }
+.pl-trading-dial svg { display: block; width: 100%; height: auto; }
+.pl-trading-score { display: grid; justify-items: center; line-height: 1.05; }
+.pl-trading-score b { font-size: max(var(--text-floor), 2rem); font-variant-numeric: tabular-nums; }
+.pl-trading-score span { color: #fff; font-weight: 800; }
+.pl-trading-fg { display: grid; gap: 0.6rem 1.2rem; align-items: center; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .pl-trading-fg { grid-template-columns: minmax(150px, 0.6fr) minmax(0, 1fr); } .pl-trading-fg .pl-trading-dial > div:first-child { width: min(100%, 200px); } }
+.pl-trading-parts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.pl-trading-parts li { display: grid; grid-template-columns: 6.6rem minmax(0, 1fr); gap: 0.1rem 0.6rem; align-items: center; }
+.pl-trading-pn { font-weight: 800; color: #fff; font-size: max(var(--text-floor), 0.88rem); }
+.pl-trading-bar { height: 9px; border-radius: 5px; background: rgba(244, 246, 240, 0.14); overflow: hidden; }
+.pl-trading-bar i { display: block; height: 100%; min-width: 3px; border-radius: 5px; }
+.pl-trading-parts small { grid-column: 1 / -1; color: var(--text-dim); font-size: max(var(--text-floor), 0.8rem); }
+
+.pl-trading-balls { display: grid; gap: 0.6rem; }
+.pl-trading-pair { display: grid; grid-template-columns: 3rem minmax(0, 1fr); align-items: center; gap: 0.5rem; }
+.pl-trading-pair b { color: #fff; }
+.pl-trading-ballrow { display: flex; gap: 0.6rem; align-items: center; }
+.pl-trading-ball { display: grid; place-items: center; flex: none; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #f2ffbf, #c6f000 55%, #8fae00); color: #0b0d10; font-weight: 900; font-size: max(var(--text-floor), 0.86rem); }
+.pl-trading-ball.is-short { background: radial-gradient(circle at 34% 30%, #ffe0ef, #ff8fc5 55%, #d65a97); }
+
+.pl-trading-stats { display: grid; gap: 0.4rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pl-trading-stats > div { display: grid; align-content: start; gap: 0.1rem; padding: 0.4rem 0.6rem; border-radius: 10px; background: rgba(244, 246, 240, 0.06); }
+.pl-trading-stats small { color: var(--text-dim); font-size: max(var(--text-floor), 0.78rem); line-height: 1.15; }
+.pl-trading-stats b { color: #fff; font-size: max(var(--text-floor), 1.05rem); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pl-trading-stats .is-up b { color: var(--green-bright); }
+.pl-trading-stats .is-down b { color: #ff9ccb; }
+.pl-trading-gos { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.pl-trading-go { flex: 1 1 140px; min-height: 54px; justify-content: center; font-size: max(var(--text-floor), 1.15rem); }
+.pl-trading-held { overflow-x: auto; }
+.pl-trading-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.pl-trading-table th, .pl-trading-table td { padding: 0.4rem 0.5rem; text-align: left; border-bottom: 1px solid var(--hair); }
+.pl-trading-table thead th { color: var(--text-dim); font-weight: 800; }
+@media (max-width: 520px) {
+  .pl-trading-tabs .rhd-tab { flex: 1 1 0; padding-inline: 0.2rem; }
+  .pl-trading-parts li { grid-template-columns: 5.6rem minmax(0, 1fr); }
+  .pl-trading-chart { padding: 0.3rem; }
+}

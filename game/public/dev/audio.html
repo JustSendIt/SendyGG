@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#c6f000">
+  <title>Audio Lab</title>
+  <link rel="icon" href="../img/logo-128.png">
+  <link rel="stylesheet" href="../css/game.css">
+  <style>
+    main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 64px; display: grid; gap: 16px; }
+    h1 { font-family: var(--font-disp); font-weight: 400; color: var(--green-bright); font-size: max(var(--text-floor), 2rem); letter-spacing: 0.03em; }
+    .lead { color: var(--text-dim); font-size: max(var(--text-floor), 1rem); }
+    .card h2 { font-family: var(--font-disp); font-weight: 400; color: var(--green-bright); font-size: max(var(--text-floor), 1.25rem); letter-spacing: 0.03em; margin-bottom: 10px; }
+    .card h3 { font-size: max(var(--text-floor), 0.95rem); color: var(--text-dim); font-weight: 700; margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .lab-btn { min-height: 44px; padding: 0.45rem 0.9rem; border-radius: 999px; border: 2px solid var(--ctl-fill); background: var(--ctl-fill); color: var(--ctl-ink); font-weight: 800; font-size: max(var(--text-floor), 0.95rem); cursor: pointer; }
+    .lab-btn:hover { background: var(--ctl-fill-hi); border-color: var(--green-bright); }
+    .lab-btn:active { transform: translateY(1px) scale(0.97); }
+    .lab-btn.on { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+    .lab-btn.alt { background: var(--diamond); border-color: var(--diamond); color: var(--on-diamond); }
+    .lab-btn.stop { background: var(--red); border-color: var(--red); color: var(--on-red); }
+    label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; font-size: max(var(--text-floor), 0.95rem); color: var(--text); }
+    input[type=range] { flex: 1 1 140px; width: min(240px, 100%); min-width: 0; max-width: 240px; accent-color: var(--green-bright); }
+    input[type=number], select { min-height: 40px; padding: 4px 8px; border-radius: var(--r-1); border: 1px solid var(--edge-ctl); background: var(--ink-2); color: var(--text); font-size: max(var(--text-floor), 0.95rem); }
+    input[type=number] { width: 5.5em; }
+    .readout { font-family: var(--mono); font-size: max(var(--text-floor), 0.85rem); color: var(--text); background: var(--glass-well); border: 1px solid var(--hair); border-radius: var(--r-2); padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 4.5em; }
+    .val { font-family: var(--mono); font-size: max(var(--text-floor), 0.85rem); min-width: 3.2em; display: inline-block; color: var(--gold); }
+    .note { color: var(--text-mute); font-size: max(var(--text-floor), 0.85rem); }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Audio Lab</h1>
+      <p class="lead">Every theme, intensity, sting and sound effect of the game. Browsers only start audio after a press, so the first button you press also switches sound on.</p>
+    </header>
+
+    <section class="card" aria-labelledby="h-music">
+      <h2 id="h-music">Music</h2>
+      <div class="row" id="themes"></div>
+      <h3>Intensity</h3>
+      <div class="row">
+        <label data-tip="Intensity 0 (ambient) to 2 (full); layers change on the next bar">Intensity
+          <input type="range" id="intensity" min="0" max="2" step="0.25" value="1" data-tip="Intensity 0 (ambient) to 2 (full); layers change on the next bar">
+          <span class="val" id="intensity-v">1.00</span>
+        </label>
+        <span class="row" id="intensity-quick"></span>
+      </div>
+      <h3>Transport</h3>
+      <div class="row">
+        <label data-tip="Crossfade time when switching themes">Fade (ms)
+          <input type="number" id="fade" value="1200" min="0" max="8000" step="100" data-tip="Crossfade time when switching themes">
+        </label>
+        <button type="button" class="lab-btn" id="duck" aria-pressed="false" data-tip="Duck the music as if a dialogue box were open">Duck: off</button>
+        <button type="button" class="lab-btn stop" id="stop" data-tip="Fade the music out">Stop</button>
+      </div>
+      <h3>Now playing</h3>
+      <div class="readout" id="readout" aria-live="off">Press a theme to start.</div>
+    </section>
+
+    <section class="card" aria-labelledby="h-stings">
+      <h2 id="h-stings">Stings</h2>
+      <p class="note">One-shot cues. With a theme playing they land on its next beat, in its key.</p>
+      <div class="row" id="stings"></div>
+    </section>
+
+    <section class="card" aria-labelledby="h-vol">
+      <h2 id="h-vol">Volume</h2>
+      <div class="row" id="volumes"></div>
+    </section>
+
+    <section class="card" aria-labelledby="h-sfx">
+      <h2 id="h-sfx">Sound effects</h2>
+      <div class="row">
+        <label data-tip="Which dialogue voice the type blip uses">Type voice
+          <select id="voice" data-tip="Which dialogue voice the type blip uses"></select>
+        </label>
+        <label data-tip="How many coins the coins sound collects">Coin count
+          <input type="number" id="count" value="5" min="1" max="12" data-tip="How many coins the coins sound collects">
+        </label>
+        <label data-tip="Streak length for the streak sound">Streak
+          <input type="number" id="streak" value="3" min="1" max="7" data-tip="Streak length for the streak sound">
+        </label>
+        <button type="button" class="lab-btn" id="type-line" data-tip="Type a short line with the chosen voice, like a dialogue box">Type a line</button>
+      </div>
+      <div id="sfx"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { Music } from "../js/engine/music.js";
+    import { SFX, SFX_NAMES, getVolume } from "../js/sfx.js";
+
+    const $ = (id) => document.getElementById(id);
+    const btn = (label, tip, onclick, cls = "") => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `lab-btn ${cls}`.trim();
+      b.textContent = label;
+      b.dataset.tip = tip;
+      b.title = tip;
+      b.addEventListener("click", onclick);
+      return b;
+    };
+
+    const THEME_TIPS = {
+      title: "Title: the Send anthem, A minor synthwave",
+      forge: "Forge Peak: mysterious and crystalline, E minor with a lydian IV",
+      kingdom: "The Kingdom: heroic and adventurous, G major",
+      valley: "Send Valley: sunny farm-funk, D dorian",
+      battle: "Arena and monsters: driving, A minor at 152 BPM",
+      shop: "Shops: cozy, F major with swung eighths",
+      night: "Night: the calm variant, a C major nocturne on the title motif",
+      victory: "Victory: a short fanfare loop in C major",
+    };
+    const themeBtns = {};
+    for (const t of Music.themes) {
+      const b = btn(t, THEME_TIPS[t] ?? t, () => {
+        Music.play(t, { intensity: Number($("intensity").value), fadeMs: Number($("fade").value) || 0 });
+        for (const [k, x] of Object.entries(themeBtns)) x.classList.toggle("on", k === t);
+      });
+      themeBtns[t] = b;
+      $("themes").append(b);
+    }
+
+    const setI = (v) => {
+      $("intensity").value = v;
+      $("intensity-v").textContent = Number(v).toFixed(2);
+      Music.setIntensity(Number(v));
+    };
+    $("intensity").addEventListener("input", (e) => setI(e.target.value));
+    for (const v of [0, 0.5, 1, 1.5, 2]) $("intensity-quick").append(btn(String(v), `Set intensity to ${v}`, () => setI(v)));
+
+    $("stop").addEventListener("click", () => {
+      Music.stop({ fadeMs: Number($("fade").value) || 0 });
+      for (const x of Object.values(themeBtns)) x.classList.remove("on");
+    });
+    let ducked = false;
+    $("duck").addEventListener("click", () => {
+      ducked = !ducked;
+      Music.duck(ducked);
+      $("duck").textContent = `Duck: ${ducked ? "on" : "off"}`;
+      $("duck").setAttribute("aria-pressed", String(ducked));
+      $("duck").classList.toggle("on", ducked);
+    });
+
+    const STING_TIPS = { levelup: "Level up", achievement: "Achievement unlocked", chapter: "Story chapter complete", build: "Building complete", victory: "Victory fanfare", defeat: "Defeat", chest: "Chest opened", rocket: "Rocket: curve graduation", raid: "Raid alarm" };
+    for (const s of Music.stings) $("stings").append(btn(s, `${STING_TIPS[s] ?? s} (sting)`, () => Music.sting(s), "alt"));
+
+    // Volumes: the game persists these itself; here they live in this browser only.
+    let saved = {};
+    try {
+      saved = JSON.parse(localStorage.getItem("audio-lab-volume") || "{}");
+    } catch {}
+    Music.setVolume(saved);
+    for (const k of ["master", "music", "sfx"]) {
+      const v = getVolume()[k];
+      const tip = `${k[0].toUpperCase()}${k.slice(1)} volume`;
+      const lab = document.createElement("label");
+      lab.dataset.tip = tip;
+      lab.append(`${k[0].toUpperCase()}${k.slice(1)}`);
+      const r = document.createElement("input");
+      Object.assign(r, { type: "range", min: 0, max: 1, step: 0.01, value: v, title: tip });
+      r.dataset.tip = tip;
+      const out = document.createElement("span");
+      out.className = "val";
+      out.textContent = Number(v).toFixed(2);
+      r.addEventListener("input", () => {
+        const now = Music.setVolume({ [k]: Number(r.value) });
+        out.textContent = Number(r.value).toFixed(2);
+        try {
+          localStorage.setItem("audio-lab-volume", JSON.stringify(now));
+        } catch {}
+      });
+      lab.append(r, out);
+      $("volumes").append(lab);
+    }
+
+    const VOICES = ["0 Sendy (bright)", "1 Gruff", "2 Squeaky", "3 Robot", "4 Warm", "5 Raspy", "6 Royal", "7 Monster"];
+    VOICES.forEach((v, i) => $("voice").append(new Option(v, i)));
+
+    const GROUPS = {
+      Original: ["tap", "select", "open", "close", "toast", "coin", "powerup", "success", "error", "swap", "cut", "launch", "cashout", "crash", "hit", "shield", "levelup", "time"],
+      UI: ["hover", "click", "back", "tab", "toggle", "notify", "type"],
+      Economy: ["coins", "gem", "purchase", "chest", "reveal", "rare"],
+      Combat: ["sword", "crit", "block", "magic", "monster-roar", "ko", "victory-hit"],
+      Building: ["hammer", "build-complete", "unlock"],
+      Valley: ["pour", "stamp", "purse", "beam", "boost", "mill", "plant", "harvest"],
+      Meta: ["achievement", "quest-complete", "streak", "error-soft"],
+    };
+    const optsFor = (name) =>
+      name === "type" ? { voice: Number($("voice").value) } : name === "coins" ? { count: Number($("count").value) } : name === "streak" ? { n: Number($("streak").value) } : name === "toggle" ? { on: (toggled = !toggled) } : undefined;
+    let toggled = false;
+    for (const [group, names] of Object.entries(GROUPS)) {
+      const h = document.createElement("h3");
+      h.textContent = group;
+      const row = document.createElement("div");
+      row.className = "row";
+      for (const n of names) {
+        if (!SFX_NAMES.includes(n)) continue;
+        row.append(btn(n, `Play the "${n}" sound`, () => SFX.play(n, optsFor(n))));
+      }
+      $("sfx").append(h, row);
+    }
+    const missing = SFX_NAMES.filter((n) => !Object.values(GROUPS).flat().includes(n));
+    if (missing.length) {
+      const h = document.createElement("h3");
+      h.textContent = "Other";
+      const row = document.createElement("div");
+      row.className = "row";
+      for (const n of missing) row.append(btn(n, `Play the "${n}" sound`, () => SFX.play(n)));
+      $("sfx").append(h, row);
+    }
+
+    $("type-line").addEventListener("click", () => {
+      const voice = Number($("voice").value);
+      let i = 0;
+      const line = "Welcome to the forge! Every function is a verb.";
+      const id = setInterval(() => {
+        if (i >= line.length) return clearInterval(id);
+        if (/\S/.test(line[i]) && i % 2 === 0) SFX.play("type", { voice });
+        i++;
+      }, 21);
+    });
+
+    const ro = $("readout");
+    setInterval(() => {
+      const x = Music.info();
+      if (!x.theme && !x.voices) return;
+      ro.textContent = [
+        `theme ${x.theme ?? "—"}${x.bpm ? ` · ${x.bpm} BPM` : ""} · intensity ${Number(x.intensity ?? 0).toFixed(2)}${x.gated ? " · muted (hidden, sound off or motion paused)" : ""}${x.waiting ? " · waiting for a press" : ""}`,
+        x.section ? `section ${x.section} · bar ${x.bar} · chord ${x.chord}` : "",
+        x.voices != null ? `voices ${x.voices} (peak ${x.peakVoices}, dropped ${x.dropped}) · nodes made ${x.nodes} · late events ${x.late}` : "",
+        x.pumpMsAvg != null ? `scheduler ${x.pumpMsAvg.toFixed(3)} ms avg, ${x.pumpMsMax.toFixed(2)} ms max per tick` : "",
+      ].filter(Boolean).join("\n");
+    }, 250);
+  </script>
+</body>
+</html>

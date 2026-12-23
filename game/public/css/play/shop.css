@@ -1,0 +1,83 @@
+/* The General Store's play layer: the shelf, the counter top, the till and the belt. */
+.pl-shop-counter { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.pl-shop-shelf {
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); padding: 0.7rem; border-radius: var(--r-3);
+  row-gap: 1rem; background: linear-gradient(180deg, rgba(90, 58, 26, 0.32), rgba(40, 26, 12, 0.5));
+  border: 1px solid color-mix(in srgb, #c08a4a 40%, transparent);
+}
+.pl-shop-shelf .loot-badge { white-space: nowrap; }
+.pl-shop-shelf .loot { box-shadow: 0 9px 0 -3px #6b4a25, 0 12px 10px -4px rgba(0, 0, 0, 0.55); }
+.pl-shop-shelf .loot.selected { box-shadow: 0 0 0 3px var(--green-bright), 0 0 22px var(--glow-g), 0 9px 0 -3px #6b4a25; }
+.pl-shop-top {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.8rem; align-items: center; padding: 0.9rem; border-radius: var(--r-3);
+  background: linear-gradient(180deg, rgba(120, 78, 36, 0.35), rgba(50, 32, 14, 0.55)), var(--glass-well); border: 1px solid color-mix(in srgb, #c08a4a 45%, transparent);
+}
+.pl-shop-hero-item {
+  --rar: #c9cfc0; display: grid; place-items: center; width: 92px; height: 92px; border-radius: var(--r-3); font-size: max(var(--text-floor), 3.2rem);
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--rar) 30%, var(--ink-3)), var(--ink-1)); border: 2px solid color-mix(in srgb, var(--rar) 65%, transparent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--rar) 35%, transparent); animation: pl-shop-float 3s ease-in-out infinite;
+}
+.pl-shop-hero-item.rarity-rare { --rar: var(--diamond); } .pl-shop-hero-item.rarity-epic { --rar: #b98cff; } .pl-shop-hero-item.rarity-legendary { --rar: var(--gold); }
+.pl-shop-detail { display: grid; gap: 0.35rem; min-width: 0; }
+.pl-shop-name { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.35rem); color: var(--gold); line-height: 1.1; letter-spacing: 0.02em; }
+.pl-shop-effect { font-weight: 800; color: var(--green-bright); font-size: max(var(--text-floor), 0.92rem); }
+.pl-shop-paybar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.8rem; }
+.pl-shop-stepper { display: flex; align-items: flex-end; gap: 0.35rem; }
+.pl-shop-stepper input { width: 5.5rem; text-align: center; }
+.pl-shop-stepper .chip.btnlike { min-width: 40px; justify-content: center; font-size: max(var(--text-floor), 1.1rem); }
+.pl-shop-quote { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; flex: 1 1 200px; }
+.pl-shop-total { font-family: var(--font-disp); font-size: max(var(--text-floor), 1.5rem); color: var(--gold); letter-spacing: 0.02em; }
+.pl-shop-tillbox, .pl-shop-bag {
+  display: grid; place-items: center; width: 58px; height: 58px; border-radius: var(--r-2); font-size: max(var(--text-floor), 1.7rem);
+  background: radial-gradient(circle at 50% 30%, var(--o-tint), var(--ink-1)); border: 2px solid var(--o-edge); position: relative;
+}
+.pl-shop-bag b { position: absolute; top: -8px; right: -8px; min-width: 24px; padding: 0 6px; border-radius: 999px; background: var(--green-bright); color: var(--on-green); font-size: max(var(--text-floor), 0.72rem); text-align: center; }
+.pl-shop-meters { display: grid; gap: 0.5rem; }
+.pl-shop-meters:empty { display: none; }
+.pl-shop-potions { display: grid; gap: 0.5rem; }
+.pl-shop-potion { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.4rem 0.6rem; align-items: center; padding: 0.55rem 0.7rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--hair); }
+.pl-shop-potion.is-heal { border-color: var(--r-edge); } .pl-shop-potion.is-mana { border-color: var(--d-edge); }
+.pl-shop-potion-icon { font-size: max(var(--text-floor), 1.9rem); }
+.pl-shop-potion .verb { grid-column: 1 / -1; justify-self: start; min-height: 44px; padding: 0.4rem 1rem; }
+.pl-shop-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.5rem; }
+.pl-shop-chatter { min-height: 3rem; }
+.pl-shop-h { font-family: var(--font-disp); font-weight: 400; color: var(--gold); font-size: max(var(--text-floor), 1rem); letter-spacing: 0.02em; }
+.pl-shop-stock { display: grid; gap: 0.35rem; max-height: 320px; overflow-y: auto; padding-right: 0.2rem; }
+.pl-shop-stockrow { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto auto; gap: 0.5rem; align-items: center; padding: 0.3rem 0.5rem; border-radius: var(--r-1); background: var(--glass-well); border: 1px solid var(--hair); font-size: max(var(--text-floor), 0.88rem); }
+.pl-shop-stockrow.is-off { opacity: 0.65; }
+.pl-shop-stockrow .verb { min-height: 44px; padding: 0.3rem 0.7rem; }
+
+@keyframes pl-shop-float { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
+@media (prefers-reduced-motion: reduce) { .pl-shop-hero-item { animation: none; } }
+html.motion-off .pl-shop-hero-item { animation: none; }
+
+@media (max-width: 860px) { .pl-shop-counter { grid-template-columns: 1fr; } }
+@media (max-width: 520px) {
+  .pl-shop-shelf { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 116px; grid-template-rows: repeat(2, auto); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 0.9rem; padding: 0.9rem 0.9rem 1rem; }
+  .pl-shop-shelf .loot { scroll-snap-align: start; }
+  .pl-shop-top { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .pl-shop-top .row { justify-content: center; }
+  .pl-shop-stockrow { grid-template-columns: 1.4rem minmax(0, 1fr) auto; }
+  .pl-shop-stockrow .dim { grid-column: 2; }
+  .pl-shop-stockrow .verb { grid-column: 3; grid-row: 1 / span 2; }
+}
+
+/* the Owner's desk: every owner-only station, folded at the bottom */
+.pl-shop-desk > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.8rem; cursor: pointer; list-style: none; }
+.pl-shop-desk > summary::-webkit-details-marker { display: none; }
+.pl-shop-desk > summary::before { content: "▸"; color: var(--gold); font-size: max(var(--text-floor), 1.1rem); transition: transform var(--dur-2) ease; }
+.pl-shop-desk[open] > summary::before { transform: rotate(90deg); }
+.pl-shop-desk-title { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.02em; color: var(--gold); font-size: max(var(--text-floor), 1.2rem); }
+.pl-shop-desk > summary small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.85rem); }
+.pl-shop-desk .station { box-shadow: none; background: var(--glass-well); }
+/* on a phone the glowing station (the thing to do now) comes first */
+@media (max-width: 640px) { .pl-shop-grid > .station-glow { order: -1; } }
+/* long notes ("Your vault has … the rest comes in from your wallet") wrap on a phone */
+.pl-shop-quote .chip { white-space: normal; max-width: 100%; text-align: left; }
+/* the simple card (engine/front.js) */
+.is-front .pl-shop-shelf { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 0.4rem; padding: 0; }
+.is-front .pl-shop-shelf .loot { padding: 0.35rem 0.3rem; }
+.is-front .pl-shop-counter { padding: 0; border: 0; background: none; }
+.is-front .pl-shop-paybar.front-flat { display: flex !important; justify-content: space-between; }
+.is-front .pl-shop-shelf { gap: 0.3rem; }
+.is-front .pl-shop-shelf .loot { padding-block: 0.25rem; }

@@ -1,0 +1,1017 @@
+{
+ "comment": "SendRH.com's 100 ghosts (public/eggs.js), hidden across the Diamond Forge. A ghost shows itself in its place when you do what its `how` says; tapping it claims it on-chain with rhEggCommit then rhEggReveal (rhPoints). `secret` is what the owner's rhEggSetHashes committed (keccak256(abi.encode(id, secret)), lib/seeds/sendrh.ts step eggs). The secrets ship in the game, so a find is self-attested, exactly as on SendRH.com (POINTS.md). Never change a secret without re-running that seed. `site` is the original detector.",
+ "how": {
+  "typed:<word>": "type the word while in the place (not in a text box)",
+  "konami": "↑ ↑ ↓ ↓ ← → ← → b a",
+  "console:<name>": "call window.<name>() in the browser console while in the place",
+  "taps:<art|name|host>:<n>:<ms>": "tap the building picture, the place's name or its host n times within ms (0: once)",
+  "hold:<art|name|host>:<ms>": "press and hold for ms",
+  "dwell:<art|name|host>:<ms>": "hover over (or focus) it for ms",
+  "bottom": "scroll to the very end of the place",
+  "stay:<ms>": "stay in the place for ms (the tab visible)",
+  "select:<text>": "select those words of the place's description"
+ },
+ "total": 100,
+ "ghosts": [
+  {
+   "id": 1,
+   "place": "forge",
+   "how": "typed:sendit",
+   "site": "typed('sendit')",
+   "name": "The Sender",
+   "hint": "At the Diamond Forge, type the motto in one word. No box to type in: just type.",
+   "line": "You said it. Just send it.",
+   "secret": "0x825ec42e5b641ef319ed502c7560186cfe8dc87555bc6607ef82355918859826"
+  },
+  {
+   "id": 2,
+   "place": "watchtower",
+   "how": "konami",
+   "site": "konami()",
+   "name": "The Old Code",
+   "hint": "The Watchtower remembers a cheat older than the chain: ↑ ↑ ↓ ↓ ← → ← → b a.",
+   "line": "Thirty lives? No. One ghost.",
+   "secret": "0x9e827e8fb08591b7e8f95951a3f2ab76f351cccb978bbd0f5c824246bd630e8b"
+  },
+  {
+   "id": 3,
+   "place": "codex",
+   "how": "console:sendit",
+   "site": "console('sendit')",
+   "name": "The Console Wraith",
+   "hint": "In the Codex Library there is one function nobody lists. Call sendit() in your browser's console.",
+   "line": "nice.",
+   "secret": "0xda6fc28fcd555e9357eb7158bb424d2ee523a27a28e3213e7b42b760ee6429a8"
+  },
+  {
+   "id": 4,
+   "place": "ledger",
+   "how": "taps:name:3:2500",
+   "site": "taps('footer .disclaimer', 3, 2500)",
+   "name": "The Fine Print",
+   "hint": "The Ledger Bank's name hides fine print. Tap it three times, quickly.",
+   "line": "Read the small letters. Always.",
+   "secret": "0x56c8ae24fa6c917a9038e3dcd1e801da63f9f7ce81f9b3118c5c1778882ca355"
+  },
+  {
+   "id": 5,
+   "place": "chronicle",
+   "how": "dwell:name:4000",
+   "site": "dwell('footer .fine', 4000)",
+   "name": "The Patient Clerk",
+   "hint": "Rest your pointer on the Chronicle's name for four seconds.",
+   "line": "Every transaction, written down. Even me.",
+   "secret": "0xae2dadcfa279d669f0708e3a8d676f45337b70c61c2bb0ddca303a91a9194108"
+  },
+  {
+   "id": 6,
+   "place": "crier",
+   "how": "taps:art:3:2000",
+   "site": "taps('#music-player .eq', 3, 2000)",
+   "name": "The Bell Ringer",
+   "hint": "Ring the Town Crier's tower three times in two seconds.",
+   "line": "Hear ye! A ghost!",
+   "secret": "0x96a302ae19fcc2539663e285f89c91d4b8d934b88e8d3df67074a96f48fb17ce"
+  },
+  {
+   "id": 7,
+   "place": "lab",
+   "how": "typed:gwc",
+   "site": "typed('gwc')",
+   "name": "The Island Spirit",
+   "hint": "In the Cutting Lab, type the island's three letters.",
+   "line": "Greetings from the island.",
+   "secret": "0x15317c60be067a5f3bd278c31ad7690960259a35fc4fefe60f8fa0a1f463aea3"
+  },
+  {
+   "id": 8,
+   "place": "stats",
+   "how": "dwell:art:3000",
+   "site": "dwell('#nav-live', 3000)",
+   "name": "The Live Counter",
+   "hint": "Hover over the Stats Hall itself for three seconds.",
+   "line": "I count the people sending it. Now I count you.",
+   "secret": "0x036a14a705b8583fa6e3aca259c9571a27547b6a0a03e2e02badbf89139fc93f"
+  },
+  {
+   "id": 9,
+   "place": "crown",
+   "how": "select:seal forever",
+   "site": "select('just send it')",
+   "name": "The Sealed One",
+   "hint": "In Crown Hall's description, select the words “seal forever”.",
+   "line": "Some things can never be cut again.",
+   "secret": "0x4fe8520a265f339e66607188752bf175c6efceca1be9f7956760f17f25d906e9"
+  },
+  {
+   "id": 10,
+   "place": "ghosts",
+   "how": "stay:600000",
+   "site": "stay(600000)",
+   "name": "The Lingerer",
+   "hint": "Keep the Ghost Gallery company for ten minutes.",
+   "line": "You stayed. Nobody stays.",
+   "secret": "0x7cca789c1650a40225cc7fc0666ac74b61e03c640e30422c6686df6c754b12c9"
+  },
+  {
+   "id": 11,
+   "place": "curve",
+   "how": "typed:2themoon",
+   "site": "hash('moon')",
+   "name": "The Moonwalker",
+   "hint": "At the Rocket Pad, type where every rocket goes, the short way: 2 the moon.",
+   "line": "Next stop: the moon.",
+   "secret": "0x953667e8a48f8217fe3e82c2f2d40c3c5127b7afe7db5e046c3995dfa0fcf580"
+  },
+  {
+   "id": 12,
+   "place": "hero",
+   "how": "taps:art:10:4000",
+   "site": "taps('.hero-logo-btn', 10, 4000)",
+   "name": "The Hall Drummer",
+   "hint": "Drum on Hero Hall ten times in four seconds.",
+   "line": "That's the beat of a hero.",
+   "secret": "0x2d8cd45b34355eb4bb1689e31edc58b6c4a775cfb7434388f5ac0faf3aaa4302"
+  },
+  {
+   "id": 13,
+   "place": "heroDrop",
+   "how": "hold:art:1500",
+   "site": "hold('.hero-logo-btn', 1500)",
+   "name": "The Summoned",
+   "hint": "Press and hold the Summoning Circle for a breath and a half.",
+   "line": "You called. I came.",
+   "secret": "0xf80830e224663b74067a11e88a8f3e1b4cb5c60fdd7f60c90e2388bf97375ee4"
+  },
+  {
+   "id": 14,
+   "place": "curve",
+   "how": "taps:art:1:0",
+   "site": "taps('.hero h1 .rocket', 1, 0)",
+   "name": "The Pad Ghost",
+   "hint": "Give the Rocket Pad one tap. Just one.",
+   "line": "Ignition.",
+   "secret": "0x209ce49160394bbe1acb1db24b58b67189d5602197766965fc0b6658c8963758"
+  },
+  {
+   "id": 15,
+   "place": "amm",
+   "how": "taps:art:3:3000",
+   "site": "taps('.ticker-track span:nth-child(6)', 3, 3000)",
+   "name": "The Ticker Tapper",
+   "hint": "Tap Riverside Market three times in three seconds.",
+   "line": "Price discovery!",
+   "secret": "0x48ff52b6e1209cf55bbef13f1c68185c0b4abe6e4e960447ca42cde470469b4a"
+  },
+  {
+   "id": 16,
+   "place": "arena",
+   "how": "taps:host:5:2500",
+   "site": "taps('.hero-floats span:nth-child(7)', 5, 2500)",
+   "name": "The Crowd",
+   "hint": "Cheer for the Colosseum's host: tap them five times in two and a half seconds.",
+   "line": "The crowd goes wild!",
+   "secret": "0x9905f5373d88c3b96195e83345adf4eed832fdb0852ea81b2eb24a2101c3d5ad"
+  },
+  {
+   "id": 17,
+   "place": "quest",
+   "how": "taps:host:1:0",
+   "site": "taps('.hero-floats span:nth-child(4)', 1, 0)",
+   "name": "The Shy Guide",
+   "hint": "At the Adventurers' Gate, tap the guide who greets you.",
+   "line": "Oh! You found me.",
+   "secret": "0x4fc993991514649d3b47038185b355cdae793c277ce133d340d4e75156d62ec3"
+  },
+  {
+   "id": 18,
+   "place": "treasure",
+   "how": "dwell:art:2000",
+   "site": "dwell('.og-confetti span:last-child', 2000)",
+   "name": "The Hoarder",
+   "hint": "Gaze at the Treasure Vault for two seconds.",
+   "line": "Mine. All mine. Fine, have this one.",
+   "secret": "0x1196163a4cf787dbe272bd98bacccf1a8b84cdc157e2b3a084076de59ac3c2fa"
+  },
+  {
+   "id": 19,
+   "place": "sequencer",
+   "how": "taps:art:3:2000",
+   "site": "taps('.rh-badge .dot', 3, 2000)",
+   "name": "The Blinking Dot",
+   "hint": "Tap the Sequencer Beacon three times in two seconds.",
+   "line": "Still up. Still here.",
+   "secret": "0x336b780bc8c74d219da2b823a51d5f8e463b03daa6528c26b20a331bf2568c25"
+  },
+  {
+   "id": 20,
+   "place": "rugEscrow",
+   "how": "taps:name:8:10000",
+   "site": "taps('details.reassure summary', 8, 10000)",
+   "name": "The Reassurer",
+   "hint": "Ask Launch Escrow's name for reassurance eight times within ten seconds.",
+   "line": "Relax. It's held in escrow.",
+   "secret": "0xdaec9c474555e907033dd010c8853fd179368ea85a5567fceff8a48b2423108f"
+  },
+  {
+   "id": 21,
+   "place": "twap",
+   "how": "taps:name:2:600",
+   "site": "taps('#watch .section-title', 2, 600)",
+   "name": "The Double Take",
+   "hint": "Double-tap the Oracle Tower's name, fast.",
+   "line": "Look twice, average once.",
+   "secret": "0xadf35b3d8414b3958d7f67756cbc3dfe46a6fbe7cccaa56f1059bbeb15e25824"
+  },
+  {
+   "id": 22,
+   "place": "farm",
+   "how": "bottom",
+   "site": "bottom()",
+   "name": "The Furrow",
+   "hint": "Walk to the very end of the Fields: scroll all the way down.",
+   "line": "The last row is always the best.",
+   "secret": "0xe9810fe818b5377d398d13ec32cc8a08ffb13a528866473e122e7d22ea712921"
+  },
+  {
+   "id": 23,
+   "place": "staking",
+   "how": "taps:art:3:2000",
+   "site": "taps('#emblem-SEND', 3, 2000)",
+   "name": "The Emblem",
+   "hint": "Tap the Staking Temple three times in two seconds.",
+   "line": "Locked in. Like me.",
+   "secret": "0x37b9c8fe0e70c9088bc3d91eaaf556261751edb3ad8a1d9765233b7665b63da1"
+  },
+  {
+   "id": 24,
+   "place": "premium",
+   "how": "dwell:name:3000",
+   "site": "dwell('.beta-k', 3000)",
+   "name": "The Velvet Rope",
+   "hint": "Linger on the Premium Club's name for three seconds.",
+   "line": "Members only. Welcome.",
+   "secret": "0x905e0897bb7f0190047564abe5d41dad02c8d48593fca5695f5a7e8ca1f0da50"
+  },
+  {
+   "id": 25,
+   "place": "train",
+   "how": "taps:art:4:2000",
+   "site": "taps('#guide .step-num', 4, 2000)",
+   "name": "The Drill Sergeant",
+   "hint": "Four quick taps on the Training Grounds: one, two, three, four!",
+   "line": "Again! Again!",
+   "secret": "0x1352d4777354a2085cbef7368b9230d8a71bd6ad7fede6a3cb437b8e37dbfbd6"
+  },
+  {
+   "id": 26,
+   "place": "pol",
+   "how": "typed:tothemoon",
+   "site": "hash('tothemoon')",
+   "name": "The Reservoir Echo",
+   "hint": "At the POL Reservoir, type where liquidity goes: to the moon, no spaces.",
+   "line": "tothemoon… tothemoon… tothemoon…",
+   "secret": "0xae41262d2cf66690b25fa4b02cd47283542ff58029c1998be07996540573d2be"
+  },
+  {
+   "id": 27,
+   "place": "gauge",
+   "how": "typed:wagmi",
+   "site": "typed('wagmi')",
+   "name": "The Optimist",
+   "hint": "In Town Hall, type the five-letter promise we all make each other.",
+   "line": "We're all gonna make it.",
+   "secret": "0x3845fd89901a23a5470de7c47363c7ff70c43ceb8c2667d027dbf9fe4809d0ce"
+  },
+  {
+   "id": 28,
+   "place": "wall",
+   "how": "taps:name:3:2000",
+   "site": "taps('h1.section-title', 3, 2000)",
+   "name": "The Graffiti",
+   "hint": "Knock on The Send Wall's name three times.",
+   "line": "Post one. Post two. Post boo.",
+   "secret": "0x1709757ea617a2b76b78db8933edd9423d1637c583afae0320363244a5fd16f7"
+  },
+  {
+   "id": 29,
+   "place": "wall",
+   "how": "typed:gm",
+   "site": "typed('gm')",
+   "name": "The Early Bird",
+   "hint": "At The Send Wall, say good morning the short way.",
+   "line": "gm, ghost hunter.",
+   "secret": "0xf2f4bb031227a4047fe0cbd461cad2f3b602f521d0ca8cbdf6237e80a073e1cc"
+  },
+  {
+   "id": 30,
+   "place": "forum",
+   "how": "bottom",
+   "site": "bottom()",
+   "name": "The Last Word",
+   "hint": "Scroll The Forum to the very bottom.",
+   "line": "I always have the last word.",
+   "secret": "0xc27e7d5734fe61edb99f4438f7ae7ae36c03decf46468ad49880580a1908df74"
+  },
+  {
+   "id": 31,
+   "place": "craft",
+   "how": "typed:brick",
+   "site": "hash('brick')",
+   "name": "The Brickhead",
+   "hint": "At the Blacksmith, type what walls are made of.",
+   "line": "Built to last.",
+   "secret": "0xcf176a369315a50c0d1c5822edf578bae468fc7cb8d9feb6fa2a1bc8d3fae1d7"
+  },
+  {
+   "id": 32,
+   "place": "bounty",
+   "how": "select:the best meme",
+   "site": "select('entertainment only')",
+   "name": "The Meme Lord",
+   "hint": "In the Bounty Billboard's description, select the words “the best meme”.",
+   "line": "This one. This is the best meme.",
+   "secret": "0x2b5c58094bb604ccc54dc494f58139b57078e87c91bfc1adf6be4b9486df5f67"
+  },
+  {
+   "id": 33,
+   "place": "hero",
+   "how": "stay:300000",
+   "site": "stay(300000)",
+   "name": "The Loyal Squire",
+   "hint": "Stay in Hero Hall for five minutes.",
+   "line": "A hero waits. So did you.",
+   "secret": "0x03ecc16d16f5b02b7e0f5fb3de8199456b52a8165ac74b17aea4553fa4a0c90d"
+  },
+  {
+   "id": 34,
+   "place": "ghosts",
+   "how": "typed:boo",
+   "site": "typed('boo')",
+   "name": "The Classic",
+   "hint": "In the Ghost Gallery, say what every ghost says.",
+   "line": "BOO! …sorry. Habit.",
+   "secret": "0xf4ebfdb48f07ad6c0cc294b4b8ddac3bcb6900caec1fc961bd938ebbf985bb65"
+  },
+  {
+   "id": 35,
+   "place": "idoffice",
+   "how": "taps:art:3:10000",
+   "site": "taps('#share-btn', 3, 10000)",
+   "name": "The Stamper",
+   "hint": "Stamp the Send ID Office three times within ten seconds.",
+   "line": "Stamped, sealed, Send ID'd.",
+   "secret": "0x8e2c1fbf679c6438736bfa1459948b0e4d749bfc0fc9cf8dff4835416745cda3"
+  },
+  {
+   "id": 36,
+   "place": "power",
+   "how": "taps:name:3:4000",
+   "site": "taps('#wt-lb', 3, 4000)",
+   "name": "The Board Climber",
+   "hint": "Tap the Send Power Tower's name three times in four seconds.",
+   "line": "Up the board we go.",
+   "secret": "0x2cf77af887b30ffb676f1a5c99f98c5fb145de2986cee907f649364c7252c5a0"
+  },
+  {
+   "id": 37,
+   "place": "ladder",
+   "how": "taps:art:3:2000",
+   "site": "taps('#lb-list .lb-top .lb-rank', 3, 2000)",
+   "name": "The Top Rung",
+   "hint": "Climb the Lighthouse: three taps in two seconds.",
+   "line": "Number one, from up here.",
+   "secret": "0x3c51c4bd4a86290795d7b889ba021e86be766b65ad8c345bf290bcef83f09c5c"
+  },
+  {
+   "id": 38,
+   "place": "plaza",
+   "how": "bottom",
+   "site": "bottom()",
+   "name": "The Wallflower",
+   "hint": "Scroll Frens Plaza all the way down.",
+   "line": "Down here with the shy ones.",
+   "secret": "0x5648e0cd89b066420b2b8cabae5e53ba0fc32efc31ba543ada55f353fb147f15"
+  },
+  {
+   "id": 39,
+   "place": "plaza",
+   "how": "typed:follow",
+   "site": "typed('follow')",
+   "name": "The Follower",
+   "hint": "In Frens Plaza, type the thing you do to a friend's wall.",
+   "line": "Followed you home.",
+   "secret": "0xe806848beec3d20c01322c9492ad96228144970415663fc553981b773aa1e943"
+  },
+  {
+   "id": 40,
+   "place": "kiosk",
+   "how": "taps:name:5:10000",
+   "site": "taps('#np-refresh', 5, 10000)",
+   "name": "The Refresher",
+   "hint": "Refresh the SendRH.com Kiosk's name five times within ten seconds.",
+   "line": "New pairs! New pairs! Oh, it's me.",
+   "secret": "0x317d36c2429e965193f377c6d9fbee9a55ea784fdbed670be9534c5751bd3245"
+  },
+  {
+   "id": 41,
+   "place": "memes",
+   "how": "taps:art:3:4000",
+   "site": "taps('#np-strategies button:last-of-type', 3, 4000)",
+   "name": "The Degen",
+   "hint": "Tap the Meme Market three times in four seconds.",
+   "line": "Aped in.",
+   "secret": "0x2591d6b8a0c24a0eabe4d841f39de9b64102cf496ae63dda5dc3922b34e62b6b"
+  },
+  {
+   "id": 42,
+   "place": "memes",
+   "how": "dwell:art:2500",
+   "site": "dwell('.np-runner-rank', 2500)",
+   "name": "The Runner",
+   "hint": "Watch the Meme Market for two and a half seconds without blinking.",
+   "line": "Running, running, rugged? No. Running.",
+   "secret": "0x757a4fa0ded3f84d996a9d0b0a514a589bcd2d7d5d36ea8fd70bd96d4d1f52b0"
+  },
+  {
+   "id": 43,
+   "place": "rental",
+   "how": "dwell:name:20000",
+   "site": "dwell('#np-feed', 20000)",
+   "name": "The Window Shopper",
+   "hint": "Hover over the Buddy Board's name for twenty whole seconds.",
+   "line": "Just looking. Like you.",
+   "secret": "0xdb2dabf1772c9a51284269c385fdba0f8235104ee7ae7d81fc72435444169eb1"
+  },
+  {
+   "id": 44,
+   "place": "calls",
+   "how": "typed:wen",
+   "site": "typed('wen')",
+   "name": "The Impatient",
+   "hint": "At the Calls Exchange, type the question every caller asks.",
+   "line": "Wen? Now.",
+   "secret": "0xc71324bb22104528b14d3ee690e8df0c36d28a4bcf822ff0f3a206a53ddf7a24"
+  },
+  {
+   "id": 45,
+   "place": "calls",
+   "how": "typed:pump",
+   "site": "typed('moon')",
+   "name": "The Caller",
+   "hint": "At the Calls Exchange, type what every caller hopes the chart does next.",
+   "line": "Called it.",
+   "secret": "0xa8f6a88a23ed9cfdc58d9b32807fb2d36b332a89f7f5698f49a0ce19d7137f6b"
+  },
+  {
+   "id": 46,
+   "place": "aggregator",
+   "how": "taps:name:3:2000",
+   "site": "taps('h1.section-title', 3, 2000)",
+   "name": "The Compass Needle",
+   "hint": "Spin the Route Finder's name: three taps in two seconds.",
+   "line": "This way. Always this way.",
+   "secret": "0xf6c4f6bac739d72175de7b00871e990cd5d8e844c9883298a6cb268ab2e74a7a"
+  },
+  {
+   "id": 47,
+   "place": "market",
+   "how": "typed:radar",
+   "site": "hash('radar')",
+   "name": "The Radar Blip",
+   "hint": "At the Send Marketplace, type the word that's the same backwards.",
+   "line": "Blip. Blip. Ghost.",
+   "secret": "0x61b658b0177708b52c37d04b6cb587672a97f2926c61891c5ee94c5dfd34dc4e"
+  },
+  {
+   "id": 48,
+   "place": "prizeDraw",
+   "how": "bottom",
+   "site": "bottom()",
+   "name": "The Falling Price",
+   "hint": "Scroll the Prize Booth all the way to the bottom, as low as it goes.",
+   "line": "Going once, going twice…",
+   "secret": "0xcf80b6ac76527808c51dc62e0099b86b35a45b1e8d47e08835c640f5e8e110fa"
+  },
+  {
+   "id": 49,
+   "place": "halls",
+   "how": "dwell:art:2500",
+   "site": "dwell('#wk-board .wk-medal', 2500)",
+   "name": "The Medal",
+   "hint": "Admire the Community Halls for two and a half seconds.",
+   "line": "Gold for showing up.",
+   "secret": "0x94b029baa1ea1c8e06cbd972e5571b183b785468cc7bd2fbbb4f539ed93bfc95"
+  },
+  {
+   "id": 50,
+   "place": "halls",
+   "how": "taps:name:3:2000",
+   "site": "taps('#wk-count', 3, 2000)",
+   "name": "The Headcount",
+   "hint": "Count the Community Halls' name: one, two, three taps.",
+   "line": "Ten verified. Eleven with me.",
+   "secret": "0x391a85fe83fc9edab4bdde4c4dee17747ccd22996b1ef86555a1379802a0b2d0"
+  },
+  {
+   "id": 51,
+   "place": "squads",
+   "how": "taps:name:3:2000",
+   "site": "taps('h1.section-title', 3, 2000)",
+   "name": "The Squad Captain",
+   "hint": "Call the roll at Squad HQ: three taps on its name.",
+   "line": "Present!",
+   "secret": "0xe9e43ecb947b57f7b3653011a27bfa231db3b6ae01adc337dddf47c1c6253a81"
+  },
+  {
+   "id": 52,
+   "place": "farm",
+   "how": "typed:village",
+   "site": "hash('village')",
+   "name": "The Villager",
+   "hint": "In the Fields, type what a few farms together make.",
+   "line": "It takes one.",
+   "secret": "0xdb8bdf656beb6449d767ce6c61196b1d142e1e12d7beaf82bd7a9877f54924f2"
+  },
+  {
+   "id": 53,
+   "place": "staking",
+   "how": "taps:name:3:4000",
+   "site": "taps('#cw-tab-holders', 3, 4000)",
+   "name": "The Holder",
+   "hint": "Tap the Staking Temple's name three times in four seconds.",
+   "line": "Holding. Forever.",
+   "secret": "0x2a52e0b93b6a7f8b43f3a4295c3353b4d92aed150f8646942aac5f75aed2b0e4"
+  },
+  {
+   "id": 54,
+   "place": "restaking",
+   "how": "taps:name:3:2000",
+   "site": "taps('.comm-hero-name', 3, 2000)",
+   "name": "The Shrine Keeper",
+   "hint": "Bow to the Compounding Shrine's name three times.",
+   "line": "Compounded.",
+   "secret": "0xbfbee3306966daf4567ce2bb4794b71455c5ad4e951228c13f93cf7e22b131e5"
+  },
+  {
+   "id": 55,
+   "place": "pocket",
+   "how": "dwell:art:6000",
+   "site": "dwell('#comm-members-list', 6000)",
+   "name": "The Window Payer",
+   "hint": "Stare at The Pocket for six seconds.",
+   "line": "Pay me later.",
+   "secret": "0x6cc0487b01fd11fabd02db3ddb4a3696a64b59730f63bbc23a728e62721355f7"
+  },
+  {
+   "id": 56,
+   "place": "monster",
+   "how": "hold:art:2000",
+   "site": "hold('#comm-hero', 2000)",
+   "name": "The Lair Lurker",
+   "hint": "Press and hold the Monster Lair for two seconds, if you dare.",
+   "line": "RAWR. (boo)",
+   "secret": "0xfd4c06f17ad33a6141ad474b50213cd352c36375e9d599fa76e40513dd4b2e31"
+  },
+  {
+   "id": 57,
+   "place": "feeLocker",
+   "how": "typed:holders",
+   "site": "hash('holders')",
+   "name": "The Keyholder",
+   "hint": "At the Fee Locker, type who keeps the fees.",
+   "line": "Locked forever, paid forever.",
+   "secret": "0xb7af43f5f92000d0517c9df333e7d7b1d2fcd849cd760a9545c0f88a318eaf42"
+  },
+  {
+   "id": 58,
+   "place": "squads",
+   "how": "typed:gn",
+   "site": "typed('gn')",
+   "name": "The Night Owl",
+   "hint": "At Squad HQ, say good night the short way.",
+   "line": "gn, squad.",
+   "secret": "0x6e8717c4b9e6cbd4b497e5c87f85fad7dd3405387465f961c26abf825b75753a"
+  },
+  {
+   "id": 59,
+   "place": "curve",
+   "how": "typed:liftoff",
+   "site": "typed('liftoff')",
+   "name": "The Countdown",
+   "hint": "At the Rocket Pad, type what happens at zero.",
+   "line": "3… 2… 1… boo!",
+   "secret": "0x501dcc6700551d549b1af4e9710ea605f2dfee6f51d56728c656aad75ada3431"
+  },
+  {
+   "id": 60,
+   "place": "arcade",
+   "how": "taps:art:5:3000",
+   "site": "taps('#arc-game-h', 5, 3000)",
+   "name": "The Button Masher",
+   "hint": "Mash the Send Arcade: five taps in three seconds.",
+   "line": "High score!",
+   "secret": "0x0305499251d265fab91042216335151c7574cebd70cf8b6bde226454000a91d8"
+  },
+  {
+   "id": 61,
+   "place": "equip",
+   "how": "taps:name:3:2000",
+   "site": "taps('#cmp-h', 3, 2000)",
+   "name": "The Polisher",
+   "hint": "Polish The Armory's name: three taps in two seconds.",
+   "line": "Shiny.",
+   "secret": "0xfa83eb0679df47882a8f7f1126b2b966191f49f6eca683e4a02d72744192645a"
+  },
+  {
+   "id": 62,
+   "place": "monster",
+   "how": "dwell:name:5000",
+   "site": "dwell('#arc-sub', 5000)",
+   "name": "The Watcher",
+   "hint": "Hover over the Monster Lair's name for five seconds.",
+   "line": "I was watching you watch me.",
+   "secret": "0x08350ee2906f73e3141e0ed753ee34c59b3cea9f22af66947c375f827b374d18"
+  },
+  {
+   "id": 63,
+   "place": "arcade",
+   "how": "typed:highscore",
+   "site": "hash('highscore')",
+   "name": "The Champ",
+   "hint": "At the Send Arcade, type what everyone wants on the board.",
+   "line": "New record: one ghost.",
+   "secret": "0x093488d226376c4687273c106dad9dbd6db3c49cb341abe6bafad40eb0dad783"
+  },
+  {
+   "id": 64,
+   "place": "rally",
+   "how": "hold:art:2000",
+   "site": "hold('#arc-game-h', 2000)",
+   "name": "The Firm Grip",
+   "hint": "Press and hold the Rally Stadium for two seconds.",
+   "line": "Diamond grip.",
+   "secret": "0x2c96a04808dd15e7d56b1a1dfd2d4ef67547abd9595e42f59de5505b9b7bec3b"
+  },
+  {
+   "id": 65,
+   "place": "lendVault",
+   "how": "taps:name:3:2000",
+   "site": "taps('h1.section-title', 3, 2000)",
+   "name": "The Vault Knocker",
+   "hint": "Knock three times on the Pooled Vault's name.",
+   "line": "Who's there? Boo.",
+   "secret": "0xac26cae0b746e4c557d59bcf94021fc35362645eeb28039bd8f10f0b981bbe1b"
+  },
+  {
+   "id": 66,
+   "place": "lending",
+   "how": "dwell:art:5000",
+   "site": "dwell('.np-hero-warn', 5000)",
+   "name": "The Cautious One",
+   "hint": "Study the Credit Union for five seconds before you borrow.",
+   "line": "Healthy factor, healthy ghost.",
+   "secret": "0x9acd0bd2dcea32845d81b14f5ae4e09fe87c5dfc4a68937b133fb14605595f00"
+  },
+  {
+   "id": 67,
+   "place": "watchtower",
+   "how": "select:Rug Raids",
+   "site": "select('not advice')",
+   "name": "The Raid Spotter",
+   "hint": "In the Watchtower's description, select the words “Rug Raids”.",
+   "line": "Rugger can't see me.",
+   "secret": "0x68537662d4a732aa2492179d275292e4e81de1a813a8cd2a67b17ef7506f63d7"
+  },
+  {
+   "id": 68,
+   "place": "revenue",
+   "how": "typed:whale",
+   "site": "hash('whale')",
+   "name": "The Whale",
+   "hint": "At the Revenue Well, type the biggest fish in the sea.",
+   "line": "Splash.",
+   "secret": "0x8625e6cfd16b9090ae2ce53bd56e4a5c2275797831d14d37c5212628ad745a95"
+  },
+  {
+   "id": 69,
+   "place": "referral",
+   "how": "taps:name:5:3000",
+   "site": "taps('h1.section-title', 5, 3000)",
+   "name": "The Innkeeper",
+   "hint": "Ring the Crossroads Inn's bell: five taps on its name in three seconds.",
+   "line": "Who sent you? Nobody? Boo.",
+   "secret": "0x09abc43ee33762c6e00501b57f2cee7f27b6d86cfdb76091ae6506ef2890b417"
+  },
+  {
+   "id": 70,
+   "place": "twap",
+   "how": "select:averaged over time",
+   "site": "select('my watchlist')",
+   "name": "The Average",
+   "hint": "In the Oracle Tower's description, select the words “averaged over time”.",
+   "line": "Never too high, never too low.",
+   "secret": "0x053189a67977d4d758361ad0f7b1157e84186b384dfb57d8b0a285dca0a3204d"
+  },
+  {
+   "id": 71,
+   "place": "gauge",
+   "how": "typed:gauge",
+   "site": "hash('gauge')",
+   "name": "The Ballot Box",
+   "hint": "In Town Hall, type the name of the thing you vote on.",
+   "line": "One vote, one ghost.",
+   "secret": "0x1bcd49ff8db59e8984858991f4a7cebad97be041c46f3d9e3fd0f73dcde86a4e"
+  },
+  {
+   "id": 72,
+   "place": "harvest",
+   "how": "bottom",
+   "site": "bottom()",
+   "name": "The Silo Floor",
+   "hint": "Scroll the Harvest Silo all the way to the floor.",
+   "line": "Re-planted.",
+   "secret": "0xeba19bc9b4dfd150c545b76762417bf678a97401dbc0254d112d7919a29104e4"
+  },
+  {
+   "id": 73,
+   "place": "idoffice",
+   "how": "taps:art:5:2000",
+   "site": "taps('#pf-avatar', 5, 2000)",
+   "name": "The Photo Booth",
+   "hint": "Five quick taps on the Send ID Office: say cheese!",
+   "line": "Smile for your Send ID!",
+   "secret": "0xf8e712532d4440fd807930b35e238dab170c37645f4e999e9ff4e1827664564a"
+  },
+  {
+   "id": 74,
+   "place": "power",
+   "how": "taps:art:7:3000",
+   "site": "taps('#gamify-dash .pc-core', 7, 3000)",
+   "name": "The Core",
+   "hint": "Charge the Send Power Tower: seven taps in three seconds.",
+   "line": "Power level: boo.",
+   "secret": "0xdc293f6a72532783313864a8671f0b1ef15b7cedf2c8ffcc48e36cf6c88281db"
+  },
+  {
+   "id": 75,
+   "place": "nftLoan",
+   "how": "taps:host:1:0",
+   "site": "taps('#gamify-dash .eq-op=', 1, 0)",
+   "name": "The Collateral",
+   "hint": "At the Valley Bank, tap the banker once.",
+   "line": "I'm the collateral.",
+   "secret": "0x0668c8fb02c51b69fe15e8e3922863d2d57a8346d5b0d11ea629977eab2a2751"
+  },
+  {
+   "id": 76,
+   "place": "drop",
+   "how": "typed:rekt",
+   "site": "typed('rekt')",
+   "name": "The Rekt",
+   "hint": "At the NFT Gallery, type what happens to bad mints.",
+   "line": "Rekt. But here.",
+   "secret": "0x2735a6a0e990af4ce7ed43ffa456d1c8855d22075620f8a9cc52ccb19e81fd97"
+  },
+  {
+   "id": 77,
+   "place": "vesting",
+   "how": "bottom",
+   "site": "bottom()",
+   "name": "The Late Bloomer",
+   "hint": "Scroll to the bottom of the Vesting Orchard.",
+   "line": "Ripened.",
+   "secret": "0xcfd4df2b18d73c775a9cc43ebd8b3df46f3146e87b4246d7c8a7c762e264b638"
+  },
+  {
+   "id": 78,
+   "place": "airdrop",
+   "how": "taps:name:3:3000",
+   "site": "taps('#dtab-settings', 3, 3000)",
+   "name": "The Parachute",
+   "hint": "Pull the Airdrop Tower's cord: three taps on its name in three seconds.",
+   "line": "Incoming!",
+   "secret": "0x69984d1e8a4814e9c7b0ca10b8583a8a40f5452ff46a8d7eb89c3bb68fbebc16"
+  },
+  {
+   "id": 79,
+   "place": "lockVault",
+   "how": "typed:rekt",
+   "site": "hash('rekt')",
+   "name": "The Unlocked",
+   "hint": "In the Lock Vault, type what you'd be without locks.",
+   "line": "Safe now.",
+   "secret": "0x0e179a82ec2e0feeb3ee3148e40708cba5cd001b4da0da54fe92243d6487761c"
+  },
+  {
+   "id": 80,
+   "place": "loom",
+   "how": "taps:art:1:0",
+   "site": "taps('#gamify-dash .relic-pip.cur', 1, 0)",
+   "name": "The Relic",
+   "hint": "Touch The Loom once.",
+   "line": "Ancient. Tradable. Spooky.",
+   "secret": "0xec5f60a6de722e1ce63cb77ce5fd595a53f67204dc267e071227d2997105aa14"
+  },
+  {
+   "id": 81,
+   "place": "stream",
+   "how": "taps:name:3:2000",
+   "site": "taps('h1.section-title', 3, 2000)",
+   "name": "The Undertow",
+   "hint": "Splash the Revenue Stream's name three times.",
+   "line": "Second by second.",
+   "secret": "0x53c0c79e329cf9d7aebe3787b9b3a58c4d8e2202cc26586a1efd23805f9fe480"
+  },
+  {
+   "id": 82,
+   "place": "uri",
+   "how": "taps:name:1:0",
+   "site": "taps('.def-phon', 1, 0)",
+   "name": "The Card Collector",
+   "hint": "Tap the Card Museum's name once.",
+   "line": "Every card has a ghost.",
+   "secret": "0x750c4aaafb8e47821c8bfd3990b010b272d1b2fbc3936e7872e7e207607dbd22"
+  },
+  {
+   "id": 83,
+   "place": "bribe",
+   "how": "dwell:art:3000",
+   "site": "dwell('#ab-tier', 3000)",
+   "name": "The Barfly",
+   "hint": "Look at the Bribe Tavern for three seconds.",
+   "line": "This one's on me.",
+   "secret": "0x2381b97ae36664100531f8da9735dba13095c47f528e580156c37c46f8d28b2a"
+  },
+  {
+   "id": 84,
+   "place": "grant",
+   "how": "typed:dothemath",
+   "site": "hash('moonmath')",
+   "name": "The Mathematician",
+   "hint": "At the Grants Council, type what every grant asks of you, as one word: do the math.",
+   "line": "The numbers check out.",
+   "secret": "0x77056ac1563c9bec72a3b0edeb7c141066df61b86aed3856ec19ccc50736d47e"
+  },
+  {
+   "id": 85,
+   "place": "feeRouter",
+   "how": "taps:art:3:2000",
+   "site": "taps('.gs-progress-text', 3, 2000)",
+   "name": "The Millstone",
+   "hint": "Turn the Fee Mill: three taps in two seconds.",
+   "line": "Ground fine.",
+   "secret": "0xadeaf626089506a2994750a146093c209f92e7788d236172824035fa8e7d46ea"
+  },
+  {
+   "id": 86,
+   "place": "shop",
+   "how": "bottom",
+   "site": "bottom()",
+   "name": "The Bargain Bin",
+   "hint": "Dig to the bottom of the General Store.",
+   "line": "Everything must go.",
+   "secret": "0xe7b135c63328e45bdd7a4fab531b08c78480f835a55fde407bb00301cb898a58"
+  },
+  {
+   "id": 87,
+   "place": "uri",
+   "how": "select:on-chain card",
+   "site": "select('paper grip')",
+   "name": "The Curator",
+   "hint": "In the Card Museum's description, select the words “on-chain card”.",
+   "line": "Archived forever.",
+   "secret": "0x157a5861ce039fd3dfde4012894c10a99a963658dd0142b779fb5a7c935e162f"
+  },
+  {
+   "id": 88,
+   "place": "treasureDrop",
+   "how": "dwell:art:6000",
+   "site": "dwell('#og-rules', 6000)",
+   "name": "The Stowaway",
+   "hint": "Watch the Sky Dock for six seconds.",
+   "line": "Hitched a ride.",
+   "secret": "0xe62f88e91b1c96399982cce5ce8fb666328671e37dab43126073f924ebfac711"
+  },
+  {
+   "id": 89,
+   "place": "lodge",
+   "how": "taps:name:3:2000",
+   "site": "taps('h1.section-title', 3, 2000)",
+   "name": "The Doorman",
+   "hint": "Knock on the Moderators' Lodge: three taps on its name.",
+   "line": "Members of the lodge only. Kidding.",
+   "secret": "0x4def910b56b234fb5a59e7c6e75a64a8e361e31b3910b55b21181396708c0075"
+  },
+  {
+   "id": 90,
+   "place": "lodge",
+   "how": "typed:help",
+   "site": "typed('help')",
+   "name": "The Helper",
+   "hint": "At the Moderators' Lodge, ask for it in four letters.",
+   "line": "Help is here. Boo.",
+   "secret": "0x999dad71c6b4725a4998ffa1f80bd593992d99cdd4c20d10b6bee9dc82e621af"
+  },
+  {
+   "id": 91,
+   "place": "forum",
+   "how": "dwell:name:15000",
+   "site": "dwell('#post-text', 15000)",
+   "name": "The Ponderer",
+   "hint": "Ponder The Forum's name for fifteen seconds.",
+   "line": "Hmm. Yes. Boo.",
+   "secret": "0x6f02a342059d01d1bffb48132ddd9c98687345023336e155a8ffe0de17caff07"
+  },
+  {
+   "id": 92,
+   "place": "ledger",
+   "how": "taps:art:3:1000",
+   "site": "taps('.dk-addr', 3, 1000)",
+   "name": "The Teller",
+   "hint": "Three taps on the Ledger Bank inside one second.",
+   "line": "Next customer, please.",
+   "secret": "0x6c8b410472ae0047200948e1066a79719d589d4dba0d66c44fc7c4bc56b8d127"
+  },
+  {
+   "id": 93,
+   "place": "kiosk",
+   "how": "taps:art:3:2000",
+   "site": "taps('#dk-how-h', 3, 2000)",
+   "name": "The Kiosk Clerk",
+   "hint": "Three taps on the SendRH.com Kiosk in two seconds.",
+   "line": "That's a website thing. I'm a ghost thing.",
+   "secret": "0x5f5ecacd4f7428bae983cbd8e57fe9de9fd6a6776f19ef0a6d6a17b8758e55ae"
+  },
+  {
+   "id": 94,
+   "place": "crier",
+   "how": "dwell:name:4000",
+   "site": "dwell('#dk-what-h', 4000)",
+   "name": "The Echo",
+   "hint": "Listen at the Town Crier's name for four seconds.",
+   "line": "…ghost… ghost… ghost…",
+   "secret": "0x4593f25e422c5ae690a56eb8b06831c44428bc4cf2e1dcb4dc315ff2a78a60b1"
+  },
+  {
+   "id": 95,
+   "place": "lab",
+   "how": "typed:key",
+   "site": "hash('key')",
+   "name": "The Keymaker",
+   "hint": "In the Cutting Lab, type what opens every lock.",
+   "line": "Cut to fit.",
+   "secret": "0x3eb496720d52004dfc3f37c5b93f0379894e088c61bbd9a8a05d6a24347161e9"
+  },
+  {
+   "id": 96,
+   "place": "crown",
+   "how": "bottom",
+   "site": "bottom()",
+   "name": "The Crown Jewel",
+   "hint": "Scroll Crown Hall to the bottom of its vault.",
+   "line": "The real treasure was the ghost.",
+   "secret": "0x58110feaffcf1eae5dda4f7a68d6f1a0b52679d9baa487d9889e988055e816bb"
+  },
+  {
+   "id": 97,
+   "place": "chronicle",
+   "how": "typed:s99",
+   "site": "hash('s99')",
+   "name": "The Footnote",
+   "hint": "In the Chronicle, type the white paper's last section: s99.",
+   "line": "See section 99.",
+   "secret": "0x5bfb3c6b49265103b4e60c6b1de196ff0c90df774888aaa7a988d942de43c556"
+  },
+  {
+   "id": 98,
+   "place": "codex",
+   "how": "dwell:art:4000",
+   "site": "dwell('.wp-colophon', 4000)",
+   "name": "The Colophon",
+   "hint": "Gaze at the Codex Library for four seconds.",
+   "line": "Set in ghost type.",
+   "secret": "0xf376725882f55d4ba59f3ad20d1002a02a97ba5c4db9932899ea382224cddbec"
+  },
+  {
+   "id": 99,
+   "place": "stats",
+   "how": "stay:900000",
+   "site": "stay(900000)",
+   "name": "The Statistician",
+   "hint": "Stay in the Stats Hall for fifteen minutes.",
+   "line": "You are now a statistic.",
+   "secret": "0xceb7956585b1a458f9a39e7b7eb846ac76f8407f9ff2022fc284e62c3019fa72"
+  },
+  {
+   "id": 100,
+   "place": "forge",
+   "how": "select:call into the void",
+   "site": "select('version 1')",
+   "name": "The Void",
+   "hint": "In the Diamond Forge's description, select the words “call into the void”.",
+   "line": "The void calls back.",
+   "secret": "0x83905ca63710ed94cb7f51ae779f3c99ba6d8f670ac4e25d6aaba6245d386cb2"
+  }
+ ]
+}

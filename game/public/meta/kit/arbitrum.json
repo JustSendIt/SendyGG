@@ -1,0 +1,867 @@
+{
+  "kit": 1,
+  "name": "Arbitrum World",
+  "slug": "arbitrum",
+  "about": "An unofficial, educational fan world: a medieval keep-and-bailey castle on a highland, a room for each part of Arbitrum in its lower bailey and upper ward, each explaining it and linking to its real page.",
+  "banner": "Unofficial fan world made with the Sendy World Kit. This world is not affiliated with, endorsed by, or officially connected with Offchain Labs, the Arbitrum Foundation or the ArbitrumDAO. Nothing here is financial advice.",
+  "theme": {
+    "style": "ribbon",
+    "sky": "day",
+    "music": "forge",
+    "accent": "#10e1ff",
+    "trim": "#10e1ff",
+    "trim2": "#016be5",
+    "ink": "#05163d",
+    "paper": "#ffffff",
+    "building": "#8f969c",
+    "roof": "#2c3a52",
+    "water": "#1d3d66",
+    "ground": {
+      "top": "#5b6b44",
+      "lip": "#6f7b57",
+      "rock": "#55585a",
+      "rock2": "#34373a",
+      "road": "#7d7e72"
+    },
+    "land": "contained",
+    "stone": "#8f969c",
+    "slate": "#2c3a52"
+  },
+  "islands": [
+    {
+      "id": "keep",
+      "name": "The Highland",
+      "x": 0,
+      "z": 4,
+      "r": 86,
+      "biome": "heights",
+      "plants": "some"
+    },
+    {
+      "id": "north",
+      "name": "The Highland",
+      "x": 0,
+      "z": -50,
+      "r": 52,
+      "biome": "heights",
+      "plants": "some"
+    }
+  ],
+  "bridges": [],
+  "spawn": {
+    "x": 0,
+    "z": 40,
+    "ry": 180
+  },
+  "objects": [
+    {
+      "id": "readme",
+      "kind": "kit",
+      "ref": "room",
+      "x": 14,
+      "z": 56,
+      "ry": 180,
+      "s": 1,
+      "label": "The Welcome Room",
+      "act": {
+        "type": "read",
+        "title": "Before you start",
+        "text": "An unofficial fan world, not affiliated with, endorsed by, or officially connected with Offchain Labs, the Arbitrum Foundation or the ArbitrumDAO.\n\nEach building teaches one thing and links to the real page. Nobody here will ever ask for your keys or seed phrase."
+      }
+    },
+    {
+      "id": "keep",
+      "kind": "kit",
+      "ref": "roomgate",
+      "x": 0,
+      "z": 56,
+      "ry": 180,
+      "s": 1,
+      "label": "The Rollup Gate",
+      "act": {
+        "type": "link",
+        "url": "https://docs.arbitrum.io/get-started/arbitrum-introduction",
+        "title": "What is Arbitrum?",
+        "text": "Arbitrum runs on top of Ethereum. It's an optimistic rollup: it treats an assertion about its state as valid unless someone challenges it, through its dispute protocol, BoLD."
+      }
+    },
+    {
+      "id": "gas",
+      "kind": "kit",
+      "ref": "roomexchange",
+      "x": -14,
+      "z": 56,
+      "ry": 180,
+      "s": 1,
+      "label": "The Gas Counting House",
+      "act": {
+        "type": "read",
+        "title": "What pays for gas?",
+        "text": "Transactions on Arbitrum pay their fees in ETH. The ARB token doesn't pay fees: it's for governance."
+      }
+    },
+    {
+      "id": "bold",
+      "kind": "kit",
+      "ref": "roomguard",
+      "x": -27,
+      "z": 43,
+      "ry": 90,
+      "s": 1,
+      "label": "The BoLD Guardroom",
+      "act": {
+        "type": "link",
+        "url": "https://docs.arbitrum.io/get-started/arbitrum-introduction",
+        "title": "BoLD",
+        "text": "BoLD (Bounded Liquidity Delay) is Arbitrum's dispute protocol for optimistic rollups. It lets anyone validate the chain: permissionless validation."
+      }
+    },
+    {
+      "id": "gate",
+      "kind": "kit",
+      "ref": "roomgate",
+      "x": -27,
+      "z": 29,
+      "ry": 90,
+      "s": 1,
+      "label": "The Bridge Gate",
+      "act": {
+        "type": "link",
+        "url": "https://portal.arbitrum.io/bridge",
+        "title": "The official bridge",
+        "text": "Move ETH and tokens between Ethereum and Arbitrum. Through the native bridge, a withdrawal back to Ethereum typically takes about 6.4 days, the challenge period."
+      }
+    },
+    {
+      "id": "relaypost",
+      "kind": "kit",
+      "ref": "room",
+      "x": -27,
+      "z": 15,
+      "ry": 90,
+      "s": 1,
+      "label": "Relay's Post"
+    },
+    {
+      "id": "stylus",
+      "kind": "kit",
+      "ref": "roomworkshop",
+      "x": -27,
+      "z": -7,
+      "ry": 90,
+      "s": 1,
+      "label": "The Stylus Workshop",
+      "act": {
+        "type": "link",
+        "url": "https://docs.arbitrum.io/stylus/quickstart",
+        "title": "Stylus",
+        "text": "With Stylus, smart contracts can be written in Rust, C and C++ alongside Solidity. Read the docs' current notices before you deploy."
+      },
+      "y": 4.8
+    },
+    {
+      "id": "chains",
+      "kind": "kit",
+      "ref": "roommap",
+      "x": -27,
+      "z": -21,
+      "ry": 90,
+      "s": 1,
+      "label": "The Chains Map Room",
+      "act": {
+        "type": "link",
+        "url": "https://docs.arbitrum.io/arbitrum-essentials/public-chains",
+        "title": "Arbitrum's public chains",
+        "text": "Arbitrum One is a child chain optimistic rollup on Ethereum. The docs describe each public chain, Arbitrum Nova included."
+      },
+      "y": 4.8
+    },
+    {
+      "id": "forge",
+      "kind": "kit",
+      "ref": "roomforge",
+      "x": -27,
+      "z": -35,
+      "ry": 90,
+      "s": 1,
+      "label": "The Chain Forge",
+      "act": {
+        "type": "link",
+        "url": "https://docs.arbitrum.io/launch-arbitrum-chain/overview/introduction",
+        "title": "Arbitrum chains",
+        "text": "Arbitrum chains are dedicated chains built with Arbitrum technology. Robinhood Chain is one: its docs say it's built on Arbitrum."
+      },
+      "y": 4.8
+    },
+    {
+      "id": "dao",
+      "kind": "kit",
+      "ref": "roomcouncil",
+      "x": 0,
+      "z": -24,
+      "ry": 0,
+      "s": 1,
+      "label": "The Council Chamber",
+      "act": {
+        "type": "link",
+        "url": "https://docs.arbitrum.foundation/gentle-intro-dao-governance",
+        "title": "ArbitrumDAO governance",
+        "text": "ARB is a governance token: holders can vote on ArbitrumDAO proposals, or delegate their votes to someone else."
+      },
+      "y": 4.8
+    },
+    {
+      "id": "docs",
+      "kind": "kit",
+      "ref": "roomlibrary",
+      "x": 27,
+      "z": -35,
+      "ry": -90,
+      "s": 1,
+      "label": "The Docs Library",
+      "act": {
+        "type": "link",
+        "url": "https://docs.arbitrum.io/",
+        "title": "The Arbitrum docs",
+        "text": "Guides for users and builders: bridging, building apps, running a node, and launching a chain."
+      },
+      "y": 4.8
+    },
+    {
+      "id": "foundation",
+      "kind": "kit",
+      "ref": "room",
+      "x": 27,
+      "z": -21,
+      "ry": -90,
+      "s": 1,
+      "label": "The Foundation Hall",
+      "act": {
+        "type": "link",
+        "url": "https://arbitrum.foundation/",
+        "title": "The Arbitrum Foundation",
+        "text": "The Arbitrum Foundation supports the development and governance of Arbitrum technology."
+      },
+      "y": 4.8
+    },
+    {
+      "id": "portal",
+      "kind": "kit",
+      "ref": "roommap",
+      "x": 27,
+      "z": -7,
+      "ry": -90,
+      "s": 1,
+      "label": "The Ecosystem Map Room",
+      "act": {
+        "type": "link",
+        "url": "https://portal.arbitrum.io/",
+        "title": "The Arbitrum Portal",
+        "text": "Explore apps and projects across the Arbitrum ecosystem."
+      },
+      "y": 4.8
+    },
+    {
+      "id": "home",
+      "kind": "kit",
+      "ref": "room",
+      "x": 27,
+      "z": 15,
+      "ry": -90,
+      "s": 1,
+      "label": "The Arbitrum Hall",
+      "act": {
+        "type": "link",
+        "url": "https://arbitrum.io/",
+        "title": "Arbitrum's home",
+        "text": "Arbitrum's own site."
+      }
+    },
+    {
+      "id": "trm22m10",
+      "kind": "kit",
+      "ref": "terrace",
+      "x": -22,
+      "z": -10,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "trm22m30",
+      "kind": "kit",
+      "ref": "terrace",
+      "x": -22,
+      "z": -30,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "trm22m50",
+      "kind": "kit",
+      "ref": "terrace",
+      "x": -22,
+      "z": -50,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "tr0m10",
+      "kind": "kit",
+      "ref": "terrace",
+      "x": 0,
+      "z": -10,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "tr0m30",
+      "kind": "kit",
+      "ref": "terrace",
+      "x": 0,
+      "z": -30,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "tr0m50",
+      "kind": "kit",
+      "ref": "terrace",
+      "x": 0,
+      "z": -50,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "tr22m10",
+      "kind": "kit",
+      "ref": "terrace",
+      "x": 22,
+      "z": -10,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "tr22m30",
+      "kind": "kit",
+      "ref": "terrace",
+      "x": 22,
+      "z": -30,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "tr22m50",
+      "kind": "kit",
+      "ref": "terrace",
+      "x": 22,
+      "z": -50,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "stw",
+      "kind": "kit",
+      "ref": "flight",
+      "x": -25.5,
+      "z": 3.92,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "stml",
+      "kind": "kit",
+      "ref": "flight",
+      "x": -2.55,
+      "z": 3.92,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "stmr",
+      "kind": "kit",
+      "ref": "flight",
+      "x": 2.55,
+      "z": 3.92,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "ste",
+      "kind": "kit",
+      "ref": "flight",
+      "x": 25.5,
+      "z": 3.92,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "pfm17m05",
+      "kind": "kit",
+      "ref": "parapet",
+      "x": -17,
+      "y": 4.8,
+      "z": -0.4,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "pfm9m1",
+      "kind": "kit",
+      "ref": "parapet",
+      "x": -9.1,
+      "y": 4.8,
+      "z": -0.4,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "pf9m1",
+      "kind": "kit",
+      "ref": "parapet",
+      "x": 9.1,
+      "y": 4.8,
+      "z": -0.4,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "pf17m05",
+      "kind": "kit",
+      "ref": "parapet",
+      "x": 17.1,
+      "y": 4.8,
+      "z": -0.4,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "psm1m46m1",
+      "kind": "kit",
+      "ref": "parapet",
+      "x": -32.7,
+      "y": 4.8,
+      "z": -46.1,
+      "ry": 90,
+      "s": 1
+    },
+    {
+      "id": "psm1m54m1",
+      "kind": "kit",
+      "ref": "parapet",
+      "x": -32.7,
+      "y": 4.8,
+      "z": -54.1,
+      "ry": 90,
+      "s": 1
+    },
+    {
+      "id": "ps1m46m1",
+      "kind": "kit",
+      "ref": "parapet",
+      "x": 32.7,
+      "y": 4.8,
+      "z": -46.1,
+      "ry": 90,
+      "s": 1
+    },
+    {
+      "id": "ps1m54m1",
+      "kind": "kit",
+      "ref": "parapet",
+      "x": 32.7,
+      "y": 4.8,
+      "z": -54.1,
+      "ry": 90,
+      "s": 1
+    },
+    {
+      "id": "pb0",
+      "kind": "kit",
+      "ref": "parapet",
+      "x": -28.9,
+      "y": 4.8,
+      "z": -59.6,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "pb1",
+      "kind": "kit",
+      "ref": "parapet",
+      "x": -20.6,
+      "y": 4.8,
+      "z": -59.6,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "pb2",
+      "kind": "kit",
+      "ref": "parapet",
+      "x": -12.4,
+      "y": 4.8,
+      "z": -59.6,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "pb3",
+      "kind": "kit",
+      "ref": "parapet",
+      "x": -4.1,
+      "y": 4.8,
+      "z": -59.6,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "pb4",
+      "kind": "kit",
+      "ref": "parapet",
+      "x": 4.1,
+      "y": 4.8,
+      "z": -59.6,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "pb5",
+      "kind": "kit",
+      "ref": "parapet",
+      "x": 12.4,
+      "y": 4.8,
+      "z": -59.6,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "pb6",
+      "kind": "kit",
+      "ref": "parapet",
+      "x": 20.6,
+      "y": 4.8,
+      "z": -59.6,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "pb7",
+      "kind": "kit",
+      "ref": "parapet",
+      "x": 28.9,
+      "y": 4.8,
+      "z": -59.6,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "keeptower",
+      "kind": "kit",
+      "ref": "keep",
+      "x": 0,
+      "y": 4.8,
+      "z": -48,
+      "ry": 0,
+      "s": 1,
+      "label": "The Keep"
+    },
+    {
+      "id": "rill",
+      "kind": "kit",
+      "ref": "fountainrill",
+      "x": 0,
+      "z": 20,
+      "ry": 0,
+      "s": 0.6,
+      "label": "The rill"
+    },
+    {
+      "id": "well",
+      "kind": "kit",
+      "ref": "well",
+      "x": -12,
+      "z": 22,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "banm847",
+      "kind": "kit",
+      "ref": "banner",
+      "x": -8,
+      "z": 47,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "ban847",
+      "kind": "kit",
+      "ref": "banner",
+      "x": 8,
+      "z": 47,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "banm910",
+      "kind": "kit",
+      "ref": "banner",
+      "x": -9,
+      "z": 10,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "ban910",
+      "kind": "kit",
+      "ref": "banner",
+      "x": 9,
+      "z": 10,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "torh",
+      "kind": "portal",
+      "ref": "ring",
+      "x": 26.5,
+      "z": 28,
+      "ry": -90,
+      "s": 1,
+      "label": "Robinhood World",
+      "act": {
+        "type": "portal",
+        "to": "robinhoodworld"
+      }
+    },
+    {
+      "id": "uni",
+      "kind": "portal",
+      "ref": "ring",
+      "x": 26.5,
+      "z": 36,
+      "ry": -90,
+      "s": 1,
+      "label": "Sendy Universe",
+      "act": {
+        "type": "portal",
+        "to": "world"
+      }
+    },
+    {
+      "id": "worlds",
+      "kind": "portal",
+      "ref": "ring",
+      "x": 26.5,
+      "z": 44,
+      "ry": -90,
+      "s": 1,
+      "label": "Worlds",
+      "act": {
+        "type": "portal",
+        "to": "worlds"
+      }
+    },
+    {
+      "id": "ew",
+      "kind": "kit",
+      "ref": "curtain",
+      "x": 31.6,
+      "z": 36,
+      "ry": 90,
+      "s": 1
+    },
+    {
+      "id": "ctm3362",
+      "kind": "kit",
+      "ref": "squaretower",
+      "x": -33,
+      "z": 62,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "ct3362",
+      "kind": "kit",
+      "ref": "squaretower",
+      "x": 33,
+      "z": 62,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "ct3322",
+      "kind": "kit",
+      "ref": "squaretower",
+      "x": 33,
+      "z": 22,
+      "ry": 0,
+      "s": 1
+    },
+    {
+      "id": "ctm33m60",
+      "kind": "kit",
+      "ref": "squaretower",
+      "x": -33,
+      "z": -60,
+      "ry": 0,
+      "s": 1,
+      "y": 4.8
+    },
+    {
+      "id": "ct33m60",
+      "kind": "kit",
+      "ref": "squaretower",
+      "x": 33,
+      "z": -60,
+      "ry": 0,
+      "s": 1,
+      "y": 4.8
+    },
+    {
+      "id": "rollupgate",
+      "kind": "kit",
+      "ref": "gatehouse",
+      "x": 0,
+      "z": 68.5,
+      "ry": 0,
+      "s": 1,
+      "label": "The gatehouse"
+    },
+    {
+      "id": "drawbridge",
+      "kind": "kit",
+      "ref": "drawbridge",
+      "x": 0,
+      "z": 82,
+      "ry": 0,
+      "s": 1.35,
+      "label": "The drawbridge"
+    }
+  ],
+  "npcs": [
+    {
+      "id": "navi",
+      "name": "Navi",
+      "look": "upbot",
+      "x": -5,
+      "z": 41,
+      "ry": 160,
+      "lines": [
+        "gm! Welcome to Arbitrum World, an unofficial fan world.",
+        "Arbitrum runs on top of Ethereum. Follow the quest card, and press E at each door.",
+        "Nobody here will ever ask for your keys or seed phrase, and no page you open should either."
+      ]
+    },
+    {
+      "id": "relay",
+      "name": "Relay",
+      "look": "whale",
+      "x": -28.4,
+      "z": 12,
+      "ry": 90,
+      "lines": [
+        "Deposits come in from Ethereum. Going back the native way takes about 6.4 days.",
+        "That wait is the challenge period: time for anyone to dispute a wrong result.",
+        "Always bridge from the official page, and check the address bar."
+      ]
+    },
+    {
+      "id": "delegate",
+      "name": "Delegate",
+      "look": "wizard",
+      "x": 28.4,
+      "z": 18,
+      "ry": -90,
+      "lines": [
+        "ARB doesn't pay for gas: ETH does. ARB is for voting.",
+        "You can vote yourself, or delegate your votes to someone you trust.",
+        "Proposals are discussed in the open before they're voted on."
+      ]
+    }
+  ],
+  "loop": {
+    "title": "Arbitrum 101",
+    "intro": "You're in the castle's lower bailey. Eleven stops lead through the west range, up the stair to the Council Chamber before the keep, and down the east stair. Each room explains something about Arbitrum and links to its real page. The quest card's Rooms button hops you to any room.",
+    "done": "You've toured Arbitrum World: rollups, BoLD, gas, the bridge, Stylus, Arbitrum chains and governance. Remember: only ever bridge from the official page. The east stair takes you back down to the courtyard, past the Docs Library, the Foundation Hall and the Arbitrum Hall.",
+    "steps": [
+      {
+        "id": "s1",
+        "title": "Say gm to Navi",
+        "text": "Your guide is by the spawn. Press E to talk.",
+        "target": "navi",
+        "do": "talk"
+      },
+      {
+        "id": "s2",
+        "title": "The Welcome Room",
+        "text": "Behind you as you arrive: the room to the right of the gate. Read its notice.",
+        "target": "readme",
+        "do": "read"
+      },
+      {
+        "id": "s3",
+        "title": "The Rollup Gate",
+        "text": "Next door west: the gate hall, the way in from the drawbridge.",
+        "target": "keep",
+        "do": "link"
+      },
+      {
+        "id": "s4",
+        "title": "The Gas Counting House",
+        "text": "Through the gate hall's west door: the counting house.",
+        "target": "gas",
+        "do": "read"
+      },
+      {
+        "id": "s5",
+        "title": "The BoLD Guardroom",
+        "text": "Through the corner passage into the west range: its first room.",
+        "target": "bold",
+        "do": "link"
+      },
+      {
+        "id": "s6",
+        "title": "The Bridge Gate",
+        "text": "The next room north: the postern out to the bridge.",
+        "target": "gate",
+        "do": "link"
+      },
+      {
+        "id": "s7",
+        "title": "Talk to Relay",
+        "text": "In Relay's Post, the next room north.",
+        "target": "relay",
+        "do": "talk"
+      },
+      {
+        "id": "s8",
+        "title": "The Stylus Workshop",
+        "text": "Up the west stair to the upper ward: its first room.",
+        "target": "stylus",
+        "do": "link"
+      },
+      {
+        "id": "s9",
+        "title": "The Chain Forge",
+        "text": "Two rooms on, at the end of the upper west range.",
+        "target": "forge",
+        "do": "link"
+      },
+      {
+        "id": "s10",
+        "title": "The Council Chamber",
+        "text": "Before the keep, in the middle of the upper ward: governance and the DAO.",
+        "target": "dao",
+        "do": "link"
+      },
+      {
+        "id": "s11",
+        "title": "The Ecosystem Map Room",
+        "text": "Through the upper east range to its last room, at the top of the east stair.",
+        "target": "portal",
+        "do": "link"
+      }
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+/* The Monster Lair. Every font-size is max(var(--text-floor), …). */
+.pl-mon-stage { background: radial-gradient(50% 40% at 78% 70%, rgba(255, 93, 93, 0.18), transparent 70%), radial-gradient(60% 45% at 50% 100%, rgba(255, 179, 64, 0.14), transparent 70%), linear-gradient(180deg, #0d0a0c 0%, #171013 60%, #24170f 60%, #150e09 100%); }
+.pl-mon-foe { font-size: max(var(--text-floor), 6.4rem); line-height: 1; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 22px rgba(255, 93, 93, 0.35)); animation: pl-mon-breathe 2.4s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes pl-mon-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05, 0.97); } }
+.pl-mon-empty { font-size: max(var(--text-floor), 4rem); opacity: 0.5; }
+.pl-mon-tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.pl-mon-tab { min-height: 44px; padding: 0.4rem 1rem; border-radius: var(--r-pill); border: 1.5px solid var(--ctl-fill-lo); background: var(--ctl-fill-lo); color: var(--ctl-ink); font: inherit; font-weight: 900; font-size: max(var(--text-floor), 0.95rem); cursor: pointer; }
+.pl-mon-tab[aria-selected="true"] { background: var(--green-bright); border-color: var(--green-bright); box-shadow: 0 0 14px var(--glow-g); }
+.pl-mon-tiles { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+.pl-mon-tiles .loot-icon { font-size: max(var(--text-floor), 2.4rem); }
+.pl-mon-odds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 0.5rem; }
+.pl-mon-luck { display: grid; gap: 0.25rem; padding: 0.5rem 0.7rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--o-edge); }
+.pl-mon-altar { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 0.8rem; align-items: center; }
+.pl-mon-pile { position: relative; height: 120px; border-radius: var(--r-3); background: radial-gradient(circle at 50% 80%, rgba(255, 179, 64, 0.3), transparent 65%), var(--glass-well); border: 1px solid var(--o-edge); overflow: hidden; }
+.pl-mon-pile span { position: absolute; left: calc(50% - 0.7em + (var(--i) * 7px - 38px) * 0.4); bottom: calc(10px + var(--i) * 7px); font-size: max(var(--text-floor), 1.6rem); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5)); }
+.pl-mon-pile .pl-mon-pile-empty { left: 50%; bottom: 30%; transform: translateX(-50%); font-size: max(var(--text-floor), 2.4rem); opacity: 0.7; }
+.pl-mon-rugger { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.6rem; align-items: center; padding: 0.4rem 0.6rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--r-edge); }
+.pl-mon-rugger .stack { gap: 0.1rem; }
+.pl-mon-pens { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 0.6rem; align-items: end; }
+.pl-mon-loadwrap { display: flex; align-items: end; }
+@media (max-width: 560px) {
+  .pl-mon-foe { font-size: max(var(--text-floor), 4.6rem); }
+  .pl-mon-altar { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .pl-mon-foe { animation: none; } }
+html.motion-off .pl-mon-foe { animation: none; }

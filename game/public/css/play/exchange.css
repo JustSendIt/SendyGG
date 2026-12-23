@@ -1,0 +1,44 @@
+/* The Hero Exchange's play layer: hero cards on the trading floor, the stall, the board. */
+.pl-exchange-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 0.8rem; }
+.pl-exchange-empty { padding: 0.6rem 0; }
+.pl-exchange-card {
+  --rar: #c9cfc0; position: relative; display: grid; gap: 0.55rem; align-content: start; padding: 0.85rem; border-radius: var(--r-3);
+  background: radial-gradient(90% 60% at 20% 0%, color-mix(in srgb, var(--rar) 16%, transparent), transparent 70%), var(--glass-well);
+  border: 2px solid color-mix(in srgb, var(--rar) 50%, transparent); box-shadow: var(--shadow-1);
+}
+.pl-exchange-card.rarity-rare { --rar: var(--diamond); } .pl-exchange-card.rarity-epic { --rar: #b98cff; } .pl-exchange-card.rarity-legendary { --rar: var(--gold); }
+.pl-exchange-card.is-mine { border-style: dashed; border-color: var(--g-lit); }
+.pl-exchange-card.is-mine::before { content: "YOUR LISTING"; position: absolute; top: -10px; left: 12px; padding: 0 8px; border-radius: 999px; background: var(--green-bright); color: var(--on-green); font-weight: 900; letter-spacing: 0.06em; font-size: max(var(--text-floor), 0.66rem); }
+.pl-exchange-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.6rem; align-items: center; }
+.pl-exchange-face { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; font-size: max(var(--text-floor), 2rem); background: radial-gradient(circle at 40% 30%, color-mix(in srgb, var(--rar) 30%, var(--ink-3)), var(--ink-1)); border: 2px solid color-mix(in srgb, var(--rar) 60%, transparent); }
+.pl-exchange-who { display: grid; min-width: 0; }
+.pl-exchange-name { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.2rem); color: var(--text); letter-spacing: 0.02em; overflow-wrap: anywhere; line-height: 1.15; }
+.pl-exchange-who small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.78rem); }
+.pl-exchange-price { grid-column: 1 / -1; justify-self: start; padding: 0.2rem 0.75rem; border-radius: 999px; font-family: var(--font-disp); font-size: max(var(--text-floor), 1.1rem); letter-spacing: 0.02em; color: var(--gold); background: var(--o-tint); border: 1.5px solid var(--o-edge); }
+.pl-exchange-price.is-eth { color: var(--diamond); background: var(--d-tint); border-color: var(--d-edge); }
+.pl-exchange-stats { display: flex; flex-wrap: wrap; gap: 0.3rem 0.7rem; font-weight: 800; font-size: max(var(--text-floor), 0.85rem); color: var(--text-dim); }
+.pl-exchange-gear { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.25rem; }
+.pl-exchange-gear span { display: grid; place-items: center; aspect-ratio: 1; border-radius: 8px; background: var(--ink-1); border: 1px solid var(--ink-5); font-size: max(var(--text-floor), 1.05rem); opacity: 0.35; filter: grayscale(1); }
+.pl-exchange-gear span.on { opacity: 1; filter: none; border-color: var(--o-edge); }
+.pl-exchange-offers { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.pl-exchange-offers .verb, .pl-exchange-card > .stack > .verb { min-height: 44px; padding: 0.35rem 0.8rem; }
+.pl-exchange-mine { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 0.45rem; }
+.pl-exchange-pick {
+  --rar: #c9cfc0; display: grid; justify-items: center; gap: 0.05rem; padding: 0.5rem 0.3rem; border-radius: var(--r-2); cursor: pointer; font: inherit; color: var(--text); text-align: center;
+  background: radial-gradient(circle at 50% 25%, color-mix(in srgb, var(--rar) 18%, var(--ink-3)), var(--ink-1)); border: 2px solid color-mix(in srgb, var(--rar) 55%, transparent);
+}
+.pl-exchange-pick.rarity-rare { --rar: var(--diamond); } .pl-exchange-pick.rarity-epic { --rar: #b98cff; } .pl-exchange-pick.rarity-legendary { --rar: var(--gold); }
+.pl-exchange-pick span { font-size: max(var(--text-floor), 1.8rem); line-height: 1.1; }
+.pl-exchange-pick b { font-size: max(var(--text-floor), 0.85rem); overflow-wrap: anywhere; }
+.pl-exchange-pick small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.72rem); }
+.pl-exchange-pick[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--green-bright), 0 0 20px var(--glow-g); }
+.pl-exchange-pick:disabled { cursor: not-allowed; opacity: 0.5; }
+.pl-exchange-split { font-weight: 700; color: var(--text-dim); font-size: max(var(--text-floor), 0.88rem); min-height: 1.4em; }
+.pl-exchange-traders { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.pl-exchange-stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.5rem; }
+.pl-exchange-tape { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.pl-exchange-tape .chip { white-space: normal; }
+.pl-exchange-pick .chip { margin-top: 0.2rem; padding: 0.1rem 0.45rem; font-size: max(var(--text-floor), 0.7rem); }
+
+/* on a phone the glowing station (the thing to do now) comes first */
+@media (max-width: 640px) { .pl-exchange-grid > .station-glow { order: -1; } }

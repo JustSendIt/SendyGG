@@ -1,0 +1,42 @@
+/* The Launch Escrow's play layer: a notary's office where every launch is a manila file with a rubber stamp. */
+.pl-rugEscrow-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 0.5rem; }
+.pl-rugEscrow-pledge { margin: 0; padding: 0.5rem 0.75rem; border-radius: var(--r-2); background: rgba(255, 226, 160, 0.08); border: 1px dashed rgba(255, 226, 160, 0.45); font-size: max(var(--text-floor), 0.92rem); }
+.pl-rugEscrow-chat:empty { display: none; }
+.pl-rugEscrow-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0.8rem; }
+.pl-rugEscrow-file { position: relative; display: grid; gap: 0.45rem; padding: 1.4rem 0.8rem 0.8rem; border-radius: 4px 14px 10px 10px; min-width: 0;
+  background: linear-gradient(180deg, #e9d3a1 0%, #dcc189 100%); color: #2b2010; border: 1px solid #b89a5e; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35); }
+.pl-rugEscrow-file::before { content: ""; position: absolute; left: 12px; top: -10px; width: 38%; height: 14px; border-radius: 8px 8px 0 0; background: #e9d3a1; border: 1px solid #b89a5e; border-bottom: none; }
+.pl-rugEscrow-file .dim, .pl-rugEscrow-file small { color: #5a4724; }
+.pl-rugEscrow-file .meter, .pl-rugEscrow-file .rewards, .pl-rugEscrow-file .chip:not(.red) { color: var(--text-1, #f4f1ff); }
+.pl-rugEscrow-file .meter { background: rgba(20, 14, 6, 0.85); border-radius: var(--r-2); padding: 0.35rem 0.5rem; }
+.pl-rugEscrow-filehead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem; }
+.pl-rugEscrow-filehead b { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.1rem); overflow-wrap: anywhere; }
+.pl-rugEscrow-stamp { display: inline-block; padding: 0.15rem 0.55rem; border: 3px double currentColor; border-radius: 6px; transform: rotate(-4deg); font-weight: 900; letter-spacing: 0.04em; font-size: max(var(--text-floor), 0.85rem); background: rgba(255, 255, 255, 0.35); }
+.pl-rugEscrow-file.is-active .pl-rugEscrow-stamp { color: #1f6b2a; }
+.pl-rugEscrow-file.is-breached .pl-rugEscrow-stamp { color: #a3141c; animation: pl-rugEscrow-thud 0.5s var(--ease-out); }
+.pl-rugEscrow-file.is-refunding .pl-rugEscrow-stamp { color: #a35a00; }
+.pl-rugEscrow-file.is-closed { filter: saturate(0.6); }
+.pl-rugEscrow-file.is-closed .pl-rugEscrow-stamp { color: #333; }
+.pl-rugEscrow-file.is-breached { box-shadow: 0 0 0 2px rgba(163, 20, 28, 0.6), 0 6px 14px rgba(0, 0, 0, 0.35); }
+.pl-rugEscrow-promises { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+.pl-rugEscrow-promises li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding: 0.25rem 0.45rem; border-radius: 6px; background: rgba(255, 255, 255, 0.35); font-size: max(var(--text-floor), 0.88rem); font-weight: 700; }
+.pl-rugEscrow-promises li.is-broken { background: rgba(163, 20, 28, 0.18); }
+.pl-rugEscrow-promises .chip.gold { color: #4a3300; background: rgba(255, 179, 64, 0.55); border-color: rgba(163, 90, 0, 0.6); }
+.pl-rugEscrow-file .rewards { background: rgba(20, 14, 6, 0.85); border-radius: var(--r-2); padding: 0.3rem 0.45rem; }
+.pl-rugEscrow-file .rewards:empty { display: none; }
+.pl-rugEscrow-file .station-actions .verb { padding: 0.5rem 0.8rem; font-size: max(var(--text-floor), 0.88rem); }
+.pl-rugEscrow-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 0.45rem; }
+.pl-rugEscrow-trust { margin: 0; padding: 0.55rem 0.8rem; border-left: 4px solid var(--o-edge, #ffb340); background: var(--glass-well); border-radius: 0 var(--r-2) var(--r-2) 0; font-style: italic; font-size: max(var(--text-floor), 0.9rem); }
+
+@keyframes pl-rugEscrow-thud { 0% { transform: rotate(-4deg) scale(2.2); opacity: 0; } 70% { transform: rotate(-4deg) scale(0.92); opacity: 1; } 100% { transform: rotate(-4deg) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .pl-rugEscrow-file.is-breached .pl-rugEscrow-stamp { animation: none; } }
+html.motion-off .pl-rugEscrow-file.is-breached .pl-rugEscrow-stamp { animation: none; }
+
+/* folded shelf: the owner's desk, collapsed at the bottom of the building */
+.pl-rugEscrow-fold { grid-column: 1 / -1; display: grid; gap: 0.8rem; }
+.pl-rugEscrow-fold > summary { list-style: none; cursor: pointer; justify-self: start; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; padding: 0.6rem 1.15rem; border-radius: 18px; background: var(--ctl-fill); color: var(--ctl-ink); border: 2px solid var(--ctl-fill); font-weight: 900; font-size: max(var(--text-floor), 1rem); box-shadow: 0 4px 0 var(--green-dark); }
+.pl-rugEscrow-fold > summary::-webkit-details-marker { display: none; }
+.pl-rugEscrow-fold > summary::after { content: "▾"; transition: transform var(--dur-2) ease; }
+.pl-rugEscrow-fold[open] > summary::after { transform: rotate(180deg); }
+.pl-rugEscrow-fold > summary:hover { background: var(--ctl-fill-hi); }
+.pl-rugEscrow-fold > summary small { font-weight: 700; font-size: max(var(--text-floor), 0.8rem); opacity: 0.85; }

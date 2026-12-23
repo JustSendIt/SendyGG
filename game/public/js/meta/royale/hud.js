@@ -1,0 +1,360 @@
+// Send Royale's HUD (/css/royale.css): the lobby card (solo, duo, squad; a party code; Play), and in a match your health
+// and shield, your five slots and what's in them, your gear, who's left and your kills, the zone's clock, the kill feed,
+// hit markers, where a hurt came from, the drop's hint, the island's map (M: the zone now and next, the
+// rocket's line, you and your team), and the results. Thin gilt rules and pearl panels: a touch of the Crystal Palace.
+// Nothing here allocates per frame; each part writes only when what it shows changed.
+import { AMMO, GUNS, ITEMS, RARITY, RARITY_COLOR } from "./arsenal.js";
+import { ROYALE } from "./rules.js";
+import { MODES as ARENA_MODES, MODE_IDS as ARENA_MODE_IDS } from "./modes.js";
+import { ARENAS, ARENA_IDS } from "./arenas/index.js";
+
+const el = (tag, cls, html) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html != null) e.innerHTML = html;
+  return e;
+};
+// how you went out, when nobody did it (the server's word for it)
+const HOW = { zone: "The zone got you", time: "Time ran out on you", left: "You left the match" };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const mmss = (s) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, "0")}`;
+const HEALS = ["bandage", "medkit", "shieldcell", "shieldjar", "crystalbrew"];
+
+export function createRoyaleHud({ layer, hud, map, arena = false }) {
+  const SIZE = Array.isArray(map.size) ? map.size[0] : map.size; // (the island's square, m)
+  if (!document.querySelector('link[href="/css/royale.css"]')) document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/royale.css" }));
+  const root = el("div", "ry");
+  layer.append(root);
+  const on = {}; // the page's handlers: play(mode, opts), cancel(), party(), join(code), unparty(), again(mode, opts), use(id), slot(i)
+
+  // ---- the lobby card ----
+  const card = el("section", "ry-card");
+  card.setAttribute("aria-label", "Send Royale");
+  card.innerHTML = `<h2>Send Royale</h2>
+    <div class="ry-kind" role="group" aria-label="Game"><button data-k="br" aria-pressed="true" data-tip="100 players, one island, one winner">Battle Royale</button><button data-k="arena" aria-pressed="false" data-tip="Five a side on hand-built maps">Arenas</button></div>
+    <p class="ry-lede"></p>
+    <div class="ry-modes" role="group" aria-label="Mode"><button data-m="solo" aria-pressed="true" data-tip="Every one for themselves">Solo</button><button data-m="duo" aria-pressed="false" data-tip="Teams of two">Duo</button><button data-m="squad" aria-pressed="false" data-tip="Teams of four">Squad</button></div>
+    <div class="ry-ar" hidden>
+      <div class="ry-amodes" role="group" aria-label="Arena mode">${ARENA_MODE_IDS.map((id) => `<button data-a="${id}" aria-pressed="false" data-tip="${esc(ARENA_MODES[id].name)}">${esc(ARENA_MODES[id].short)}</button>`).join("")}</div>
+      <p class="ry-ablurb"></p>
+      <div class="ry-aopts"><label class="ry-amap"><span>Map</span><select aria-label="Map"><option value="any">Any map</option>${ARENA_IDS.map((id) => `<option value="${id}">${esc(ARENAS[id].name)}</option>`).join("")}</select></label>
+      <label class="ry-afill" data-tip="Off: just your party, two or more of you"><input type="checkbox" checked> Fill with computer players</label></div>
+    </div>
+    <div class="ry-party"><button class="ry-mk" type="button" data-tip="Get a code your friends can join">Make a party</button><form class="ry-join"><input name="code" maxlength="8" placeholder="Code" aria-label="Party code" autocomplete="off"><button type="submit" data-tip="Join a friend's party">Join</button></form></div>
+    <p class="ry-pcode" hidden></p>
+    <button class="ry-play" type="button" data-tip="Find a match">Play</button>
+    <p class="ry-status" role="status"></p>
+    ${arena
+      ? `<p class="ry-keys ry-keys-touch">Drag to look · 🔫 shoot · 🎯 aim · 🔄 reload · E pick up, plant, defuse · tap a slot · ⤒ jump</p>
+    <p class="ry-keys ry-keys-mouse">WASD move · Mouse aim · Click shoot · Right click aim down sights · R reload · 1–5 weapons · E pick up · hold E plant or defuse · Tab scoreboard · K kit · Space jump · V first person</p>`
+      : `<p class="ry-keys ry-keys-touch">Drag to look · 🔫 shoot · 🎯 aim · 🔄 reload · E pick up and ride · tap a slot · ⤒ drop and jump</p>
+    <p class="ry-keys ry-keys-mouse">WASD move · Mouse aim · Click shoot · Right click aim down sights · R reload · 1–5 weapons · E pick up, open, ride · Z heal · X shield · Space jump (on the rocket: drop) · V first person · M map</p>`}`;
+  root.append(card);
+  // what's picked is kept in this tab (a match's start reloads the page: Play again queues the same one): the game
+  // (battle royale or arenas), the battle royale's mode, the arena's mode, its map and whether to fill
+  const PICK_KEY = "sendy.royale.pick", MODES = ["solo", "duo", "squad"];
+  const pick = { kind: arena ? "arena" : "br", br: "solo", arena: "tdm", map: arena ? (map.id ?? "any") : "any", fill: true };
+  let queued = false, partyKey = null;
+  try { Object.assign(pick, JSON.parse(sessionStorage.getItem(PICK_KEY) ?? "{}")); } catch {}
+  if (arena) pick.kind = "arena";
+  // a link that names a map (/arenas?map=subway) picks it; back from a match (…&match=) keeps what you picked ("Any map")
+  const asked = new URLSearchParams(globalThis.location?.search ?? "");
+  if (arena && asked.get("map") && !asked.has("match") && ARENAS[asked.get("map")]) pick.map = asked.get("map");
+  const mode = () => (pick.kind === "arena" ? pick.arena : pick.br);
+  const opts = () => (pick.kind === "arena" ? { map: pick.map, fill: pick.fill } : {});
+  function showPick() {
+    if (!MODES.includes(pick.br)) pick.br = "solo";
+    if (!ARENA_MODES[pick.arena]) pick.arena = "tdm";
+    if (pick.map !== "any" && !ARENAS[pick.map]) pick.map = "any";
+    try { sessionStorage.setItem(PICK_KEY, JSON.stringify(pick)); } catch {}
+    const ar = pick.kind === "arena";
+    card.querySelectorAll(".ry-kind button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.k === pick.kind)));
+    card.querySelector(".ry-modes").hidden = ar;
+    card.querySelector(".ry-ar").hidden = !ar;
+    card.querySelector(".ry-lede").textContent = ar ? "Five a side. Eleven ways to win." : "100 drop in. One walks out.";
+    card.querySelectorAll(".ry-modes button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.m === pick.br)));
+    card.querySelectorAll(".ry-amodes button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.a === pick.arena)));
+    const M = ARENA_MODES[pick.arena];
+    card.querySelector(".ry-ablurb").innerHTML = `<b>${esc(M.name)}</b> ${esc(M.blurb)}`;
+    card.querySelector(".ry-amap select").value = pick.map;
+    card.querySelector(".ry-afill input").checked = pick.fill;
+  }
+  showPick();
+  const repick = () => { showPick(); if (queued) on.play?.(mode(), opts()); }; // (in line already: in line for the new pick)
+  card.querySelectorAll(".ry-kind button").forEach((b) => b.addEventListener("click", () => ((pick.kind = b.dataset.k), repick())));
+  card.querySelectorAll(".ry-modes button").forEach((b) => b.addEventListener("click", () => ((pick.br = b.dataset.m), repick())));
+  card.querySelectorAll(".ry-amodes button").forEach((b) => b.addEventListener("click", () => ((pick.arena = b.dataset.a), repick())));
+  card.querySelector(".ry-amap select").addEventListener("change", (e) => ((pick.map = e.target.value), repick()));
+  card.querySelector(".ry-afill input").addEventListener("change", (e) => ((pick.fill = e.target.checked), repick()));
+  card.querySelector(".ry-play").addEventListener("click", () => (queued ? on.cancel?.() : on.play?.(mode(), opts())));
+  card.querySelector(".ry-mk").addEventListener("click", () => on.party?.());
+  card.querySelector(".ry-join").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const v = e.target.code.value.trim();
+    if (v) on.join?.(v);
+  });
+
+  // ---- in a match ----
+  const top = el("div", "ry-top", `<span class="ry-left"></span><span class="ry-kills"></span><span class="ry-zone"></span>`);
+  const feed = el("ol", "ry-feed");
+  feed.setAttribute("aria-live", "polite");
+  const vit = el("div", "ry-vitals", `<div class="ry-bar ry-sh"><span></span></div><div class="ry-bar ry-hp"><span></span></div><b class="ry-num"></b>`);
+  const slotsEl = el("ol", "ry-slots");
+  for (let i = 0; i < 5; i++) {
+    const li = el("li", "ry-slot", `<i>${i + 1}</i><b></b><small></small>`);
+    li.addEventListener("click", () => on.slot?.(i)); // (a tap or a click picks it, as 1–5 do)
+    slotsEl.append(li);
+  }
+  const items = el("div", "ry-items");
+  for (const id of [...HEALS, "jetpack"]) {
+    const b = el(id === "jetpack" ? "span" : "button", "ry-item", `<b>${esc(ITEMS[id].name)}</b><small></small>`); // (the jetpack's fuel: a readout)
+    b.dataset.id = id;
+    if (id !== "jetpack") b.type = "button";
+    b.hidden = true;
+    if (id !== "jetpack") b.addEventListener("click", () => on.use?.(id));
+    items.append(b);
+  }
+  const hint = el("p", "ry-hint");
+  const using = el("div", "ry-using", `<b></b><div class="ry-bar"><span></span></div>`);
+  const hitX = el("div", "ry-hitx");
+  const hurtEl = el("div", "ry-hurt");
+  const arrow = el("div", "ry-arrow");
+  const outside = el("div", "ry-outside");
+  const results = el("section", "ry-results");
+  results.setAttribute("role", "dialog");
+  results.setAttribute("aria-label", "Your match");
+  const mapEl = el("div", "ry-map", `<canvas width="720" height="720" aria-label="The island's map"></canvas><p>Tap or press M to close</p>`);
+  root.append(top, feed, vit, slotsEl, items, hint, using, hitX, hurtEl, arrow, outside, results, mapEl);
+  for (const e of [top, feed, vit, slotsEl, items, hint, using, results, mapEl]) e.hidden = true;
+  mapEl.addEventListener("click", () => (mapEl.hidden = true));
+
+  // ---- the island's map: drawn once, the zone and you each time it's open ----
+  const base = document.createElement("canvas");
+  base.width = base.height = 360;
+  let baseDrawn = false;
+  function drawBase() {
+    const g = base.getContext("2d"), img = g.createImageData(360, 360), k = SIZE / 360;
+    for (let j = 0; j < 360; j++) for (let i = 0; i < 360; i++) {
+      const x = i * k, z = j * k, h = map.heightAt(x, z), o = (j * 360 + i) * 4;
+      let r, gg, b;
+      if (h < 0) [r, gg, b] = [40 + h * 0.2, 90 + h * 0.3, 140];
+      else if (map.placeAt?.(x, z)) [r, gg, b] = [228, 222, 210];
+      else if (map.roadAt?.(x, z)) [r, gg, b] = [150, 140, 128];
+      else if (h < 2.2) [r, gg, b] = [222, 205, 160];
+      else if (h > 118) [r, gg, b] = [238, 240, 244];
+      else { const s = Math.min(1, h / 120); [r, gg, b] = [70 + 70 * s, 130 - 10 * s, 70 + 30 * s]; }
+      img.data[o] = r; img.data[o + 1] = gg; img.data[o + 2] = b; img.data[o + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    baseDrawn = true;
+  }
+  const cv = mapEl.querySelector("canvas");
+  function drawMap(st) {
+    if (!baseDrawn) drawBase();
+    const g = cv.getContext("2d"), W = cv.width, s = W / SIZE, X = (x) => x * s, Y = (z) => z * s;
+    g.imageSmoothingEnabled = true;
+    g.drawImage(base, 0, 0, W, W);
+    g.textAlign = "center";
+    for (const p of map.places) {
+      g.font = `600 ${Math.round(W / (p.kind === "hamlet" ? 64 : 48))}px system-ui, sans-serif`;
+      g.fillStyle = "rgba(10,8,20,0.75)";
+      g.fillText(p.name, X(p.x) + 1, Y(p.z) + 1);
+      g.fillStyle = p.kind === "city" ? "#ffffff" : "#f1ecff";
+      g.fillText(p.name, X(p.x), Y(p.z));
+    }
+    if (st.rocket) {
+      g.strokeStyle = "rgba(226,182,90,0.9)";
+      g.setLineDash([10, 8]);
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(X(st.rocket.from[0]), Y(st.rocket.from[1]));
+      g.lineTo(X(st.rocket.to[0]), Y(st.rocket.to[1]));
+      g.stroke();
+      g.setLineDash([]);
+    }
+    if (st.zone) {
+      g.lineWidth = 3;
+      g.strokeStyle = "#ffffff";
+      g.beginPath();
+      g.arc(X(st.zone.x), Y(st.zone.z), st.zone.r * s, 0, Math.PI * 2);
+      g.stroke();
+      if (st.zone.next) {
+        g.strokeStyle = "#e2b65a";
+        g.setLineDash([8, 6]);
+        g.beginPath();
+        g.arc(X(st.zone.next.x), Y(st.zone.next.z), st.zone.next.r * s, 0, Math.PI * 2);
+        g.stroke();
+        g.setLineDash([]);
+      }
+    }
+    for (const m of st.mates ?? []) { g.fillStyle = "#7fd4ff"; g.beginPath(); g.arc(X(m.x), Y(m.z), 6, 0, Math.PI * 2); g.fill(); }
+    if (st.me) {
+      g.save();
+      g.translate(X(st.me.x), Y(st.me.z));
+      g.rotate(-st.me.yaw);
+      g.fillStyle = "#ffffff";
+      g.strokeStyle = "#17191d";
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(0, 11); g.lineTo(-7, -7); g.lineTo(0, -3); g.lineTo(7, -7); g.closePath();
+      g.fill();
+      g.stroke();
+      g.restore();
+    }
+  }
+
+  // ---- the minimap: the zone now (white) and next (gold dashes) ----
+  let mini = null;
+  const offMini = hud?.layers?.add?.({
+    ground(g, v) {
+      if (!mini?.zone) return;
+      const Z = mini.zone;
+      g.lineWidth = Math.max(1.5, 2 * v.dpr);
+      g.strokeStyle = "rgba(255,255,255,0.95)";
+      g.beginPath();
+      g.arc(v.x(Z.x), v.y(Z.z), Math.max(2, Z.r * v.ppm), 0, Math.PI * 2);
+      g.stroke();
+      if (Z.next) {
+        g.strokeStyle = "rgba(226,182,90,0.95)";
+        g.setLineDash([6 * v.dpr, 5 * v.dpr]);
+        g.beginPath();
+        g.arc(v.x(Z.next.x), v.y(Z.next.z), Math.max(2, Z.next.r * v.ppm), 0, Math.PI * 2);
+        g.stroke();
+        g.setLineDash([]);
+      }
+    },
+  });
+
+  const last = {};
+  const put = (k, v, fn) => { if (last[k] !== v) (last[k] = v), fn(v); };
+  let hitT = 0, hurtT = 0, arrowT = 0;
+  const H = {
+    on,
+    root,
+    /** What's picked: { kind, br, arena, map, fill } (the arena page's Play again reads it). */
+    get pick() {
+      return { ...pick, mode: mode(), opts: opts() };
+    },
+    /** The lobby: { show, queued, people, at, now, busy, party: { code, members, host, you } | null, status } */
+    lobby(L) {
+      card.hidden = !L.show;
+      if (!L.show) return;
+      queued = Boolean(L.queued);
+      const play = card.querySelector(".ry-play");
+      play.textContent = queued ? "Cancel" : "Play";
+      play.classList.toggle("on", queued);
+      const pc = card.querySelector(".ry-pcode");
+      pc.hidden = !L.party;
+      // (drawn again only when it changes: redrawn every frame, its Leave button would never take a click)
+      const key = L.party ? JSON.stringify([L.party.code, L.party.members.map((m) => m.name), L.party.host === L.party.you]) : "";
+      if (key !== partyKey) {
+        partyKey = key;
+        pc.innerHTML = L.party ? `Party <b>${esc(L.party.code)}</b> · ${L.party.members.map((m) => esc(m.name)).join(", ")}${L.party.host === L.party.you ? "" : " · the host starts it"} <button type="button" class="ry-unparty" data-tip="Leave this party">Leave</button>` : "";
+        pc.querySelector(".ry-unparty")?.addEventListener("click", () => on.unparty?.());
+      }
+      card.querySelector(".ry-mk").hidden = Boolean(L.party);
+      card.querySelector(".ry-status").textContent = L.status ?? "";
+    },
+    match(onIt) {
+      for (const e of [top, vit, slotsEl, items, feed]) e.hidden = !onIt;
+      if (!onIt) for (const e of [hint, using]) e.hidden = true;
+    },
+    vitals(hp, sh) {
+      put("hp", hp, (v) => (vit.querySelector(".ry-hp > span").style.transform = `scaleX(${Math.max(0, v) / ROYALE.health})`));
+      put("sh", sh, (v) => (vit.querySelector(".ry-sh > span").style.transform = `scaleX(${Math.max(0, v) / ROYALE.shield})`));
+      put("num", `${hp}|${sh}`, () => (vit.querySelector(".ry-num").textContent = `${Math.max(0, Math.round(hp))}${sh > 0 ? ` + ${Math.round(sh)}` : ""}`));
+      put("low", hp < 30, (v) => vit.classList.toggle("low", v));
+    },
+    slots(slots, cur, ammo, mags) {
+      const key = JSON.stringify([slots, cur, ammo, mags]);
+      put("slots", key, () => {
+        [...slotsEl.children].forEach((li, i) => {
+          const s = slots[i], G = s && GUNS[s.id];
+          li.classList.toggle("cur", i === cur);
+          li.style.setProperty("--rar", s ? RARITY_COLOR[s.rarity ?? 0] : "transparent");
+          li.querySelector("b").textContent = G ? G.name : "";
+          li.querySelector("small").textContent = G ? `${mags[i] ?? s.mag} / ${ammo[G.ammo] ?? 0}` : "";
+          li.title = G ? `${G.name} (${RARITY[s.rarity ?? 0]}): ${AMMO[G.ammo].name}` : "Empty";
+        });
+      });
+    },
+    items(have, jet) {
+      put("items", JSON.stringify([have, jet == null ? null : Math.round(jet * 10)]), () => {
+        for (const b of items.children) {
+          const id = b.dataset.id, n = id === "jetpack" ? (jet == null ? 0 : 1) : have[id] ?? 0;
+          b.hidden = !n;
+          b.querySelector("small").textContent = id === "jetpack" ? (jet == null ? "" : `${Math.round((jet / ITEMS.jetpack.fuel) * 100)}%`) : `×${n}`;
+        }
+      });
+    },
+    left(n, kills) {
+      put("left", n, (v) => (top.querySelector(".ry-left").textContent = `${v} left`));
+      put("kills", kills, (v) => (top.querySelector(".ry-kills").textContent = `${v} ${v === 1 ? "kill" : "kills"}`));
+    },
+    zone(text) {
+      put("zone", text, (v) => (top.querySelector(".ry-zone").textContent = v));
+    },
+    outside(on2) {
+      put("outside", Boolean(on2), (v) => outside.classList.toggle("on", v));
+    },
+    hint(html) {
+      put("hint", html ?? "", (v) => ((hint.hidden = !v), (hint.innerHTML = v)));
+    },
+    using(label, frac) {
+      using.hidden = !label;
+      if (!label) return;
+      put("usingL", label, (v) => (using.querySelector("b").textContent = v));
+      using.querySelector(".ry-bar > span").style.transform = `scaleX(${Math.max(0, Math.min(1, frac))})`;
+    },
+    hit(head) {
+      hitX.className = `ry-hitx on${head ? " head" : ""}`;
+      hitT = 0.18;
+    },
+    /** A hurt: from `ang` (rad, 0 straight ahead, clockwise), or null (the zone). */
+    hurt(ang) {
+      hurtT = 0.45;
+      hurtEl.classList.add("on");
+      if (ang == null) return;
+      arrow.style.transform = `translate(-50%, -50%) rotate(${ang}rad) translateY(-120px)`;
+      arrow.classList.add("on");
+      arrowT = 1.2;
+    },
+    feed(html) {
+      const li = el("li", null, html);
+      feed.prepend(li);
+      while (feed.children.length > 5) feed.lastChild.remove();
+      setTimeout(() => li.remove(), 9000);
+    },
+    results(r) {
+      results.hidden = !r;
+      if (!r) return;
+      const how = r.by ? `Out to ${esc(r.by)}` : HOW[r.how] ?? "";
+      results.innerHTML = `<h2>${r.place === 1 ? "Last one standing!" : r.wait ? "You're out: your team fights on" : `#${r.place} of ${r.of}`}</h2>
+        <p>${r.kills} ${r.kills === 1 ? "kill" : "kills"} · ${r.dmg} damage${r.xp ? ` · +${r.xp} XP` : ""}</p>
+        ${r.place === 1 ? "" : `<p class="ry-by">${how}</p>`}
+        <button type="button" class="ry-again" data-tip="Straight into the next match, the same mode">Play again</button>`;
+      results.querySelector(".ry-again").addEventListener("click", () => on.again?.(mode(), opts()));
+    },
+    get mapOpen() {
+      return !mapEl.hidden;
+    },
+    map(open, st) {
+      mapEl.hidden = !open;
+      if (open) drawMap(st);
+    },
+    mini(st) {
+      mini = st;
+    },
+    update(dt) {
+      if (hitT > 0 && (hitT -= dt) <= 0) hitX.className = "ry-hitx";
+      if (hurtT > 0 && (hurtT -= dt) <= 0) hurtEl.classList.remove("on");
+      if (arrowT > 0 && (arrowT -= dt) <= 0) arrow.classList.remove("on");
+    },
+    dispose() {
+      offMini?.();
+      root.remove();
+    },
+  };
+  return H;
+}
+export { mmss };

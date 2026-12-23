@@ -1,0 +1,586 @@
+// Send Royale's page side (installed by install.js on /royale): the socket (game/meta/royale.mjs), the lobby and the
+// party, and a match: the drop (drop.js), everyone else (the Universe's own entities: their Sendlings near, stand-ins
+// far), the loot (loot3d.js), your guns and everyone's shots (guns3d.js, gunsound.js), the zone's crystal wall, and the
+// HUD (hud.js). The server decides every hit, every pick-up and every death; the page moves you, aims, and shows.
+//
+// A match's island is its own: when the lobby starts one on another island than this page's, the page goes there
+// (/royale?seed=…&match=…) and comes back into its seat with the seat's token (kept in this tab: sessionStorage).
+import * as THREE from "three";
+import { createRoyaleNet } from "./net.js";
+import { createDrop } from "./drop.js";
+import { createRides } from "./rides.js";
+import { createGuns3d } from "./guns3d.js";
+import { createGunSounds } from "./gunsound.js";
+import { createFeel } from "./feel.js";
+import { aimFrom, coneOf, cool, heatAfter, seedOf, spreadDir } from "./aim.js";
+import { createAimStick } from "./aimstick.js";
+import { createLoot3d, itemName } from "./loot3d.js";
+import { createRoyaleHud, mmss } from "./hud.js";
+import { GUNS, ITEMS, shotGap, spotLoot } from "./arsenal.js";
+import { ROYALE, ZONE, matchPlan, rocketAt, zoneAt } from "./rules.js";
+import { createZoneWall } from "./zonewall.js";
+import { worldOf } from "./trace.js";
+import { animOf } from "../social/link.js";
+import { takes } from "../bindings.js";
+import { TUNE } from "../player.js";
+import { hash01 } from "../layout.js";
+import { wrapOfLook } from "../wrap.js";
+import { playing } from "../../engine/rejoin.js";
+
+const SEAT_KEY = "royale.seat";
+const STATES = [null, "rocket", "fall", "glide", "ground", "dead"];
+const EYE = 1.5, SEND_HZ = 15;
+const TINTS = ["#9ee81f", "#7fd4ff", "#ffd27a", "#ff9a6a", "#c9a3ff", "#7ee0c0", "#f4f1ea", "#ffb3e6", "#a8c8ff", "#e2b65a"];
+
+export function createRoyaleGame({ meta, hud, layer, map, seed }) {
+  const { scene, player, camera } = meta;
+  const H = createRoyaleHud({ layer, hud, map });
+  const snd = createGunSounds();
+  const g3 = createGuns3d({ meta, scene });
+  const slim = matchMedia("(pointer: coarse)").matches || (meta.engine?.tier ?? 3) < 2; // (a phone, or Low and Medium: fewer pieces to the ship, the wing and the chests)
+  const loot = createLoot3d({ scene, map, guns3d: g3, low: slim });
+  const W = worldOf(map);
+  const feel = createFeel({ meta, scene, snd });
+  const plan = matchPlan(seed, map);
+  const drop = createDrop({ meta, scene, map, plan, low: slim });
+  // the island's rides (rides.js): the server says who's on what; you shoot from any of them
+  const coarse = matchMedia("(pointer: coarse)"); // (a touch screen: its own words for the keys)
+  const rides = createRides({ meta, map, send: (m) => net.send(m), me: () => S.pid, can: () => S.phase !== "match" || Boolean(S.me?.alive), ui: { flash: (text) => brief(`${[...String(text)][0]} ${coarse.matches ? "the stick drives · 🔫 shoots · E gets off" : "W go · S brake · A/D steer · aim and click to shoot · E gets off"}`, 5000) } }); // (each ride's own long key list is the Universe's: here, one short line)
+
+  const wall = createZoneWall(scene); // (the zone's: zonewall.js)
+
+  /** Would a step to (x, z) put you into a wall you're not in now? */
+  const shut = (x, z) => { const p = meta.player.pos; return Boolean(map.solidAt(x, p.y + 1, z)) && !map.solidAt(p.x, p.y + 1, p.z); };
+
+  // ---- the state ----
+  const S = {
+    phase: "lobby", // lobby | match | over
+    queued: false, people: 0, at: 0, busy: false, party: null, you: 0, name: "", status: "",
+    pid: null, team: null, roster: new Map(), clock: 0, clockAt: 0, left: 0,
+    me: { hp: 100, sh: 0, st: "rocket", slots: [null, null, null, null, null], cur: 0, ammo: {}, items: {}, jet: null, using: null, reload: 0, kills: 0, alive: true, out: 0 },
+    mags: [0, 0, 0, 0, 0], nextShot: 0, burstLeft: 0, trigger: false, ads: false, mapOpen: false, sentAt: 0, burned: 0, results: null, xp: 0,
+  };
+  let joinedFrom = null;
+  const seatNow = () => { try { return JSON.parse(sessionStorage.getItem(SEAT_KEY) ?? "null"); } catch { return null; } };
+  const tm = () => S.clock + (performance.now() - S.clockAt) / 1000;
+
+  // ---- the socket ----
+  const net = createRoyaleNet({ onMsg, onState: (st, why) => (st === "open" ? hello() : why && ((S.status = why), lobbyView())) });
+  function hello() {
+    const q = new URLSearchParams(location.search), seat = seatNow(), want = q.get("match"), code = q.get("party");
+    // a party's link (not a match's): straight into it, once, over any old seat; else back to its match
+    if (code && !want && !joinedFrom) (joinedFrom = code), sessionStorage.removeItem(SEAT_KEY), net.send({ t: "join", code });
+    else if (seat && (!want || want === seat.id)) net.send({ t: "back", token: seat.token });
+  }
+  function lobbyView() {
+    H.lobby({ show: S.phase === "lobby", queued: S.queued, party: S.party ? { ...S.party, you: S.you } : null, status: S.status });
+  }
+  function onMsg(m) {
+    switch (m.t) {
+      case "hello":
+        // (a new socket: the server dropped the old one's queue spot and party, so the page does too)
+        S.queued = false;
+        S.party = null;
+        S.lobbyAt = 0;
+        S.you = m.you;
+        S.name = m.name;
+        S.status = m.guest ? "Playing as a guest: sign in to earn XP." : "";
+        return lobbyView();
+      case "say": S.status = m.text; return lobbyView();
+      case "party": S.party = m.code ? m : null; return lobbyView();
+      case "lobby":
+        S.queued = Boolean(m.mode);
+        if (m.mode) S.status = m.busy ? "Every match is full: you're next." : `${m.people} here · starts in ${Math.max(0, Math.ceil((m.at - m.now) / 1000))} s`;
+        else S.status = "";
+        if (m.mode) S.lobbyAt = performance.now() + (m.at - m.now), (S.lobbyN = m.people), (S.busy = m.busy);
+        return lobbyView();
+      case "start": {
+        sessionStorage.setItem(SEAT_KEY, JSON.stringify({ id: m.id, token: m.token, pid: m.pid, seed: m.seed, ...(m.arena ? { arena: true, map: m.map } : {}) }));
+        if (m.arena) return void location.assign(`/arenas?map=${encodeURIComponent(m.map)}&match=${m.id}`); // (an arena match: its map's page)
+        if (m.seed !== seed) return void location.assign(`/royale?seed=${m.seed}&match=${m.id}`); // (another island: go there)
+        return;
+      }
+      case "match": return begin(m);
+      case "closed":
+        if (!m.id || seatNow()?.id === m.id) sessionStorage.removeItem(SEAT_KEY); // (its match is over, or gone)
+        if (m.final && !S.results) {
+          // (its match ended while this page was away: how it went, then Play again)
+          const r = m.final;
+          S.xp = m.xp ?? 0;
+          S.results = { place: r.place, wait: 0, of: ROYALE.players, kills: r.kills, dmg: Math.round(r.dmg ?? 0), by: null, how: r.by ? null : r.how ?? null, xp: S.xp };
+          S.phase = "over";
+          H.match(false);
+          lobbyView();
+          return void H.results(S.results);
+        }
+        if (S.phase === "match" || (S.phase === "over" && !S.results)) toLobby(); // (with a results card up, its Play again goes back)
+        return;
+      case "xp": S.xp += m.xp; if (S.results) H.results({ ...S.results, xp: S.xp }); return;
+      case "b": for (const x of m.m) onMsg(x); return;
+    }
+    // (out of it: the world keeps moving, and the team's place still arrives)
+    if (S.phase !== "match" && S.phase !== "over") return;
+    matchMsg(m);
+  }
+
+  // ---- a match ----
+  function begin(m) {
+    if (m.arena) return void location.assign(`/arenas?map=${encodeURIComponent(m.map)}&match=${m.id}`); // (back to an arena match: its page)
+    if (m.seed !== seed) return void location.assign(`/royale?seed=${m.seed}&match=${m.id}`); // (its island isn't this one)
+    S.phase = "match";
+    S.pid = m.you;
+    S.team = m.team;
+    S.clock = m.clock;
+    S.clockAt = performance.now();
+    // (the same match again after a reconnect keeps its results card)
+    if (S.matchId !== m.id) (S.results = null), (S.xp = 0);
+    S.matchId = m.id;
+    H.results(S.results);
+    rides.sync(m.rides); // (who rides what, where the rest are parked)
+    for (const r of S.roster.values()) meta.entities.remove(r.eid);
+    S.roster.clear();
+    for (const [pid, name, bot, team, look] of m.roster) S.roster.set(pid, { pid, name, bot: Boolean(bot), team, look, eid: `ry:${pid}`, e: null, p: new THREE.Vector3(), v: new THREE.Vector3(), st: "rocket", gun: 0, seen: 0 });
+    // each one's Vehicle wrap (wrap.js), for their guns and the ride under them
+    for (const r of S.roster.values()) if (r.look && r.pid !== S.pid) wrapOfLook(r.look).then((w) => (r.wrap = w ?? null), () => (r.wrap = null));
+    // the floor as the seed laid it, less what's gone, plus what was dropped since
+    const taken = new Set(m.taken ?? []);
+    loot.set([...map.loot.map((s, i) => ({ id: s.id, x: s.x, y: s.y, z: s.z, items: spotLoot(seed, i) })).filter((d) => !taken.has(d.id)), ...(m.dropped ?? [])], m.opened ?? []);
+    const R = rocketAt(plan, m.clock);
+    if (R.f < plan.rocket.jumpTo) drop.board(hash01(S.pid));
+    H.lobby({ show: false });
+    H.match(true);
+    S.mags = [0, 0, 0, 0, 0];
+  }
+  function toLobby() {
+    rides.getOff();
+    S.phase = "lobby";
+    S.queued = false;
+    S.pid = null;
+    S.matchId = null;
+    // (off the rocket, out of the scope, the zone off the minimap)
+    if (drop.state !== "ground") drop.serverSays("ground");
+    S.ads = false;
+    S.trigger = false;
+    S.burstLeft = 0;
+    camera.zoom = 1;
+    camera.updateProjectionMatrix();
+    H.mini({ zone: null });
+    for (const r of S.roster.values()) meta.entities.remove(r.eid);
+    S.roster.clear();
+    H.match(false);
+    H.results(null);
+    S.results = null;
+    S.xp = 0;
+    H.hint(null);
+    lootPrompt(null);
+    sessionStorage.removeItem(SEAT_KEY);
+    lobbyView();
+  }
+  /** A word on the HUD for a moment (2 s, or `ms`). */
+  let briefT = 0;
+  function brief(text, ms = 2000) {
+    H.hint(text);
+    clearTimeout(briefT);
+    briefT = setTimeout(() => H.hint(null), ms);
+  }
+  const nameOf = (pid) => (pid === S.pid ? "You" : S.roster.get(pid)?.name ?? "Someone");
+  function matchMsg(m) {
+    switch (m.t) {
+      case "s": return snapshot(m);
+      case "veh": return rides.veh(m);
+      case "snap": if (!drop.snapTo(m.p)) player.place(m.p[0], m.p[1], m.p[2], player.yaw, true); return; // (true: in the air, it stays there)
+      case "jumped": if (m.pid === S.pid) drop.serverSays("fall"); return;
+      case "drop": return loot.drop(m);
+      case "gone": return loot.gone(m.id);
+      case "opened": loot.opened(m.i); snd.open(map.chests[m.i] ? { ...map.chests[m.i], d: dist(map.chests[m.i]) } : null); return;
+      case "shot": return otherShot(m);
+      case "spark": g3.spark({ x: m.p[0], y: m.p[1], z: m.p[2] }, m.w); return;
+      case "boom": g3.boom({ x: m.p[0], y: m.p[1], z: m.p[2] }); snd.boom({ x: m.p[0], y: m.p[1], z: m.p[2], d: dist({ x: m.p[0], z: m.p[2] }) }); return;
+      case "hit": H.hit(m.head); snd.hit(m.head, m.sh); feel.hit(m.head); return;
+      case "hurt": {
+        snd.hurt();
+        feel.hurt(m.n);
+        if (m.from) {
+          const a = Math.atan2(m.from[0] - player.pos.x, m.from[2] - player.pos.z), cy = meta.cam.yaw ?? player.yaw;
+          H.hurt(-(a - cy - Math.PI));
+        } else H.hurt(null);
+        return;
+      }
+      case "kill": {
+        const mine = m.by === S.pid || m.pid === S.pid;
+        if (m.by === S.pid && m.pid !== S.pid) feel.hit(m.head, true);
+        H.feed(`${m.by ? `<b class="${m.by === S.pid ? "me" : ""}">${esc(nameOf(m.by))}</b> ${m.head ? "headshot" : "took out"} ` : ""}<b class="${m.pid === S.pid ? "me" : ""}">${esc(nameOf(m.pid))}</b>${m.by ? "" : m.how === "zone" ? " (the zone)" : m.how === "left" ? " left" : ""} · ${m.left} left`);
+        const r = S.roster.get(m.pid);
+        if (r) (r.st = "dead"), meta.entities.remove(r.eid), (r.e = null);
+        void mine;
+        return;
+      }
+      case "out": S.results = { place: m.place, wait: m.wait, of: S.roster.size, kills: m.kills, dmg: Math.round(m.dmg), by: m.by ? nameOf(m.by) : null, how: m.by ? null : m.how ?? null, xp: S.xp }; H.results(S.results); S.phase = "over"; Object.assign(S.me, { alive: false, hp: 0, sh: 0 }); drop.serverSays("ground"); return;
+      // (the final place: yours, or your team's once it's decided)
+      case "you": S.results = { ...(S.results ?? {}), place: m.place, wait: 0, of: S.roster.size, kills: m.kills, dmg: m.dmg, xp: S.xp }; H.results(S.results); S.phase = "over"; return;
+      case "end": return;
+    }
+  }
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const dist = (p) => Math.hypot(p.x - player.pos.x, p.z - player.pos.z);
+  function snapshot(m) {
+    S.clock = m.c;
+    S.clockAt = performance.now();
+    S.left = m.n;
+    const now = performance.now();
+    for (const [pid, x, y, z, yaw, st, spd, gun, anim, teamHp] of m.p) {
+      if (pid === S.pid) continue;
+      const r = S.roster.get(pid);
+      if (!r) continue;
+      const state = STATES[st] ?? "ground";
+      const dt = Math.max(0.03, (now - (r.seen || now - 66)) / 1000);
+      r.v.set((x - r.p.x) / dt, (y - r.p.y) / dt, (z - r.p.z) / dt);
+      r.p.set(x, y, z);
+      r.seen = now;
+      r.st = state;
+      r.gun = gun;
+      r.teamHp = teamHp;
+      if (state === "rocket" || state === "dead") { if (r.e) meta.entities.remove(r.eid), (r.e = null); continue; }
+      if (!r.e) {
+        const c = TINTS[Math.floor(hash01(pid, seed) * TINTS.length) % TINTS.length];
+        r.e = meta.entities.add(r.eid, { kind: "player", p: [x, y, z], ry: yaw, colors: { primary: c, secondary: "#14170f", accent: "#14170f" } });
+        r.e.setName(r.name, r.team === S.team ? "Your team" : "");
+      }
+      r.e.push([x, y, z], yaw, state === "fall" ? 4 : state === "glide" ? 7 : anim);
+    }
+    if (m.me) {
+      const me = m.me;
+      Object.assign(S.me, me);
+      me.slots.forEach((s, i) => (S.mags[i] = s ? s.mag : 0));
+      drop.serverSays(me.st, me.p);
+      if (!me.alive && S.phase === "match") (S.phase = "over"), rides.getOff();
+    }
+  }
+  function otherShot(m) {
+    if (m.pid === S.pid) return;
+    const who = S.roster.get(m.pid);
+    if (who) who.shotAt = performance.now() / 1000;
+    const o = { x: m.o[0], y: m.o[1], z: m.o[2] }, aim = { x: m.d[0], y: m.d[1], z: m.d[2] };
+    const d = Number.isInteger(m.n) && m.c > 0 ? spreadDir(aim, m.c, seedOf(m.pid, m.n), 0) : aim; // (where it went: aim.js)
+    const G = GUNS[m.g], hit = W.ray(o, d, 400), far = Math.min(400, hit.t);
+    const end = { x: o.x + d.x * far, y: o.y + d.y * far, z: o.z + d.z * far };
+    const dd = dist(o);
+    if (dd < 450) g3.tracer(o, end), g3.flash(o, d);
+    snd.shot(G?.cal ?? "9mm", { ...o, d: dd }, false, { indoor: underRoof(o) });
+    feel.nearMiss(o, d, far);
+  }
+  /** A roof over the spot (a building's): a shot there echoes like a room. */
+  const underRoof = (p) => W.ray({ x: p.x, y: p.y + 0.3, z: p.z }, { x: 0, y: 1, z: 0 }, 14).what === "wall";
+
+  // ---- your shooting ----
+  const aimPt = new THREE.Vector3(), eye = new THREE.Vector3(), muz = new THREE.Vector3();
+  function tryFire(now) {
+    const me = S.me, s = me.slots[me.cur];
+    if (!s || S.phase !== "match" || drop.state !== "ground" || me.using || me.reload > 0 || !meta.cam.aiming) return;
+    const G = GUNS[s.id];
+    if (now < S.nextShot) return;
+    if (S.mags[me.cur] <= 0) { snd.click(); feel.empty(); S.nextShot = now + 0.25; S.trigger = false; S.burstLeft = 0; reload(); return; }
+    // from your eyes toward what the crosshair is on (the camera's ray, met with the island)
+    // (the camera's ray, met with the world from level with your eyes: over the shoulder, a wall or a bush between the
+    // camera and you is never what you're aiming at)
+    const a = meta.cam.aim();
+    eye.set(player.pos.x, player.pos.y + EYE, player.pos.z);
+    const t0 = aimFrom(a.origin, a.dir, eye), o0 = { x: a.origin.x + a.dir.x * t0, y: a.origin.y + a.dir.y * t0, z: a.origin.z + a.dir.z * t0 };
+    const hit = W.ray(o0, { x: a.dir.x, y: a.dir.y, z: a.dir.z }, 600);
+    aimPt.set(o0.x, o0.y, o0.z).addScaledVector(a.dir, Math.max(4, hit.t));
+    const aim = aimPt.clone().sub(eye).normalize();
+    // the spread (aim.js, the server's own sum): from this shot's number, so the tracer below is the shot that counts
+    const n = (S.shotN = Math.max(S.shotN ?? 0, me.sn ?? 0) + 1), cone = coneOf(G, { ads: S.ads, spd: player.state.speed ?? 0, heat: cool(S.heat ?? 0, now - (S.heatAt ?? -9)) });
+    S.heat = heatAfter(S.heat ?? 0, now - (S.heatAt ?? -9), G);
+    S.heatAt = now;
+    const seed = seedOf(S.pid, n), dirs = Array.from({ length: G.pellets ?? 1 }, (_, k) => spreadDir(aim, cone, seed, k)), dir = new THREE.Vector3(dirs[0].x, dirs[0].y, dirs[0].z);
+    net.send({ t: "shot", o: [r2(eye.x), r2(eye.y), r2(eye.z)], d: [r3(aim.x), r3(aim.y), r3(aim.z)], ads: S.ads ? 1 : 0, lag: 120, n, c: Math.round(cone * 1e5) / 1e5 });
+    S.mags[me.cur]--;
+    S.burstLeft = G.burst > 1 ? (S.burstLeft > 0 ? S.burstLeft - 1 : G.burst - 1) : 0;
+    S.nextShot = now + (G.burst > 1 ? (S.burstLeft > 0 ? 0.07 : shotGap(G) * G.burst) : shotGap(G));
+    if (!G.auto && !(G.burst > 1 && S.burstLeft > 0)) S.trigger = false;
+    // what you see at once: the flash, the tracer, the sound, the kick
+    const from = meta.cam.view === "first" ? g3.muzzle(muz) ?? eye : eye.clone().addScaledVector(dir, 0.8);
+    const w = W.ray({ x: eye.x, y: eye.y, z: eye.z }, { x: dir.x, y: dir.y, z: dir.z }, 600);
+    const end = eye.clone().addScaledVector(dir, Math.min(600, w.t));
+    if (!G.speed) g3.tracer(from, end);
+    for (let k = 1; k < dirs.length && !G.speed; k++) {
+      const q = dirs[k], wk = W.ray({ x: eye.x, y: eye.y, z: eye.z }, q, 80), tk = Math.min(80, wk.t);
+      g3.tracer(from, { x: eye.x + q.x * tk, y: eye.y + q.y * tk, z: eye.z + q.z * tk });
+    }
+    g3.flash(from, dir);
+    g3.kick(Math.min(1.5, 0.3 + G.recoil * 0.22));
+    const indoor = underRoof(eye);
+    snd.shot(G.cal, null, true, { indoor });
+    S.firedAt = now;
+    feel.fire(G, s.id, { from, dir, end, hit: w, ads: S.ads, indoor, first: meta.cam.view === "first" });
+  }
+  const r2 = (v) => Math.round(v * 100) / 100, r3 = (v) => Math.round(v * 1000) / 1000;
+  function reload() {
+    const s = S.me.slots[S.me.cur];
+    if (!s) return;
+    const G = GUNS[s.id];
+    if (S.mags[S.me.cur] >= G.mag || !(S.me.ammo[G.ammo] > 0)) return;
+    net.send({ t: "reload" });
+    feel.reload(G);
+  }
+  function slot(i) {
+    if (!S.me.slots[i] || i === S.me.cur) return;
+    S.me.cur = i;
+    S.burstLeft = 0;
+    net.send({ t: "slot", i });
+  }
+  /** Z (health) or X (shield): the best thing you have for it. */
+  function heal(kind) {
+    if (rides.on) return void brief("Step off to heal: E");
+    const me = S.me, it = me.items;
+    const order = kind === "hp" ? (me.hp < 50 ? ["medkit", "crystalbrew", "bandage"] : ["bandage", "crystalbrew", "medkit"]) : me.sh < 50 ? ["shieldcell", "shieldjar", "crystalbrew"] : ["shieldjar", "crystalbrew", "shieldcell"];
+    const id = order.find((k) => it[k] > 0 && (ITEMS[k].kind !== "heal" || me.hp < ITEMS[k].cap) && (ITEMS[k].kind !== "shield" || me.sh < ITEMS[k].cap));
+    if (id) net.send({ t: "use", id });
+  }
+  function interact() {
+    if (rides.on) return; // (off it first: E)
+    const n = loot.near(player.pos);
+    if (!n) return;
+    if (n.kind === "chest") net.send({ t: "open", i: n.i });
+    else {
+      const full = S.me.slots.every(Boolean), gi = n.items.findIndex((it) => it.kind === "gun");
+      net.send(full && gi >= 0 && n.items.length === 1 ? { t: "pick", id: n.id, k: gi } : { t: "pick", id: n.id });
+      snd.pick();
+    }
+  }
+
+  // ---- the keys (claimed while you're in a match: bindings.js "royale") and the mouse ----
+  // (Z and X heal on foot; riding, they're the ride's own: a roll in the air)
+  const ROLL_KEYS = new Set(["KeyZ", "KeyX"]);
+  const offFoot = meta.controls?.claim?.("royale-foot", takes("royale").filter((c) => ROLL_KEYS.has(c)), () => S.phase === "match" && !rides.on) ?? (() => {});
+  const offClaim0 = meta.controls?.claim?.("royale", takes("royale").filter((c) => !ROLL_KEYS.has(c)), () => S.phase === "match") ?? (() => {});
+  const offClaim = () => (offClaim0(), offFoot());
+  let space = false;
+  const onKey = (e) => {
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName ?? "")) return;
+    if (e.code === "Space") space = true;
+    if (S.phase !== "match") return;
+    const d = /^Digit([1-5])$/.exec(e.code);
+    if (d) return void slot(Number(d[1]) - 1);
+    if (e.code === "KeyR") reload();
+    else if (rides.on) return; // (Z/X: the ride's)
+    else if (e.code === "KeyZ") heal("hp");
+    else if (e.code === "KeyX") heal("sh");
+  };
+  const onKeyUp = (e) => { if (e.code === "Space") space = false; };
+  addEventListener("keydown", onKey);
+  addEventListener("keyup", onKeyUp);
+  const canvas = meta.engine?.renderer?.domElement ?? document.querySelector("canvas");
+  const onDown = (e) => {
+    if (S.phase !== "match" || !meta.cam.aiming) return; // (a click on the world fires, the mouse locked or not)
+    if (e.pointerType && e.pointerType !== "mouse") return; // (a finger on the world turns the camera; phone controls come in their own buttons)
+    if (e.button === 0) (S.trigger = true), tryFire(performance.now() / 1000);
+    if (e.button === 2) S.ads = true;
+  };
+  const onUp = (e) => {
+    if (e.button === 0) S.trigger = false; // (a burst begun is fired out, as the server does)
+    if (e.button === 2) S.ads = false;
+  };
+  canvas?.addEventListener("pointerdown", onDown);
+  addEventListener("pointerup", onUp);
+  const noMenu = (e) => S.phase === "match" && e.preventDefault();
+  canvas?.addEventListener("contextmenu", noMenu);
+
+  // ---- a touch screen: the fight's own buttons in the touch kit (controls.js modeButtons; placed by css/royale.css),
+  // shown only while there's a fight to have; the slots, the prompt and the map are tapped where they show (royale/hud.js) ----
+  const TOUCH = coarse;
+  const tk = meta.controls?.modeButtons?.([
+    { cls: "ry-t ry-t-fire", glyph: "🔫", label: "Shoot (hold)", tip: "Shoot: hold it for an automatic", down: () => ((S.trigger = true), tryFire(performance.now() / 1000)), up: () => (S.trigger = false) },
+    { cls: "ry-t ry-t-aim", glyph: "🎯", label: "Aim down the sights", tip: "Aim down the sights: on or off", down: () => tk?.buttons[1].classList.toggle("on", (S.ads = !S.ads)) },
+    { cls: "ry-t ry-t-reload", glyph: "🔄", label: "Reload", tip: "Reload (R)", down: () => reload() },
+    { cls: "ry-t ry-t-heal", glyph: "❤️", label: "Heal", tip: "Heal: your best for health (Z)", down: () => heal("hp") },
+    { cls: "ry-t ry-t-shield", glyph: "🛡", label: "Shield", tip: "Shield: your best for your shield (X)", down: () => heal("sh") },
+  ]) ?? null;
+  // what's here (a chest, a drop) is the world's own prompt, as the rides are: E, the touch E, gamepad X; one key for
+  // everything you use (interact.js), its words the loot's own ("Open the chest", "Pick up Pump Shotgun")
+  let lootKey = null, offLoot = () => {};
+  function lootPrompt(n) {
+    const key = n ? `${n.kind}:${n.i ?? n.id}:${n.label}` : null;
+    if (key === lootKey) return;
+    lootKey = key;
+    offLoot();
+    // (where it lies, weighed like a ride: beside a parked bike, the one you're nearer and facing wins E)
+    offLoot = n && meta.interact ? meta.interact.add({ id: `royale:${key}`, at: n.at ?? (() => player.pos), radius: 3.4, priority: 0.3, verb: n.label, label: "", onInteract: () => interact() }) : () => {};
+  }
+  let tkWas = null, inPlay = null;
+  /** The touch buttons only while you can fight (heal and shield on foot only), and the page "in a game" while a match
+   *  is on (support.css: on a phone the help pair steps aside for the stick and the buttons); written on a change. */
+  function touchKit() {
+    const play = S.phase === "match";
+    if (play !== inPlay) (inPlay = play), playing(play);
+    if (!tk) return;
+    const fight = S.phase === "match" && Boolean(S.me?.alive) && drop.state === "ground", foot = fight && !rides.on, key = `${fight}${foot}`;
+    if (key === tkWas) return;
+    tkWas = key;
+    tk.buttons.forEach((b, i) => (b.hidden = i >= 3 ? !foot : !fight));
+    aimStick?.show(fight && Boolean(meta.controls?.state?.touch || matchMedia("(pointer: coarse)").matches));
+    if (!fight) (S.ads = false), tk.buttons[1].classList.remove("on");
+  }
+  const aimStick = tk ? createAimStick({ layer: document.querySelector(".meta-touch") ?? layer, fire: tk.buttons[0] }) : null;
+  touchKit();
+
+  // the lobby's buttons
+  Object.assign(H.on, {
+    play: (mode, opts = {}) => net.send({ t: "queue", mode, ...opts }),
+    cancel: () => net.send({ t: "cancel" }),
+    party: () => net.send({ t: "party" }),
+    join: (code) => net.send({ t: "join", code }),
+    unparty: () => net.send({ t: "unparty" }),
+    again: (mode, opts = {}) => { net.send({ t: "leave" }); toLobby(); if (mode) net.send({ t: "queue", mode, ...opts }); }, // (straight back in line, the same mode)
+    use: (id) => net.send({ t: "use", id }),
+    slot: (i) => S.phase === "match" && slot(i),
+  });
+  drop.on({ jump: () => net.send({ t: "jump" }), glide: () => net.send({ t: "glide" }) });
+  drop.onHint = (can) => H.hint(can ? (TOUCH.matches ? `⤒ to drop!<small>Steer with the stick. Look down and push forward to dive.</small>` : `Space: drop!<small>Steer with WASD. Look down and push forward to dive.</small>`) : null);
+  lobbyView();
+
+  // ---- every frame ----
+  const others = [];
+  let jetHeld = 0;
+  let tgtT = 0, targets = [];
+  function seenFoes(dt) {
+    if ((tgtT -= dt) > 0) return targets;
+    tgtT = 0.2;
+    targets = [];
+    for (const [pid, r] of S.roster) {
+      if (pid === S.pid || r.alive === false || !r.e || (S.team != null && r.team === S.team)) continue;
+      if (Math.hypot(r.p.x - player.pos.x, r.p.z - player.pos.z) > 160) continue;
+      const at = { x: r.p.x, y: r.p.y + 1.1, z: r.p.z };
+      if (W.clear({ x: camera.position.x, y: camera.position.y, z: camera.position.z }, at)) targets.push(at);
+    }
+    return targets;
+  }
+  return {
+    /** Before the camera moves: your look (the aim stick, the fire button's drag, the zoom, the assist, the recoil). */
+    afterPlayer(dt) {
+      if (S.phase !== "match" || !S.me.alive || drop.state !== "ground") return feel.look({ dt });
+      const gun = GUNS[S.me.slots[S.me.cur]?.id] ?? null, d = aimStick?.takeDrag();
+      if (d && meta.controls?.state?.orbit) (meta.controls.state.orbit.dx += d.dx), (meta.controls.state.orbit.dy += d.dy);
+      const touch = Boolean(meta.controls?.state?.touch), pad = (navigator.getGamepads?.() ?? []).some((x) => x?.connected);
+      feel.look({ dt, ads: S.ads, zoom: camera.zoom, gun, stick: aimStick?.vec, assist: (touch || pad) && !document.pointerLockElement, targets: seenFoes(dt) });
+    },
+    update(dt, t, reduced) {
+      const now = performance.now() / 1000, T = tm(), inMatch = S.phase === "match" || S.phase === "over";
+      drop.update(dt, t, inMatch ? T : 0, reduced);
+      rides.update(dt, t, reduced);
+      {
+        const gm = GUNS[S.me.slots?.[S.me.cur]?.id], fired = now - (S.firedAt ?? -9) < 1.6;
+        g3.update(dt, t, camera, meta.cam.view === "first" && drop.state === "ground" && S.phase === "match", { ads: S.ads && meta.cam.aiming, speed: player.state.speed ?? 0, grounded: player.state.grounded, yaw: meta.cam.state?.yaw ?? 0, pitch: meta.cam.state?.pitch ?? 0, reload: S.me.reload > 0 && gm ? 1 - S.me.reload / gm.reload : 0 });
+        // the arms: yours up with the look while you aim or fight, at the ready otherwise; theirs up while they shoot
+        g3.aim(meta.avatar, S.ads ? 1 : fired ? 0.85 : 0.3, meta.cam.aiming ? meta.cam.state?.pitch ?? 0 : 0);
+        for (const r of S.roster.values()) if (r.e?.avatar) g3.aim(r.e.avatar, now - (r.shotAt ?? -9) < 1.6 ? 0.9 : 0.3, 0);
+      }
+      feel.update(dt, { gun: S.phase === "match" && drop.state === "ground" ? GUNS[S.me.slots[S.me.cur]?.id] ?? null : null, ads: S.ads, hp: S.me.hp, alive: S.phase === "match" && S.me.alive, moving: player.state.speed ?? 0 });
+      H.update(dt);
+      touchKit();
+      if (!inMatch) {
+        wall.update(t, null, false);
+        if (S.queued && S.lobbyAt) H.lobby({ show: true, queued: true, party: S.party ? { ...S.party, you: S.you } : null, status: S.busy ? "Every match is full: you're next." : `${S.lobbyN} here · starts in ${Math.max(0, Math.ceil((S.lobbyAt - performance.now()) / 1000))} s` });
+        loot.update(dt, t, player.pos);
+        return;
+      }
+      // the zone
+      const Z = zoneAt(plan, T);
+      wall.update(t, Z, T >= ZONE.first);
+      const left = Z.until - T, out = Math.hypot(player.pos.x - Z.x, player.pos.z - Z.z) > Z.r;
+      H.zone(T < ZONE.first ? `The zone shows in ${mmss(ZONE.first - T)}` : Z.shrinking ? `The zone closes in · ${mmss(left)}` : Number.isFinite(left) ? `The zone moves in ${mmss(left)}` : "The last circle");
+      H.outside(out && S.me.alive && drop.state === "ground");
+      H.mini({ zone: T < ZONE.first ? null : Z });
+      // your HUD
+      const me = S.me;
+      H.vitals(me.hp, me.sh);
+      H.slots(me.slots, me.cur, me.ammo, S.mags);
+      H.items(me.items, me.jet);
+      H.left(S.left || S.roster.size, me.kills);
+      const n = drop.state === "ground" && S.phase === "match" && !rides.on ? loot.near(player.pos) : null; // (riding: loot waits)
+      lootPrompt(n);
+      H.using(me.using ? `${ITEMS[me.using.id]?.name ?? "Using"}…` : me.reload > 0 ? "Reloading…" : null, me.using ? 1 - Math.max(0, me.using.done - T) / (ITEMS[me.using.id]?.use ?? 1) : me.reload > 0 ? 1 - Math.max(0, me.reload) / (GUNS[me.slots[me.cur]?.id]?.reload ?? 1) : 0);
+      if (me.reload > 0) me.reload -= dt;
+      g3.hold(meta.avatar, "royale-gun", drop.state === "ground" && me.alive ? me.slots[me.cur] : null);
+      g3.view(me.slots[me.cur], drop.state === "ground" && me.alive);
+      if (S.trigger || S.burstLeft > 0) tryFire(now);
+      // ADS: the gun's zoom
+      const want = S.ads && meta.cam.aiming && me.slots[me.cur] ? GUNS[me.slots[me.cur].id].zoom ?? 1.25 : 1;
+      if (Math.abs(camera.zoom - want) > 0.001) (camera.zoom += (want - camera.zoom) * Math.min(1, dt * 12)), camera.updateProjectionMatrix();
+      // the jetpack: Space held in the air, while it has fuel
+      const holding = me.jet != null && space && drop.state === "ground" && !player.grounded;
+      if (holding && me.jet > 0) {
+        // (a push, not a set speed: what you climb is what you burn, so the server can follow it)
+        if (player.vel.y < ITEMS.jetpack.climb) player.vel.y = Math.min(ITEMS.jetpack.climb, player.vel.y + (ITEMS.jetpack.thrust + TUNE.gravity) * dt);
+        const b = Math.min(me.jet, dt);
+        me.jet -= b;
+        S.burned += b; // (told with the next move: the server burns what you did)
+        jetHeld = 0.2;
+      } else if (me.jet != null && !holding && (jetHeld -= dt) < 0) me.jet = Math.min(ITEMS.jetpack.fuel, me.jet + (ITEMS.jetpack.fuel / ITEMS.jetpack.recharge) * dt); // (it refills once you let go)
+      // tell the server where you are (15 a second), off the rocket
+      if (drop.state !== "rocket" && me.alive && S.phase === "match" && now - S.sentAt >= 1 / SEND_HZ) {
+        S.sentAt = now;
+        const p = player.pos;
+        net.send({ t: "mv", p: [r2(p.x), r2(p.y), r2(p.z)], r: r2(player.yaw), a: animOf(player), ...(S.burned > 0 ? { j: r2(S.burned) } : {}) });
+        S.burned = 0;
+      }
+      // everyone else: their guns in hand (near), their fire falling, their wings
+      others.length = 0;
+      for (const r of S.roster.values()) {
+        if (r.e && r.wrap !== undefined) r.e.wrap = r.wrap; // (their Vehicle wrap: on their ride and their guns)
+        if (r.e?.avatar) g3.hold(r.e.avatar, "royale-gun", r.gun && r.st === "ground" ? { id: r.gun, rarity: 0 } : null, r.wrap ?? null);
+        // (not in a snapshot for a second: out of sight; a wing goes where their Sendling is drawn)
+        if ((r.st === "fall" || (r.st === "glide" && r.e?.avatar)) && performance.now() - r.seen < 1000) others.push({ id: r.pid, p: r.st === "glide" ? r.e.root.position : r.p, v: r.v, state: r.st, yaw: r.e?.root.rotation.y ?? 0, avatar: r.e?.avatar });
+      }
+      drop.others(others);
+      loot.update(dt, t, player.pos);
+      if (drop.state === "ground" && !rides.on) loot.walkRound(dt, player.pos, shut);
+      if (H.mapOpen) H.map(true, mapState(Z));
+    },
+    /** M: the island's map (the land's own; world.js asks first). */
+    map() {
+      if (S.phase === "lobby") return false;
+      H.map(!H.mapOpen, mapState(zoneAt(plan, tm())));
+      return true;
+    },
+    escape() {
+      if (H.mapOpen) return H.map(false), true;
+      return false;
+    },
+    dispose() {
+      offClaim();
+      tk?.off();
+      offLoot();
+      playing(false);
+      removeEventListener("keydown", onKey);
+      removeEventListener("keyup", onKeyUp);
+      canvas?.removeEventListener("pointerdown", onDown);
+      removeEventListener("pointerup", onUp);
+      canvas?.removeEventListener("contextmenu", noMenu);
+      net.close();
+      drop.dispose();
+      rides.dispose();
+      loot.dispose();
+      g3.dispose();
+      feel.dispose();
+      aimStick?.dispose();
+      wall.dispose();
+      H.dispose();
+      for (const r of S.roster.values()) meta.entities.remove(r.eid);
+      camera.zoom = 1;
+      camera.updateProjectionMatrix();
+    },
+    get state() {
+      return S;
+    },
+    /** Its parts (for the console and the tests). */
+    get parts() {
+      return { drop, loot, g3, H, net, plan };
+    },
+  };
+  function mapState(Z) {
+    const T = tm(), R = rocketAt(plan, T);
+    return { zone: T < ZONE.first ? null : Z, rocket: R.gone ? null : plan.rocket, me: { x: player.pos.x, z: player.pos.z, yaw: player.yaw }, mates: [...S.roster.values()].filter((r) => r.team === S.team && r.pid !== S.pid && r.st !== "dead").map((r) => ({ x: r.p.x, z: r.p.z })) };
+  }
+}

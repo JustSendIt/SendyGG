@@ -1,0 +1,46 @@
+/* The Credit Union's play layer: a teller window with a health dial whose needle swings into the red, pools as vaults, loans as cards. */
+.pl-lending-tabs { gap: 0.4rem; }
+.pl-lending-tabs .chip[aria-selected="true"] { background: var(--green-bright); color: var(--ink-1); box-shadow: 0 0 14px var(--glow-g); }
+.pl-lending-scene { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 1rem; align-items: start; padding: 0.8rem; border-radius: var(--r-3);
+  background: radial-gradient(60% 60% at 10% 0%, rgba(159, 224, 255, 0.12), transparent 60%), linear-gradient(180deg, #0d1424 0%, #121c30 100%); border: 1px solid rgba(159, 224, 255, 0.22); }
+/* the health dial: a half circle from red (left) to green (right), the needle at --hf (0..1) */
+.pl-lending-gauge { --hf: 1; position: relative; width: 180px; height: 110px; margin: 0.4rem auto 0; }
+.pl-lending-gauge::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 180px; border-radius: 50%; clip-path: inset(0 0 50% 0);
+  background: conic-gradient(from -90deg at 50% 50%, #ff4d4d 0deg 36deg, #ffb340 36deg 72deg, #c6f000 72deg 180deg, transparent 180deg); -webkit-mask: radial-gradient(circle at 50% 50%, transparent 52px, #000 53px); mask: radial-gradient(circle at 50% 50%, transparent 52px, #000 53px); }
+.pl-lending-needle { position: absolute; left: 50%; bottom: 20px; width: 4px; height: 74px; margin-left: -2px; border-radius: 2px; background: #f4f1ff; transform-origin: 50% 100%; transform: rotate(calc(-90deg + 180deg * var(--hf))); transition: transform 0.9s var(--ease-out); box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); }
+.pl-lending-needle::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #f4f1ff; }
+.pl-lending-hf { position: absolute; left: 0; right: 0; bottom: -6px; text-align: center; font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.25rem); color: var(--diamond); }
+.pl-lending-gauge.is-amber .pl-lending-hf { color: #ffb340; }
+.pl-lending-gauge.is-blind::before { filter: grayscale(1) brightness(0.6); }
+.pl-lending-gauge.is-red .pl-lending-hf { color: #ff6b6b; animation: pl-lending-throb 1s ease-in-out infinite; }
+.pl-lending-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 0.45rem; }
+.pl-lending-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 0.5rem; }
+.pl-lending-alarm { margin: 0; padding: 0.45rem 0.7rem; border-radius: var(--r-2); background: rgba(255, 77, 77, 0.12); border: 1px solid rgba(255, 77, 77, 0.45); font-weight: 800; font-size: max(var(--text-floor), 0.9rem); }
+.pl-lending-chat:empty { display: none; }
+.pl-lending-pools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 0.6rem; }
+.pl-lending-pool, .pl-lending-loan { display: grid; gap: 0.4rem; padding: 0.6rem; border-radius: var(--r-3); background: var(--glass-well); border: 1px solid var(--d-edge); min-width: 0; }
+.pl-lending-pool.is-on { border-color: var(--o-edge); box-shadow: 0 0 16px rgba(255, 179, 64, 0.16); }
+.pl-lending-poolhead { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.pl-lending-poolhead b { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.05rem); color: var(--diamond); margin-right: auto; overflow-wrap: anywhere; }
+.pl-lending-loans { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 0.6rem; }
+.pl-lending-loan.is-red { border-color: rgba(255, 77, 77, 0.6); background: linear-gradient(180deg, rgba(255, 77, 77, 0.14), transparent), var(--glass-well); animation: pl-lending-alert 1.6s ease-in-out infinite; }
+.pl-lending-loan .station-actions .verb { padding: 0.5rem 0.8rem; font-size: max(var(--text-floor), 0.88rem); }
+.pl-lending-quote:empty { display: none; }
+
+@keyframes pl-lending-throb { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes pl-lending-alert { 0%, 100% { box-shadow: 0 0 0 rgba(255, 77, 77, 0); } 50% { box-shadow: 0 0 18px rgba(255, 77, 77, 0.35); } }
+@media (prefers-reduced-motion: reduce) { .pl-lending-gauge.is-red .pl-lending-hf, .pl-lending-loan.is-red, .pl-lending-needle { animation: none; transition: none; } }
+html.motion-off .pl-lending-gauge.is-red .pl-lending-hf, html.motion-off .pl-lending-loan.is-red { animation: none; }
+@media (max-width: 620px) { .pl-lending-scene { grid-template-columns: 1fr; padding: 0.6rem; } }
+
+/* folded shelf: the owner's desk, collapsed at the bottom of the building */
+.pl-lending-fold { grid-column: 1 / -1; display: grid; gap: 0.8rem; }
+.pl-lending-fold > summary { list-style: none; cursor: pointer; justify-self: start; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; padding: 0.6rem 1.15rem; border-radius: 18px; background: var(--ctl-fill); color: var(--ctl-ink); border: 2px solid var(--ctl-fill); font-weight: 900; font-size: max(var(--text-floor), 1rem); box-shadow: 0 4px 0 var(--green-dark); }
+.pl-lending-fold > summary::-webkit-details-marker { display: none; }
+.pl-lending-fold > summary::after { content: "▾"; transition: transform var(--dur-2) ease; }
+.pl-lending-fold[open] > summary::after { transform: rotate(180deg); }
+.pl-lending-fold > summary:hover { background: var(--ctl-fill-hi); }
+.pl-lending-fold > summary small { font-weight: 700; font-size: max(var(--text-floor), 0.8rem); opacity: 0.85; }
+/* the simple card (engine/front.js) */
+.is-front .pl-lending-scene { padding: 0; border: 0; background: none; }
+.is-front .pl-lending-form { order: -1; grid-template-columns: minmax(0, 1fr); }

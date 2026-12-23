@@ -1,0 +1,97 @@
+/* The Rocket Pad's play layer: a rocket on a pad, a fuel tank, the flight path, the countdown and the liftoff. */
+.pl-curve-stage { place-items: stretch; padding: 0.8rem; }
+.pl-curve-padwrap { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 1rem; align-items: start; width: 100%; }
+
+/* the sky and the pad */
+.pl-curve-sky { position: relative; height: 300px; border-radius: var(--r-3); overflow: hidden;
+  background: radial-gradient(70% 50% at 60% 110%, rgba(255, 179, 64, 0.35), transparent 70%), linear-gradient(180deg, #050a1f 0%, #0d1b3d 55%, #23304f 100%); border: 1px solid rgba(159, 224, 255, 0.22); }
+.pl-curve-sky.is-orbit { background: radial-gradient(60% 40% at 50% 30%, rgba(198, 240, 0, 0.18), transparent 70%), linear-gradient(180deg, #02040d, #0d1b3d); }
+.pl-curve-stars { position: absolute; inset: 0; opacity: 0.85;
+  background-image: radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 32% 8%, #fff, transparent), radial-gradient(1.5px 1.5px at 72% 22%, #fff, transparent), radial-gradient(1px 1px at 86% 12%, #fff, transparent), radial-gradient(1px 1px at 52% 34%, #cfe9ff, transparent), radial-gradient(1.5px 1.5px at 22% 44%, #fff, transparent), radial-gradient(1px 1px at 90% 46%, #fff, transparent); animation: pl-curve-twinkle 4s ease-in-out infinite alternate; }
+.pl-curve-padbase { position: absolute; left: 0; right: 0; bottom: 0; height: 34px; background: linear-gradient(180deg, #5a6170, #2c313b); border-top: 3px solid #ffb340; }
+.pl-curve-padbase::before { content: ""; position: absolute; left: 50%; top: -3px; width: 120px; height: 10px; transform: translateX(-50%); background: repeating-linear-gradient(90deg, #ffb340 0 10px, #111 10px 20px); }
+.pl-curve-gantry { position: absolute; bottom: 34px; right: 22%; width: 18px; height: 200px; background: repeating-linear-gradient(0deg, transparent 0 14px, #ff5d5d 14px 17px), linear-gradient(90deg, #ff5d5d 0 3px, transparent 3px 15px, #ff5d5d 15px); opacity: 0.85; }
+.pl-curve-sky.is-orbit .pl-curve-gantry { opacity: 0.35; }
+.pl-curve-rocket { position: absolute; left: 50%; bottom: 30px; width: 96px; transform: translateX(-50%); transform-origin: 50% 100%; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55)); }
+.pl-curve-rocketsvg { width: 100%; height: auto; display: block; overflow: visible; }
+.pl-curve-flame { transform-origin: 60px 182px; transform: scaleY(0.25); opacity: 0.4; }
+.pl-curve-rocket.is-fuelled .pl-curve-flame { transform: scaleY(calc(0.35 + var(--fuel, 0) * 0.5)); opacity: 0.9; animation: pl-curve-flicker 0.18s ease-in-out infinite alternate; }
+.pl-curve-rocket.is-fuelled { animation: pl-curve-rumble 0.25s linear infinite; }
+.pl-curve-rocket.is-liftoff { animation: pl-curve-liftoff 1.6s cubic-bezier(0.55, 0, 0.8, 0.3) forwards; }
+.pl-curve-rocket.is-liftoff .pl-curve-flame { transform: scaleY(1.6); opacity: 1; }
+.pl-curve-rocket.is-gone { display: none; }
+.pl-curve-orbit { position: absolute; inset: 22% 8% auto 56px; display: grid; justify-items: center; gap: 0.2rem; padding: 0.6rem; border-radius: var(--r-2); background: rgba(5, 10, 31, 0.75); border: 1px solid var(--g-lit); text-align: center; }
+.pl-curve-orbit b { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.4rem); color: var(--green-bright); }
+.pl-curve-orbit span { font-weight: 800; color: var(--text-dim); font-size: max(var(--text-floor), 0.82rem); }
+.pl-curve-empty { position: absolute; inset: 30% 8% auto; display: grid; gap: 0.3rem; text-align: center; color: #dfe9ff; }
+.pl-curve-empty b { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.3rem); color: var(--gold); }
+.pl-curve-empty span { font-weight: 700; font-size: max(var(--text-floor), 0.85rem); }
+
+/* the fuel tank */
+.pl-curve-tank { position: absolute; left: 14px; bottom: 44px; width: 30px; height: calc(100% - 80px); border-radius: 15px; background: rgba(0, 0, 0, 0.55); border: 2px solid #9fe0ff; overflow: hidden; display: grid; }
+.pl-curve-tank i { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(0deg, #e07b00, #ffb340 60%, #fff3c4); box-shadow: 0 0 14px rgba(255, 179, 64, 0.6); transition: height 1s var(--ease-out); }
+.pl-curve-tank b { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%) rotate(-90deg); transform-origin: center; white-space: nowrap; font-weight: 900; font-size: max(var(--text-floor), 0.72rem); color: #fff; text-shadow: 0 1px 3px #000; }
+
+/* the flight path */
+.pl-curve-title { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: space-between; }
+.pl-curve-title h4 { margin: 0; font-size: max(var(--text-floor), 1.35rem); color: var(--gold); }
+.pl-curve-chart { display: grid; gap: 0.3rem; padding: 0.5rem 0.6rem; border-radius: var(--r-2); background: rgba(2, 3, 1, 0.55); border: 1px solid var(--hair); }
+.pl-curve-chart svg { width: 100%; height: auto; max-height: 190px; display: block; overflow: visible; }
+.pl-curve-grid line { stroke: rgba(198, 240, 0, 0.12); stroke-width: 1; }
+.pl-curve-line { fill: none; stroke: #ffb340; stroke-width: 3; stroke-linecap: round; }
+.pl-curve-goal { stroke: #9fe0ff; stroke-width: 1.5; stroke-dasharray: 4 4; }
+.pl-curve-nowdot { fill: #fff3c4; stroke: #ffb340; stroke-width: 3; }
+.pl-curve-ping { fill: none; stroke: #ffb340; stroke-width: 2; opacity: 0.6; transform-box: fill-box; transform-origin: center; animation: pl-curve-ping 1.6s ease-out infinite; }
+.pl-curve-you { fill: #c6f000; stroke: #050604; stroke-width: 2; }
+.pl-curve-legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.2rem 1rem; font-weight: 800; font-size: max(var(--text-floor), 0.78rem); color: var(--text-dim); }
+.pl-curve-legend b { color: var(--gold); }
+.pl-curve-key::before { content: "●"; margin-right: 0.3rem; }
+.pl-curve-key.is-now::before { color: #ffb340; }
+.pl-curve-key.is-you::before { color: #c6f000; }
+.pl-curve-status { margin: 0; font-weight: 700; font-size: max(var(--text-floor), 0.85rem); color: var(--text-dim); }
+.pl-curve-status.is-warn { color: var(--gold); }
+
+/* trading */
+.pl-curve-trade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 0.8rem; }
+.pl-curve-quote { margin: 0; font-weight: 800; color: var(--text); font-size: max(var(--text-floor), 0.92rem); }
+.pl-curve-quote.is-launch { color: var(--gold); animation: pl-curve-blink 1s ease-in-out infinite alternate; }
+.pl-curve-chat:empty { display: none; }
+.pl-curve-hint { margin: 0; font-weight: 800; color: var(--gold); font-size: max(var(--text-floor), 0.9rem); }
+
+/* mission control */
+.pl-curve-splitbar { display: flex; height: 34px; border-radius: 999px; overflow: hidden; border: 1px solid var(--hair); }
+.pl-curve-splitbar i { display: grid; place-items: center; font-style: normal; font-weight: 900; font-size: max(var(--text-floor), 0.8rem); color: var(--ink-1); white-space: nowrap; min-width: 0; overflow: hidden; }
+.pl-curve-splitbar .is-opener { background: linear-gradient(90deg, var(--gold-deep), var(--gold)); }
+.pl-curve-splitbar .is-treasury { background: linear-gradient(90deg, var(--diamond), var(--diamond-deep)); }
+.pl-curve-purse { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 0.5rem; }
+.pl-curve-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 0.5rem; margin-top: 0.5rem; }
+.pl-curve-more summary { cursor: pointer; font-weight: 800; color: var(--text-dim); }
+
+/* the countdown over the pad */
+.pl-curve-count { position: fixed; left: 50%; top: 42%; z-index: 450; transform: translate(-50%, -50%); pointer-events: none; font-family: var(--font-disp); font-size: max(var(--text-floor), 9rem); color: var(--gold); text-shadow: 0 0 40px rgba(255, 179, 64, 0.8), 0 6px 0 #7a4300; }
+.pl-curve-count.is-tick { animation: pl-curve-tick 0.75s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+
+@keyframes pl-curve-twinkle { from { opacity: 0.55; } to { opacity: 1; } }
+@keyframes pl-curve-flicker { from { filter: brightness(0.9); } to { filter: brightness(1.25); } }
+@keyframes pl-curve-rumble { 0%, 100% { transform: translateX(-50%); } 50% { transform: translateX(calc(-50% + 0.6px)) translateY(0.4px); } }
+@keyframes pl-curve-liftoff { 0% { transform: translateX(-50%); } 15% { transform: translateX(calc(-50% + 2px)) translateY(-6px); } 100% { transform: translateX(-50%) translateY(-560px) scale(0.7); } }
+@keyframes pl-curve-ping { from { transform: scale(0.6); opacity: 0.8; } to { transform: scale(1.8); opacity: 0; } }
+@keyframes pl-curve-blink { from { opacity: 0.75; } to { opacity: 1; } }
+@keyframes pl-curve-tick { 0% { transform: translate(-50%, -50%) scale(2.2); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.9; } }
+@media (prefers-reduced-motion: reduce) { .pl-curve-stars, .pl-curve-rocket.is-fuelled, .pl-curve-rocket.is-fuelled .pl-curve-flame, .pl-curve-ping, .pl-curve-quote.is-launch, .pl-curve-count.is-tick { animation: none; } .pl-curve-rocket.is-liftoff { animation: none; opacity: 0; } }
+html.motion-off .pl-curve-stars, html.motion-off .pl-curve-rocket.is-fuelled, html.motion-off .pl-curve-rocket.is-fuelled .pl-curve-flame, html.motion-off .pl-curve-ping, html.motion-off .pl-curve-quote.is-launch, html.motion-off .pl-curve-count.is-tick { animation: none; }
+html.motion-off .pl-curve-rocket.is-liftoff { animation: none; opacity: 0; }
+@media (max-width: 720px) { .pl-curve-padwrap { grid-template-columns: 1fr; } .pl-curve-sky { height: 240px; } .pl-curve-count { font-size: max(var(--text-floor), 6rem); } }
+.pl-curve-rocket.pl-curve-flyer { position: fixed; z-index: 420; pointer-events: none; }
+
+/* folded shelves: secondary stations and the owner's desk, collapsed at the bottom of the building */
+.pl-curve-fold { grid-column: 1 / -1; display: grid; gap: 0.8rem; }
+.pl-curve-fold > summary { list-style: none; cursor: pointer; justify-self: start; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; padding: 0.6rem 1.15rem; border-radius: 18px; background: var(--ctl-fill); color: var(--ctl-ink); border: 2px solid var(--ctl-fill); font-weight: 900; font-size: max(var(--text-floor), 1rem); box-shadow: 0 4px 0 var(--green-dark); }
+.pl-curve-fold > summary::-webkit-details-marker { display: none; }
+.pl-curve-fold > summary::after { content: "▾"; transition: transform var(--dur-2) ease; }
+.pl-curve-fold[open] > summary::after { transform: rotate(180deg); }
+.pl-curve-fold > summary:hover { background: var(--ctl-fill-hi); }
+.pl-curve-fold > summary small { font-weight: 700; font-size: max(var(--text-floor), 0.8rem); opacity: 0.85; }
+
+/* phones: a long status or countdown chip wraps instead of widening the page */
+.scene[data-loc="curve"] .scene-body .chip { white-space: normal; max-width: 100%; }

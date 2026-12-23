@@ -1,0 +1,192 @@
+{
+  "site": "https://sendrh.com",
+  "note": "SendRH.com features the game links to instead of rebuilding (contracts/sendrh/DESIGN.md, decision 2: facts the chain cannot read, such as USD prices, outside APIs, other chains, log history and snapshots of real-$SEND holders, stay on the website). Data for the game client only: the game server never fetches or proxies these pages (the Trading Desk shows a few of SendRH.com's public market figures, read by market.mjs, to look at only: no contract reads them). {token} is a 0x token address, {username} a SendRH.com username.",
+  "links": [
+    {
+      "id": "scanner",
+      "title": "Token scanner and new pairs",
+      "path": "/newpairs",
+      "pathFor": { "token": "/newpairs?scan={token}" },
+      "covers": ["token scanner", "contract facts and red flags", "bundlers", "block 0 buyers", "holder ledger", "multichain scans"],
+      "why": "reads prices, outside APIs, other chains and the log history of real tokens"
+    },
+    {
+      "id": "dex",
+      "title": "Send Dex",
+      "path": "/dex",
+      "pathFor": { "token": "/newpairs?scan={token}" },
+      "covers": ["Send Dex: live charts, token scans, new pairs and the whole market", "Swap in my wallet beside every token"],
+      "why": "prices, other chains and the log history of real tokens, with swaps signed in the member's own wallet"
+    },
+    {
+      "id": "charts",
+      "title": "Token charts",
+      "path": "/dex",
+      "pathFor": { "token": "/newpairs?scan={token}" },
+      "covers": ["live charts in Send Dex", "on-chain, Dexscreener and CoinGecko charts"],
+      "why": "price history and chart providers live off-chain"
+    },
+    {
+      "id": "tracker",
+      "title": "Wallet tracker",
+      "path": "/tracker",
+      "covers": ["wallet tracker", "saved wallet histories", "trade legs"],
+      "why": "a wallet's full transaction history is log history, not chain state"
+    },
+    {
+      "id": "market",
+      "title": "Market data",
+      "path": "/market",
+      "covers": ["market data", "the live ETH, BTC and SOL chart", "biggest movers", "the market map", "top gainers", "collected snapshots"],
+      "why": "USD prices and collected snapshots"
+    },
+    {
+      "id": "feargreed",
+      "title": "Send Fear & Greed Index",
+      "path": "/market?view=fg",
+      "covers": ["the Send Fear & Greed Index, its six readings and its history"],
+      "why": "exchanges' candles, funding, positions and order books"
+    },
+    {
+      "id": "liquidity",
+      "title": "Liquidity Map",
+      "path": "/market?view=liq",
+      "covers": ["the Liquidity Map: where the orders are waiting", "long or short, by coin"],
+      "why": "exchanges' order books and open positions"
+    },
+    {
+      "id": "charttools",
+      "title": "Chart tools",
+      "path": "/market",
+      "covers": ["lines drawn on a chart", "43 indicators", "chart patterns and signals", "alerts"],
+      "why": "price history lives off-chain"
+    },
+    {
+      "id": "paper",
+      "title": "Paper Trading",
+      "path": "/paper",
+      "covers": ["paper bots", "backtests", "own strategies"],
+      "why": "real prices, round the clock, with pretend cash"
+    },
+    {
+      "id": "perps",
+      "title": "Paper Perps",
+      "path": "/paper#perps",
+      "covers": ["paper longs and shorts with Send Power"],
+      "why": "Send Power is SendRH.com's alone"
+    },
+    {
+      "id": "rwa",
+      "title": "RWAs on Robinhood Chain",
+      "path": "/dex?view=rwa",
+      "covers": ["real-world-asset tokens", "the evidence for each"],
+      "why": "Robinhood's own registry, issuers' contracts and outside market figures"
+    },
+    {
+      "id": "watchlist",
+      "title": "My Watchlist",
+      "path": "/watchlist",
+      "covers": ["the real Robinhood Chain tokens a member stars"],
+      "why": "each token's live on-chain detail and USD figures"
+    },
+    {
+      "id": "data",
+      "title": "Send API and data keys",
+      "path": "/data",
+      "covers": ["Send API", "data keys"],
+      "why": "an off-chain API with burn-backed keys"
+    },
+    {
+      "id": "swap",
+      "title": "Swap and swap rewards",
+      "path": "/swap",
+      "covers": ["swap", "swap rewards"],
+      "why": "rewards are priced in USD"
+    },
+    {
+      "id": "holdings",
+      "title": "Holder Boost, OG tiers, Diamond Hands and the $100 bought check",
+      "path": "/profile",
+      "covers": ["holder boost", "OG tiers", "Diamond Hands", "the $100 bought check"],
+      "why": "they need USD prices and snapshots of real-$SEND holders"
+    },
+    {
+      "id": "callsUsd",
+      "title": "Send Calls with USD figures",
+      "path": "/wall",
+      "pathFor": { "username": "/u/{username}" },
+      "covers": ["USD entry, peak and spend figures on calls"],
+      "why": "USD figures need a price feed; in the game, calls settle in token terms"
+    },
+    {
+      "id": "sendy",
+      "title": "Sendy's AI chat",
+      "path": "/",
+      "covers": ["Sendy's chat and brain"],
+      "why": "an AI service, not a contract"
+    },
+    {
+      "id": "arcade",
+      "title": "The Arcade",
+      "path": "/arcade",
+      "pathFor": { "game": "/arcade#arcade" },
+      "covers": ["Send Arcade: eleven games played with Send Power", "free play", "the game hub"],
+      "why": "Send Power is SendRH.com's alone: its games move the Send Power on a member's SendRH.com account",
+      "games": [
+        {"key": "rocket", "icon": "🚀", "name": "Rocket Ride", "line": "Set your lock-in, ride the curve."},
+        {"key": "slots", "icon": "🎰", "name": "Just Spin It", "line": "Pull the lever: three reels and a rocket line."},
+        {"key": "dice", "icon": "🎲", "name": "Dice", "line": "Pick your chance. Roll under or over."},
+        {"key": "mines", "icon": "💣", "name": "Mines", "line": "Find gems, dodge mines, lock it in before it blows."},
+        {"key": "plinko", "icon": "🔻", "name": "Plinko", "line": "Drop balls. Stream them in auto mode."},
+        {"key": "blackjack", "icon": "🃏", "name": "Blackjack", "line": "Beat the dealer. No hidden card exists."},
+        {"key": "roulette", "icon": "🎡", "name": "Roulette", "line": "European wheel, up to 10 markers a spin."},
+        {"key": "keno", "icon": "🔢", "name": "Keno", "line": "10 of 40 drawn: pick 1 to 10 numbers."},
+        {"key": "coinflip", "icon": "💰", "name": "Coinflip", "line": "Heads or tails. Call it."},
+        {"key": "poker", "icon": "♠️", "name": "Send Poker", "line": "Hold’em at live tables against other members."},
+        {"key": "chess", "icon": "♟️", "name": "Send Chess", "line": "Play another player. Anyone can watch."}
+      ]
+    },
+    {
+      "id": "messages",
+      "title": "Messages and Frens",
+      "path": "/messages",
+      "covers": ["Frens", "Fren requests", "private Messages", "Rockets"],
+      "why": "messages are locked in each member's own browser on SendRH.com, so not even the platform can read them; a Rocket is a send from the member's own wallet"
+    },
+    {
+      "id": "developers",
+      "title": "Sign in with Send",
+      "path": "/developers",
+      "covers": ["Sign in with Send for other apps", "the scopes a member ticks"],
+      "why": "SendRH.com is the provider: apps like this game ask it, and the member ticks what they share"
+    },
+    {
+      "id": "join",
+      "title": "Make a SendRH.com account",
+      "path": "/?join=wallet",
+      "covers": ["open sign-up with an email or a wallet", "Burn Verification for a wallet that can't sign"],
+      "why": "the account, its wallets and their checks live on SendRH.com"
+    },
+    {
+      "id": "verify",
+      "title": "Verify your account",
+      "path": "/profile",
+      "covers": ["the holder check of your wallet, on your own dashboard"],
+      "why": "SendRH.com checks the wallet; the game only hears yes or no, when you share it, and a verified member makes worlds with the World Kit"
+    },
+    {
+      "id": "rocketize",
+      "title": "Rocketize Pic",
+      "path": "/rocketize",
+      "covers": ["add rockets to a picture, make it your profile picture"],
+      "why": "a picture editor on the website; the picture then comes to the game with Sign in with Send"
+    },
+    {
+      "id": "music",
+      "title": "The music player",
+      "path": "/",
+      "covers": ["the site's playlist: its theme and \"SEND IT 🚀\" by @WisdomPrime123"],
+      "why": "the songs belong to their makers and play on SendRH.com; this game keeps its own score"
+    }
+  ]
+}

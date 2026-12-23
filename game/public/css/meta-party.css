@@ -1,0 +1,82 @@
+/* AirDrop Parties (js/meta/party/): the 🎉 pill in the HUD's right column, the arrow to the nearest drop,
+   and the AirDrop Party sheet (the parties now, the Start AirDrop Party form, the AirDrop wallet).
+   House rules hold: every font-size is max(var(--text-floor), …); control labels are near-black on a light
+   fill; motion stops with reduced motion or html.motion-off. */
+
+:root { --party-lime: var(--green-bright, #c6f000); --party-gold: var(--gold, #ffb340); --party-white: var(--ctl-2-fill, #f4f6f0); --party-cyan: var(--neon-cyan, #45e5ff); --party-ink: var(--ink-3, #14170f); }
+
+/* ===== the pill ===== */
+.party-pill { border-color: color-mix(in srgb, var(--party-lime) 70%, transparent); box-shadow: 0 0 0 2px rgba(4, 6, 4, 0.7), 0 0 16px rgba(198, 240, 0, 0.25); }
+.party-pill-n { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.03em; color: var(--party-lime); font-size: max(var(--text-floor), 1.02rem); font-variant-numeric: tabular-nums; }
+.party-pill-sub { color: var(--text-dim, var(--text-dim, #b6beac)); font-weight: 700; font-size: max(var(--text-floor), 0.8rem); }
+.party-pill-sub:empty { display: none; }
+.party-pill.is-live { border-color: var(--party-white); animation: party-pulse 1.6s ease-in-out infinite; }
+@keyframes party-pulse { 50% { box-shadow: 0 0 0 2px rgba(4, 6, 4, 0.7), 0 0 26px rgba(255, 255, 255, 0.45); } }
+.party-hud { position: absolute; right: var(--g-r, 12px); top: calc(var(--g, 12px) + var(--top-off, 0px) + var(--map, 168px) + 12px); display: flex; flex-direction: column; align-items: flex-end; gap: 6px; z-index: 3; } /* (only when the fun column isn't there; meta.css's region tokens) */
+@media (max-width: 760px), (pointer: coarse) {
+  .party-pill-sub { display: none; }
+  .party-pill { max-width: var(--right-w); }
+  .party-pill-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* ===== the arrow to the nearest drop (like the sky race's cue) ===== */
+.party-cue { position: absolute; left: 0; top: 0; z-index: 3; display: none; align-items: center; gap: 0.3rem; margin: -18px 0 0 -18px; pointer-events: none; color: var(--text, #f2f6ec); text-shadow: 0 1px 2px var(--ink, #050604); }
+.party-cue.on { display: flex; }
+.party-cue-arrow { width: 0; height: 0; border-top: 9px solid transparent; border-bottom: 9px solid transparent; border-left: 16px solid var(--party-lime); transform: rotate(var(--a, 0rad)); filter: drop-shadow(0 0 4px rgba(198, 240, 0, 0.8)); }
+.party-cue-txt { display: grid; line-height: 1.1; padding: 0.15rem 0.45rem; border-radius: 10px; background: rgba(6, 9, 5, 0.82); border: 1px solid rgba(198, 240, 0, 0.5); }
+.party-cue-txt b { font-size: max(var(--text-floor), 0.85rem); }
+.party-cue-txt small { font-size: max(var(--text-floor), 0.78rem); color: var(--text-dim, var(--text-dim, #b6beac)); font-weight: 700; }
+
+/* ===== the sheet ===== */
+.party-sheet { display: grid; gap: 1rem; }
+.party-intro p { margin: 0 0 0.4rem; line-height: 1.45; font-size: max(var(--text-floor), 0.98rem); }
+.party-honest { font-size: max(var(--text-floor), 0.88rem); }
+.party-soon { font-size: max(var(--text-floor), 0.98rem); }
+.party-start-box { display: grid; gap: 0.6rem; justify-items: start; }
+.btn.party-start { font-size: max(var(--text-floor), 1.15rem); padding: 0.6rem 1.2rem; }
+.party-form { display: grid; gap: 0.7rem; width: 100%; padding: 0.8rem; border-radius: 14px; border: 2px solid rgba(198, 240, 0, 0.45); background: rgba(6, 9, 5, 0.55); }
+.party-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; align-items: end; } /* (a label that wraps doesn't push its field out of line) */
+@media (max-width: 520px) { .party-row2 { grid-template-columns: 1fr; } }
+.party-field { display: grid; gap: 0.25rem; }
+.party-field-label { font-weight: 800; font-size: max(var(--text-floor), 0.92rem); display: flex; align-items: center; gap: 0.4rem; }
+.party-field small { font-size: max(var(--text-floor), 0.8rem); }
+.party-in { min-height: 40px; padding: 0.3rem 0.6rem; border-radius: 10px; border: 2px solid rgba(159, 224, 255, 0.5); background: var(--ctl-2-fill, #f4f6f0); color: var(--ink-3, #14170f); font-weight: 700; font-size: max(var(--text-floor), 1rem); }
+.party-in:focus-visible { outline: 3px solid var(--focus, #f2f6ec); outline-offset: 1px; }
+.party-preview { margin: 0; line-height: 1.45; font-size: max(var(--text-floor), 0.95rem); }
+.party-preview small { display: block; margin-top: 0.25rem; font-size: max(var(--text-floor), 0.82rem); }
+.party-bad { color: #ff8a7a; font-weight: 700; }
+.party-list { display: grid; gap: 0.5rem; }
+.party-row { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 0.6rem; align-items: center; padding: 0.55rem 0.7rem; border-radius: 12px; background: rgba(6, 9, 5, 0.55); border: 1px solid rgba(255, 255, 255, 0.3); }
+.party-row-host { font-size: max(var(--text-floor), 1rem); }
+.party-row-host small { font-size: max(var(--text-floor), 0.82rem); color: var(--text-dim, var(--text-dim, #b6beac)); }
+.party-row-what { grid-column: 1; font-size: max(var(--text-floor), 0.9rem); }
+.party-row-when { grid-column: 1; color: var(--text-dim, var(--text-dim, #b6beac)); font-size: max(var(--text-floor), 0.82rem); }
+.party-row > .btn, .party-row > .party-row-acts { grid-column: 2; grid-row: 1 / span 3; }
+.party-row-acts { display: flex; flex-direction: column; gap: 0.35rem; align-items: stretch; }
+.party-wallet-card { display: grid; gap: 0.45rem; padding: 0.8rem; border-radius: 14px; border: 2px solid rgba(255, 179, 64, 0.5); background: rgba(6, 9, 5, 0.55); }
+.party-wallet-n b { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.03em; color: var(--party-gold); font-size: max(var(--text-floor), 1.6rem); }
+.party-wallet-n small { font-size: max(var(--text-floor), 0.85rem); color: var(--text-dim, var(--text-dim, #b6beac)); font-weight: 700; }
+.party-wallet-usd { font-weight: 800; font-size: max(var(--text-floor), 1rem); }
+.party-bar { height: 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.2); }
+.party-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--party-lime), var(--party-gold)); border-radius: inherit; transition: width 0.4s ease; }
+.party-wallet-status { margin: 0; font-size: max(var(--text-floor), 0.95rem); }
+.btn.party-redeem { justify-self: start; }
+.party-fine { line-height: 1.4; font-size: max(var(--text-floor), 0.8rem); }
+.party-owner { display: grid; gap: 0.5rem; padding: 0.7rem; border-radius: 12px; border: 1px dashed rgba(159, 224, 255, 0.5); }
+.party-owner .party-row2 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.party-totals { font-size: max(var(--text-floor), 0.85rem); }
+@media (prefers-reduced-motion: reduce) { .party-pill.is-live { animation: none; } .party-bar i { transition: none; } }
+html.motion-off .party-pill.is-live { animation: none; }
+
+/* ===== picking one up (like a shard): the amount floats up where it was, a parachute flies into the pill ===== */
+.party-float { position: fixed; z-index: 40; pointer-events: none; transform: translate(-50%, -50%); white-space: nowrap; font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.03em; color: var(--party-gold); font-size: max(var(--text-floor), 1.3rem); text-shadow: 0 2px 0 var(--party-ink), 0 0 2px var(--party-ink), 0 0 14px rgba(255, 179, 64, 0.65); animation: party-float 1.25s ease-out forwards; }
+@keyframes party-float { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.8); } 15% { opacity: 1; transform: translate(-50%, -70%) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -280%) scale(1); } }
+.party-fly { position: fixed; z-index: 40; pointer-events: none; transform: translate(-50%, -50%); font-size: max(var(--text-floor), 1.5rem); filter: drop-shadow(0 0 6px rgba(198, 240, 0, 0.8)); transition: transform 0.6s cubic-bezier(0.5, -0.25, 0.75, 1), opacity 0.6s ease-in; }
+.party-pill.bump { animation: party-bump 0.36s ease-out; }
+@keyframes party-bump { 40% { transform: scale(1.14); } }
+@media (prefers-reduced-motion: reduce) { .party-float { animation: party-fade 1.2s ease-out forwards; } .party-pill.bump { animation: none; } }
+html.motion-off .party-float { animation: party-fade 1.2s ease-out forwards; }
+html.motion-off .party-pill.bump { animation: none; }
+@keyframes party-fade { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+/* a phone: just the 🎉 under the map, its words only while a party is on (the column stays narrow and short) */
+@media (max-width: 760px), (pointer: coarse) { .party-pill:not(.is-live) > .party-pill-n { display: none; } .party-pill:not(.is-live) { padding-right: 0.35rem; } }

@@ -1,0 +1,9417 @@
+{
+ "about": "The Wardrobe catalogue (module wardrobe): every wardrobe item type and outfit set, seeded on chain by lib/seeds/wardrobe.ts. Ids are this file's. Slots: head, eyes, face, body, hand (either hand), handLeft (left only), pet, backdrop, feet (shoes: slot 10, handed out by Season Hall, `hall: \"feet\"`), trail (slot 7: no model, `trail` names its particle style in game/public/js/meta/social/trails.js); `slots` (when present) names every slot an item fills at once, a mask over the Sendling's sixteen (the two-handed toys: both hands). Tiers 0-5: common, uncommon, rare, epic, legendary, cosmic (by supply: 1000, 500, 250, 100, 10-50, 1-5). mods = [energy, grit, moxie, brains]; a set's shine and mods count when every piece is worn. forSale: sold for SEND at its tier price; the rest come from the Workshop, Capsule Eggs and the Prize Draw. Art is the game's own (game/assets-src); nothing here is anyone else's drawing. event (when present): the event that hands a type out instead of the shop or Season Hall (christmas: Sendy's Present Hunt, lib/seeds/presents.ts; element: the element set every Sendling's holder gets, one set a Sendling, its `element` one of the six (contracts/sendlings/ELEMENTS.md \"The element sets\"); never in Season Hall's weekly pieces).",
+ "tiers": [
+  {
+   "id": 0,
+   "name": "common",
+   "shine": 1,
+   "priceSend": "25000"
+  },
+  {
+   "id": 1,
+   "name": "uncommon",
+   "shine": 2,
+   "priceSend": "50000"
+  },
+  {
+   "id": 2,
+   "name": "rare",
+   "shine": 5,
+   "priceSend": "100000"
+  },
+  {
+   "id": 3,
+   "name": "epic",
+   "shine": 10,
+   "priceSend": "500000"
+  },
+  {
+   "id": 4,
+   "name": "legendary",
+   "shine": 20,
+   "priceSend": "2000000"
+  },
+  {
+   "id": 5,
+   "name": "cosmic",
+   "shine": 50,
+   "priceSend": "10000000"
+  }
+ ],
+ "fits": [
+  {
+   "id": 1,
+   "name": "Toy Soldier Cap",
+   "slot": "head",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 2,
+   "name": "Toy Soldier Pants",
+   "slot": "body",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 3,
+   "name": "Water Balloon",
+   "slot": "hand",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 4,
+   "name": "Snow Fort Cap",
+   "slot": "head",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    1,
+    1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 5,
+   "name": "Snow Fort Pants",
+   "slot": "body",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    1,
+    1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 6,
+   "name": "Snowball",
+   "slot": "hand",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 7,
+   "name": "Sailor Toy Cap",
+   "slot": "head",
+   "tier": 2,
+   "maxSupply": 300,
+   "mods": [
+    0,
+    2,
+    0,
+    1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 8,
+   "name": "Sailor Toy Jacket",
+   "slot": "body",
+   "tier": 2,
+   "maxSupply": 300,
+   "mods": [
+    0,
+    2,
+    0,
+    1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 9,
+   "name": "Tin-Can Phone",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 300,
+   "mods": [
+    1,
+    0,
+    1,
+    1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 10,
+   "name": "Paper Admiral Hat",
+   "slot": "head",
+   "tier": 3,
+   "maxSupply": 150,
+   "mods": [
+    0,
+    2,
+    0,
+    2
+   ],
+   "forSale": false
+  },
+  {
+   "id": 11,
+   "name": "Paper Admiral Coat",
+   "slot": "body",
+   "tier": 3,
+   "maxSupply": 150,
+   "mods": [
+    0,
+    2,
+    0,
+    2
+   ],
+   "forSale": false
+  },
+  {
+   "id": 12,
+   "name": "Fizzy Pop Bottle",
+   "slot": "hand",
+   "tier": 3,
+   "maxSupply": 150,
+   "mods": [
+    2,
+    0,
+    0,
+    -2
+   ],
+   "forSale": false
+  },
+  {
+   "id": 13,
+   "name": "Cotton Wizard Beard",
+   "slot": "face",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    -1,
+    1,
+    0,
+    3
+   ],
+   "forSale": false
+  },
+  {
+   "id": 14,
+   "name": "Sleepy Button Eyes",
+   "slot": "eyes",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    0,
+    0,
+    1,
+    4
+   ],
+   "forSale": false
+  },
+  {
+   "id": 15,
+   "name": "Red Picnic Shirt",
+   "slot": "body",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    3,
+    2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 16,
+   "name": "Blue Picnic Shirt",
+   "slot": "body",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    -4,
+    -2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 17,
+   "name": "Glow Puzzle Cube",
+   "slot": "hand",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    0,
+    0,
+    0,
+    6
+   ],
+   "forSale": false
+  },
+  {
+   "id": 18,
+   "name": "Sendy Hero Mask",
+   "slot": "face",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 19,
+   "name": "Sendy Hero Tee",
+   "slot": "body",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 20,
+   "name": "Sendy Plush",
+   "slot": "hand",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 21,
+   "name": "Captain Send Mask",
+   "slot": "head",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    1,
+    0,
+    1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 22,
+   "name": "Captain Send Suit",
+   "slot": "body",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    1,
+    0,
+    1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 23,
+   "name": "Captain Send Shield",
+   "slot": "hand",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    2,
+    0,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 24,
+   "name": "Thunder Toy Helmet",
+   "slot": "head",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    2,
+    0,
+    1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 25,
+   "name": "Thunder Toy Suit",
+   "slot": "body",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    2,
+    0,
+    1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 26,
+   "name": "Squeaky Thunder Hammer",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    3,
+    0,
+    0,
+    1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 27,
+   "name": "Spiky Toy Hair",
+   "slot": "head",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    2,
+    2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 28,
+   "name": "Spiky Rocker Outfit",
+   "slot": "body",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    2,
+    2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 29,
+   "name": "\"Oops!\" Sign",
+   "slot": "handLeft",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    0,
+    0,
+    0,
+    -4
+   ],
+   "forSale": false
+  },
+  {
+   "id": 30,
+   "name": "Slick Toy Hair",
+   "slot": "head",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    0,
+    -2,
+    3,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 31,
+   "name": "Slick Toy Suit",
+   "slot": "body",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    -3,
+    0,
+    1,
+    1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 32,
+   "name": "Send Flag",
+   "slot": "hand",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    0,
+    -2,
+    3,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 33,
+   "name": "Founder Floof Hair",
+   "slot": "head",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    0,
+    -3,
+    0,
+    3
+   ],
+   "forSale": false
+  },
+  {
+   "id": 34,
+   "name": "Founder Puffer Vest",
+   "slot": "body",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    3,
+    -3,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 35,
+   "name": "Sendy Bath Boat",
+   "slot": "pet",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    0,
+    -6,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 36,
+   "name": "Diamond Lens Glasses",
+   "slot": "eyes",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    0,
+    -1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 37,
+   "name": "Diamond Logo Tee",
+   "slot": "body",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    0,
+    -1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 38,
+   "name": "Chocolate Coin",
+   "slot": "handLeft",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    0,
+    -1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 39,
+   "name": "Paper Fox Mask",
+   "slot": "head",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    -2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 40,
+   "name": "Paper Fox Tail",
+   "slot": "pet",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    -1,
+    -1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 41,
+   "name": "Piggy Bank",
+   "slot": "hand",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    -1,
+    -1,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 42,
+   "name": "Paper Eagle Mask",
+   "slot": "head",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    1,
+    0,
+    2,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 43,
+   "name": "Paper Eagle Armour",
+   "slot": "body",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    2,
+    0,
+    1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 44,
+   "name": "Golden Toy Egg",
+   "slot": "handLeft",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    1,
+    0,
+    0,
+    2
+   ],
+   "forSale": false
+  },
+  {
+   "id": 45,
+   "name": "Rubber Ape Mask",
+   "slot": "head",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    0,
+    1,
+    0,
+    -3
+   ],
+   "forSale": false
+  },
+  {
+   "id": 46,
+   "name": "Half-Oops Shirt",
+   "slot": "body",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    1,
+    1,
+    0,
+    -2
+   ],
+   "forSale": false
+  },
+  {
+   "id": 47,
+   "name": "Cuddle Pillow",
+   "slot": "hand",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    0,
+    0,
+    0,
+    -4
+   ],
+   "forSale": false
+  },
+  {
+   "id": 48,
+   "name": "Neon Mohawk",
+   "slot": "head",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    5,
+    0,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 49,
+   "name": "Coder Shades",
+   "slot": "eyes",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    0,
+    5,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 50,
+   "name": "Golden Robe",
+   "slot": "body",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    0,
+    0,
+    5,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 51,
+   "name": "Shiny Toy Diamond",
+   "slot": "hand",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    0,
+    0,
+    0,
+    5
+   ],
+   "forSale": false
+  },
+  {
+   "id": 52,
+   "name": "Galaxy Jelly Brain",
+   "slot": "head",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    0,
+    0,
+    0,
+    6
+   ],
+   "forSale": false
+  },
+  {
+   "id": 53,
+   "name": "All-Seeing Marble Eyes",
+   "slot": "eyes",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    -6,
+    0,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 54,
+   "name": "Llamacorn Tee",
+   "slot": "body",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    -3,
+    -3,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 55,
+   "name": "Secret Agent Headset",
+   "slot": "face",
+   "tier": 2,
+   "maxSupply": 308,
+   "mods": [
+    0,
+    1,
+    1,
+    1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 56,
+   "name": "Secret Agent Shirt",
+   "slot": "body",
+   "tier": 2,
+   "maxSupply": 308,
+   "mods": [
+    -1,
+    1,
+    1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 57,
+   "name": "Secret Agent Shades",
+   "slot": "eyes",
+   "tier": 2,
+   "maxSupply": 308,
+   "mods": [
+    -1,
+    0,
+    2,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 58,
+   "name": "Squirt Pistol",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 308,
+   "mods": [
+    0,
+    3,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 59,
+   "name": "Secret Agent Fedora",
+   "slot": "head",
+   "tier": 2,
+   "maxSupply": 308,
+   "mods": [
+    -2,
+    0,
+    1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 60,
+   "name": "Paper Wizard Hat",
+   "slot": "head",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "forSale": true
+  },
+  {
+   "id": 61,
+   "name": "Starry Wizard Hat",
+   "slot": "head",
+   "tier": 3,
+   "maxSupply": 125,
+   "mods": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "forSale": true
+  },
+  {
+   "id": 62,
+   "name": "Comet Wizard Hat",
+   "slot": "head",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    0,
+    0,
+    2,
+    3
+   ],
+   "forSale": true
+  },
+  {
+   "id": 63,
+   "name": "Cosmic Wizard Hat",
+   "slot": "head",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    0,
+    0,
+    2,
+    4
+   ],
+   "forSale": true
+  },
+  {
+   "id": 64,
+   "name": "Stick Wand",
+   "slot": "hand",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 65,
+   "name": "Star Wand",
+   "slot": "hand",
+   "tier": 3,
+   "maxSupply": 125,
+   "mods": [
+    2,
+    0,
+    0,
+    2
+   ],
+   "forSale": true
+  },
+  {
+   "id": 66,
+   "name": "Wizard Goggles",
+   "slot": "eyes",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 67,
+   "name": "Straw Sun Hat",
+   "slot": "head",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    -1,
+    0,
+    0,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 68,
+   "name": "Dungarees",
+   "slot": "body",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    0,
+    -1
+   ],
+   "forSale": true
+  },
+  {
+   "id": 69,
+   "name": "Toy Rake",
+   "slot": "hand",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "forSale": true,
+   "slots": [
+    "handLeft",
+    "handRight"
+   ]
+  },
+  {
+   "id": 70,
+   "name": "Toy Saw",
+   "slot": "hand",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    0,
+    3,
+    0,
+    -2
+   ],
+   "forSale": true
+  },
+  {
+   "id": 71,
+   "name": "Holiday Pom Hat",
+   "slot": "head",
+   "tier": 2,
+   "maxSupply": 389,
+   "mods": [
+    0,
+    -1,
+    -2,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 72,
+   "name": "Slick Comb-Over",
+   "slot": "head",
+   "tier": 4,
+   "maxSupply": 30,
+   "mods": [
+    0,
+    0,
+    0,
+    -5
+   ],
+   "forSale": false
+  },
+  {
+   "id": 73,
+   "name": "Square Specs",
+   "slot": "eyes",
+   "tier": 4,
+   "maxSupply": 10,
+   "mods": [
+    -2,
+    -2,
+    0,
+    -1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 74,
+   "name": "Pinstripe Suit",
+   "slot": "body",
+   "tier": 4,
+   "maxSupply": 20,
+   "mods": [
+    -2,
+    0,
+    0,
+    -3
+   ],
+   "forSale": false
+  },
+  {
+   "id": 75,
+   "name": "\"Sold Out\" Sign",
+   "slot": "hand",
+   "tier": 4,
+   "maxSupply": 40,
+   "mods": [
+    -5,
+    0,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 76,
+   "name": "Big SEND Coin",
+   "slot": "handLeft",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "forSale": true
+  },
+  {
+   "id": 77,
+   "name": "Orange Coin Beanie",
+   "slot": "head",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    1,
+    0,
+    0,
+    -1
+   ],
+   "forSale": true
+  },
+  {
+   "id": 78,
+   "name": "Black Jeans",
+   "slot": "body",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    1,
+    0,
+    -1
+   ],
+   "forSale": true
+  },
+  {
+   "id": 79,
+   "name": "Toy Skateboard",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    1,
+    0,
+    0,
+    -2
+   ],
+   "forSale": true
+  },
+  {
+   "id": 80,
+   "name": "Noodle Bandana",
+   "slot": "head",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    -1,
+    2,
+    0,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 81,
+   "name": "Noodle Chef Coat",
+   "slot": "body",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    -2,
+    1,
+    0,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 82,
+   "name": "Rice Ball",
+   "slot": "hand",
+   "tier": 3,
+   "maxSupply": 125,
+   "mods": [
+    0,
+    0,
+    -4,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 83,
+   "name": "Toy Cleaver",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    3,
+    0,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 84,
+   "name": "Top Hat",
+   "slot": "head",
+   "tier": 3,
+   "maxSupply": 125,
+   "mods": [
+    -1,
+    -3,
+    0,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 85,
+   "name": "Tailcoat",
+   "slot": "body",
+   "tier": 3,
+   "maxSupply": 125,
+   "mods": [
+    -1,
+    -3,
+    0,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 86,
+   "name": "Brass Monocle",
+   "slot": "eyes",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    0,
+    -2,
+    0,
+    3
+   ],
+   "forSale": true
+  },
+  {
+   "id": 87,
+   "name": "Headlamp Helmet",
+   "slot": "head",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    1,
+    0,
+    0,
+    -1
+   ],
+   "forSale": true
+  },
+  {
+   "id": 88,
+   "name": "Dusty Jeans",
+   "slot": "body",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    1,
+    0,
+    0,
+    -1
+   ],
+   "forSale": true
+  },
+  {
+   "id": 89,
+   "name": "Toy Pickaxe",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    1,
+    2,
+    0,
+    0
+   ],
+   "forSale": true,
+   "slots": [
+    "handLeft",
+    "handRight"
+   ]
+  },
+  {
+   "id": 90,
+   "name": "Nightcap",
+   "slot": "head",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    -1,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 91,
+   "name": "Pyjama Top",
+   "slot": "body",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    -1,
+    -1,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 92,
+   "name": "Warm Milk Cup",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    -2,
+    -1,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 93,
+   "name": "Cloud Pillow",
+   "slot": "hand",
+   "tier": 3,
+   "maxSupply": 125,
+   "mods": [
+    0,
+    0,
+    -4,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 94,
+   "name": "Sweatband",
+   "slot": "head",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    2,
+    0,
+    0,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 95,
+   "name": "Track Shorts",
+   "slot": "body",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    1,
+    0,
+    0,
+    -1
+   ],
+   "forSale": true
+  },
+  {
+   "id": 96,
+   "name": "Squeeze Bottle",
+   "slot": "hand",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    2,
+    0,
+    0,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 97,
+   "name": "Pillbox Hat",
+   "slot": "head",
+   "tier": 3,
+   "maxSupply": 125,
+   "mods": [
+    1,
+    -1,
+    -2,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 98,
+   "name": "Sunday Dress",
+   "slot": "body",
+   "tier": 3,
+   "maxSupply": 125,
+   "mods": [
+    1,
+    -1,
+    -2,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 99,
+   "name": "Paper Parasol",
+   "slot": "hand",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    1,
+    -1,
+    -3,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 100,
+   "name": "Bead Purse",
+   "slot": "hand",
+   "tier": 3,
+   "maxSupply": 125,
+   "mods": [
+    1,
+    -2,
+    -2,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 101,
+   "name": "Paper Witch Hat",
+   "slot": "head",
+   "tier": 3,
+   "maxSupply": 125,
+   "mods": [
+    0,
+    1,
+    3,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 102,
+   "name": "Witch Cape",
+   "slot": "body",
+   "tier": 3,
+   "maxSupply": 125,
+   "mods": [
+    0,
+    1,
+    3,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 103,
+   "name": "Witch Wand",
+   "slot": "hand",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    0,
+    2,
+    2,
+    1
+   ],
+   "forSale": true
+  },
+  {
+   "id": 104,
+   "name": "Rocket Mage Helmet",
+   "slot": "head",
+   "tier": 3,
+   "maxSupply": 125,
+   "mods": [
+    2,
+    1,
+    1,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 105,
+   "name": "Rocket Mage Armour",
+   "slot": "body",
+   "tier": 3,
+   "maxSupply": 125,
+   "mods": [
+    1,
+    2,
+    2,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 106,
+   "name": "Rocket Mage Axe",
+   "slot": "hand",
+   "tier": 3,
+   "maxSupply": 125,
+   "mods": [
+    0,
+    4,
+    0,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 107,
+   "name": "Rocket Mage Night Axe",
+   "slot": "hand",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    0,
+    6,
+    0,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 108,
+   "name": "Striped Knit Hat",
+   "slot": "head",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    -1,
+    -1,
+    0,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 109,
+   "name": "Striped Knit Shirt",
+   "slot": "body",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    -1,
+    -1,
+    0,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 110,
+   "name": "Sunset Flag",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    -1,
+    -2,
+    0,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 111,
+   "name": "Lab Hood",
+   "slot": "head",
+   "tier": 3,
+   "maxSupply": 125,
+   "mods": [
+    1,
+    -1,
+    2,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 112,
+   "name": "Lab Suit",
+   "slot": "body",
+   "tier": 3,
+   "maxSupply": 125,
+   "mods": [
+    2,
+    -1,
+    1,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 113,
+   "name": "Glow Stick",
+   "slot": "hand",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    6,
+    0,
+    0,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 114,
+   "name": "Red Flower Shirt",
+   "slot": "body",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    -3,
+    -2,
+    0,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 115,
+   "name": "Blue Flower Shirt",
+   "slot": "body",
+   "tier": 3,
+   "maxSupply": 125,
+   "mods": [
+    -2,
+    -2,
+    0,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 116,
+   "name": "Coconut Cup",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    0,
+    -3,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 117,
+   "name": "Cool Shades",
+   "slot": "eyes",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    0,
+    -1
+   ],
+   "forSale": true
+  },
+  {
+   "id": 118,
+   "name": "Water Jug",
+   "slot": "hand",
+   "tier": 3,
+   "maxSupply": 125,
+   "mods": [
+    2,
+    0,
+    0,
+    2
+   ],
+   "forSale": true
+  },
+  {
+   "id": 119,
+   "name": "Baby Bottle",
+   "slot": "hand",
+   "tier": 3,
+   "maxSupply": 125,
+   "mods": [
+    0,
+    -1,
+    -3,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 120,
+   "name": "Mocktail",
+   "slot": "hand",
+   "tier": 3,
+   "maxSupply": 125,
+   "mods": [
+    -1,
+    0,
+    0,
+    -3
+   ],
+   "forSale": true
+  },
+  {
+   "id": 121,
+   "name": "Grape Juice",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    0,
+    0,
+    -3
+   ],
+   "forSale": true
+  },
+  {
+   "id": 122,
+   "name": "Milkshake",
+   "slot": "hand",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    0,
+    0,
+    -5,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 123,
+   "name": "Apple Juice Box",
+   "slot": "hand",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    0,
+    -2,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 124,
+   "name": "Soda Hat",
+   "slot": "head",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    0,
+    0,
+    0,
+    -5
+   ],
+   "forSale": true
+  },
+  {
+   "id": 125,
+   "name": "Track Suit",
+   "slot": "body",
+   "tier": 3,
+   "maxSupply": 125,
+   "mods": [
+    2,
+    2,
+    0,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 126,
+   "name": "Sparkler Ball",
+   "slot": "hand",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 127,
+   "name": "Felt Dragon Horns",
+   "slot": "head",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    1,
+    1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 128,
+   "name": "Felt Dragon Wings",
+   "slot": "body",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    2,
+    1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 129,
+   "name": "Pointy Felt Horns",
+   "slot": "head",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    0,
+    2,
+    2,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 130,
+   "name": "Fast Lane Sign",
+   "slot": "handLeft",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 131,
+   "name": "Hexagon Tee",
+   "slot": "body",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    0,
+    0,
+    2
+   ],
+   "forSale": false
+  },
+  {
+   "id": 132,
+   "name": "Hexagon Cap",
+   "slot": "head",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    -1,
+    0,
+    2
+   ],
+   "forSale": false
+  },
+  {
+   "id": 133,
+   "name": "Vote Sign",
+   "slot": "handLeft",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    -1,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 134,
+   "name": "Ballot Shirt",
+   "slot": "body",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    -2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 135,
+   "name": "Ballot Cap",
+   "slot": "head",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    -3,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 136,
+   "name": "Felt Elf Ears",
+   "slot": "face",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    -1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 137,
+   "name": "Candy Ring",
+   "slot": "hand",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    0,
+    -1,
+    1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 138,
+   "name": "Paper Tiara",
+   "slot": "head",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    0,
+    -2,
+    1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 139,
+   "name": "Gold Chain Necklace",
+   "slot": "body",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    2,
+    2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 140,
+   "name": "Princess Curls",
+   "slot": "head",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    0,
+    0,
+    -3,
+    2
+   ],
+   "forSale": false
+  },
+  {
+   "id": 141,
+   "name": "Golden Locks",
+   "slot": "head",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    0,
+    0,
+    -4,
+    2
+   ],
+   "forSale": false
+  },
+  {
+   "id": 142,
+   "name": "Curly Moustache",
+   "slot": "face",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    -1,
+    0,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 143,
+   "name": "Tiny Toy Crown",
+   "slot": "head",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    -1,
+    0,
+    0,
+    -1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 144,
+   "name": "Toy Sceptre",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    -2,
+    0,
+    0,
+    -1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 145,
+   "name": "Royal Toy Crown",
+   "slot": "head",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    -2,
+    0,
+    0,
+    -2
+   ],
+   "forSale": false
+  },
+  {
+   "id": 146,
+   "name": "Royal Toy Robes",
+   "slot": "body",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    -3,
+    0,
+    0,
+    -2
+   ],
+   "forSale": false
+  },
+  {
+   "id": 147,
+   "name": "Common Bloop",
+   "slot": "pet",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    0,
+    -1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 148,
+   "name": "Uncommon Bloop",
+   "slot": "pet",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    -1,
+    0,
+    0,
+    -1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 149,
+   "name": "Rare Bloop",
+   "slot": "pet",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    -1,
+    0,
+    0,
+    -2
+   ],
+   "forSale": false
+  },
+  {
+   "id": 150,
+   "name": "Epic Bloop",
+   "slot": "pet",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    -2,
+    0,
+    0,
+    -2
+   ],
+   "forSale": false
+  },
+  {
+   "id": 151,
+   "name": "Legendary Bloop",
+   "slot": "pet",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    -2,
+    0,
+    0,
+    -3
+   ],
+   "forSale": false
+  },
+  {
+   "id": 152,
+   "name": "Cosmic Bloop",
+   "slot": "pet",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    -3,
+    0,
+    0,
+    -3
+   ],
+   "forSale": false
+  },
+  {
+   "id": 153,
+   "name": "Lil Rocket Goatee",
+   "slot": "face",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    1,
+    1,
+    0,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 154,
+   "name": "Lil Rocket Fizz Cup",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    1,
+    2,
+    0,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 155,
+   "name": "Lil Rocket Shades",
+   "slot": "eyes",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    0,
+    3,
+    1,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 156,
+   "name": "Lil Rocket Threads",
+   "slot": "body",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    5,
+    0,
+    0,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 157,
+   "name": "Lil Rocket Puff Hair",
+   "slot": "head",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    4,
+    2,
+    0,
+    0
+   ],
+   "forSale": true
+  },
+  {
+   "id": 158,
+   "name": "Palm Shirt",
+   "slot": "body",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 159,
+   "name": "Brass Goggles",
+   "slot": "eyes",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    0,
+    3,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 160,
+   "name": "Brass Trousers",
+   "slot": "body",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    0,
+    2,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 161,
+   "name": "Grabber Claw",
+   "slot": "hand",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    0,
+    2,
+    2,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 162,
+   "name": "Cardboard VR Headset",
+   "slot": "eyes",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    2,
+    3,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 163,
+   "name": "Gamer Jacket",
+   "slot": "body",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    1,
+    2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 164,
+   "name": "Toy Controller",
+   "slot": "hand",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    1,
+    1,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 165,
+   "name": "Sendy Mug",
+   "slot": "hand",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 166,
+   "name": "Biker Helmet",
+   "slot": "head",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    2,
+    0,
+    1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 167,
+   "name": "Biker Jacket",
+   "slot": "body",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 168,
+   "name": "Aviators",
+   "slot": "eyes",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    0,
+    2,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 169,
+   "name": "Horseshoe Moustache",
+   "slot": "face",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    -2,
+    0,
+    2,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 170,
+   "name": "Launch Day Wrap",
+   "slot": "wrap",
+   "wrap": "launch",
+   "tier": 0,
+   "maxSupply": 10000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 171,
+   "name": "Smiley Mask",
+   "slot": "head",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 172,
+   "name": "Toy Laptop",
+   "slot": "hand",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    -2,
+    0,
+    0,
+    3
+   ],
+   "forSale": false
+  },
+  {
+   "id": 173,
+   "name": "Hacker Hoodie",
+   "slot": "body",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    -4,
+    0,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 174,
+   "name": "Green Code Eyes",
+   "slot": "eyes",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    -3,
+    -3,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 175,
+   "name": "Robo Eye",
+   "slot": "eyes",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    2,
+    2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 176,
+   "name": "Rainbow Burp",
+   "slot": "face",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    0,
+    0,
+    -5,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 177,
+   "name": "Bubble Blaster",
+   "slot": "hand",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    2,
+    3,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 178,
+   "name": "Mohawk",
+   "slot": "head",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    1,
+    1,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 179,
+   "name": "Mutton Chops",
+   "slot": "face",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    0,
+    2,
+    -1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 180,
+   "name": "Punk Tee",
+   "slot": "body",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    1,
+    3,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 181,
+   "name": "Paper Pirate Hat",
+   "slot": "head",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    0,
+    -1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 182,
+   "name": "Pirate Coat",
+   "slot": "body",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    0,
+    1,
+    -1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 183,
+   "name": "Toy Hook",
+   "slot": "hand",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    0,
+    1,
+    -1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 184,
+   "name": "Eye Patch",
+   "slot": "eyes",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    0,
+    2,
+    -1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 185,
+   "name": "Bouncy Ball",
+   "slot": "hand",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 186,
+   "name": "Red Headband",
+   "slot": "head",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    2,
+    -1,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 187,
+   "name": "Rocket Jersey",
+   "slot": "body",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    1,
+    -2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 188,
+   "name": "Cowpoke Hat",
+   "slot": "head",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 189,
+   "name": "Jump-Rope Lasso",
+   "slot": "hand",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    1,
+    0,
+    1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 190,
+   "name": "Ranch Jeans",
+   "slot": "body",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 191,
+   "name": "Comfy Poncho",
+   "slot": "body",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    -2,
+    0,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 192,
+   "name": "Poncho Hood",
+   "slot": "head",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    -1,
+    0,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 193,
+   "name": "Uncommon Cactus Pot",
+   "slot": "pet",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    0,
+    -1,
+    1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 194,
+   "name": "Sky Sage Robe",
+   "slot": "body",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    -5,
+    0,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 195,
+   "name": "Sky Sage Hood",
+   "slot": "head",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    -4,
+    0,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 196,
+   "name": "Rare Cactus Pot",
+   "slot": "pet",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    0,
+    -1,
+    2
+   ],
+   "forSale": false
+  },
+  {
+   "id": 197,
+   "name": "Legendary Cactus Pot",
+   "slot": "pet",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    0,
+    0,
+    -2,
+    3
+   ],
+   "forSale": false
+  },
+  {
+   "id": 198,
+   "name": "Cosmic Cactus Pot",
+   "slot": "pet",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    0,
+    0,
+    -3,
+    3
+   ],
+   "forSale": false
+  },
+  {
+   "id": 199,
+   "name": "Burger Crew Cap",
+   "slot": "head",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    -2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 200,
+   "name": "Headphones",
+   "slot": "face",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    -2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 201,
+   "name": "Shift Worker Tee",
+   "slot": "body",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    -3,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 202,
+   "name": "Top Knot",
+   "slot": "head",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    -2,
+    -2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 203,
+   "name": "Tinted Shades",
+   "slot": "eyes",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    -3,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 204,
+   "name": "V-Neck Tee",
+   "slot": "body",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    -3,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 205,
+   "name": "Lizard Hat",
+   "slot": "head",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    0,
+    -3,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 206,
+   "name": "Number-Go-Up Shades",
+   "slot": "eyes",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    1,
+    0,
+    0,
+    1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 207,
+   "name": "Up Arrow",
+   "slot": "hand",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    1,
+    0,
+    0,
+    1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 208,
+   "name": "Up Only Tee",
+   "slot": "body",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    1,
+    0,
+    0,
+    1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 209,
+   "name": "Lizard Eyes",
+   "slot": "eyes",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    0,
+    -2,
+    -1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 210,
+   "name": "Lizard Tee",
+   "slot": "body",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    0,
+    -2,
+    -1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 211,
+   "name": "Candy Jar",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    0,
+    -1,
+    -2
+   ],
+   "forSale": false
+  },
+  {
+   "id": 212,
+   "name": "Tin Astronaut Helmet",
+   "slot": "head",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 213,
+   "name": "Tin Astronaut Suit",
+   "slot": "body",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 214,
+   "name": "Toy Token",
+   "slot": "handLeft",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 215,
+   "name": "Bubble Space Helmet",
+   "slot": "head",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    2,
+    -2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 216,
+   "name": "Bubble Space Suit",
+   "slot": "body",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    2,
+    -2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 217,
+   "name": "Toy Guitar",
+   "slot": "hand",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    4,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "slots": [
+    "handLeft",
+    "handRight"
+   ]
+  },
+  {
+   "id": 218,
+   "name": "Sage Robe",
+   "slot": "body",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    -3,
+    0,
+    0,
+    3
+   ],
+   "forSale": false
+  },
+  {
+   "id": 219,
+   "name": "Bushy Eyebrows",
+   "slot": "eyes",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    -3,
+    0,
+    0,
+    3
+   ],
+   "forSale": false
+  },
+  {
+   "id": 220,
+   "name": "Beard of Wisdom",
+   "slot": "face",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    -2,
+    0,
+    0,
+    4
+   ],
+   "forSale": false
+  },
+  {
+   "id": 221,
+   "name": "Antenna Bot",
+   "slot": "pet",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    0,
+    -2,
+    0,
+    3
+   ],
+   "forSale": false
+  },
+  {
+   "id": 222,
+   "name": "Radar Eyes",
+   "slot": "eyes",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    0,
+    -2,
+    0,
+    3
+   ],
+   "forSale": false
+  },
+  {
+   "id": 223,
+   "name": "Signal Headset",
+   "slot": "face",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    0,
+    -2,
+    0,
+    3
+   ],
+   "forSale": false
+  },
+  {
+   "id": 224,
+   "name": "Ponytail",
+   "slot": "head",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    -1,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 225,
+   "name": "Felt Tunic",
+   "slot": "body",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    -1,
+    0,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 226,
+   "name": "Suction-Cup Bow",
+   "slot": "hand",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    -1,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 227,
+   "name": "Forked Beard",
+   "slot": "face",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 228,
+   "name": "Foam Axe",
+   "slot": "hand",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    1,
+    0,
+    -1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 229,
+   "name": "Fuzzy Fur Vest",
+   "slot": "body",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 230,
+   "name": "Horned Helmet",
+   "slot": "head",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    0,
+    -1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 231,
+   "name": "Longbow",
+   "slot": "hand",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    -1,
+    0,
+    1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 232,
+   "name": "Feathered Cap",
+   "slot": "head",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    -1,
+    0,
+    -1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 233,
+   "name": "Sparkle Eyes",
+   "slot": "eyes",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    -2,
+    0,
+    1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 234,
+   "name": "Flower Hairpins",
+   "slot": "head",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    -2,
+    -1,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 235,
+   "name": "Blossom Robe",
+   "slot": "body",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    -1,
+    -2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 236,
+   "name": "Paper Fan",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    -3,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 237,
+   "name": "Shifty Butterfly",
+   "slot": "pet",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    0,
+    4,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 238,
+   "name": "Flower Studs",
+   "slot": "face",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    -2,
+    0,
+    -2,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 239,
+   "name": "Tissue Fairy Wings",
+   "slot": "body",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    -2,
+    0,
+    -2,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 240,
+   "name": "Red Yarn Hair",
+   "slot": "head",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    -2,
+    0,
+    -2,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 241,
+   "name": "Castle Helm",
+   "slot": "head",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    3,
+    -2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 242,
+   "name": "Tin Plate Armour",
+   "slot": "body",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    3,
+    -2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 243,
+   "name": "Foam Spirit Sword",
+   "slot": "hand",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    2,
+    -3,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 244,
+   "name": "Tin Shield",
+   "slot": "hand",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    0,
+    -5,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 245,
+   "name": "Samurai Toy Helmet",
+   "slot": "head",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    0,
+    3,
+    3,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 246,
+   "name": "Samurai Toy Armour",
+   "slot": "body",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    0,
+    3,
+    3,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 247,
+   "name": "Foam Katana",
+   "slot": "hand",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    0,
+    2,
+    4,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 248,
+   "name": "Workshop Tee",
+   "slot": "body",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 249,
+   "name": "3D Glasses",
+   "slot": "eyes",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 250,
+   "name": "Toy Set Square",
+   "slot": "hand",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    -1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 251,
+   "name": "Puff Cloud",
+   "slot": "pet",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    -1,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 252,
+   "name": "Tinker Apron",
+   "slot": "body",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    1,
+    0,
+    0,
+    -1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 253,
+   "name": "Safety Goggles",
+   "slot": "eyes",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    1,
+    2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 254,
+   "name": "Bandage",
+   "slot": "face",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    0,
+    1,
+    -1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 255,
+   "name": "Toy Nail Gun",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    1,
+    0,
+    2,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 256,
+   "name": "Flame Apron",
+   "slot": "body",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    -2,
+    -2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 257,
+   "name": "Workshop Goggles",
+   "slot": "eyes",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    -1,
+    -3,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 258,
+   "name": "Egg Cracker Hammer",
+   "slot": "hand",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    0,
+    0,
+    2,
+    2
+   ],
+   "forSale": false
+  },
+  {
+   "id": 259,
+   "name": "Pebble Pal",
+   "slot": "pet",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    0,
+    -2,
+    2,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 260,
+   "name": "Artist Smock",
+   "slot": "body",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    0,
+    0,
+    -4,
+    -1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 261,
+   "name": "Artist Beret",
+   "slot": "head",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    -3,
+    0,
+    0,
+    -2
+   ],
+   "forSale": false
+  },
+  {
+   "id": 262,
+   "name": "Paint Brush",
+   "slot": "hand",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    -3,
+    0,
+    -2,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 263,
+   "name": "Paint Palette",
+   "slot": "hand",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    0,
+    0,
+    -1,
+    -4
+   ],
+   "forSale": false
+  },
+  {
+   "id": 264,
+   "name": "Cloud Robes",
+   "slot": "body",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    4,
+    0,
+    0,
+    -2
+   ],
+   "forSale": false
+  },
+  {
+   "id": 265,
+   "name": "Starry Eyes",
+   "slot": "eyes",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    0,
+    0,
+    -3,
+    -3
+   ],
+   "forSale": false
+  },
+  {
+   "id": 266,
+   "name": "Cloud Beard",
+   "slot": "face",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    0,
+    0,
+    -3,
+    -3
+   ],
+   "forSale": false
+  },
+  {
+   "id": 267,
+   "name": "Maker's Staff",
+   "slot": "hand",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    0,
+    0,
+    -3,
+    -3
+   ],
+   "forSale": false
+  },
+  {
+   "id": 268,
+   "name": "Wavy Hair",
+   "slot": "head",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 269,
+   "name": "Plastic Earrings",
+   "slot": "face",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 270,
+   "name": "Party Dress",
+   "slot": "body",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 271,
+   "name": "Overalls",
+   "slot": "body",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    0,
+    -2,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 272,
+   "name": "Sprout Pal",
+   "slot": "pet",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    2,
+    0,
+    -1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 273,
+   "name": "Seed Packet",
+   "slot": "handLeft",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    -1,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 274,
+   "name": "Jelly Brain",
+   "slot": "head",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    2,
+    0,
+    -1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 275,
+   "name": "Jelly Eyes",
+   "slot": "eyes",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    0,
+    -2,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 276,
+   "name": "Jelly Tongue",
+   "slot": "face",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    0,
+    -3,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 277,
+   "name": "Jelly Tentacle",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    -3,
+    0,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 278,
+   "name": "Builder Hair",
+   "slot": "head",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    2,
+    0,
+    -2,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 279,
+   "name": "Block Eyes",
+   "slot": "eyes",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    1,
+    -3,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 280,
+   "name": "Goatee",
+   "slot": "face",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    1,
+    -3,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 281,
+   "name": "Sandpit Hoodie",
+   "slot": "body",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    3,
+    -1,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 282,
+   "name": "Plastic Fangs",
+   "slot": "face",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    0,
+    0,
+    5,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 283,
+   "name": "Laser Scanners",
+   "slot": "eyes",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    6,
+    0,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 284,
+   "name": "Charm Staff",
+   "slot": "hand",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    -4,
+    0,
+    0,
+    -2
+   ],
+   "forSale": false
+  },
+  {
+   "id": 285,
+   "name": "Bloop Hat",
+   "slot": "head",
+   "tier": 5,
+   "maxSupply": 5,
+   "mods": [
+    0,
+    0,
+    0,
+    -6
+   ],
+   "forSale": false
+  },
+  {
+   "id": 286,
+   "name": "Granny Glasses",
+   "slot": "eyes",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    -1,
+    0,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 287,
+   "name": "Freckles",
+   "slot": "face",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    -1,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 288,
+   "name": "Common Pebble",
+   "slot": "pet",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 289,
+   "name": "Bold Shades",
+   "slot": "eyes",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 290,
+   "name": "Stripe Glasses",
+   "slot": "eyes",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    -2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 291,
+   "name": "Braces",
+   "slot": "face",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    -1,
+    1,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 292,
+   "name": "Uncommon Pebble",
+   "slot": "pet",
+   "tier": 1,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 293,
+   "name": "Flower Garland",
+   "slot": "face",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    -3,
+    0,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 294,
+   "name": "Bubble Gum",
+   "slot": "face",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    3,
+    0,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 295,
+   "name": "Rare Pebble",
+   "slot": "pet",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    0,
+    2,
+    1
+   ],
+   "forSale": false
+  },
+  {
+   "id": 296,
+   "name": "Party Mask",
+   "slot": "face",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    2,
+    2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 297,
+   "name": "Toadstool Pal",
+   "slot": "pet",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    0,
+    -2,
+    -2,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 298,
+   "name": "Cute Mouth",
+   "slot": "face",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    0,
+    0,
+    0,
+    -5
+   ],
+   "forSale": false
+  },
+  {
+   "id": 299,
+   "name": "Baby Jelly",
+   "slot": "pet",
+   "tier": 4,
+   "maxSupply": 50,
+   "mods": [
+    2,
+    0,
+    0,
+    -3
+   ],
+   "forSale": false
+  },
+  {
+   "id": 300,
+   "name": "Bold Tee",
+   "slot": "body",
+   "tier": 0,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    -1,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 301,
+   "name": "Toy Phone",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    0,
+    0,
+    3
+   ],
+   "forSale": false
+  },
+  {
+   "id": 302,
+   "name": "Builder Curls",
+   "slot": "head",
+   "tier": 3,
+   "maxSupply": 100,
+   "mods": [
+    2,
+    -2,
+    0,
+    0
+   ],
+   "forSale": false
+  },
+  {
+   "id": 303,
+   "name": "Santa Hat",
+   "slot": "head",
+   "tier": 0,
+   "maxSupply": 10000,
+   "mods": [
+    0,
+    0,
+    1,
+    0
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 304,
+   "name": "Elf Hat",
+   "slot": "head",
+   "tier": 0,
+   "maxSupply": 10000,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 305,
+   "name": "Reindeer Antlers",
+   "slot": "head",
+   "tier": 1,
+   "maxSupply": 5000,
+   "mods": [
+    1,
+    0,
+    1,
+    0
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 306,
+   "name": "Christmas Jumper",
+   "slot": "body",
+   "tier": 0,
+   "maxSupply": 10000,
+   "mods": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 307,
+   "name": "Santa Suit",
+   "slot": "body",
+   "tier": 2,
+   "maxSupply": 1000,
+   "mods": [
+    1,
+    1,
+    1,
+    0
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 308,
+   "name": "Candy Cane",
+   "slot": "hand",
+   "tier": 0,
+   "maxSupply": 10000,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 309,
+   "name": "Wrapped Gift",
+   "slot": "hand",
+   "tier": 0,
+   "maxSupply": 10000,
+   "mods": [
+    0,
+    0,
+    1,
+    0
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 310,
+   "name": "Snow Globe",
+   "slot": "hand",
+   "tier": 1,
+   "maxSupply": 5000,
+   "mods": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 311,
+   "name": "Gingerbread Pal",
+   "slot": "pet",
+   "tier": 1,
+   "maxSupply": 5000,
+   "mods": [
+    1,
+    0,
+    1,
+    0
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 312,
+   "name": "Snowman Pal",
+   "slot": "pet",
+   "tier": 2,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    1,
+    1,
+    1
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 313,
+   "name": "Jingle Nose",
+   "slot": "face",
+   "tier": 1,
+   "maxSupply": 5000,
+   "mods": [
+    0,
+    0,
+    2,
+    0
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 314,
+   "name": "Tinsel Shades",
+   "slot": "eyes",
+   "tier": 0,
+   "maxSupply": 10000,
+   "mods": [
+    0,
+    0,
+    1,
+    0
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 315,
+   "name": "Snowy Night Wrap",
+   "slot": "wrap",
+   "wrap": "snowynight",
+   "tier": 3,
+   "maxSupply": 500,
+   "mods": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 316,
+   "name": "Tree Topper Hat",
+   "slot": "head",
+   "tier": 2,
+   "maxSupply": 1000,
+   "mods": [
+    1,
+    0,
+    1,
+    1
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 317,
+   "name": "Snowflake Shades",
+   "slot": "eyes",
+   "tier": 1,
+   "maxSupply": 5000,
+   "mods": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 318,
+   "name": "Fluffy Earmuffs",
+   "slot": "face",
+   "tier": 0,
+   "maxSupply": 10000,
+   "mods": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 319,
+   "name": "Ugly Sweater",
+   "slot": "body",
+   "tier": 0,
+   "maxSupply": 10000,
+   "mods": [
+    0,
+    0,
+    1,
+    0
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 320,
+   "name": "Elf Tunic",
+   "slot": "body",
+   "tier": 1,
+   "maxSupply": 5000,
+   "mods": [
+    1,
+    1,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 321,
+   "name": "Jingle Bell",
+   "slot": "hand",
+   "tier": 0,
+   "maxSupply": 10000,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 322,
+   "name": "Hot Cocoa",
+   "slot": "hand",
+   "tier": 0,
+   "maxSupply": 10000,
+   "mods": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 323,
+   "name": "Peppermint Pop",
+   "slot": "hand",
+   "tier": 1,
+   "maxSupply": 5000,
+   "mods": [
+    1,
+    0,
+    1,
+    0
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 324,
+   "name": "Bauble Pal",
+   "slot": "pet",
+   "tier": 2,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    1,
+    1,
+    1
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 325,
+   "name": "Holly Crown",
+   "slot": "head",
+   "tier": 1,
+   "maxSupply": 5000,
+   "mods": [
+    0,
+    1,
+    0,
+    1
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 326,
+   "name": "Penguin Pal",
+   "slot": "pet",
+   "tier": 0,
+   "maxSupply": 10000,
+   "mods": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 327,
+   "name": "Northern Lights Wrap",
+   "slot": "wrap",
+   "wrap": "aurora",
+   "tier": 3,
+   "maxSupply": 500,
+   "mods": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "forSale": false,
+   "event": "christmas"
+  },
+  {
+   "id": 328,
+   "name": "Sunken Crown",
+   "slot": "head",
+   "tier": 4,
+   "maxSupply": 100,
+   "mods": [
+    1,
+    2,
+    0,
+    1
+   ],
+   "forSale": false,
+   "event": "sunken"
+  },
+  {
+   "id": 329,
+   "name": "Treasure Captain's Hat",
+   "slot": "head",
+   "tier": 3,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    2,
+    1,
+    1
+   ],
+   "forSale": false,
+   "event": "sunken"
+  },
+  {
+   "id": 330,
+   "name": "Doubloon Chain",
+   "slot": "body",
+   "tier": 3,
+   "maxSupply": 250,
+   "mods": [
+    2,
+    1,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "sunken"
+  },
+  {
+   "id": 331,
+   "name": "Golden Eye Patch",
+   "slot": "eyes",
+   "tier": 2,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    0,
+    2,
+    0
+   ],
+   "forSale": false,
+   "event": "sunken"
+  },
+  {
+   "id": 332,
+   "name": "Brass Diver Goggles",
+   "slot": "eyes",
+   "tier": 2,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    1,
+    1,
+    0
+   ],
+   "forSale": false,
+   "event": "sunken"
+  },
+  {
+   "id": 333,
+   "name": "Gold Hoop Earrings",
+   "slot": "face",
+   "tier": 1,
+   "maxSupply": 1000,
+   "mods": [
+    1,
+    0,
+    0,
+    1
+   ],
+   "forSale": false,
+   "event": "sunken"
+  },
+  {
+   "id": 334,
+   "name": "Pirate Captain's Coat",
+   "slot": "body",
+   "tier": 3,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    1,
+    2,
+    0
+   ],
+   "forSale": false,
+   "event": "sunken"
+  },
+  {
+   "id": 335,
+   "name": "Tidal Cape",
+   "slot": "body",
+   "tier": 2,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    1,
+    1,
+    1
+   ],
+   "forSale": false,
+   "event": "sunken"
+  },
+  {
+   "id": 336,
+   "name": "Pirate Cutlass",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 500,
+   "mods": [
+    2,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "sunken"
+  },
+  {
+   "id": 337,
+   "name": "Message in a Bottle",
+   "slot": "hand",
+   "tier": 1,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    1,
+    0,
+    1
+   ],
+   "forSale": false,
+   "event": "sunken"
+  },
+  {
+   "id": 338,
+   "name": "Sea King's Trident",
+   "slot": "hand",
+   "tier": 4,
+   "maxSupply": 100,
+   "mods": [
+    2,
+    1,
+    1,
+    0
+   ],
+   "forSale": false,
+   "event": "sunken"
+  },
+  {
+   "id": 339,
+   "name": "Parrot Pal",
+   "slot": "pet",
+   "tier": 3,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    1,
+    1,
+    1
+   ],
+   "forSale": false,
+   "event": "sunken"
+  },
+  {
+   "id": 340,
+   "name": "Captain's Spyglass",
+   "slot": "hand",
+   "tier": 3,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    2,
+    1,
+    0
+   ],
+   "forSale": false,
+   "event": "sunken",
+   "wreck": "galleon"
+  },
+  {
+   "id": 341,
+   "name": "Jolly Roger Bandana",
+   "slot": "head",
+   "tier": 2,
+   "maxSupply": 500,
+   "mods": [
+    1,
+    0,
+    1,
+    0
+   ],
+   "forSale": false,
+   "event": "sunken",
+   "wreck": "galleon"
+  },
+  {
+   "id": 342,
+   "name": "Old Treasure Map",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    1,
+    1,
+    1
+   ],
+   "forSale": false,
+   "event": "sunken",
+   "wreck": "galleon"
+  },
+  {
+   "id": 343,
+   "name": "First-Class Top Hat",
+   "slot": "head",
+   "tier": 3,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    1,
+    2,
+    0
+   ],
+   "forSale": false,
+   "event": "sunken",
+   "wreck": "titanic"
+  },
+  {
+   "id": 344,
+   "name": "Sapphire Pendant",
+   "slot": "body",
+   "tier": 4,
+   "maxSupply": 100,
+   "mods": [
+    1,
+    2,
+    1,
+    0
+   ],
+   "forSale": false,
+   "event": "sunken",
+   "wreck": "titanic"
+  },
+  {
+   "id": 345,
+   "name": "Brass Pocket Watch",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    1,
+    0,
+    2
+   ],
+   "forSale": false,
+   "event": "sunken",
+   "wreck": "titanic"
+  },
+  {
+   "id": 346,
+   "name": "Battleship Ball Cap",
+   "slot": "head",
+   "tier": 2,
+   "maxSupply": 500,
+   "mods": [
+    1,
+    1,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "sunken",
+   "wreck": "battleship"
+  },
+  {
+   "id": 347,
+   "name": "Navy Binoculars",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    2,
+    0,
+    1
+   ],
+   "forSale": false,
+   "event": "sunken",
+   "wreck": "battleship"
+  },
+  {
+   "id": 348,
+   "name": "Navy Pea Coat",
+   "slot": "body",
+   "tier": 3,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    1,
+    2,
+    0
+   ],
+   "forSale": false,
+   "event": "sunken",
+   "wreck": "battleship"
+  },
+  {
+   "id": 349,
+   "name": "Submariner's Watch Cap",
+   "slot": "head",
+   "tier": 1,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    1,
+    1,
+    0
+   ],
+   "forSale": false,
+   "event": "sunken",
+   "wreck": "sub"
+  },
+  {
+   "id": 350,
+   "name": "Sonar Headphones",
+   "slot": "face",
+   "tier": 2,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    2,
+    0,
+    1
+   ],
+   "forSale": false,
+   "event": "sunken",
+   "wreck": "sub"
+  },
+  {
+   "id": 351,
+   "name": "Submarine Compass",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    1,
+    1,
+    1
+   ],
+   "forSale": false,
+   "event": "sunken",
+   "wreck": "sub"
+  },
+  {
+   "id": 352,
+   "name": "Viking Helmet",
+   "slot": "head",
+   "tier": 3,
+   "maxSupply": 250,
+   "mods": [
+    2,
+    0,
+    1,
+    0
+   ],
+   "forSale": false,
+   "event": "sunken",
+   "wreck": "longship"
+  },
+  {
+   "id": 353,
+   "name": "Viking Round Shield",
+   "slot": "hand",
+   "tier": 3,
+   "maxSupply": 250,
+   "mods": [
+    0,
+    0,
+    3,
+    0
+   ],
+   "forSale": false,
+   "event": "sunken",
+   "wreck": "longship"
+  },
+  {
+   "id": 354,
+   "name": "Viking Bearded Axe",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 500,
+   "mods": [
+    3,
+    0,
+    0,
+    -1
+   ],
+   "forSale": false,
+   "event": "sunken",
+   "wreck": "longship"
+  },
+  {
+   "id": 355,
+   "name": "Sendmas Wrap",
+   "slot": "wrap",
+   "wrap": "sendmas",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "gift"
+  },
+  {
+   "id": 356,
+   "name": "Disco Nose",
+   "slot": "face",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "forSale": false,
+   "hall": "face"
+  },
+  {
+   "id": 357,
+   "name": "Bubblegum Pop",
+   "slot": "face",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "hall": "face"
+  },
+  {
+   "id": 358,
+   "name": "Handlebar Moustache",
+   "slot": "face",
+   "tier": 1,
+   "maxSupply": 5000,
+   "mods": [
+    0,
+    1,
+    1,
+    0
+   ],
+   "forSale": false,
+   "hall": "face"
+  },
+  {
+   "id": 359,
+   "name": "Pixie Ears",
+   "slot": "face",
+   "tier": 1,
+   "maxSupply": 5000,
+   "mods": [
+    1,
+    0,
+    1,
+    0
+   ],
+   "forSale": false,
+   "hall": "face"
+  },
+  {
+   "id": 360,
+   "name": "Lime Hero Mask",
+   "slot": "face",
+   "tier": 2,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    2,
+    0,
+    1
+   ],
+   "forSale": false,
+   "hall": "face"
+  },
+  {
+   "id": 361,
+   "name": "Masquerade Mask",
+   "slot": "face",
+   "tier": 2,
+   "maxSupply": 1000,
+   "mods": [
+    1,
+    1,
+    1,
+    0
+   ],
+   "forSale": false,
+   "hall": "face"
+  },
+  {
+   "id": 362,
+   "name": "Frost Moustache",
+   "slot": "face",
+   "tier": 3,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    2,
+    1,
+    2
+   ],
+   "forSale": false,
+   "hall": "face"
+  },
+  {
+   "id": 363,
+   "name": "Cosmic Masquerade",
+   "slot": "face",
+   "tier": 4,
+   "maxSupply": 100,
+   "mods": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "forSale": false,
+   "hall": "face"
+  },
+  {
+   "id": 364,
+   "name": "Barnacle Tricorn",
+   "slot": "head",
+   "tier": 2,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    2,
+    0,
+    1
+   ],
+   "forSale": false,
+   "event": "find",
+   "find": "wrecks"
+  },
+  {
+   "id": 365,
+   "name": "Summit Flag",
+   "slot": "hand",
+   "tier": 3,
+   "maxSupply": 500,
+   "mods": [
+    1,
+    2,
+    1,
+    1
+   ],
+   "forSale": false,
+   "event": "find",
+   "find": "spire"
+  },
+  {
+   "id": 366,
+   "name": "Shredlands Race Jersey",
+   "slot": "body",
+   "tier": 2,
+   "maxSupply": 1000,
+   "mods": [
+    2,
+    1,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "find",
+   "find": "shredlands"
+  },
+  {
+   "id": 367,
+   "name": "Checkered Flag Wrap",
+   "slot": "wrap",
+   "tier": 2,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "find",
+   "find": "circuit",
+   "wrap": "checkered"
+  },
+  {
+   "id": 368,
+   "name": "Holo Moon Wrap",
+   "slot": "wrap",
+   "tier": 3,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "find",
+   "find": "holomoon",
+   "wrap": "holomoon"
+  },
+  {
+   "id": 369,
+   "name": "Bauble Earrings",
+   "slot": "face",
+   "tier": 1,
+   "maxSupply": 5000,
+   "mods": [
+    1,
+    0,
+    0,
+    1
+   ],
+   "forSale": false,
+   "event": "find",
+   "find": "xmastrees"
+  },
+  {
+   "id": 370,
+   "name": "Zinc Nose",
+   "slot": "face",
+   "tier": 1,
+   "maxSupply": 5000,
+   "mods": [
+    0,
+    1,
+    1,
+    0
+   ],
+   "forSale": false,
+   "event": "find",
+   "find": "surf"
+  },
+  {
+   "id": 371,
+   "name": "Mud Splatter Wrap",
+   "slot": "wrap",
+   "tier": 1,
+   "maxSupply": 5000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "find",
+   "find": "quadlands",
+   "wrap": "mud"
+  },
+  {
+   "id": 372,
+   "name": "Clubhouse Golf Cap",
+   "slot": "head",
+   "tier": 1,
+   "maxSupply": 5000,
+   "mods": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "forSale": false,
+   "event": "find",
+   "find": "golf"
+  },
+  {
+   "id": 373,
+   "name": "Sendlands Squire Shield",
+   "slot": "hand",
+   "tier": 2,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    2,
+    0,
+    1
+   ],
+   "forSale": false,
+   "event": "find",
+   "find": "sendlands"
+  },
+  {
+   "id": 374,
+   "name": "Sendium Match Ball",
+   "slot": "hand",
+   "tier": 1,
+   "maxSupply": 5000,
+   "mods": [
+    1,
+    1,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "find",
+   "find": "sendium"
+  },
+  {
+   "id": 375,
+   "name": "Ski Patrol Puffer",
+   "slot": "body",
+   "tier": 2,
+   "maxSupply": 1000,
+   "mods": [
+    1,
+    2,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "find",
+   "find": "skipatrol"
+  },
+  {
+   "id": 376,
+   "name": "Canvas Sneakers",
+   "slot": "feet",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "hall": "feet"
+  },
+  {
+   "id": 377,
+   "name": "Puddle Boots",
+   "slot": "feet",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "forSale": false,
+   "hall": "feet"
+  },
+  {
+   "id": 378,
+   "name": "Snooze Slippers",
+   "slot": "feet",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    1,
+    0
+   ],
+   "forSale": false,
+   "hall": "feet"
+  },
+  {
+   "id": 379,
+   "name": "High-Top Kicks",
+   "slot": "feet",
+   "tier": 1,
+   "maxSupply": 5000,
+   "mods": [
+    1,
+    0,
+    1,
+    0
+   ],
+   "forSale": false,
+   "hall": "feet"
+  },
+  {
+   "id": 380,
+   "name": "Trail Hikers",
+   "slot": "feet",
+   "tier": 1,
+   "maxSupply": 5000,
+   "mods": [
+    1,
+    1,
+    0,
+    0
+   ],
+   "forSale": false,
+   "hall": "feet"
+  },
+  {
+   "id": 381,
+   "name": "Duck Boots",
+   "slot": "feet",
+   "tier": 1,
+   "maxSupply": 5000,
+   "mods": [
+    0,
+    1,
+    0,
+    1
+   ],
+   "forSale": false,
+   "hall": "feet"
+  },
+  {
+   "id": 382,
+   "name": "Moon Boots",
+   "slot": "feet",
+   "tier": 2,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    1,
+    0,
+    2
+   ],
+   "forSale": false,
+   "hall": "feet"
+  },
+  {
+   "id": 383,
+   "name": "Ranch Boots",
+   "slot": "feet",
+   "tier": 2,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    2,
+    1,
+    0
+   ],
+   "forSale": false,
+   "hall": "feet"
+  },
+  {
+   "id": 384,
+   "name": "Neon Runners",
+   "slot": "feet",
+   "tier": 2,
+   "maxSupply": 1000,
+   "mods": [
+    2,
+    0,
+    1,
+    0
+   ],
+   "forSale": false,
+   "hall": "feet"
+  },
+  {
+   "id": 385,
+   "name": "Rocket Boots",
+   "slot": "feet",
+   "tier": 3,
+   "maxSupply": 500,
+   "mods": [
+    2,
+    1,
+    0,
+    1
+   ],
+   "forSale": false,
+   "hall": "feet"
+  },
+  {
+   "id": 386,
+   "name": "Gold Bar Loafers",
+   "slot": "feet",
+   "tier": 3,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    1,
+    2,
+    1
+   ],
+   "forSale": false,
+   "hall": "feet"
+  },
+  {
+   "id": 387,
+   "name": "Crystal Slippers",
+   "slot": "feet",
+   "tier": 3,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    1,
+    1,
+    2
+   ],
+   "forSale": false,
+   "hall": "feet"
+  },
+  {
+   "id": 388,
+   "name": "Send Jet Boots",
+   "slot": "feet",
+   "tier": 4,
+   "maxSupply": 100,
+   "mods": [
+    2,
+    1,
+    1,
+    2
+   ],
+   "forSale": false,
+   "hall": "feet"
+  },
+  {
+   "id": 389,
+   "name": "Falling Leaves",
+   "slot": "trail",
+   "tier": 2,
+   "maxSupply": 1000,
+   "mods": [
+    1,
+    0,
+    2,
+    0
+   ],
+   "forSale": false,
+   "event": "find",
+   "find": "leaves",
+   "trail": "fallingLeaves"
+  },
+  {
+   "id": 390,
+   "name": "Ember Sash",
+   "slot": "body",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "fire"
+  },
+  {
+   "id": 391,
+   "name": "Soot Warpaint",
+   "slot": "face",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "fire"
+  },
+  {
+   "id": 392,
+   "name": "Forge Goggles",
+   "slot": "eyes",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "fire"
+  },
+  {
+   "id": 393,
+   "name": "Flame Circlet",
+   "slot": "head",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "fire"
+  },
+  {
+   "id": 394,
+   "name": "Cinder Bracer",
+   "slot": "handLeft",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "fire"
+  },
+  {
+   "id": 395,
+   "name": "Blaze Bracer",
+   "slot": "hand",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "fire"
+  },
+  {
+   "id": 396,
+   "name": "Phoenix Mantle",
+   "slot": "back",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "fire"
+  },
+  {
+   "id": 397,
+   "name": "Ember Trail",
+   "slot": "trail",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "fire",
+   "trail": "emberTrail"
+  },
+  {
+   "id": 398,
+   "name": "Ember Sprite",
+   "slot": "pet",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "fire"
+  },
+  {
+   "id": 399,
+   "name": "Blaze Wrap",
+   "slot": "wrap",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "fire",
+   "wrap": "blaze"
+  },
+  {
+   "id": 400,
+   "name": "Magma Greaves",
+   "slot": "feet",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "fire"
+  },
+  {
+   "id": 401,
+   "name": "Tide Sash",
+   "slot": "body",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "water"
+  },
+  {
+   "id": 402,
+   "name": "Tidemark Paint",
+   "slot": "face",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "water"
+  },
+  {
+   "id": 403,
+   "name": "Diver Goggles",
+   "slot": "eyes",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "water"
+  },
+  {
+   "id": 404,
+   "name": "Spray Halo",
+   "slot": "head",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "water"
+  },
+  {
+   "id": 405,
+   "name": "Brook Bracer",
+   "slot": "handLeft",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "water"
+  },
+  {
+   "id": 406,
+   "name": "Current Bracer",
+   "slot": "hand",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "water"
+  },
+  {
+   "id": 407,
+   "name": "River Cascade",
+   "slot": "back",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "water"
+  },
+  {
+   "id": 408,
+   "name": "Droplet Trail",
+   "slot": "trail",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "water",
+   "trail": "dropletTrail"
+  },
+  {
+   "id": 409,
+   "name": "Brook Newt",
+   "slot": "pet",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "water"
+  },
+  {
+   "id": 410,
+   "name": "Wave Wrap",
+   "slot": "wrap",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "water",
+   "wrap": "waves"
+  },
+  {
+   "id": 411,
+   "name": "Tide Anklets",
+   "slot": "feet",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "water"
+  },
+  {
+   "id": 412,
+   "name": "Stoneplate Belt",
+   "slot": "body",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "earth"
+  },
+  {
+   "id": 413,
+   "name": "Clay Markings",
+   "slot": "face",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "earth"
+  },
+  {
+   "id": 414,
+   "name": "Quartz Lenses",
+   "slot": "eyes",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "earth"
+  },
+  {
+   "id": 415,
+   "name": "Crystal Crown",
+   "slot": "head",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "earth"
+  },
+  {
+   "id": 416,
+   "name": "Granite Gauntlet",
+   "slot": "handLeft",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "earth"
+  },
+  {
+   "id": 417,
+   "name": "Boulder Gauntlet",
+   "slot": "hand",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "earth"
+  },
+  {
+   "id": 418,
+   "name": "Mountain Pauldrons",
+   "slot": "back",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "earth"
+  },
+  {
+   "id": 419,
+   "name": "Dust Trail",
+   "slot": "trail",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "earth",
+   "trail": "dustTrail"
+  },
+  {
+   "id": 420,
+   "name": "Pebble Golem",
+   "slot": "pet",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "earth"
+  },
+  {
+   "id": 421,
+   "name": "Bedrock Wrap",
+   "slot": "wrap",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "earth",
+   "wrap": "bedrock"
+  },
+  {
+   "id": 422,
+   "name": "Basalt Greaves",
+   "slot": "feet",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "earth"
+  },
+  {
+   "id": 423,
+   "name": "Gale Sash",
+   "slot": "body",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "air"
+  },
+  {
+   "id": 424,
+   "name": "Breeze Marks",
+   "slot": "face",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "air"
+  },
+  {
+   "id": 425,
+   "name": "Sky Visor",
+   "slot": "eyes",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "air"
+  },
+  {
+   "id": 426,
+   "name": "Cloud Crest",
+   "slot": "head",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "air"
+  },
+  {
+   "id": 427,
+   "name": "Wind Cuff",
+   "slot": "handLeft",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "air"
+  },
+  {
+   "id": 428,
+   "name": "Gust Cuff",
+   "slot": "hand",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "air"
+  },
+  {
+   "id": 429,
+   "name": "Zephyr Wings",
+   "slot": "back",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "air"
+  },
+  {
+   "id": 430,
+   "name": "Wisp Trail",
+   "slot": "trail",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "air",
+   "trail": "wispTrail"
+  },
+  {
+   "id": 431,
+   "name": "Wind Wisp",
+   "slot": "pet",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "air"
+  },
+  {
+   "id": 432,
+   "name": "Skyline Wrap",
+   "slot": "wrap",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "air",
+   "wrap": "skyline"
+  },
+  {
+   "id": 433,
+   "name": "Featherstep Anklets",
+   "slot": "feet",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "air"
+  },
+  {
+   "id": 434,
+   "name": "Coil Harness",
+   "slot": "body",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "lightning"
+  },
+  {
+   "id": 435,
+   "name": "Static Marks",
+   "slot": "face",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "lightning"
+  },
+  {
+   "id": 436,
+   "name": "Arc Visor",
+   "slot": "eyes",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "lightning"
+  },
+  {
+   "id": 437,
+   "name": "Storm Crown",
+   "slot": "head",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "lightning"
+  },
+  {
+   "id": 438,
+   "name": "Copper Coil",
+   "slot": "handLeft",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "lightning"
+  },
+  {
+   "id": 439,
+   "name": "Surge Coil",
+   "slot": "hand",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "lightning"
+  },
+  {
+   "id": 440,
+   "name": "Capacitor Pack",
+   "slot": "back",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "lightning"
+  },
+  {
+   "id": 441,
+   "name": "Spark Trail",
+   "slot": "trail",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "lightning",
+   "trail": "sparkTrail"
+  },
+  {
+   "id": 442,
+   "name": "Volt Mote",
+   "slot": "pet",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "lightning"
+  },
+  {
+   "id": 443,
+   "name": "Thunderbolt Wrap",
+   "slot": "wrap",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "lightning",
+   "wrap": "thunderbolt"
+  },
+  {
+   "id": 444,
+   "name": "Grounding Greaves",
+   "slot": "feet",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "lightning"
+  },
+  {
+   "id": 445,
+   "name": "Frost Sash",
+   "slot": "body",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "ice"
+  },
+  {
+   "id": 446,
+   "name": "Rime Marks",
+   "slot": "face",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "ice"
+  },
+  {
+   "id": 447,
+   "name": "Snow Goggles",
+   "slot": "eyes",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "ice"
+  },
+  {
+   "id": 448,
+   "name": "Snow Crown",
+   "slot": "head",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "ice"
+  },
+  {
+   "id": 449,
+   "name": "Frost Band",
+   "slot": "handLeft",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "ice"
+  },
+  {
+   "id": 450,
+   "name": "Hoarfrost Band",
+   "slot": "hand",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "ice"
+  },
+  {
+   "id": 451,
+   "name": "Crystal Wings",
+   "slot": "back",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "ice"
+  },
+  {
+   "id": 452,
+   "name": "Snowfall Trail",
+   "slot": "trail",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "ice",
+   "trail": "snowfallTrail"
+  },
+  {
+   "id": 453,
+   "name": "Snow Owlet",
+   "slot": "pet",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "ice"
+  },
+  {
+   "id": 454,
+   "name": "Glacier Wrap",
+   "slot": "wrap",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "ice",
+   "wrap": "glacier"
+  },
+  {
+   "id": 455,
+   "name": "Icewalk Greaves",
+   "slot": "feet",
+   "tier": 0,
+   "maxSupply": 100000,
+   "mods": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "element",
+   "element": "ice"
+  }
+ ],
+ "sets": [
+  {
+   "id": 1,
+   "name": "Toy Soldier",
+   "pieces": [
+    1,
+    2,
+    3
+   ],
+   "shine": 1,
+   "mods": [
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 2,
+   "name": "Snow Fort",
+   "pieces": [
+    4,
+    5,
+    6
+   ],
+   "shine": 2,
+   "mods": [
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 3,
+   "name": "Sailor",
+   "pieces": [
+    7,
+    8,
+    9
+   ],
+   "shine": 3,
+   "mods": [
+    0,
+    2,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 4,
+   "name": "Paper Admiral",
+   "pieces": [
+    10,
+    11,
+    12
+   ],
+   "shine": 4,
+   "mods": [
+    0,
+    2,
+    0,
+    4
+   ]
+  },
+  {
+   "id": 5,
+   "name": "Cotton Beard",
+   "pieces": [
+    13,
+    14,
+    15
+   ],
+   "shine": 5,
+   "mods": [
+    0,
+    3,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 6,
+   "name": "Cotton Beard Blue",
+   "pieces": [
+    13,
+    14,
+    16
+   ],
+   "shine": 6,
+   "mods": [
+    -3,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 7,
+   "name": "Cotton Beard Apex",
+   "pieces": [
+    13,
+    14,
+    16,
+    17
+   ],
+   "shine": 6,
+   "mods": [
+    -4,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 8,
+   "name": "Sendy Hero",
+   "pieces": [
+    18,
+    19,
+    20
+   ],
+   "shine": 1,
+   "mods": [
+    0,
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "id": 9,
+   "name": "Captain Send",
+   "pieces": [
+    21,
+    22,
+    23
+   ],
+   "shine": 2,
+   "mods": [
+    0,
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "id": 10,
+   "name": "Thunder Toy",
+   "pieces": [
+    24,
+    25,
+    26
+   ],
+   "shine": 3,
+   "mods": [
+    2,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 11,
+   "name": "Spiky Rocker",
+   "pieces": [
+    27,
+    28,
+    29
+   ],
+   "shine": 4,
+   "mods": [
+    2,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 12,
+   "name": "Slick Suit",
+   "pieces": [
+    30,
+    31,
+    32
+   ],
+   "shine": 5,
+   "mods": [
+    0,
+    0,
+    3,
+    0
+   ]
+  },
+  {
+   "id": 13,
+   "name": "Founder",
+   "pieces": [
+    33,
+    34,
+    35
+   ],
+   "shine": 6,
+   "mods": [
+    0,
+    -3,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 14,
+   "name": "Founder Apex",
+   "pieces": [
+    32,
+    33,
+    34,
+    35
+   ],
+   "shine": 6,
+   "mods": [
+    1,
+    -3,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 15,
+   "name": "Diamond Fan",
+   "pieces": [
+    36,
+    37,
+    38
+   ],
+   "shine": 1,
+   "mods": [
+    0,
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "id": 16,
+   "name": "Paper Fox",
+   "pieces": [
+    39,
+    40,
+    41
+   ],
+   "shine": 2,
+   "mods": [
+    0,
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 17,
+   "name": "Paper Eagle",
+   "pieces": [
+    42,
+    43,
+    44
+   ],
+   "shine": 3,
+   "mods": [
+    2,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 18,
+   "name": "Oops Club",
+   "pieces": [
+    45,
+    46,
+    47
+   ],
+   "shine": 4,
+   "mods": [
+    0,
+    0,
+    0,
+    -2
+   ]
+  },
+  {
+   "id": 19,
+   "name": "Workshop Founders",
+   "pieces": [
+    48,
+    49,
+    50,
+    51
+   ],
+   "shine": 5,
+   "mods": [
+    0,
+    0,
+    0,
+    3
+   ]
+  },
+  {
+   "id": 20,
+   "name": "Galaxy Thinker",
+   "pieces": [
+    52,
+    53,
+    54
+   ],
+   "shine": 6,
+   "mods": [
+    -3,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 21,
+   "name": "Galaxy Thinker Apex",
+   "pieces": [
+    51,
+    52,
+    53,
+    54
+   ],
+   "shine": 7,
+   "mods": [
+    -3,
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "id": 22,
+   "name": "Super Secret Agent",
+   "pieces": [
+    55,
+    56,
+    57,
+    58,
+    59
+   ],
+   "shine": 4,
+   "mods": [
+    -1,
+    0,
+    2,
+    0
+   ]
+  },
+  {
+   "id": 23,
+   "name": "Secret Agent",
+   "pieces": [
+    55,
+    56,
+    57
+   ],
+   "shine": 3,
+   "mods": [
+    -1,
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "id": 24,
+   "name": "Secret Agent",
+   "pieces": [
+    55,
+    56,
+    57,
+    58
+   ],
+   "shine": 3,
+   "mods": [
+    -1,
+    0,
+    2,
+    0
+   ]
+  },
+  {
+   "id": 25,
+   "name": "Wizard",
+   "pieces": [
+    60,
+    64,
+    66
+   ],
+   "shine": 1,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 26,
+   "name": "Wizard",
+   "pieces": [
+    61,
+    64,
+    66
+   ],
+   "shine": 1,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 27,
+   "name": "Wizard",
+   "pieces": [
+    62,
+    64,
+    66
+   ],
+   "shine": 1,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 28,
+   "name": "Wizard",
+   "pieces": [
+    63,
+    64,
+    66
+   ],
+   "shine": 1,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 29,
+   "name": "Wizard",
+   "pieces": [
+    60,
+    65,
+    66
+   ],
+   "shine": 1,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 30,
+   "name": "Starry Wizard",
+   "pieces": [
+    61,
+    65,
+    66
+   ],
+   "shine": 4,
+   "mods": [
+    1,
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "id": 31,
+   "name": "Comet Wizard",
+   "pieces": [
+    62,
+    65,
+    66
+   ],
+   "shine": 5,
+   "mods": [
+    1,
+    0,
+    0,
+    2
+   ]
+  },
+  {
+   "id": 32,
+   "name": "Cosmic Wizard",
+   "pieces": [
+    63,
+    65,
+    66
+   ],
+   "shine": 6,
+   "mods": [
+    1,
+    0,
+    0,
+    2
+   ]
+  },
+  {
+   "id": 33,
+   "name": "Farmer",
+   "pieces": [
+    67,
+    68,
+    69
+   ],
+   "shine": 1,
+   "mods": [
+    -1,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 34,
+   "name": "Master Farmer",
+   "pieces": [
+    67,
+    68,
+    70
+   ],
+   "shine": 5,
+   "mods": [
+    -2,
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "id": 35,
+   "name": "Pinstripe Boss",
+   "pieces": [
+    72,
+    73,
+    74
+   ],
+   "shine": 5,
+   "mods": [
+    -1,
+    0,
+    0,
+    -2
+   ]
+  },
+  {
+   "id": 36,
+   "name": "Pinstripe Big Boss",
+   "pieces": [
+    72,
+    73,
+    74,
+    75
+   ],
+   "shine": 5,
+   "mods": [
+    -1,
+    0,
+    0,
+    -2
+   ]
+  },
+  {
+   "id": 37,
+   "name": "Skater",
+   "pieces": [
+    77,
+    78,
+    79
+   ],
+   "shine": 2,
+   "mods": [
+    0,
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "id": 38,
+   "name": "Noodle Chef",
+   "pieces": [
+    80,
+    81,
+    82
+   ],
+   "shine": 4,
+   "mods": [
+    0,
+    2,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 39,
+   "name": "Noodle Chef",
+   "pieces": [
+    80,
+    81,
+    83
+   ],
+   "shine": 3,
+   "mods": [
+    0,
+    2,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 40,
+   "name": "Master Noodle Chef",
+   "pieces": [
+    80,
+    81,
+    82,
+    83
+   ],
+   "shine": 4,
+   "mods": [
+    0,
+    2,
+    -1,
+    0
+   ]
+  },
+  {
+   "id": 41,
+   "name": "Gentleman",
+   "pieces": [
+    84,
+    85,
+    86
+   ],
+   "shine": 4,
+   "mods": [
+    0,
+    -2,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 42,
+   "name": "Miner",
+   "pieces": [
+    87,
+    88,
+    89
+   ],
+   "shine": 2,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 43,
+   "name": "Pyjamas",
+   "pieces": [
+    90,
+    91,
+    92
+   ],
+   "shine": 3,
+   "mods": [
+    0,
+    0,
+    -2,
+    0
+   ]
+  },
+  {
+   "id": 44,
+   "name": "Pyjamas",
+   "pieces": [
+    90,
+    91,
+    93
+   ],
+   "shine": 3,
+   "mods": [
+    0,
+    0,
+    -2,
+    0
+   ]
+  },
+  {
+   "id": 45,
+   "name": "Full Pyjamas",
+   "pieces": [
+    90,
+    91,
+    92,
+    93
+   ],
+   "shine": 4,
+   "mods": [
+    0,
+    0,
+    -3,
+    0
+   ]
+  },
+  {
+   "id": 46,
+   "name": "Runner",
+   "pieces": [
+    94,
+    95,
+    96
+   ],
+   "shine": 2,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 47,
+   "name": "Runner",
+   "pieces": [
+    94,
+    95,
+    118
+   ],
+   "shine": 2,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 48,
+   "name": "Runner",
+   "pieces": [
+    94,
+    125,
+    96
+   ],
+   "shine": 2,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 49,
+   "name": "Long Distance Runner",
+   "pieces": [
+    94,
+    125,
+    118
+   ],
+   "shine": 4,
+   "mods": [
+    2,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 50,
+   "name": "Sunday Best",
+   "pieces": [
+    97,
+    98,
+    100
+   ],
+   "shine": 4,
+   "mods": [
+    0,
+    0,
+    -2,
+    0
+   ]
+  },
+  {
+   "id": 51,
+   "name": "Sunday Best",
+   "pieces": [
+    97,
+    98,
+    99
+   ],
+   "shine": 4,
+   "mods": [
+    0,
+    0,
+    -2,
+    0
+   ]
+  },
+  {
+   "id": 52,
+   "name": "Socialite",
+   "pieces": [
+    97,
+    98,
+    99,
+    100
+   ],
+   "shine": 5,
+   "mods": [
+    2,
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "id": 53,
+   "name": "Witchy",
+   "pieces": [
+    101,
+    102,
+    103
+   ],
+   "shine": 5,
+   "mods": [
+    0,
+    0,
+    3,
+    0
+   ]
+  },
+  {
+   "id": 54,
+   "name": "Rocket Mage",
+   "pieces": [
+    104,
+    105,
+    106
+   ],
+   "shine": 4,
+   "mods": [
+    0,
+    2,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 55,
+   "name": "Supreme Rocket Mage",
+   "pieces": [
+    104,
+    105,
+    107
+   ],
+   "shine": 6,
+   "mods": [
+    0,
+    3,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 56,
+   "name": "Knit Stripes",
+   "pieces": [
+    108,
+    109,
+    110
+   ],
+   "shine": 3,
+   "mods": [
+    0,
+    -2,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 57,
+   "name": "Lab Break",
+   "pieces": [
+    111,
+    112,
+    123
+   ],
+   "shine": 4,
+   "mods": [
+    2,
+    0,
+    2,
+    0
+   ]
+  },
+  {
+   "id": 58,
+   "name": "Lab Shift",
+   "pieces": [
+    111,
+    112,
+    113
+   ],
+   "shine": 6,
+   "mods": [
+    3,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 59,
+   "name": "Blue Holiday",
+   "pieces": [
+    115,
+    116,
+    117
+   ],
+   "shine": 4,
+   "mods": [
+    -2,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 60,
+   "name": "Red Holiday",
+   "pieces": [
+    114,
+    116,
+    117
+   ],
+   "shine": 5,
+   "mods": [
+    -2,
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "id": 61,
+   "name": "Day One",
+   "pieces": [
+    12,
+    19,
+    36,
+    40,
+    77
+   ],
+   "shine": 4,
+   "mods": [
+    0,
+    0,
+    0,
+    -2
+   ]
+  },
+  {
+   "id": 62,
+   "name": "Oops Kid",
+   "pieces": [
+    29,
+    45,
+    46
+   ],
+   "shine": 4,
+   "mods": [
+    0,
+    0,
+    0,
+    -2
+   ]
+  },
+  {
+   "id": 63,
+   "name": "Cuddle Club",
+   "pieces": [
+    47,
+    59,
+    74
+   ],
+   "shine": 4,
+   "mods": [
+    0,
+    0,
+    0,
+    -2
+   ]
+  },
+  {
+   "id": 64,
+   "name": "Wave Rider",
+   "pieces": [
+    66,
+    76,
+    115
+   ],
+   "shine": 4,
+   "mods": [
+    0,
+    0,
+    0,
+    2
+   ]
+  },
+  {
+   "id": 65,
+   "name": "Coin Digger",
+   "pieces": [
+    25,
+    77,
+    89
+   ],
+   "shine": 3,
+   "mods": [
+    0,
+    2,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 66,
+   "name": "Toddler",
+   "pieces": [
+    90,
+    91,
+    119
+   ],
+   "shine": 4,
+   "mods": [
+    0,
+    -2,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 67,
+   "name": "Big Spender",
+   "pieces": [
+    35,
+    114,
+    117,
+    120
+   ],
+   "shine": 6,
+   "mods": [
+    0,
+    -3,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 68,
+   "name": "Old Farmer",
+   "pieces": [
+    13,
+    67,
+    68,
+    69
+   ],
+   "shine": 5,
+   "mods": [
+    -3,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 69,
+   "name": "Snowball Santa",
+   "pieces": [
+    5,
+    13,
+    71,
+    106
+   ],
+   "shine": 5,
+   "mods": [
+    0,
+    3,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 70,
+   "name": "Party Animal",
+   "pieces": [
+    109,
+    40,
+    124
+   ],
+   "shine": 5,
+   "mods": [
+    0,
+    0,
+    0,
+    -3
+   ]
+  },
+  {
+   "id": 71,
+   "name": "Ballot Box",
+   "pieces": [
+    133,
+    134,
+    135
+   ],
+   "shine": 3,
+   "mods": [
+    0,
+    -2,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 72,
+   "name": "Hexagon Fan",
+   "pieces": [
+    130,
+    131,
+    132
+   ],
+   "shine": 3,
+   "mods": [
+    0,
+    -1,
+    0,
+    1
+   ]
+  },
+  {
+   "id": 73,
+   "name": "Felt Dragon",
+   "pieces": [
+    126,
+    127,
+    128
+   ],
+   "shine": 3,
+   "mods": [
+    0,
+    1,
+    1,
+    0
+   ]
+  },
+  {
+   "id": 74,
+   "name": "Pointy Felt Dragon",
+   "pieces": [
+    126,
+    128,
+    129
+   ],
+   "shine": 4,
+   "mods": [
+    0,
+    1,
+    1,
+    0
+   ]
+  },
+  {
+   "id": 75,
+   "name": "Felt Elf",
+   "pieces": [
+    136,
+    137,
+    138
+   ],
+   "shine": 3,
+   "mods": [
+    0,
+    0,
+    -1,
+    1
+   ]
+  },
+  {
+   "id": 76,
+   "name": "Paper Princess",
+   "pieces": [
+    136,
+    137,
+    138,
+    139
+   ],
+   "shine": 4,
+   "mods": [
+    1,
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 77,
+   "name": "Paper Queen",
+   "pieces": [
+    136,
+    137,
+    140,
+    139
+   ],
+   "shine": 5,
+   "mods": [
+    0,
+    0,
+    -2,
+    1
+   ]
+  },
+  {
+   "id": 78,
+   "name": "Golden Locks",
+   "pieces": [
+    136,
+    137,
+    141,
+    139
+   ],
+   "shine": 6,
+   "mods": [
+    0,
+    0,
+    -2,
+    2
+   ]
+  },
+  {
+   "id": 79,
+   "name": "Toy Baron",
+   "pieces": [
+    142,
+    143,
+    144
+   ],
+   "shine": 3,
+   "mods": [
+    -1,
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "id": 80,
+   "name": "Toy Lord",
+   "pieces": [
+    142,
+    143,
+    144,
+    146
+   ],
+   "shine": 5,
+   "mods": [
+    -1,
+    0,
+    0,
+    -2
+   ]
+  },
+  {
+   "id": 81,
+   "name": "Toy King",
+   "pieces": [
+    142,
+    145,
+    144,
+    146
+   ],
+   "shine": 5,
+   "mods": [
+    -2,
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "id": 82,
+   "name": "Toy Emperor",
+   "pieces": [
+    142,
+    145,
+    144,
+    146,
+    152
+   ],
+   "shine": 6,
+   "mods": [
+    -2,
+    0,
+    0,
+    -2
+   ]
+  },
+  {
+   "id": 83,
+   "name": "Lil Rocket",
+   "pieces": [
+    153,
+    154,
+    155,
+    156,
+    157
+   ],
+   "shine": 6,
+   "mods": [
+    2,
+    2,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 84,
+   "name": "Bedroom Rapper",
+   "pieces": [
+    108,
+    153,
+    154,
+    155,
+    156
+   ],
+   "shine": 5,
+   "mods": [
+    1,
+    2,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 85,
+   "name": "Land Tycoon",
+   "pieces": [
+    84,
+    85,
+    86,
+    142
+   ],
+   "shine": 4,
+   "mods": [
+    -1,
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 86,
+   "name": "Cotton Dragon",
+   "pieces": [
+    14,
+    127,
+    128,
+    44
+   ],
+   "shine": 5,
+   "mods": [
+    0,
+    0,
+    1,
+    2
+   ]
+  },
+  {
+   "id": 87,
+   "name": "Holiday Santa",
+   "pieces": [
+    71,
+    114,
+    120,
+    117
+   ],
+   "shine": 5,
+   "mods": [
+    -1,
+    -1,
+    -1,
+    0
+   ]
+  },
+  {
+   "id": 88,
+   "name": "Cardboard Gamer",
+   "pieces": [
+    162,
+    163,
+    164
+   ],
+   "shine": 5,
+   "mods": [
+    2,
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 89,
+   "name": "Brass Works",
+   "pieces": [
+    159,
+    160,
+    161
+   ],
+   "shine": 4,
+   "mods": [
+    0,
+    0,
+    2,
+    0
+   ]
+  },
+  {
+   "id": 90,
+   "name": "Casual Gamer",
+   "pieces": [
+    117,
+    163,
+    164
+   ],
+   "shine": 3,
+   "mods": [
+    1,
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 91,
+   "name": "Gentleman Farmer",
+   "pieces": [
+    69,
+    142,
+    160
+   ],
+   "shine": 2,
+   "mods": [
+    0,
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "id": 92,
+   "name": "Neon Punk",
+   "pieces": [
+    43,
+    48,
+    162
+   ],
+   "shine": 5,
+   "mods": [
+    3,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 93,
+   "name": "Brass Soldier",
+   "pieces": [
+    1,
+    2,
+    6,
+    159
+   ],
+   "shine": 3,
+   "mods": [
+    0,
+    0,
+    2,
+    0
+   ]
+  },
+  {
+   "id": 94,
+   "name": "Biker",
+   "pieces": [
+    166,
+    167,
+    168,
+    169
+   ],
+   "shine": 4,
+   "mods": [
+    -1,
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 95,
+   "name": "Hoodie Hacker",
+   "pieces": [
+    171,
+    172,
+    173
+   ],
+   "shine": 5,
+   "mods": [
+    -2,
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "id": 96,
+   "name": "Code Wizard",
+   "pieces": [
+    172,
+    173,
+    174
+   ],
+   "shine": 6,
+   "mods": [
+    -2,
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "id": 97,
+   "name": "Robo",
+   "pieces": [
+    175,
+    176,
+    177
+   ],
+   "shine": 5,
+   "mods": [
+    0,
+    3,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 98,
+   "name": "Punk Rocker",
+   "pieces": [
+    178,
+    179,
+    180
+   ],
+   "shine": 4,
+   "mods": [
+    0,
+    2,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 99,
+   "name": "Pirate",
+   "pieces": [
+    181,
+    182,
+    183,
+    184
+   ],
+   "shine": 3,
+   "mods": [
+    0,
+    0,
+    0,
+    -2
+   ]
+  },
+  {
+   "id": 100,
+   "name": "Hoop Star",
+   "pieces": [
+    185,
+    186,
+    187
+   ],
+   "shine": 3,
+   "mods": [
+    2,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 101,
+   "name": "Ranch Hand",
+   "pieces": [
+    188,
+    189,
+    190
+   ],
+   "shine": 2,
+   "mods": [
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 102,
+   "name": "Ranchero",
+   "pieces": [
+    191,
+    192,
+    193
+   ],
+   "shine": 2,
+   "mods": [
+    -1,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 103,
+   "name": "Ranchero",
+   "pieces": [
+    191,
+    192,
+    196
+   ],
+   "shine": 2,
+   "mods": [
+    -1,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 104,
+   "name": "Ranchero",
+   "pieces": [
+    191,
+    192,
+    197
+   ],
+   "shine": 2,
+   "mods": [
+    -1,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 105,
+   "name": "Ranchero",
+   "pieces": [
+    191,
+    192,
+    198
+   ],
+   "shine": 2,
+   "mods": [
+    -1,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 106,
+   "name": "Novice Sky Sage",
+   "pieces": [
+    193,
+    194,
+    195
+   ],
+   "shine": 5,
+   "mods": [
+    -3,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 107,
+   "name": "Sky Sage Priest",
+   "pieces": [
+    194,
+    195,
+    196
+   ],
+   "shine": 5,
+   "mods": [
+    -3,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 108,
+   "name": "Sky Sage Mystic",
+   "pieces": [
+    194,
+    195,
+    197
+   ],
+   "shine": 5,
+   "mods": [
+    -3,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 109,
+   "name": "Master Sky Sage",
+   "pieces": [
+    194,
+    195,
+    198
+   ],
+   "shine": 6,
+   "mods": [
+    -3,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 110,
+   "name": "Burger Crew",
+   "pieces": [
+    199,
+    200,
+    201
+   ],
+   "shine": 3,
+   "mods": [
+    0,
+    -2,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 111,
+   "name": "YOLO Kid",
+   "pieces": [
+    202,
+    203,
+    204
+   ],
+   "shine": 4,
+   "mods": [
+    -1,
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 112,
+   "name": "Star Gazer",
+   "pieces": [
+    194,
+    195,
+    198,
+    53
+   ],
+   "shine": 7,
+   "mods": [
+    -3,
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "id": 113,
+   "name": "Tech Kid",
+   "pieces": [
+    202,
+    203,
+    204,
+    172
+   ],
+   "shine": 5,
+   "mods": [
+    -2,
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "id": 114,
+   "name": "Squirt Slinger",
+   "pieces": [
+    191,
+    188,
+    58,
+    58
+   ],
+   "shine": 3,
+   "mods": [
+    0,
+    2,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 115,
+   "name": "Smiley Crew",
+   "pieces": [
+    85,
+    171,
+    172
+   ],
+   "shine": 5,
+   "mods": [
+    0,
+    0,
+    3,
+    0
+   ]
+  },
+  {
+   "id": 116,
+   "name": "Tin Astronaut",
+   "pieces": [
+    212,
+    213,
+    214
+   ],
+   "shine": 1,
+   "mods": [
+    0,
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "id": 117,
+   "name": "Lizard Pal",
+   "pieces": [
+    209,
+    210,
+    211
+   ],
+   "shine": 2,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 118,
+   "name": "Super Lizard Pal",
+   "pieces": [
+    205,
+    209,
+    210,
+    211
+   ],
+   "shine": 3,
+   "mods": [
+    0,
+    0,
+    -1,
+    -1
+   ]
+  },
+  {
+   "id": 119,
+   "name": "Bubble Cadet",
+   "pieces": [
+    215,
+    216,
+    217
+   ],
+   "shine": 4,
+   "mods": [
+    2,
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 120,
+   "name": "Antenna",
+   "pieces": [
+    221,
+    222,
+    223
+   ],
+   "shine": 5,
+   "mods": [
+    0,
+    -1,
+    0,
+    2
+   ]
+  },
+  {
+   "id": 121,
+   "name": "Old Sage",
+   "pieces": [
+    218,
+    219,
+    220
+   ],
+   "shine": 6,
+   "mods": [
+    -2,
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "id": 122,
+   "name": "Wandering Sage",
+   "pieces": [
+    65,
+    218,
+    219,
+    220
+   ],
+   "shine": 7,
+   "mods": [
+    -2,
+    0,
+    0,
+    2
+   ]
+  },
+  {
+   "id": 123,
+   "name": "Number Go Up",
+   "pieces": [
+    206,
+    207,
+    208
+   ],
+   "shine": 2,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 124,
+   "name": "Archer",
+   "pieces": [
+    224,
+    225,
+    226
+   ],
+   "shine": 1,
+   "mods": [
+    0,
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 125,
+   "name": "Barbarian",
+   "pieces": [
+    227,
+    228,
+    229,
+    230
+   ],
+   "shine": 2,
+   "mods": [
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 126,
+   "name": "Ranger",
+   "pieces": [
+    225,
+    231,
+    232
+   ],
+   "shine": 2,
+   "mods": [
+    -1,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 127,
+   "name": "Blossom",
+   "pieces": [
+    233,
+    234,
+    235,
+    236
+   ],
+   "shine": 3,
+   "mods": [
+    0,
+    -2,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 128,
+   "name": "Fairy",
+   "pieces": [
+    238,
+    239,
+    240
+   ],
+   "shine": 4,
+   "mods": [
+    -1,
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "id": 129,
+   "name": "Shifty Fairy",
+   "pieces": [
+    237,
+    238,
+    239,
+    240
+   ],
+   "shine": 4,
+   "mods": [
+    -1,
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "id": 130,
+   "name": "Knight",
+   "pieces": [
+    241,
+    242,
+    243
+   ],
+   "shine": 5,
+   "mods": [
+    2,
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 131,
+   "name": "Castle Knight",
+   "pieces": [
+    241,
+    242,
+    243,
+    244
+   ],
+   "shine": 5,
+   "mods": [
+    1,
+    -2,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 132,
+   "name": "Samurai Toy",
+   "pieces": [
+    245,
+    246,
+    247
+   ],
+   "shine": 6,
+   "mods": [
+    0,
+    1,
+    2,
+    0
+   ]
+  },
+  {
+   "id": 133,
+   "name": "Merry Archer",
+   "pieces": [
+    18,
+    225,
+    226,
+    232
+   ],
+   "shine": 2,
+   "mods": [
+    -1,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 134,
+   "name": "Night Blossom",
+   "pieces": [
+    209,
+    234,
+    235,
+    236
+   ],
+   "shine": 3,
+   "mods": [
+    0,
+    -2,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 135,
+   "name": "Tiny Fairy",
+   "pieces": [
+    144,
+    238,
+    239,
+    240
+   ],
+   "shine": 4,
+   "mods": [
+    -1,
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "id": 136,
+   "name": "Rave Kid",
+   "pieces": [
+    176,
+    120,
+    49,
+    195,
+    239
+   ],
+   "shine": 5,
+   "mods": [
+    -1,
+    1,
+    -1,
+    0
+   ]
+  },
+  {
+   "id": 137,
+   "name": "Off Duty Knight",
+   "pieces": [
+    99,
+    122,
+    140,
+    242
+   ],
+   "shine": 5,
+   "mods": [
+    1,
+    0,
+    -2,
+    0
+   ]
+  },
+  {
+   "id": 138,
+   "name": "Samurai Lord",
+   "pieces": [
+    151,
+    245,
+    246,
+    247
+   ],
+   "shine": 7,
+   "mods": [
+    0,
+    1,
+    2,
+    -1
+   ]
+  },
+  {
+   "id": 139,
+   "name": "Samurai Boss",
+   "pieces": [
+    152,
+    245,
+    246,
+    247
+   ],
+   "shine": 8,
+   "mods": [
+    -1,
+    1,
+    2,
+    -1
+   ]
+  },
+  {
+   "id": 140,
+   "name": "Noble Wanderer",
+   "pieces": [
+    142,
+    228,
+    229,
+    230
+   ],
+   "shine": 2,
+   "mods": [
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 141,
+   "name": "Elf Archer",
+   "pieces": [
+    136,
+    224,
+    225,
+    226
+   ],
+   "shine": 1,
+   "mods": [
+    0,
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 142,
+   "name": "Elf Ranger",
+   "pieces": [
+    136,
+    137,
+    225,
+    231,
+    232
+   ],
+   "shine": 2,
+   "mods": [
+    0,
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "id": 143,
+   "name": "Woodland Critter",
+   "pieces": [
+    225,
+    232,
+    136,
+    40
+   ],
+   "shine": 2,
+   "mods": [
+    0,
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "id": 144,
+   "name": "Holiday Blossom",
+   "pieces": [
+    115,
+    236,
+    203,
+    234
+   ],
+   "shine": 4,
+   "mods": [
+    0,
+    -2,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 145,
+   "name": "Tooth Fairy",
+   "pieces": [
+    238,
+    239,
+    240,
+    93
+   ],
+   "shine": 4,
+   "mods": [
+    0,
+    0,
+    -2,
+    0
+   ]
+  },
+  {
+   "id": 146,
+   "name": "Master Maker (4-piece)",
+   "pieces": [
+    267,
+    265,
+    266,
+    264
+   ],
+   "shine": 8,
+   "mods": [
+    1,
+    0,
+    -2,
+    -2
+   ]
+  },
+  {
+   "id": 147,
+   "name": "Master Maker",
+   "pieces": [
+    265,
+    266,
+    267
+   ],
+   "shine": 6,
+   "mods": [
+    0,
+    0,
+    -2,
+    -1
+   ]
+  },
+  {
+   "id": 148,
+   "name": "Master Maker",
+   "pieces": [
+    264,
+    265,
+    267
+   ],
+   "shine": 6,
+   "mods": [
+    0,
+    0,
+    -2,
+    -1
+   ]
+  },
+  {
+   "id": 149,
+   "name": "Artist",
+   "pieces": [
+    263,
+    262,
+    261,
+    260
+   ],
+   "shine": 5,
+   "mods": [
+    -1,
+    0,
+    -1,
+    -1
+   ]
+  },
+  {
+   "id": 150,
+   "name": "Artist",
+   "pieces": [
+    263,
+    261,
+    260
+   ],
+   "shine": 5,
+   "mods": [
+    -1,
+    0,
+    -1,
+    -1
+   ]
+  },
+  {
+   "id": 151,
+   "name": "Artist",
+   "pieces": [
+    262,
+    261,
+    260
+   ],
+   "shine": 5,
+   "mods": [
+    -1,
+    0,
+    -1,
+    -1
+   ]
+  },
+  {
+   "id": 152,
+   "name": "Tinker (4-piece)",
+   "pieces": [
+    256,
+    257,
+    258,
+    259
+   ],
+   "shine": 4,
+   "mods": [
+    -1,
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 153,
+   "name": "Tinker",
+   "pieces": [
+    256,
+    257,
+    258
+   ],
+   "shine": 4,
+   "mods": [
+    -1,
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 154,
+   "name": "Carpenter (4-piece)",
+   "pieces": [
+    252,
+    253,
+    254,
+    255
+   ],
+   "shine": 3,
+   "mods": [
+    1,
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 155,
+   "name": "Carpenter",
+   "pieces": [
+    252,
+    253,
+    255
+   ],
+   "shine": 3,
+   "mods": [
+    1,
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 156,
+   "name": "Workshop Crew (4-piece)",
+   "pieces": [
+    248,
+    249,
+    250,
+    251
+   ],
+   "shine": 1,
+   "mods": [
+    0,
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "id": 157,
+   "name": "Workshop Crew",
+   "pieces": [
+    248,
+    250,
+    251
+   ],
+   "shine": 1,
+   "mods": [
+    0,
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "id": 158,
+   "name": "Dice Lord",
+   "pieces": [
+    52,
+    17,
+    113,
+    283
+   ],
+   "shine": 8,
+   "mods": [
+    3,
+    0,
+    0,
+    2
+   ]
+  },
+  {
+   "id": 159,
+   "name": "Bloop Tamer",
+   "pieces": [
+    53,
+    152,
+    285,
+    284
+   ],
+   "shine": 8,
+   "mods": [
+    -3,
+    0,
+    0,
+    -2
+   ]
+  },
+  {
+   "id": 160,
+   "name": "Chain Ghost",
+   "pieces": [
+    264,
+    113,
+    283,
+    285
+   ],
+   "shine": 8,
+   "mods": [
+    1,
+    0,
+    3,
+    -1
+   ]
+  },
+  {
+   "id": 161,
+   "name": "High Roller",
+   "pieces": [
+    220,
+    53,
+    17,
+    52
+   ],
+   "shine": 8,
+   "mods": [
+    -2,
+    0,
+    0,
+    3
+   ]
+  },
+  {
+   "id": 162,
+   "name": "Starlet",
+   "pieces": [
+    268,
+    269,
+    270
+   ],
+   "shine": 1,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 163,
+   "name": "Like Farmer",
+   "pieces": [
+    271,
+    272,
+    273
+   ],
+   "shine": 3,
+   "mods": [
+    0,
+    0,
+    -2,
+    0
+   ]
+  },
+  {
+   "id": 164,
+   "name": "Jelly Hunter",
+   "pieces": [
+    274,
+    275,
+    276
+   ],
+   "shine": 3,
+   "mods": [
+    0,
+    1,
+    -1,
+    0
+   ]
+  },
+  {
+   "id": 165,
+   "name": "Jelly Hunter",
+   "pieces": [
+    274,
+    275,
+    277
+   ],
+   "shine": 3,
+   "mods": [
+    0,
+    1,
+    -1,
+    0
+   ]
+  },
+  {
+   "id": 166,
+   "name": "Block Builder",
+   "pieces": [
+    278,
+    279,
+    280,
+    281
+   ],
+   "shine": 4,
+   "mods": [
+    1,
+    -1,
+    0,
+    0
+   ]
+  }
+ ]
+}

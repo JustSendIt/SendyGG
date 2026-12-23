@@ -1,0 +1,41 @@
+/* The Fee Locker's play layer: a row of steel lockers, each with a jar of fees that fills as the market trades. */
+.pl-feeLocker-lockers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 0.8rem; }
+.pl-feeLocker-locker { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 0.75rem; padding: 0.7rem; border-radius: var(--r-3); background: var(--glass-well); border: 1px solid var(--d-edge); }
+.pl-feeLocker-locker.is-ripe { border-color: var(--o-edge); box-shadow: 0 0 22px rgba(255, 179, 64, 0.2); }
+.pl-feeLocker-locker.is-open { border-color: rgba(198, 240, 0, 0.55); }
+.pl-feeLocker-door { position: relative; min-height: 190px; border-radius: 8px; border: 2px solid #1b2430;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.08), transparent 30%, rgba(0, 0, 0, 0.25)), linear-gradient(180deg, #5c6f86, #3c4b5e 60%, #2d3948); box-shadow: inset 0 0 0 4px rgba(0, 0, 0, 0.18), 0 6px 14px rgba(0, 0, 0, 0.4); }
+.pl-feeLocker-locker.is-forever .pl-feeLocker-door { background: linear-gradient(90deg, rgba(255, 255, 255, 0.1), transparent 30%, rgba(0, 0, 0, 0.25)), linear-gradient(180deg, #9a7a2e, #6e5520 60%, #4d3b16); }
+.pl-feeLocker-plate { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); padding: 0.1rem 0.45rem; border-radius: 4px; background: #e8edf2; color: #121820; font-weight: 900; font-size: max(var(--text-floor), 0.8rem); }
+.pl-feeLocker-vent { position: absolute; left: 18%; right: 18%; top: 38px; height: 26px; background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0 4px, transparent 4px 8px); border-radius: 3px; }
+.pl-feeLocker-lock { position: absolute; right: 8px; top: 50%; translate: 0 -50%; font-size: max(var(--text-floor), 1.25rem); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6)); }
+.pl-feeLocker-jar { position: absolute; left: 14px; bottom: 12px; width: 40px; height: 64px; border-radius: 6px 6px 12px 12px; border: 2px solid rgba(159, 224, 255, 0.7); background: rgba(0, 0, 0, 0.5); overflow: hidden; }
+.pl-feeLocker-jar i { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(0deg, #b8860b, #ffd56b); transition: height 0.8s var(--ease-out); }
+.pl-feeLocker-locker.is-ripe .pl-feeLocker-jar { animation: pl-feeLocker-glint 2.4s ease-in-out infinite; }
+.pl-feeLocker-locker.is-popped .pl-feeLocker-door { animation: pl-feeLocker-pop 0.5s ease-out; }
+.pl-feeLocker-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; }
+.pl-feeLocker-head b { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.1rem); color: var(--diamond); }
+.pl-feeLocker-locker .station-actions .verb { padding: 0.5rem 0.8rem; font-size: max(var(--text-floor), 0.86rem); }
+.pl-feeLocker-locker .station-actions .verb.verb-big { padding: 0.7rem 1.1rem; font-size: max(var(--text-floor), 1rem); }
+.pl-feeLocker-locker small { overflow-wrap: anywhere; }
+.pl-feeLocker-more > summary { cursor: pointer; display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.3rem 0.7rem; border-radius: 999px; background: var(--glass-well); border: 1px solid var(--hair); font-weight: 800; font-size: max(var(--text-floor), 0.85rem); }
+.pl-feeLocker-more[open] > summary { margin-bottom: 0.45rem; }
+.pl-feeLocker-none { display: grid; justify-items: center; gap: 0.2rem; padding: 0.6rem; text-align: center; }
+.pl-feeLocker-none span { font-size: max(var(--text-floor), 2.4rem); }
+.pl-feeLocker-none p { margin: 0; color: var(--text-dim); }
+.pl-feeLocker-chat:empty { display: none; }
+.pl-feeLocker-tools { display: grid; grid-template-columns: minmax(0, 160px) minmax(0, 1fr); gap: 0.7rem; align-items: end; }
+.pl-feeLocker-quote, .pl-feeLocker-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 0.45rem; }
+.pl-feeLocker-row { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: center; padding: 0.4rem 0.6rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--hair); }
+.pl-feeLocker-row small { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.pl-feeLocker-row .verb { padding: 0.45rem 0.8rem; font-size: max(var(--text-floor), 0.86rem); }
+.pl-feeLocker-fold { grid-column: 1 / -1; }
+.pl-feeLocker-fold > summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: baseline; padding: 0.6rem 0.8rem; border-radius: var(--r-3); background: var(--glass-well); border: 1px solid var(--hair); font-weight: 900; font-size: max(var(--text-floor), 1rem); }
+.pl-feeLocker-fold > summary small { color: var(--text-dim); font-weight: 600; }
+.pl-feeLocker-fold[open] > summary { margin-bottom: 0.6rem; }
+
+@keyframes pl-feeLocker-glint { 0%, 100% { box-shadow: 0 0 0 rgba(255, 213, 107, 0); } 50% { box-shadow: 0 0 16px rgba(255, 213, 107, 0.65); } }
+@keyframes pl-feeLocker-pop { 0% { transform: none; } 40% { transform: rotateY(-24deg); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pl-feeLocker-locker.is-ripe .pl-feeLocker-jar, .pl-feeLocker-locker.is-popped .pl-feeLocker-door { animation: none; } }
+html.motion-off .pl-feeLocker-locker.is-ripe .pl-feeLocker-jar, html.motion-off .pl-feeLocker-locker.is-popped .pl-feeLocker-door { animation: none; }
+@media (max-width: 520px) { .pl-feeLocker-locker { grid-template-columns: 70px minmax(0, 1fr); gap: 0.55rem; } .pl-feeLocker-jar { left: 8px; width: 30px; } .pl-feeLocker-tools { grid-template-columns: minmax(0, 1fr); } }

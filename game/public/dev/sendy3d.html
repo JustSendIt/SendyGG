@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#c6f000">
+  <title>Sendy 3D: dev bench</title>
+  <link rel="icon" href="/img/logo-128.png">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <script>
+    // ?nogl=1 simulates a browser without WebGL2, to exercise the 2D fallback path.
+    if (new URLSearchParams(location.search).has("nogl")) {
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+        return type === "webgl2" ? null : get.call(this, type, ...rest);
+      };
+    }
+  </script>
+  <style>
+    :root {
+      --green: #a8ce00; --green-bright: #c6f000; --green-dark: #7e9a00; --diamond: #9fe0ff; --gold: #ffb340;
+      --ink: #050604; --ink-1: #020301; --ink-2: #0c0e09; --ink-3: #14170f; --ink-4: #22261b;
+      --text: #f2f6ec; --text-dim: #b6beac; --edge-ctl: #7e8a6e;
+      --text-floor: clamp(14px, calc(14px + (100vw - 375px) * 0.0034), 17px);
+      --font-body: 'Rubik', system-ui, -apple-system, sans-serif;
+      --font-disp: 'Luckiest Guy', 'Rubik', cursive;
+      --mono: ui-monospace, 'SF Mono', Menlo, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { color-scheme: dark; }
+    body {
+      min-height: 100vh; overflow-x: hidden; color: var(--text); font-family: var(--font-body);
+      font-size: max(var(--text-floor), 1rem); line-height: 1.5; padding: 20px 16px 40px;
+      background: radial-gradient(120% 80% at 50% 0%, #0b1107 0%, transparent 60%), radial-gradient(100% 70% at 50% 100%, #0f1509 0%, transparent 62%), #000;
+    }
+    h1 { font-family: var(--font-disp); font-weight: 400; color: var(--green-bright); font-size: max(var(--text-floor), 1.8rem); letter-spacing: 0.03em; }
+    .lead { color: var(--text-dim); font-size: max(var(--text-floor), 0.95rem); max-width: 70ch; }
+    .wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 18px; }
+    .row { display: grid; gap: 18px; align-items: start; grid-template-columns: minmax(0, 1fr); }
+    @media (min-width: 900px) { .row { grid-template-columns: minmax(0, 520px) minmax(0, 1fr); } }
+    .stage {
+      position: relative; width: min(100%, 520px); aspect-ratio: 1; border-radius: 22px;
+      border: 1.5px solid color-mix(in srgb, var(--green) 22%, transparent);
+      background:
+        radial-gradient(60% 50% at 50% 42%, color-mix(in srgb, var(--diamond) 10%, transparent), transparent 70%),
+        repeating-linear-gradient(0deg, color-mix(in srgb, var(--green) 6%, transparent) 0 1px, transparent 1px 48px),
+        repeating-linear-gradient(90deg, color-mix(in srgb, var(--green) 6%, transparent) 0 1px, transparent 1px 48px),
+        var(--ink-2);
+    }
+    .stage canvas { display: block; width: 100%; height: 100%; }
+    .tag { position: absolute; left: 12px; top: 10px; font-size: max(var(--text-floor), 0.75rem); color: var(--text-dim); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; pointer-events: none; }
+    .side { display: grid; gap: 18px; align-content: start; }
+    .minis { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; }
+    .mini { position: relative; overflow: hidden; border-radius: 16px; background: var(--ink-3); border: 1.5px solid color-mix(in srgb, var(--green) 18%, transparent); }
+    .mini canvas { display: block; }
+    #m160 { width: 160px; height: 160px; }
+    #m96 { width: 96px; height: 96px; }
+    #m48 { width: 48px; height: 48px; }
+    #m3q { width: 220px; height: 220px; }
+    .panel { display: grid; gap: 10px; padding: 14px; border-radius: 18px; background: rgba(12,14,9,0.86); border: 1.5px solid color-mix(in srgb, var(--green) 20%, transparent); }
+    .panel h2 { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.15rem); color: var(--green-bright); letter-spacing: 0.03em; }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      min-height: 44px; padding: 0.45rem 1rem; border-radius: 999px; border: 2px solid var(--green); cursor: pointer;
+      background: var(--green); color: var(--ink-1); font: inherit; font-weight: 800; font-size: max(var(--text-floor), 0.95rem);
+      transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), background 120ms;
+    }
+    button:hover { background: var(--green-bright); }
+    button:active { transform: translateY(1px) scale(0.98); }
+    button:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+    button[aria-pressed="true"] { background: var(--diamond); border-color: var(--diamond); color: #04121c; }
+    button.ghost { background: var(--ink-4); color: var(--text); border-color: var(--edge-ctl); }
+    button.ghost:hover { background: var(--ink-3); }
+    .stats { font-family: var(--mono); font-size: max(var(--text-floor), 0.85rem); color: var(--text-dim); white-space: pre-wrap; }
+    .note { font-size: max(var(--text-floor), 0.85rem); color: var(--text-dim); }
+    a { color: var(--diamond); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Sendy 3D</h1>
+      <p class="lead">Real-time WebGL2 Sendy from <code>/models/Sendy.glb</code>. Move the pointer over the big stage and he follows it.
+        Try <a href="?still=1">still pose</a>, <a href="?fallback=1">model failure</a>, <a href="?nogl=1">no WebGL2</a>, <a href="?solo=1">one renderer</a> or <a href="?">normal</a>.</p>
+    </header>
+    <div class="row">
+      <div class="stage" id="stage">
+        <canvas id="big" aria-label="Sendy, the 3D mascot"></canvas>
+        <span class="tag">Large · high quality</span>
+      </div>
+      <div class="side">
+        <div class="panel">
+          <h2>Reactions</h2>
+          <div class="btns" id="reacts"></div>
+          <div class="btns">
+            <button type="button" id="tt" aria-pressed="false" data-tip="Spin him slowly on a turntable" title="Spin him slowly on a turntable">Turntable</button>
+            <button type="button" id="pause" class="ghost" aria-pressed="false" data-tip="Pause or resume the render loops" title="Pause or resume the render loops">Pause</button>
+            <button type="button" id="idle" class="ghost" data-tip="Play the baked Idle clip" title="Play the baked Idle clip">Play Idle</button>
+            <button type="button" id="motion" class="ghost" aria-pressed="false" data-tip="Toggle html.motion-off (reduced motion still)" title="Toggle html.motion-off (reduced motion still)">Motion off</button>
+            <button type="button" id="bench" class="ghost" data-tip="Render 120 frames back to back and time them" title="Render 120 frames back to back and time them">Benchmark</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Small sizes</h2>
+          <div class="minis">
+            <div class="mini"><canvas id="m160" aria-label="Sendy, 160 px"></canvas></div>
+            <div class="mini"><canvas id="m96" aria-label="Sendy, 96 px"></canvas></div>
+            <div class="mini"><canvas id="m48" aria-label="Sendy, 48 px"></canvas></div>
+          </div>
+          <p class="note">160 px high quality · 96 px and 48 px low quality</p>
+        </div>
+        <div class="panel">
+          <h2>Three-quarter camera</h2>
+          <div class="minis"><div class="mini"><canvas id="m3q" aria-label="Sendy from a three-quarter camera"></canvas></div></div>
+          <p class="note">camera yaw −0.55, pitch 0.12, opaque ink background</p>
+        </div>
+        <div class="panel">
+          <h2>Stats</h2>
+          <div class="stats" id="stats">loading…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createSendy3D, sendy3dSupported, SENDY3D_REACTS } from "/js/engine/sendy3d.js";
+
+    const q = new URLSearchParams(location.search);
+    const src = q.has("fallback") ? "/models/missing-on-purpose.glb" : "/models/Sendy.glb";
+    const pose = q.has("still") ? "still" : "idle";
+    const $ = (id) => document.getElementById(id);
+
+    const big = createSendy3D($("big"), { src, pose, quality: "high", turntable: q.has("turntable"), stats: true });
+    // ?solo=1 runs only the big renderer (for profiling).
+    const minis = q.has("solo") ? [] : [
+      createSendy3D($("m160"), { src, pose, quality: "high" }),
+      createSendy3D($("m96"), { src, pose, quality: "low" }),
+      createSendy3D($("m48"), { src, pose, quality: "low" }),
+      createSendy3D($("m3q"), { src, pose, quality: "high", background: "#0c0e09", camera: { yaw: -0.55, pitch: 0.12 } }),
+    ];
+    const all = [big, ...minis];
+
+    const reacts = $("reacts");
+    for (const kind of SENDY3D_REACTS) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = kind[0].toUpperCase() + kind.slice(1);
+      b.dataset.tip = `Play the "${kind}" reaction`;
+      b.title = b.dataset.tip;
+      b.addEventListener("click", () => all.forEach((s) => s.react(kind)));
+      reacts.append(b);
+    }
+
+    $("tt").addEventListener("click", (e) => {
+      const on = e.currentTarget.getAttribute("aria-pressed") !== "true";
+      e.currentTarget.setAttribute("aria-pressed", String(on));
+      all.forEach((s) => s.setTurntable(on));
+    });
+    $("pause").addEventListener("click", (e) => {
+      const on = e.currentTarget.getAttribute("aria-pressed") !== "true";
+      e.currentTarget.setAttribute("aria-pressed", String(on));
+      e.currentTarget.textContent = on ? "Resume" : "Pause";
+      all.forEach((s) => (on ? s.pause() : s.resume()));
+    });
+    $("idle").addEventListener("click", () => all.forEach((s) => s.play("Idle")));
+    $("motion").addEventListener("click", (e) => {
+      const on = e.currentTarget.getAttribute("aria-pressed") !== "true";
+      e.currentTarget.setAttribute("aria-pressed", String(on));
+      document.documentElement.classList.toggle("motion-off", on);
+    });
+    let benchMs = null;
+    $("bench").addEventListener("click", () => {
+      benchMs = big.benchmark(120);
+    });
+
+    // Pointer follow on the big stage (screen space, -1..1, y down).
+    const stage = $("stage");
+    addEventListener("pointermove", (e) => {
+      const r = stage.getBoundingClientRect();
+      big.lookAt(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
+    });
+    document.addEventListener("pointerleave", () => big.lookAt(0, 0));
+
+    const fmt = (n, d = 1) => (Number.isFinite(n) ? n.toFixed(d) : "–");
+    function showStats() {
+      const s = big.stats, i = big.info;
+      $("stats").textContent = big.fallback
+        ? `fallback image shown (WebGL2 ${sendy3dSupported() ? "available" : "missing"})`
+        : [
+            `fps        ${fmt(s.fps)}   (frame ${fmt(s.frameMs, 2)} ms)`,
+            `cpu/frame  ${fmt(s.cpuMs, 3)} ms`,
+            `bench      ${benchMs == null ? "–" : fmt(benchMs, 2) + " ms/frame"}`,
+            `canvas     ${s.width}×${s.height} px`,
+            `draws      ${s.draws}   tris ${s.triangles}`,
+            `still      ${big.still}`,
+            i ? `model      ${i.nodes} nodes · ${i.meshes} meshes · ${i.materials} materials · skins ${i.skins}` : "",
+            i ? `clips      ${i.animations.join(", ")}` : "",
+          ].join("\n");
+    }
+    setInterval(showStats, 250);
+
+    window.__sendy = { big, minis, all, ready: Promise.all(all.map((s) => s.ready)) };
+    window.__sendy.ready.then(() => document.documentElement.dataset.sendyReady = "1");
+  </script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+/* The Blacksmith's play layer: the anvil, the recipe book and the ledgers. */
+.pl-craft-anvil {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 1fr); align-items: center; gap: 1rem; min-height: 190px; padding: 1rem; border-radius: var(--r-3); overflow: hidden;
+  background: radial-gradient(45% 70% at 52% 100%, rgba(255, 120, 30, 0.35), transparent 70%), radial-gradient(70% 60% at 50% 40%, rgba(255, 179, 64, 0.1), transparent 70%), var(--glass-well);
+  border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent);
+}
+.pl-craft-anvil::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 40%; pointer-events: none; background: repeating-linear-gradient(90deg, rgba(255, 120, 30, 0.06) 0 2px, transparent 2px 14px); mask-image: linear-gradient(to top, #000, transparent); -webkit-mask-image: linear-gradient(to top, #000, transparent); }
+.pl-craft-ins { display: flex; flex-wrap: wrap; gap: 0.45rem; justify-content: flex-end; }
+.pl-craft-in {
+  position: relative; display: grid; justify-items: center; gap: 0.1rem; min-width: 92px; max-width: 132px; padding: 0.45rem 0.4rem; border-radius: var(--r-2); text-align: center;
+  background: var(--ink-1); border: 2px solid var(--ink-5);
+}
+.pl-craft-in.is-ok { border-color: var(--g-lit); }
+.pl-craft-in.is-short { border-color: var(--r-edge); border-style: dashed; }
+.pl-craft-in-icon { font-size: max(var(--text-floor), 1.7rem); line-height: 1.1; }
+.pl-craft-in small { font-weight: 800; font-size: max(var(--text-floor), 0.72rem); line-height: 1.15; overflow-wrap: anywhere; }
+.pl-craft-in i { position: absolute; top: -9px; right: -7px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 900; font-size: max(var(--text-floor), 0.75rem); }
+.pl-craft-in.is-ok i { background: var(--green-bright); color: var(--on-green); }
+.pl-craft-in.is-short i { background: var(--red); color: var(--on-red); }
+.pl-craft-block { position: relative; display: grid; place-items: center; width: 130px; height: 110px; }
+.pl-craft-iron { font-size: max(var(--text-floor), 4rem); filter: drop-shadow(0 0 16px rgba(255, 140, 40, 0.65)); }
+.pl-craft-svg { display: grid; place-items: center; filter: drop-shadow(0 0 14px rgba(255, 140, 40, 0.45)); }
+.pl-craft-svg svg { display: block; }
+.pl-craft-hammer { position: absolute; z-index: 1; top: -10px; right: -2px; font-size: max(var(--text-floor), 2.3rem); transform: rotate(-35deg); transform-origin: 80% 80%; }
+.pl-craft-out {
+  --rar: #c9cfc0; justify-self: start; display: grid; justify-items: center; gap: 0.15rem; max-width: 190px; padding: 0.6rem 0.8rem; border-radius: var(--r-3); text-align: center;
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--rar) 26%, var(--ink-3)), var(--ink-1)); border: 2px solid color-mix(in srgb, var(--rar) 60%, transparent);
+  opacity: 0.6; filter: saturate(0.6); transition: opacity var(--dur-3) ease, filter var(--dur-3) ease, box-shadow var(--dur-3) ease;
+}
+.pl-craft-out span { font-size: max(var(--text-floor), 2.4rem); line-height: 1.1; }
+.pl-craft-out b { font-size: max(var(--text-floor), 0.9rem); line-height: 1.2; }
+.pl-craft-out small { color: var(--green-bright); font-weight: 800; font-size: max(var(--text-floor), 0.72rem); line-height: 1.2; }
+.pl-craft-out.rarity-rare { --rar: var(--diamond); } .pl-craft-out.rarity-epic { --rar: #b98cff; } .pl-craft-out.rarity-legendary { --rar: var(--gold); }
+.pl-craft-out.is-born { opacity: 1; filter: none; box-shadow: 0 0 30px color-mix(in srgb, var(--rar) 70%, transparent); }
+.pl-craft-title { font-family: var(--font-disp); font-weight: 400; color: var(--gold); font-size: max(var(--text-floor), 1.15rem); letter-spacing: 0.02em; }
+.pl-craft-tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.pl-craft-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.5rem; }
+.pl-craft-ledger { display: grid; gap: 0.35rem; max-height: 340px; overflow-y: auto; padding-right: 0.2rem; }
+.pl-craft-lrow { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto auto; gap: 0.5rem; align-items: center; padding: 0.3rem 0.5rem; border-radius: var(--r-1); background: var(--glass-well); border: 1px solid var(--hair); font-size: max(var(--text-floor), 0.88rem); }
+.pl-craft-lrow.is-off { opacity: 0.65; }
+.pl-craft-lrow .verb { min-height: 44px; padding: 0.3rem 0.7rem; }
+.pl-craft-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.5rem; }
+
+@media (max-width: 720px) {
+  .pl-craft-anvil { grid-template-columns: 1fr; justify-items: center; }
+  .pl-craft-ins { justify-content: center; }
+  .pl-craft-out { justify-self: center; }
+}
+
+/* the Owner's desk: every owner-only station, folded at the bottom */
+.pl-craft-desk > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.8rem; cursor: pointer; list-style: none; }
+.pl-craft-desk > summary::-webkit-details-marker { display: none; }
+.pl-craft-desk > summary::before { content: "▸"; color: var(--gold); font-size: max(var(--text-floor), 1.1rem); transition: transform var(--dur-2) ease; }
+.pl-craft-desk[open] > summary::before { transform: rotate(90deg); }
+.pl-craft-desk-title { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.02em; color: var(--gold); font-size: max(var(--text-floor), 1.2rem); }
+.pl-craft-desk > summary small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.85rem); }
+.pl-craft-desk .station { box-shadow: none; background: var(--glass-well); }
+/* on a phone the glowing station (the thing to do now) comes first */
+@media (max-width: 640px) { .pl-craft-grid > .station-glow { order: -1; } }

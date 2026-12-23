@@ -1,0 +1,65 @@
+/* The Vesting Orchard's play layer: a nursery bed, trees that grow and bear fruit as they vest, a basket for what was picked. */
+.pl-vesting-bed { display: flex; justify-content: space-around; align-items: flex-end; height: 74px; padding: 0 1rem 0.5rem; border-radius: var(--r-3); overflow: hidden;
+  background: linear-gradient(180deg, #17324a 0%, #2e5a3a 62%, #5a3d1e 62%, #4a3015 100%); border: 1px solid var(--g-edge, rgba(198, 240, 0, 0.25)); }
+.pl-vesting-bed span { font-size: max(var(--text-floor), 2rem); line-height: 1; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4)); animation: pl-vesting-sway 3.6s ease-in-out infinite; transform-origin: 50% 100%; }
+.pl-vesting-bed span:nth-child(2) { font-size: max(var(--text-floor), 2.4rem); animation-delay: -0.9s; }
+.pl-vesting-bed span:nth-child(3) { font-size: max(var(--text-floor), 3rem); animation-delay: -1.8s; }
+.pl-vesting-bed span:nth-child(4) { font-size: max(var(--text-floor), 1.6rem); animation: pl-vesting-drop 2.8s ease-in infinite; }
+.pl-vesting-plan { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.9rem; align-items: start; }
+.pl-vesting-chips { gap: 0.35rem; }
+.pl-vesting-chips .chip { font-size: max(var(--text-floor), 0.82rem); }
+.pl-vesting-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 0.45rem; }
+.pl-vesting-chat:empty { display: none; }
+
+/* your trees */
+.pl-vesting-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 0.7rem; }
+.pl-vesting-card { display: grid; gap: 0.45rem; padding: 0.7rem; border-radius: var(--r-3); background: var(--glass-well); border: 1px solid var(--d-edge); }
+.pl-vesting-card.is-ripe { border-color: var(--o-edge); background: linear-gradient(180deg, rgba(255, 179, 64, 0.12), transparent), var(--glass-well); box-shadow: 0 0 18px rgba(255, 179, 64, 0.16); }
+.pl-vesting-cardhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; }
+.pl-vesting-cardhead b { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.1rem); color: var(--diamond); }
+.pl-vesting-plot { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 0.7rem; align-items: center; }
+.pl-vesting-tree { --grow: 0.5; position: relative; height: 104px; border-radius: var(--r-2); overflow: hidden;
+  background: linear-gradient(180deg, #1c3550 0%, #2a5236 70%, #5a3d1e 70%, #4a3015 100%); }
+.pl-vesting-trunk { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%) scale(var(--grow)); transform-origin: 50% 100%; font-size: max(var(--text-floor), 3.4rem); line-height: 1; transition: transform 0.9s var(--ease-out); filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45)); }
+.pl-vesting-tree.is-ripe .pl-vesting-trunk { animation: pl-vesting-sway 3s ease-in-out infinite; }
+.pl-vesting-tree.is-done { filter: saturate(0.6); }
+.pl-vesting-fruit { position: absolute; left: 18%; right: 18%; top: 14px; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 2px; pointer-events: none; }
+.pl-vesting-fruit i { font-style: normal; font-size: max(var(--text-floor), 0.85rem); animation: pl-vesting-glint 2.4s ease-in-out infinite; animation-delay: calc(var(--k) * -0.3s); }
+.pl-vesting-basket { position: absolute; right: 6px; bottom: 2px; font-size: max(var(--text-floor), 1.3rem); }
+.pl-vesting-card .station-actions .verb { padding: 0.5rem 0.85rem; font-size: max(var(--text-floor), 0.88rem); }
+.pl-vesting-none { display: grid; justify-items: center; gap: 0.2rem; padding: 0.6rem; text-align: center; }
+.pl-vesting-none span { font-size: max(var(--text-floor), 2.4rem); }
+.pl-vesting-none p { margin: 0; color: var(--text-dim); }
+
+/* trees you planted, the hands */
+.pl-vesting-rows { display: grid; gap: 0.4rem; }
+.pl-vesting-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.35rem 0.6rem; align-items: center; padding: 0.45rem 0.6rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--hair); }
+.pl-vesting-row > .meter, .pl-vesting-row > .verb, .pl-vesting-row > .chip, .pl-vesting-row > .countdown { grid-column: 1 / -1; justify-self: start; }
+.pl-vesting-row > .meter { justify-self: stretch; }
+.pl-vesting-row.is-done { opacity: 0.7; }
+.pl-vesting-mini { font-size: max(var(--text-floor), 1.4rem); }
+.pl-vesting-hands { display: grid; gap: 0.35rem; }
+.pl-vesting-hand { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 0.5rem; align-items: center; padding: 0.35rem 0.6rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--hair); }
+.pl-vesting-hand span { font-size: max(var(--text-floor), 1.3rem); }
+.pl-vesting-hand small { text-align: right; }
+.pl-vesting-castbar .verb { padding: 0.5rem 0.9rem; font-size: max(var(--text-floor), 0.9rem); }
+.pl-vesting-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 0.5rem; }
+
+/* folded shelf: the owner's desk, collapsed at the bottom of the building */
+.pl-vesting-fold { grid-column: 1 / -1; display: grid; gap: 0.8rem; }
+.pl-vesting-fold > summary { list-style: none; cursor: pointer; justify-self: start; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; padding: 0.6rem 1.15rem; border-radius: 18px; background: var(--ctl-fill); color: var(--ctl-ink); border: 2px solid var(--ctl-fill); font-weight: 900; font-size: max(var(--text-floor), 1rem); box-shadow: 0 4px 0 var(--green-dark); }
+.pl-vesting-fold > summary::-webkit-details-marker { display: none; }
+.pl-vesting-fold > summary::after { content: "▾"; transition: transform var(--dur-2) ease; }
+.pl-vesting-fold[open] > summary::after { transform: rotate(180deg); }
+.pl-vesting-fold > summary:hover { background: var(--ctl-fill-hi); }
+.pl-vesting-fold > summary small { font-weight: 700; font-size: max(var(--text-floor), 0.8rem); opacity: 0.85; }
+
+@keyframes pl-vesting-sway { 0%, 100% { rotate: -2deg; } 50% { rotate: 2deg; } }
+@keyframes pl-vesting-glint { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.35); } }
+@keyframes pl-vesting-drop { 0% { transform: translateY(-40px); opacity: 0; } 30% { opacity: 1; } 80% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(0); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pl-vesting-bed span, .pl-vesting-tree.is-ripe .pl-vesting-trunk, .pl-vesting-fruit i { animation: none; } }
+html.motion-off .pl-vesting-bed span, html.motion-off .pl-vesting-tree.is-ripe .pl-vesting-trunk, html.motion-off .pl-vesting-fruit i { animation: none; }
+@media (max-width: 760px) { .pl-vesting-plan { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 420px) { .pl-vesting-plot { grid-template-columns: 76px minmax(0, 1fr); } .pl-vesting-tree { height: 92px; } }
+/* the simple card (engine/front.js): the first few people (the rest under More) */
+.is-front .pl-vesting-plan .cast-pick > :nth-child(n + 6) { display: none; }

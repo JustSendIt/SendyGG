@@ -1,0 +1,171 @@
+{
+ "about": "The Sunken Treasure's chests (game/meta/sunken.mjs; contracts/sendlings/SUNKEN.md), in chest order: 12 on the deep sea floor, then two at each shipwreck (sea/wreckspec.js: on its deck and in its debris), whose pieces are that ship's and its time's (the catalog's wreck field). y: the sand or the deck. The chain knows how many there are (lib/seeds/sunken.ts SUNKEN_CHESTS); a player must be within reach m across and reachY m up or down of one to open it. game/meta/test/sunken.test.mjs keeps every one reachable.",
+ "reach": 7,
+ "reachY": 6,
+ "spots": [
+  {
+   "x": 400,
+   "y": -125.13,
+   "z": 75.4,
+   "where": "123 m down, far east of the islands",
+   "hint": "A captain's sea chest on the deep floor, 123 m down, far east of the islands: dive with your scuba gear on."
+  },
+  {
+   "x": 288,
+   "y": -115.03,
+   "z": 307.3,
+   "where": "113 m down, far south-east of the islands",
+   "hint": "An iron-bound strongbox on the deep floor, 113 m down, far south-east of the islands: dive with your scuba gear on."
+  },
+  {
+   "x": 85.8,
+   "y": -123.7,
+   "z": 356.5,
+   "where": "121 m down, far south of the islands",
+   "hint": "A gilded chest on the deep floor, 121 m down, far south of the islands: dive with your scuba gear on."
+  },
+  {
+   "x": -96.7,
+   "y": -123.14,
+   "z": 401.7,
+   "where": "121 m down, far south of the islands",
+   "hint": "A pirate's chest half in the sand on the deep floor, 121 m down, far south of the islands: dive with your scuba gear on."
+  },
+  {
+   "x": -281.3,
+   "y": -116.03,
+   "z": 256.1,
+   "where": "114 m down, far south-west of the islands",
+   "hint": "A barnacled chest on the deep floor, 114 m down, far south-west of the islands: dive with your scuba gear on."
+  },
+  {
+   "x": 422,
+   "y": -121.3,
+   "z": -14,
+   "where": "119 m down, far east of the islands",
+   "hint": "A merchant's strongbox on the deep floor, 119 m down, far east of the islands: dive with your scuba gear on."
+  },
+  {
+   "x": -359.9,
+   "y": -125.77,
+   "z": -128,
+   "where": "124 m down, far west of the islands",
+   "hint": "A chest in the dark on the deep floor, 124 m down, far west of the islands: dive with your scuba gear on."
+  },
+  {
+   "x": -236.4,
+   "y": -125.66,
+   "z": -224.3,
+   "where": "123 m down, far north-west of the islands",
+   "hint": "A coral-crusted chest on the deep floor, 123 m down, far north-west of the islands: dive with your scuba gear on."
+  },
+  {
+   "x": -168,
+   "y": -127.4,
+   "z": -364,
+   "where": "125 m down, far north-west of the islands",
+   "hint": "A smuggler's lockbox on the deep floor, 125 m down, far north-west of the islands: dive with your scuba gear on."
+  },
+  {
+   "x": -318,
+   "y": -123.4,
+   "z": -244,
+   "where": "121 m down, far north-west of the islands",
+   "hint": "A navigator's sea chest on the deep floor, 121 m down, far north-west of the islands: dive with your scuba gear on."
+  },
+  {
+   "x": 314.3,
+   "y": -123,
+   "z": -272,
+   "where": "121 m down, far north-east of the islands",
+   "hint": "A sunken galleon's chest on the deep floor, 121 m down, far north-east of the islands: dive with your scuba gear on."
+  },
+  {
+   "x": 406.6,
+   "y": -118.23,
+   "z": -135.6,
+   "where": "116 m down, far east of the islands",
+   "hint": "A chest of doubloons on the deep floor, 116 m down, far east of the islands: dive with your scuba gear on."
+  },
+  {
+   "x": -316.9,
+   "y": -116.4,
+   "z": 217.1,
+   "where": "114 m down, a Viking longship",
+   "hint": "On the deck of a Viking longship (sunk about 900 AD), 114 m down, far south-west of the islands.",
+   "wreck": "longship"
+  },
+  {
+   "x": -327.7,
+   "y": -117.3,
+   "z": 217.7,
+   "where": "115 m down, a Viking longship",
+   "hint": "In the debris on the sand beside a Viking longship (sunk about 900 AD), 115 m down, far south-west of the islands.",
+   "wreck": "longship"
+  },
+  {
+   "x": 149,
+   "y": -107.8,
+   "z": -377.4,
+   "where": "106 m down, the pirate galleon Black Doubloon",
+   "hint": "On the deck of the pirate galleon Black Doubloon (sunk 1715), 106 m down, far north of the islands.",
+   "wreck": "galleon"
+  },
+  {
+   "x": 156.8,
+   "y": -112.5,
+   "z": -358.3,
+   "where": "110 m down, the pirate galleon Black Doubloon",
+   "hint": "In the debris on the sand beside the pirate galleon Black Doubloon (sunk 1715), 110 m down, far north of the islands.",
+   "wreck": "galleon"
+  },
+  {
+   "x": 84,
+   "y": -105.9,
+   "z": 375.9,
+   "where": "104 m down, the Titanic",
+   "hint": "On the deck of the Titanic (sunk 1912), 104 m down, far south of the islands.",
+   "wreck": "titanic"
+  },
+  {
+   "x": 16.8,
+   "y": -121.2,
+   "z": 369.1,
+   "where": "119 m down, the Titanic",
+   "hint": "In the debris on the sand beside the Titanic (sunk 1912), 119 m down, far south of the islands.",
+   "wreck": "titanic"
+  },
+  {
+   "x": 302,
+   "y": -116.8,
+   "z": -314.2,
+   "where": "115 m down, a WWII submarine",
+   "hint": "On the deck of a WWII submarine (sunk 1943), 115 m down, far north-east of the islands.",
+   "wreck": "sub"
+  },
+  {
+   "x": 276.4,
+   "y": -122.5,
+   "z": -324.4,
+   "where": "120 m down, a WWII submarine",
+   "hint": "In the debris on the sand beside a WWII submarine (sunk 1943), 120 m down, far north-east of the islands.",
+   "wreck": "sub"
+  },
+  {
+   "x": 254.1,
+   "y": -103.5,
+   "z": 304.7,
+   "where": "101 m down, a WWII battleship",
+   "hint": "On the deck of a WWII battleship (sunk 1944), 101 m down, far south-east of the islands.",
+   "wreck": "battleship"
+  },
+  {
+   "x": 283.9,
+   "y": -111.5,
+   "z": 249.2,
+   "where": "109 m down, a WWII battleship",
+   "hint": "In the debris on the sand beside a WWII battleship (sunk 1944), 109 m down, far south-east of the islands.",
+   "wreck": "battleship"
+  }
+ ]
+}

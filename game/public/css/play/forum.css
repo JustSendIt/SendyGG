@@ -1,0 +1,18 @@
+/* The Forum's play layer (the social kit's styles are in wall.css, the hall bits in halls.css). */
+.pl-forum-picker { gap: 0.4rem; }
+.pl-forum-hallhead { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; }
+.pl-forum-hallhead b { font-size: max(var(--text-floor), 1.1rem); color: var(--green-bright); }
+.pl-forum-hallhead small { font-size: max(var(--text-floor), 0.82rem); }
+.pl-forum-prop { display: grid; gap: 0.5rem; padding: 0.9rem; border-radius: var(--r-3); background: var(--glass-lo); border: 1.5px solid var(--hair); }
+.pl-forum-prop.is-s2, .pl-forum-prop.is-s3 { border-color: var(--g-edge); }
+.pl-forum-prop.is-s4 { border-color: var(--g-lit); background: linear-gradient(180deg, var(--g-wash), transparent 60%), var(--glass-lo); }
+.pl-forum-prop.is-s5 { border-color: var(--r-edge); }
+.pl-forum-head { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.pl-forum-head small { font-size: max(var(--text-floor), 0.8rem); }
+.pl-forum-title { margin: 0; font-size: max(var(--text-floor), 1.08rem); line-height: 1.35; overflow-wrap: anywhere; }
+.pl-forum-body { margin: 0; font-size: max(var(--text-floor), 0.95rem); line-height: 1.5; color: var(--text-dim); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 12em; overflow-y: auto; }
+.pl-forum-results { display: grid; gap: 0.3rem; padding: 0.5rem; border-radius: var(--r-2); background: var(--glass-well); }
+.pl-forum-results small { font-size: max(var(--text-floor), 0.78rem); text-transform: uppercase; letter-spacing: 0.06em; }
+.pl-forum-acts { align-items: center; }
+.pl-forum-acts small { font-size: max(var(--text-floor), 0.85rem); }
+.pl-forum-steps { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.4rem; font-size: max(var(--text-floor), 0.9rem); line-height: 1.45; }

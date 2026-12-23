@@ -1,0 +1,98 @@
+/* Sendy's Universe, the sky (js/meta/skyworld.js and its parts): the moon's and the launch pads' tags,
+   the launch countdown, the race ring's cue and news line, the altimeter, and the Sky Race board.
+   House rules hold: every font-size is max(var(--text-floor), …); control labels are near-black on a
+   light fill; motion stops with reduced motion or html.motion-off. */
+
+:root { --sky-gold: var(--gold, #ffb340); --sky-lime: var(--green-bright, #c6f000); --sky-cyan: var(--neon-cyan, #45e5ff); --sky-ink: var(--ink-3, #14170f); }
+
+/* ===== tags in the world ===== */
+.sky-tag { display: grid; justify-items: center; line-height: 1.15; padding: 0.28rem 0.75rem; border-radius: var(--r-pill); background: rgba(6, 9, 5, 0.82); color: var(--text, #f2f6ec); font-weight: 800; white-space: nowrap; font-size: max(var(--text-floor), 0.84rem); }
+.sky-tag[hidden] { display: none; }
+.sky-tag-moon { border: 1.5px solid rgba(198, 240, 0, 0.75); box-shadow: 0 0 18px rgba(198, 240, 0, 0.35); }
+/* the Holo Moon's pills (holomoon.js), calm lights and Zero-G: top of the middle band, only while you're in the club */
+.club-pills { position: absolute; left: var(--mid-l, 120px); right: var(--mid-r, 120px); top: calc(var(--g, 12px) + env(safe-area-inset-top, 0px)); margin-inline: auto; width: fit-content; z-index: 4; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; pointer-events: none; }
+.club-pills[hidden] { display: none; }
+.club-lights { padding: 0.32rem 0.85rem; border-radius: var(--r-pill); background: rgba(6, 9, 5, 0.86); border: 1.5px solid rgba(255, 255, 255, 0.7); box-shadow: 0 0 16px rgba(255, 255, 255, 0.25); color: var(--text, #f2f6ec); font: inherit; font-weight: 800; white-space: nowrap; cursor: pointer; pointer-events: auto; font-size: max(var(--text-floor), 0.84rem); }
+.club-lights[aria-pressed="true"] { border-color: rgba(168, 206, 0, 0.85); box-shadow: 0 0 14px rgba(168, 206, 0, 0.35); }
+.club-zerog[aria-pressed="true"] { border-color: rgba(198, 240, 0, 0.8); box-shadow: 0 0 16px rgba(198, 240, 0, 0.4); }
+.club-lights:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* the 🚩 pill on the Send Moon's top (moonflags.js): plant or move your flag */
+.moon-flag-pill { border-color: rgba(198, 240, 0, 0.85); box-shadow: 0 0 16px rgba(198, 240, 0, 0.35); }
+/* phones have no middle band up top (the social column and the map fill it): the pills take a row across the top, as the
+   Go bar does, and the columns step down for it (meta.css --top-off); with the Go bar on too, they sit under it (a phone
+   on its side has a middle band again) */
+@media (max-width: 760px) and (orientation: portrait), (pointer: coarse) and (orientation: portrait) {
+  .meta-layer:has(> .club-pills:not([hidden])) { --top-off: 42px; }
+  .meta-layer:has(> .club-pills:not([hidden])):has(> .meta-go.on) { --top-off: 102px; }
+  .club-pills { top: var(--g); left: var(--g-l); right: var(--g-r); flex-wrap: nowrap; }
+  .meta-layer:has(> .meta-go.on) > .club-pills { top: calc(var(--g) + 60px); }
+  .club-lights { padding: 0.3rem 0.7rem; }
+}
+.sky-tag-pad { border: 1.5px solid var(--sky-lime); box-shadow: 0 0 16px rgba(198, 240, 0, 0.35); }
+.sky-tag-pad b { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.03em; color: var(--sky-lime); font-size: max(var(--text-floor), 0.98rem); }
+.sky-tag-pad small { color: var(--text, #f2f6ec); font-weight: 700; font-size: max(var(--text-floor), 0.74rem); }
+
+/* ===== the launch countdown ===== */
+.sky-count { position: absolute; left: 50%; top: 34%; pointer-events: none; z-index: 5; transform: translate(-50%, -50%); font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.04em; color: var(--text, #f2f6ec); font-size: max(var(--text-floor), clamp(4.5rem, 16vw, 9rem)); line-height: 1; text-shadow: 0 0 26px rgba(255, 255, 255, 0.55), 0 6px 0 var(--sky-ink), 0 12px 30px rgba(0, 0, 0, 0.7); opacity: 0; pointer-events: none; white-space: nowrap; }
+.sky-count.on { opacity: 1; }
+.sky-count.pop { animation: sky-pop 0.9s var(--ease-out, ease-out); }
+.sky-count.n2 { color: var(--sky-gold); text-shadow: 0 0 26px rgba(255, 179, 64, 0.9), 0 6px 0 var(--sky-ink), 0 12px 30px rgba(0, 0, 0, 0.7); }
+.sky-count.n1 { color: #ff7b5c; text-shadow: 0 0 30px rgba(255, 90, 60, 0.95), 0 6px 0 var(--sky-ink), 0 12px 30px rgba(0, 0, 0, 0.7); }
+.sky-count.go { color: var(--sky-lime); font-size: max(var(--text-floor), clamp(3.4rem, 12vw, 7.5rem)); text-shadow: 0 0 34px rgba(198, 240, 0, 0.95), 0 6px 0 var(--sky-ink), 0 12px 30px rgba(0, 0, 0, 0.7); }
+.sky-count.off { color: var(--text, #f2f6ec); font-family: var(--font-body); font-weight: 800; letter-spacing: 0; font-size: max(var(--text-floor), 1.1rem); padding: 0.35rem 0.9rem; border-radius: var(--r-pill); background: rgba(6, 9, 5, 0.86); text-shadow: none; }
+@keyframes sky-pop { 0% { transform: translate(-50%, -50%) scale(1.8); opacity: 0; } 18% { transform: translate(-50%, -50%) scale(0.92); opacity: 1; } 32% { transform: translate(-50%, -50%) scale(1.04); } 100% { transform: translate(-50%, -50%) scale(1); } }
+
+/* ===== the race ring's cue: a marker round it, or an arrow at the screen's edge ===== */
+.sky-cue { position: absolute; left: 0; top: 0; z-index: 2; display: none; pointer-events: none; will-change: transform; }
+.sky-cue.on { display: block; }
+.sky-cue-arrow { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--sky-gold); box-shadow: 0 0 14px rgba(255, 179, 64, 0.8), inset 0 0 10px rgba(255, 179, 64, 0.5); }
+.sky-cue.edge .sky-cue-arrow { border: 0; box-shadow: none; transform: rotate(var(--a, 0rad)); }
+.sky-cue.edge .sky-cue-arrow::before { content: ""; position: absolute; left: 6px; top: 8px; border-style: solid; border-width: 14px 0 14px 30px; border-color: transparent transparent transparent var(--sky-gold); filter: drop-shadow(0 0 6px rgba(255, 179, 64, 0.9)) drop-shadow(0 0 2px var(--sky-ink)); }
+.sky-cue-txt { position: absolute; left: 50%; top: 28px; transform: translateX(-50%); display: grid; justify-items: center; line-height: 1.1; padding: 0.15rem 0.55rem; border-radius: var(--r-pill); background: rgba(6, 9, 5, 0.84); border: 1.5px solid rgba(255, 179, 64, 0.7); color: var(--text, #f2f6ec); white-space: nowrap; }
+.sky-cue-txt b { color: var(--sky-gold); font-weight: 800; font-size: max(var(--text-floor), 0.78rem); }
+.sky-cue-txt small { font-weight: 800; font-variant-numeric: tabular-nums; font-size: max(var(--text-floor), 0.78rem); }
+.sky-cue.edge .sky-cue-txt { top: 26px; }
+
+/* ===== the race news and the altimeter ===== */
+.sky-feed { position: absolute; left: var(--mid-l, 12px); right: var(--mid-r, 12px); margin-inline: auto; width: fit-content; top: var(--g, 12px); z-index: 4; transform: translateY(-8px); max-width: min(560px, calc(100% - var(--mid-l, 12px) - var(--mid-r, 12px))); padding: 0.35rem 0.85rem; border-radius: var(--r-pill); background: rgba(6, 9, 5, 0.88); border: 1.5px solid rgba(255, 179, 64, 0.65); color: var(--text, #f2f6ec); font-weight: 800; text-align: center; font-size: max(var(--text-floor), 0.88rem); opacity: 0; pointer-events: none; transition: opacity 0.25s ease, transform 0.25s var(--ease-out, ease-out); }
+.sky-feed.on { opacity: 1; transform: none; }
+@media (max-width: 760px), (pointer: coarse) { .sky-feed.on { pointer-events: auto; cursor: pointer; } } /* (a tap clears it: rings.js) */
+.meta-layer:has(> .meta-go.on) > .sky-feed { top: calc(var(--g) + 64px); } /* (under the Go card) */
+.sky-feed.win { border-color: var(--sky-lime); box-shadow: 0 0 18px rgba(198, 240, 0, 0.4); }
+.sky-alt { position: absolute; right: var(--g-r, 14px); bottom: calc(var(--g-b, 12px) + var(--low-h, 100px) + var(--g, 12px)); z-index: 3; pointer-events: none; padding: 0.18rem 0.6rem; border-radius: var(--r-pill); background: rgba(6, 9, 5, 0.84); border: 1.5px solid rgba(159, 224, 255, 0.55); color: #e8f6ff; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: max(var(--text-floor), 0.8rem); opacity: 0; transition: opacity 0.3s ease; }
+.sky-alt.on { opacity: 1; }
+/* phones and touch (meta.css's region tokens): the news line over the band, the altimeter right over the cluster
+   (stepping up over the prompt when it shows) */
+@media (max-width: 760px), (pointer: coarse) {
+  .sky-count { top: 46%; }
+  .sky-feed, .meta-layer:has(> .meta-go.on) > .sky-feed { top: auto; bottom: calc(var(--band-b) + var(--prompt-h) + 6px); left: var(--g-l); right: var(--g-r); max-width: calc(100% - var(--g-l) - var(--g-r)); }
+  .sky-alt { bottom: var(--band-b); }
+  .meta-layer:has(> .meta-prompt.on) > .sky-alt { bottom: calc(var(--band-b) + var(--prompt-h) + 6px); }
+}
+html.motion-off .sky-count.pop, html.motion-off .sky-feed { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) { .sky-count.pop { animation: none; } .sky-feed { transition: none; } }
+
+/* ===== the Sky Race board (Menu.panel "rings") ===== */
+.sky-panel { display: grid; gap: 0.85rem; color: var(--text, #f2f6ec); }
+.sky-top { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+.sky-stat { display: grid; justify-items: center; gap: 0.1rem; padding: 0.55rem 0.4rem; border-radius: 14px; background: rgba(255, 255, 255, 0.05); border: 1.5px solid rgba(255, 179, 64, 0.35); text-align: center; }
+.sky-stat b { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.03em; color: var(--sky-gold); font-size: max(var(--text-floor), 1.5rem); }
+.sky-stat span { color: var(--text-dim, var(--text-dim, #b6beac)); font-weight: 700; font-size: max(var(--text-floor), 0.78rem); }
+.sky-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; }
+.sky-h { margin: 0 0 0.35rem; font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.03em; color: var(--sky-cyan); font-size: max(var(--text-floor), 1.05rem); }
+.sky-board { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+.sky-row { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto; align-items: center; gap: 0.4rem; padding: 0.32rem 0.55rem; border-radius: 10px; background: rgba(255, 255, 255, 0.04); font-size: max(var(--text-floor), 0.92rem); }
+.sky-row.is-me { background: rgba(198, 240, 0, 0.14); outline: 1.5px solid rgba(198, 240, 0, 0.6); }
+.sky-rank { font-weight: 800; color: var(--text-dim, var(--text-dim, #b6beac)); font-variant-numeric: tabular-nums; }
+.sky-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
+.sky-n { font-variant-numeric: tabular-nums; color: var(--sky-gold); }
+.sky-how summary { cursor: pointer; padding: 0.65rem 0; font-weight: 800; color: var(--sky-lime); font-size: max(var(--text-floor), 0.92rem); }
+.sky-how ul { margin: 0.4rem 0 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; color: var(--text, #f2f6ec); font-size: max(var(--text-floor), 0.88rem); }
+.sky-sun, .sky-note, .sky-err, .sky-empty { margin: 0; font-size: max(var(--text-floor), 0.88rem); }
+.sky-sun small { color: var(--text-dim, var(--text-dim, #b6beac)); font-size: max(var(--text-floor), 0.8rem); }
+.sky-note { padding: 0.45rem 0.7rem; border-radius: 12px; background: rgba(255, 179, 64, 0.12); border: 1px solid rgba(255, 179, 64, 0.45); }
+.sky-err { color: #ff8a7a; }
+@media (max-width: 640px) {
+  .sky-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sky-cols { grid-template-columns: minmax(0, 1fr); }
+}

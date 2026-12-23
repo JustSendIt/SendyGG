@@ -1,0 +1,38 @@
+/* The Colosseum. Every font-size is max(var(--text-floor), …). */
+.pl-arena-stage { background: radial-gradient(70% 50% at 50% 105%, rgba(255, 179, 64, 0.28), transparent 70%), repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 60px), linear-gradient(180deg, #1a0f0a 0%, #24150c 55%, #6b4a26 55%, #4a3218 100%); }
+.pl-arena-stage::before { content: "👥 👥 👥 👥 👥 👥 👥 👥 👥 👥 👥 👥"; position: absolute; left: 0; right: 0; top: 30%; text-align: center; letter-spacing: 0.4em; opacity: 0.18; font-size: max(var(--text-floor), 1.3rem); white-space: nowrap; overflow: hidden; pointer-events: none; }
+.pl-arena-ghost { font-size: max(var(--text-floor), 4rem); opacity: 0.45; line-height: 1.6; }
+.pl-arena-tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.pl-arena-tab { position: relative; display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 0.45rem; align-items: center; text-align: left; min-height: 52px; padding: 0.35rem 1.1rem 0.35rem 0.7rem; border-radius: var(--r-3); border: 1.5px solid var(--ctl-fill-lo); background: var(--ctl-fill-lo); color: var(--ctl-ink); font: inherit; cursor: pointer; }
+.pl-arena-tab span { grid-row: 1 / span 2; font-size: max(var(--text-floor), 1.5rem); }
+.pl-arena-tab b { font-weight: 900; font-size: max(var(--text-floor), 0.92rem); white-space: nowrap; }
+.pl-arena-tab small { font-weight: 800; font-size: max(var(--text-floor), 0.72rem); opacity: 0.85; white-space: nowrap; }
+.pl-arena-tab[aria-selected="true"] { background: var(--green-bright); border-color: var(--green-bright); box-shadow: 0 0 16px var(--glow-g); }
+.pl-arena-dot { position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: rgba(5, 6, 4, 0.35); }
+.pl-arena-dot.on { background: #b32020; box-shadow: 0 0 8px #ff5d5d; }
+.pl-arena-rival { display: grid; gap: 0.3rem; }
+.pl-arena-facts { gap: 0.35rem; }
+.pl-arena-pending { display: grid; gap: 0.4rem; padding: 0.6rem 0.8rem; border-radius: var(--r-2); border: 1.5px dashed var(--gold); background: var(--o-tint); }
+.pl-arena-purserow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.8rem; align-items: center; }
+.pl-arena-purse { font-size: max(var(--text-floor), 3.4rem); line-height: 1; filter: grayscale(0.7) opacity(0.7); }
+.pl-arena-purse.is-ready { filter: drop-shadow(0 0 16px var(--glow-o)); animation: pl-arena-jingle 1.6s ease-in-out infinite; }
+@keyframes pl-arena-jingle { 0%, 100% { transform: rotate(0); } 10% { transform: rotate(-10deg); } 20% { transform: rotate(10deg); } 30% { transform: rotate(0); } }
+.pl-arena-board { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.pl-arena-board li { display: grid; grid-template-columns: 2rem auto minmax(0, 1fr) auto auto; gap: 0.5rem; align-items: center; padding: 0.2rem 0.6rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--hair); }
+.pl-arena-board li b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-arena-board .pl-hero-art::before { display: none; }
+.pl-arena-board .pl-hero-fig { animation: none; }
+.pl-arena-rank { font-family: var(--font-disp); color: var(--gold); text-align: center; font-size: max(var(--text-floor), 1rem); }
+.pl-arena-wl { font-family: var(--font-disp); color: var(--gold); font-size: max(var(--text-floor), 1rem); white-space: nowrap; }
+.pl-arena-box { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 0.6rem; align-items: end; }
+@media (max-width: 560px) {
+  .pl-arena-tab { flex: 1 1 140px; }
+  .pl-arena-board li { grid-template-columns: 1.6rem auto minmax(0, 1fr) auto; }
+  .pl-arena-board li small { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .pl-arena-purse.is-ready { animation: none; } }
+html.motion-off .pl-arena-purse.is-ready { animation: none; }
+@media (max-width: 560px) {
+  .pl-arena-tab { flex: 1 1 calc(50% - 0.5rem); min-width: 0; padding: 0.3rem 0.8rem 0.3rem 0.5rem; }
+  .pl-arena-tab b, .pl-arena-tab small { white-space: normal; }
+}

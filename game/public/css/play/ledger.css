@@ -1,0 +1,9 @@
+/* The Ledger Bank's play layer. */
+/* the faucet's purse (three tiles) wraps to fit its station; the counter's (wallet ⇄ vault, the arrow between) keeps its row */
+.pl-ledger-purse { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 0.5rem; align-items: center; }
+.pl-ledger-purse:has(> .pl-ledger-arrow) { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 1fr); }
+.pl-ledger-arrow { font-size: max(var(--text-floor), 1.6rem); color: var(--gold); text-align: center; }
+.pl-ledger-toll { font-size: max(var(--text-floor), 0.85rem); color: var(--text-dim); font-weight: 700; min-height: 1.4em; }
+.pl-ledger-card { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 0.7rem; align-items: start; }
+.pl-ledger-card:empty { display: none; }
+@media (max-width: 640px) { .pl-ledger-purse, .pl-ledger-purse:has(> .pl-ledger-arrow) { grid-template-columns: 1fr; } .pl-ledger-arrow { transform: rotate(90deg); } .pl-ledger-card { grid-template-columns: 1fr; } }

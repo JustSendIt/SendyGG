@@ -1,0 +1,40 @@
+/* Frens Plaza's play layer (the social kit's styles are in wall.css). */
+.pl-plaza-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 0.6rem; }
+.pl-plaza-person { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.6rem; align-items: center; padding: 0.7rem; border-radius: var(--r-3); background: var(--glass-lo); border: 1px solid var(--hair); }
+.pl-plaza-person:hover { border-color: var(--g-edge); }
+.pl-plaza-who { display: grid; gap: 0.05rem; text-align: left; background: none; border: 0; padding: 0; color: var(--text); cursor: pointer; font: inherit; min-width: 0; }
+.pl-plaza-who b { font-size: max(var(--text-floor), 0.95rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-plaza-who small { font-size: max(var(--text-floor), 0.78rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-plaza-who:hover b, .pl-plaza-who:focus-visible b { text-decoration: underline; }
+.pl-plaza-list { display: grid; gap: 0.45rem; }
+.pl-plaza-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.55rem; align-items: center; }
+.pl-plaza-row-btns { display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.pl-plaza-status { font-size: max(var(--text-floor), 0.8rem); }
+.pl-plaza-pins { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 0.55rem; }
+.pl-plaza-pin { display: grid; gap: 0.3rem; padding: 0.7rem; border-radius: var(--r-3); background: var(--glass-lo); border: 1px solid var(--hair); }
+.pl-plaza-pin.is-up { border-color: var(--g-lit); }
+.pl-plaza-pin.is-down { border-color: var(--r-edge); }
+.pl-plaza-pin small { font-size: max(var(--text-floor), 0.78rem); }
+.pl-plaza-pin-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.pl-plaza-x { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.5rem); color: var(--text); letter-spacing: 0.02em; }
+.pl-plaza-pin.is-up .pl-plaza-x { color: var(--green-bright); }
+.pl-plaza-pin.is-down .pl-plaza-x { color: var(--red); }
+/* the picture desk: each waiting picture with who sent it and the two decisions */
+.pl-plaza-review { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 0.6rem; }
+.pl-plaza-pic { display: grid; gap: 0.45rem; align-content: start; padding: 0.65rem; border-radius: var(--r-3); background: var(--glass-lo); border: 1px solid var(--o-edge); }
+.pl-plaza-pic small { font-size: max(var(--text-floor), 0.78rem); }
+.pl-plaza-pic-img { background: var(--ink-1); border: 1px solid var(--hair); border-radius: var(--r-2); padding: 0; cursor: zoom-in; display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; }
+.pl-plaza-pic-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.pl-plaza-pic-img:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.pl-plaza-pic-where { color: var(--gold); }
+.pl-plaza-pic-who { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem; align-items: center; }
+.pl-plaza-pic-acts { gap: 0.4rem; flex-wrap: wrap; }
+.pl-plaza-pic-acts select { min-height: 44px; max-width: 100%; }
+@media (max-width: 640px) {
+  .pl-plaza-list .pl-plaza-row:has(.pl-wall-alert:not([hidden])) { grid-template-columns: auto minmax(0, 1fr); }
+  .pl-plaza-list .pl-plaza-row:has(.pl-wall-alert:not([hidden])) .pl-plaza-row-btns { grid-column: 1 / -1; justify-content: flex-start; }
+  .pl-plaza-person { grid-template-columns: auto minmax(0, 1fr); }
+  .pl-plaza-person .pl-wall-follow { grid-column: 1 / -1; justify-self: start; }
+}
+/* the simple card (engine/front.js): a name and a button each */
+.is-front .pl-plaza-who small.mute { display: none; }

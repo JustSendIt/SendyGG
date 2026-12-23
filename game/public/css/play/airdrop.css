@@ -1,0 +1,71 @@
+/* The Airdrop Tower's play layer: the list on the tower top, balloons drifting down the sky, the landing field. */
+.pl-airdrop-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 0.4rem; }
+.pl-airdrop-entry { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 118px; gap: 0.45rem; align-items: center; padding: 0.35rem 0.55rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--hair); cursor: pointer; }
+.pl-airdrop-entry.is-on { border-color: var(--d-edge); background: linear-gradient(90deg, rgba(255, 255, 255, 0.08), transparent), var(--glass-well); }
+.pl-airdrop-entry > span { font-size: max(var(--text-floor), 1.25rem); }
+.pl-airdrop-entry b { font-size: max(var(--text-floor), 0.9rem); overflow-wrap: anywhere; }
+.pl-airdrop-entry input[type="number"] { width: 100%; min-width: 0; }
+.pl-airdrop-entry input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--green-bright); }
+.pl-airdrop-chips { gap: 0.35rem; }
+.pl-airdrop-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 0.45rem; align-items: center; }
+.pl-airdrop-when { color: var(--text-dim); font-size: max(var(--text-floor), 0.8rem); }
+.pl-airdrop-chat:empty { display: none; }
+
+/* the sky */
+.pl-airdrop-sky { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 0.8rem 1.2rem; min-height: 260px; padding: 1rem 1rem 4.4rem; border-radius: var(--r-3); overflow: hidden;
+  background: linear-gradient(180deg, #2a1640 0%, #3c2a6b 35%, #4d6fa0 75%, #7aa36a 100%); border: 1px solid var(--d-edge); }
+.pl-airdrop-clouds { position: absolute; inset: 0; pointer-events: none; opacity: 0.5;
+  background: radial-gradient(70px 22px at 14% 20%, rgba(255, 255, 255, 0.5), transparent 70%), radial-gradient(100px 28px at 22% 26%, rgba(255, 255, 255, 0.3), transparent 70%),
+    radial-gradient(90px 24px at 70% 14%, rgba(255, 255, 255, 0.45), transparent 70%), radial-gradient(120px 30px at 84% 22%, rgba(255, 255, 255, 0.28), transparent 70%);
+  animation: pl-airdrop-clouds 40s linear infinite alternate; }
+.pl-airdrop-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 1.8rem; background: repeating-linear-gradient(90deg, #4f7a3a 0 22px, #456c33 22px 44px); border-top: 3px solid #6f9c4f; }
+.pl-airdrop-empty { position: relative; z-index: 1; align-self: center; max-width: 30rem; text-align: center; color: #fff; }
+.pl-airdrop-balloon { position: relative; z-index: 1; display: grid; justify-items: center; width: 132px; padding: 0.2rem 0.2rem 0.3rem; border: 0; border-radius: var(--r-3); background: transparent; color: var(--text); cursor: pointer; font: inherit;
+  animation: pl-airdrop-descend 7s ease-in-out infinite; animation-delay: calc(var(--k) * -1.1s); }
+.pl-airdrop-balloon:focus-visible { outline-offset: 4px; }
+.pl-airdrop-env { font-size: max(var(--text-floor), 3rem); line-height: 1; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35)); }
+.pl-airdrop-rope { width: 2px; height: 16px; background: rgba(255, 255, 255, 0.75); }
+.pl-airdrop-crate { font-size: max(var(--text-floor), 1.5rem); line-height: 1; }
+.pl-airdrop-tag { margin-top: 0.25rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: rgba(2, 3, 1, 0.72); font-weight: 800; font-size: max(var(--text-floor), 0.72rem); line-height: 1.3; text-align: center; overflow-wrap: anywhere; }
+.pl-airdrop-balloon .countdown, .pl-airdrop-state { margin-top: 0.2rem; font-size: max(var(--text-floor), 0.7rem); }
+.pl-airdrop-balloon.is-mine .pl-airdrop-env { filter: drop-shadow(0 0 14px var(--green-bright)) drop-shadow(0 0 6px var(--green-bright)); }
+.pl-airdrop-balloon.is-mine .pl-airdrop-tag { background: var(--green-bright); color: var(--on-green); }
+.pl-airdrop-balloon.is-picked .pl-airdrop-tag { outline: 2px solid var(--gold); outline-offset: 2px; }
+.pl-airdrop-balloon.is-closed, .pl-airdrop-balloon.is-done { animation: none; transform: translateY(34px); opacity: 0.75; }
+
+/* the landing field */
+.pl-airdrop-crate-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.8rem; align-items: center; padding: 0.7rem 0.8rem; border-radius: var(--r-3); background: var(--glass-well); border: 1px solid var(--hair); }
+.pl-airdrop-big { font-size: max(var(--text-floor), 3rem); line-height: 1; }
+.pl-airdrop-name { font-family: var(--font-disp); font-weight: 400; color: var(--diamond); font-size: max(var(--text-floor), 1.15rem); }
+.pl-airdrop-root { font-family: var(--mono); font-size: max(var(--text-floor), 0.78rem); color: var(--text-dim); overflow-wrap: anywhere; }
+.pl-airdrop-ticket { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.4rem 0.7rem; align-items: center; padding: 0.6rem 0.75rem; border-radius: var(--r-2);
+  background: repeating-linear-gradient(135deg, var(--d-tint) 0 8px, transparent 8px 16px), var(--glass-well); border: 1px dashed var(--d-edge); }
+.pl-airdrop-ticket > span:first-child { font-size: max(var(--text-floor), 1.7rem); }
+.pl-airdrop-short { color: var(--gold); font-weight: 700; }
+.pl-airdrop-field, .pl-airdrop-mine { display: grid; gap: 0.35rem; }
+.pl-airdrop-row { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: center; padding: 0.35rem 0.6rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--hair); font-size: max(var(--text-floor), 0.9rem); }
+.pl-airdrop-row > span:first-child { font-size: max(var(--text-floor), 1.25rem); }
+.pl-airdrop-row b { flex: 0 1 auto; }
+.pl-airdrop-row small { flex: 1 1 90px; }
+.pl-airdrop-row .verb { min-height: 44px; padding: 0.3rem 0.75rem; font-size: max(var(--text-floor), 0.86rem); }
+.pl-airdrop-row.is-caught { opacity: 0.8; }
+
+/* folded shelf: the owner's desk, collapsed at the bottom of the building */
+.pl-airdrop-fold { grid-column: 1 / -1; display: grid; gap: 0.8rem; }
+.pl-airdrop-fold > summary { list-style: none; cursor: pointer; justify-self: start; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; padding: 0.6rem 1.15rem; border-radius: 18px; background: var(--ctl-fill); color: var(--ctl-ink); border: 2px solid var(--ctl-fill); font-weight: 900; font-size: max(var(--text-floor), 1rem); box-shadow: 0 4px 0 var(--green-dark); }
+.pl-airdrop-fold > summary::-webkit-details-marker { display: none; }
+.pl-airdrop-fold > summary::after { content: "▾"; transition: transform var(--dur-2) ease; }
+.pl-airdrop-fold[open] > summary::after { transform: rotate(180deg); }
+.pl-airdrop-fold > summary:hover { background: var(--ctl-fill-hi); }
+.pl-airdrop-fold > summary small { font-weight: 700; font-size: max(var(--text-floor), 0.8rem); opacity: 0.85; }
+
+/* balloons come down slowly, swaying, and float back up to come down again */
+@keyframes pl-airdrop-descend { 0% { transform: translateY(-18px) rotate(-3deg); } 50% { transform: translateY(40px) rotate(3deg); } 100% { transform: translateY(-18px) rotate(-3deg); } }
+@keyframes pl-airdrop-clouds { from { background-position: 0 0; } to { background-position: 140px 0; } }
+@media (prefers-reduced-motion: reduce) { .pl-airdrop-balloon, .pl-airdrop-clouds { animation: none; } }
+html.motion-off .pl-airdrop-balloon, html.motion-off .pl-airdrop-clouds { animation: none; }
+@media (max-width: 460px) { .pl-airdrop-entry { grid-template-columns: auto auto minmax(0, 1fr) 100px; gap: 0.35rem; padding: 0.3rem 0.45rem; } .pl-airdrop-entry input[type="number"] { padding-left: 0.4rem; padding-right: 0.3rem; } .pl-airdrop-balloon { width: 110px; } .pl-airdrop-ticket { grid-template-columns: auto minmax(0, 1fr); } .pl-airdrop-ticket > .verb { grid-column: 1 / -1; justify-self: start; } }
+/* the simple card (engine/front.js) */
+.is-front .pl-airdrop-entry { padding-block: 0.2rem; }
+/* (the simple card: what the list costs first, then the list, however long it is) */
+.is-front .front-lead > :has(> .pl-airdrop-preview) { order: -1; }

@@ -1,0 +1,36 @@
+/* "Want your own world?" (/customworlds): on the Support page's colours and controls (css/support.css), with a few of its own. */
+.cw-page { margin: 0; }
+.cw-page h2 { margin: 0 0 0.8rem; font: 400 max(var(--sg-floor), clamp(1.4rem, 4vw, 1.9rem))/1.1 var(--sg-disp); letter-spacing: 0.02em; }
+.cw-hero { margin: 1.2rem 0 2rem; padding: 1.6rem 1.4rem; border-radius: 22px; background: var(--sg-card); border: 1.5px solid var(--sg-line); }
+.cw-film { position: relative; margin: -1.6rem -1.4rem 1.3rem; overflow: hidden; border-radius: 20.5px 20.5px 0 0; background: #000; }
+.cw-film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.cw-film-set { position: absolute; right: 0.8rem; bottom: 0.8rem; display: flex; gap: 0.5rem; }
+.cw-pause { min-width: 76px; min-height: 44px; padding: 0 1rem; border-radius: 999px; border: 1.5px solid var(--sg-line); background: rgb(0 0 0 / 0.72); color: #fff; font-family: inherit; font-size: max(var(--sg-floor), 1rem); font-weight: 600; cursor: pointer; }
+.cw-pause:hover { border-color: var(--sg-lime); }
+.cw-hero h1 { margin: 0; font: 400 max(var(--sg-floor), clamp(2.1rem, 7vw, 3.4rem))/1.05 var(--sg-disp); letter-spacing: 0.02em; color: var(--sg-lime); }
+.cw-hero p { margin: 0.6rem 0 0; max-width: 56ch; font-size: max(var(--sg-floor), 1.08rem); }
+.cw-soon b { color: var(--sg-lime); }
+.cw-hero .sg-go { display: inline-flex; align-items: center; min-height: 46px; margin-top: 1.1rem; padding-inline: 1.3rem; text-decoration: none; }
+.cw-shots { list-style: none; margin: 0 0 2rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0.9rem; }
+.cw-shots li { display: grid; }
+.cw-shots a, .cw-shots figure { margin: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 18px; background: var(--sg-card); border: 1.5px solid var(--sg-line); color: var(--sg-text); text-decoration: none; }
+.cw-shots a:hover { border-color: var(--sg-lime); }
+.cw-shots img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.cw-shots figcaption { display: contents; }
+.cw-shots b { padding: 0.7rem 0.9rem 0; font-size: max(var(--sg-floor), 1.02rem); }
+.cw-shots span { padding: 0.15rem 0.9rem 0.9rem; color: var(--sg-dim); }
+.cw-ask { scroll-margin-top: 1rem; padding: 1.3rem 1.4rem 1.4rem; border-radius: 22px; background: var(--sg-card); border: 1.5px solid var(--sg-line); }
+.cw-form { display: grid; gap: 1rem; max-width: 620px; }
+.cw-field { display: grid; gap: 0.35rem; }
+.cw-field .sg-q, .cw-field .sg-text { width: 100%; min-height: 46px; }
+.cw-field .sg-text { min-height: 110px; }
+.cw-field [aria-invalid="true"] { border-color: var(--sg-red); }
+.cw-trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.cw-send { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem 1rem; }
+.cw-send .sg-go { min-height: 46px; padding-inline: 1.6rem; }
+.cw-send .sg-dim { flex: 1 1 260px; }
+.cw-done { display: grid; gap: 0.6rem; justify-items: start; } .cw-done:focus { outline: none; box-shadow: none; }
+.cw-done h3 { margin: 0; font: 400 max(var(--sg-floor), 1.6rem)/1.1 var(--sg-disp); color: var(--sg-lime); } .cw-done p { margin: 0; }
+.cw-done .sg-go { display: inline-flex; align-items: center; min-height: 46px; text-decoration: none; }
+.cw-self { margin: 1.4rem 0 0; }
+.cw-foot { max-width: 920px; margin: 0 auto; padding: 1.4rem 1rem calc(110px + env(safe-area-inset-bottom, 0px)); color: var(--sg-dim); font-size: max(var(--sg-floor), 0.9rem); }

@@ -1,0 +1,275 @@
+{
+  "entries": [
+    {
+      "date": "2026-12-15",
+      "items": [
+        "New module: Born at zero (`sendlingZeroStart`), 1 facet, 1 function",
+        "New module: Season XP from play (`seasonServerCredit`), 1 facet, 4 functions",
+        "Contract functions in all: 1,666 → 1,671"
+      ]
+    },
+    {
+      "date": "2026-12-13",
+      "items": [
+        "New module: Element sets (`sendlingElementSets`), 1 facet, 5 functions",
+        "Ledger and admin: 26 → 28 functions",
+        "AirDrop Parties: 21 → 24 functions",
+        "Prize Draw: 20 → 23 functions",
+        "Sports Stakes: 14 → 15 functions",
+        "New place: The Trading Desk in Send Town",
+        "Place removed: Rocket Run Launchpad",
+        "Season Hall: 35 → 36 functions",
+        "Contract functions in all: 1,645 → 1,666"
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "items": [
+        "New module: Shoes (`shoeSlot`), 3 facets, 5 functions",
+        "New module: Emotes (`emotes`), 3 facets, 10 functions",
+        "New module: Sendling stats (`sendlingStats`), 2 facets, 8 functions",
+        "New module: Frenship from play (`sendlingPlay`), 1 facet, 4 functions",
+        "New module: Elemental Sendlings (`sendlingElements`), 1 facet, 4 functions",
+        "61 new characters to talk to: Hazel Thorn, Old Lichen, Ivo Fernwhistle, Marigold Eddy, Pell, Dilly Sower, Barnaby Hale, Greta Strike, Pim Chisel, Rhoswen, Bodo Span, Kestrel, Agnes Mend, Tamar Kindle, Corwin Bell, Sabra, Faro, Nell Truewater, Quill, Tally, Wendell Wax, Hilde Hearth, Ossian Fold, Wren Still, Murk, Skipper Maren, Coral Finch, Lumen, Sable, Scout Poppy, Scout Tansy, Scout Wade, Scout Marlin, Scout Slate, Scout Granite, Scout Rook, Scout Sorrel, Scout Haskell, Scout Jory, Scout Tess, Scout Aldo, Scout Yara, Scout Bastian, Scout Linnet, Scout Fennick, Scout Lotte, Scout Brisk, Scout Ingrid, Scout Kai, Scout Vesper, Scout Orrin, Rowan the Pedlar, Mags the Courier, Tobias Tinker, Sister Calla, Surveyor Dax, Bryn the Lamplighter, Post Keeper Odalie, Post Keeper Brann, Post Keeper Suli, Post Keeper Tamsin",
+        "New: Shoes for your Sendling: a 👟 feet slot of its own and a new pair to claim at Season Hall every week (thirteen of our own designs, from Canvas Sneakers and Puddle Boots to Send Jet Boots), each shoe walking and running with its foot; and every body piece sits flush on your Sendling now, covering it underneath, between the legs",
+        "New: Emotes are items: six slots on each Sendling, filled on the launch pad; your starter set is free",
+        "New: Sendling auras after dark: a soft glow round every Sendling in its own colours, and round yours a light that lights up the ground, buildings, trees and players around you; it fades in at dusk and out at dawn, and shows wherever it's dark, underground, in the realm's halls and deep in the sea; press L (a gamepad's Back, or Settings → Graphics: Your aura) to switch yours off or on whenever you like, and everyone sees it off too",
+        "New: Send Power from SendRH.com only: your verified SendRH.com account's number, kept up to date while you play, on the HUD, nameplates, your Send ID and the Send Power Tower; everything you earn in Sendy Universe is XP toward one level that never goes down",
+        "Contract functions in all: 1,614 → 1,645"
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "items": [
+        "38 new characters to talk to: Vault Keeper, Exchange Clerk, Council Herald, Tavern Keeper, Steward of Legends, The Sage, Shrine Keeper, Provisioner, Toolwright, Armourer, Curio Trader, Attack Guild, Defence Guild, Magic Guild, Vitality Guild, Hashing Guild, Farming Guild, Fishing Guild, Forging Guild, Trading Guild, Warding Guild, Validating Guild, Bridging Guild, Warden Holt, Warden Brook, Warden Fenn, Warden Cragg, Wick, Pip, Mossy, Old Bramble, Tilly Reed, Cobble, Caravan Master, The Ferryman, The Bog Trader, The Riftmonger, The Reefhand",
+        "New place: Send Marketplace in The Frontier",
+        "Place removed: Hero Exchange",
+        "Place removed: Pawn Shop",
+        "Place removed: Layaway Shop",
+        "Place removed: Relic Exchange",
+        "Place removed: NFT Bazaar",
+        "Place removed: Auction House",
+        "Place removed: Bazaar Offers"
+      ]
+    },
+    {
+      "date": "2026-12-03",
+      "items": [
+        "New: one 🛞 Vehicle wrap slot: the backdrops are vehicle wraps now (Launch Day, Snowy Night and Northern Lights, in their own patterns and colours), skinning whatever your Sendling rides; nobody lost a piece, and anything worn kept its place",
+        "New module: One Vehicle wrap slot (`wrapSlot`), 1 facet, 1 function",
+        "New module: Sports Stakes (`stakes`), 3 facets, 14 functions",
+        "New module: Farm tools (`farmTools`), 1 facet, 6 functions",
+        "Send DEX: 29 → 30 functions",
+        "NFT pools: 34 → 35 functions",
+        "New: eyes and face are apart: eyewear only in the eyes slot (Season Hall's shades, goggles and visors too), masks, moustaches and the rest only in the face slot, and Season Hall gives a face piece each week; putting a piece on never takes another slot's off: pieces that would cross are fitted round each other, and all of them show",
+        "New: 🗺️ Map finds: twelve wearables, each found in one place only (a galleon wreck, the Send Spire's top, the Shredlands, the Sky Circuit's garage, the Holo Moon, the Christmas tree, a surf break, the Quadlands, the golf clubhouse, the Realm Gate, the Sendium and the ski lodge): follow the hints in the Menu and look for the beam of light",
+        "New module: Eyes and face apart (`eyesSlot`), 1 facet, 1 function",
+        "Contract functions in all: 1,590 → 1,614"
+      ]
+    },
+    {
+      "date": "2026-12-01",
+      "items": [
+        "New: The Send diamond: one ERC-2535 contract, every feature a facet",
+        "New: One ERC-6909 ledger for SEND, ETH and every item",
+        "New: The Kingdom: heroes, quests, monsters and gear",
+        "New: Send Valley: the market, staking, farms and votes",
+        "New: The Frontier's side features",
+        "New: Send Town: SendRH.com's features on the diamond",
+        "New: Two chains: Robinhood Chain Testnet with your own wallet, or the practice chain",
+        "New: The About page: Sendy's Guide, the white paper and a guided tour",
+        "New: 90-day seasons: season XP from everything you do, 13 weeks of items to win, crowns for the top 25",
+        "New: One Send Power for everything: every building's real moves earn it, under a daily game budget",
+        "New: Sendy Universe: a walkable 3D world in Sendy's toy style, with Send Town as the hub",
+        "New: The Menu: every place, feature and contract function within three clicks, with search",
+        "New: Every item trades at the Bazaar for SEND or ETH: lots of potions, treasures and season items, and season items are ledger items you can wear, send or sell",
+        "New: Play together: every Send ID holder in the world live, with chat, emotes, colours and the season items they wear",
+        "New: Talk to the meme characters: each has its own brain and memory, and learns from players",
+        "New: Rocket flight: double-tap Space to fly, and Sendy floats gently down: no fall damage",
+        "New: Sign up on one screen: pick your @handle and play as yourself",
+        "New: One owner: @send, claimed with a one-time code from the game's computer",
+        "New: Explore as a guest: walk the world with no account, sign up when you like",
+        "New: Sign in with SendRH.com: one account on both, your sendrh.com @handle and Send ID in the game",
+        "New: A real day in the 3D world: the sun rises and sets on your own clock, with dawn, dusk and a starry night",
+        "New: Mountain ranges round the world: ridgelines, snow caps and haze in three layers",
+        "New: Fly to space and the Send Moon: land on it, and collect the stars of space",
+        "New: The sky race: one ring in the sky for everyone, first through wins XP; a board for today and all-time",
+        "New: Rocket launch pads: 3… 2… 1… Send It! and a blast straight into space",
+        "New: The sea between the islands: waves, swimming and diving, meme fish and sea life, and four sea folk to talk to",
+        "New: AirDrop Parties: throw SEND into the sky as drops for everyone to catch, into an AirDrop wallet on the diamond that redeems to your own wallet at $10",
+        "New: Quirks round the islands: Boing Shrooms, a HODL Button, a hat vending machine, a talking rock, disco floors, ziplines, a beach ball, a teleporting duck and more to poke",
+        "New: Living meadows: flowers with real petals, seeds and leaves, and grass that parts round you as you walk, run or land, and lies over when a gust of wind sweeps across the islands",
+        "New: Catch an AirDrop Party drop by walking over it, as you pick up a crystal shard",
+        "New: A chat you can hide and scroll back: a 💬 pill counts what you missed, and the pill or T brings it back",
+        "New: Sendy Universe on a phone: a stick, big buttons in the corner, tap-to-walk, and panels that slide up from the bottom",
+        "New: Updates without a reset: new code, art and even new diamond modules reach sendy.gg in place, and every account, Send ID and save is kept",
+        "New: The About Guide, the white paper and Sendy's tour now cover Sendy Universe, with three new videos: a flight to the Moon, a swim in the sea and an AirDrop Party",
+        "New: The About page's videos and stills are back, re-made in a practice world with a made-up player: 19 videos with captions and the game's own music, and 11 stills",
+        "New: Sendlings on Sendling Isle: your own character on the chain, with sixteen slots to dress from a wardrobe of 302 items (some fill two at once), a Pocket for the ERC-20s it carries, the Toy Workshop, Prize Draws, the Rarity Rally, Borrow a Buddy and Bazaar Offers, and a Slots bar that dresses it while you keep steering",
+        "New: The Kingdom Realm: a 3D action realm through the Realm Gate (fields, the three-floor Monster Lair and its two giants, the Colosseum, farm plots, the sea), with your hero, gear and loot on the diamond",
+        "New: The Sendlands: an open world round the Citadel, its only safe place (through the portal by the Realm Gate), with 13 skills from 1 to 99 that teach crypto by doing it, talent trees, quests, monsters and real stakes outside the walls, and every item earned by play, banked on the diamond and traded",
+        "New: A calm zen garden score everywhere: slow, soft koto, shakuhachi, temple-bell and drone music composed live as you play, never the same twice, following the place, the time of day and the fight, over a drone that walks the seven chakra notes with optional binaural beats (Settings → Music, or 🎵 in the realm)",
+        "New: Pictures and clips from anywhere: take a picture or record a clip of up to 30 seconds as you play (P, then 📸 or 🎥, or R in the 3D world; the 📸 button on the map), then download it, or post it to your SendRH.com Send Wall once your account is connected there and you ticked posting",
+        "New: The Send Sky Circuit: a neon race track on pylons all the way round the world, ten original Send supercars with real driving physics, their own engine notes and rocket nitro, a fastest-lap board the server times, and races of up to eight; every vehicle in the world glows with neon at night",
+        "New: The Send Sky Circuit's Pit Stop: step onto the track and you're in the Send Driftline, a tuned JDM-style drift coupé; then build any of eleven fully kitted cars your way (paint and finish, wheels, widebody kits, wings, canards, scoops, exhaust flames, underglow, tints, liveries and race numbers) on a live turntable, and everyone sees your build",
+        "New: 3D sound: every sound in the world comes from where it is, left, right, ahead or behind, near or far, as your camera faces: other players' footsteps, emotes and rides, monsters and fights, the surf, the stadium crowds, the portals and golf shots (Settings → Sound: 3D sound)",
+        "New: Send Sky Circuit races with items: drive up to the start line and press E for a grid box, everyone hits Go, 3, 2, 1, Send It! and three laps, first home wins; boost pads on the straights and Send crates that give you a Send Rocket, Neon Slick, Shock Pulse, Nitro Can or Bubble Shield to use on the cars around you",
+        "New module: Sendling Day Care (`dayCare`), 3 facets, 10 functions",
+        "New place: Sendling Day Care in Sendling Isle",
+        "New: one wardrobe for everything you wear (👕 Wardrobe in the Menu, or My Sendling): every slot in one place, press one to see what fits, your colours with a colour wheel or a hex code; a 🛞 Vehicle wrap slot whose wrap every vehicle you ride wears; the 🎄 Sendmas Wrap, for opening all 25 presents of Sendy's Present Hunt, on any days until it ends on Dec 25; every wearable is an ERC-1155 token; less pink, more green, black and white",
+        "New module: Wearables (ERC-1155) and gifts (`wearables`), 4 facets, 12 functions",
+        "Contract functions in all: 1,568 → 1,590"
+      ]
+    },
+    {
+      "date": "2026-12-01",
+      "baseline": true,
+      "items": [
+        "The platform as first recorded: 68 modules, 1,568 contract functions, 81 places in 6 regions"
+      ]
+    },
+    {
+      "date": "2026-12-01",
+      "items": [
+        "New: 3D sound: every sound in the world comes from where it is, left, right, ahead or behind, near or far, as your camera faces: other players' footsteps, emotes and rides, monsters and fights, the surf, the stadium crowds, the portals and golf shots (Settings → Sound: 3D sound)"
+      ]
+    },
+    {
+      "date": "2026-11-30",
+      "items": [
+        "New module: The Sendlands (`citadel`), 3 facets, 33 functions",
+        "New: The Sendlands: an open world round the Citadel, its only safe place (through the portal by the Realm Gate), with 13 skills from 1 to 99 that teach crypto by doing it, talent trees, quests, monsters and real stakes outside the walls, and every item earned by play, banked on the diamond and traded",
+        "New: The Send Sky Circuit: a neon race track on pylons all the way round the world, ten original Send supercars with real driving physics, their own engine notes and rocket nitro, a fastest-lap board the server times, and races of up to eight; every vehicle in the world glows with neon at night",
+        "New: The Send Sky Circuit's Pit Stop: step onto the track and you're in the Send Driftline, a tuned JDM-style drift coupé; then build any of eleven fully kitted cars your way (paint and finish, wheels, widebody kits, wings, canards, scoops, exhaust flames, underglow, tints, liveries and race numbers) on a live turntable, and everyone sees your build",
+        "New module: Sunken Treasure (`sunken`), 3 facets, 4 functions",
+        "Contract functions in all: 1,531 → 1,568"
+      ]
+    },
+    {
+      "date": "2026-11-29",
+      "items": [
+        "New module: Sendy's Present Hunt (`presents`), 3 facets, 5 functions",
+        "Season Hall: 33 → 35 functions",
+        "Contract functions in all: 1,524 → 1,531"
+      ]
+    },
+    {
+      "date": "2026-11-25",
+      "items": [
+        "New module: The Kingdom Realm (`realm`), 3 facets, 34 functions",
+        "New place: The Realm Gate in The Kingdom",
+        "New: The Kingdom Realm: a 3D action realm through the Realm Gate (fields, the three-floor Monster Lair and its two giants, the Colosseum, farm plots, the sea), with your hero, gear and loot on the diamond",
+        "The Kingdom Realm: 34 → 36 functions",
+        "New: Pictures and clips from anywhere: take a picture or record a clip of up to 30 seconds as you play (P, then 📸 or 🎥, or R in the 3D world; the 📸 button on the map), then download it, or post it to your SendRH.com Send Wall once your account is connected there and you ticked posting",
+        "Contract functions in all: 1,488 → 1,524"
+      ]
+    },
+    {
+      "date": "2026-11-24",
+      "items": [
+        "Accounts: 57 → 58 functions",
+        "Send Power: 51 → 52 functions",
+        "Sendlings: 69 → 70 functions",
+        "Contract functions in all: 1,485 → 1,488"
+      ]
+    },
+    {
+      "date": "2026-11-18",
+      "items": [
+        "Sendlings: 66 → 69 functions",
+        "Contract functions in all: 1,482 → 1,485"
+      ]
+    },
+    {
+      "date": "2026-11-17",
+      "items": [
+        "New module: Sendlings (`sendling`), 7 facets, 59 functions",
+        "New module: Borrow a Buddy (`rental`), 3 facets, 22 functions",
+        "New module: Bazaar Offers (`offers`), 4 facets, 24 functions",
+        "New module: The Wardrobe (`wardrobe`), 5 facets, 48 functions",
+        "New module: Toy Workshop (`workshop`), 4 facets, 26 functions",
+        "New module: Prize Draw (`prizeDraw`), 3 facets, 20 functions",
+        "New module: Rarity Rally (`rally`), 3 facets, 12 functions",
+        "New module: The Pocket (`sendlingPocket`), 1 facet, 9 functions",
+        "New place: Bazaar Offers in The Frontier",
+        "New place: The Hatchery in Sendling Isle",
+        "New place: The Fitting Room in Sendling Isle",
+        "New place: Toy Workshop in Sendling Isle",
+        "New place: Prize Booth in Sendling Isle",
+        "New place: Rally Stadium in Sendling Isle",
+        "New place: Buddy Board in Sendling Isle",
+        "New place: The Pocket in Sendling Isle",
+        "New place: The Loom in Sendling Isle",
+        "New region: Sendling Isle",
+        "New: Sendlings on Sendling Isle: your own character on the chain, with sixteen slots to dress from a wardrobe of 302 items (some fill two at once), a Pocket for the ERC-20s it carries, the Toy Workshop, Prize Draws, the Rarity Rally, Borrow a Buddy and Bazaar Offers, and a Slots bar that dresses it while you keep steering",
+        "NFT loans: 27 → 29 functions",
+        "Sendlings: 64 → 66 functions",
+        "Rarity Rally: 14 → 16 functions",
+        "Contract functions in all: 1,239 → 1,482"
+      ]
+    },
+    {
+      "date": "2026-11-03",
+      "items": [
+        "New module: AirDrop Parties (`party`), 3 facets, 21 functions",
+        "4 new characters to talk to: Fren, Wen, Anon, Rekt",
+        "New: Sign in with SendRH.com: one account on both, your sendrh.com @handle and Send ID in the game",
+        "New: A real day in the 3D world: the sun rises and sets on your own clock, with dawn, dusk and a starry night",
+        "New: Mountain ranges round the world: ridgelines, snow caps and haze in three layers",
+        "New: Fly to space and the Send Moon: land on it, and collect the stars of space",
+        "New: The sky race: one ring in the sky for everyone, first through wins XP; a board for today and all-time",
+        "New: Rocket launch pads: 3… 2… 1… Send It! and a blast straight into space",
+        "New: The sea between the islands: waves, swimming and diving, meme fish and sea life, and four sea folk to talk to",
+        "New: AirDrop Parties: throw SEND into the sky as drops for everyone to catch, into an AirDrop wallet on the diamond that redeems to your own wallet at $10",
+        "New: Quirks round the islands: Boing Shrooms, a HODL Button, a hat vending machine, a talking rock, disco floors, ziplines, a beach ball, a teleporting duck and more to poke",
+        "New: Living meadows: flowers with real petals, seeds and leaves, and grass that parts round you as you walk, run or land, and lies over when a gust of wind sweeps across the islands",
+        "Season 2, \"Moontide\": 56 items to win",
+        "New: Catch an AirDrop Party drop by walking over it, as you pick up a crystal shard",
+        "New: A chat you can hide and scroll back: a 💬 pill counts what you missed, and the pill or T brings it back",
+        "New: Sendy Universe on a phone: a stick, big buttons in the corner, tap-to-walk, and panels that slide up from the bottom",
+        "New: Updates without a reset: new code, art and even new diamond modules reach sendy.gg in place, and every account, Send ID and save is kept",
+        "New: The About Guide, the white paper and Sendy's tour now cover Sendy Universe, with three new videos: a flight to the Moon, a swim in the sea and an AirDrop Party",
+        "New: The About page's videos and stills are back, re-made in a practice world with a made-up player: 19 videos with captions and the game's own music, and 11 stills",
+        "Contract functions in all: 1,218 → 1,239"
+      ]
+    },
+    {
+      "date": "2026-10-30",
+      "items": [
+        "New: Sign up on one screen: pick your @handle and play as yourself",
+        "New: One owner: @send, claimed with a one-time code from the game's computer",
+        "New: Explore as a guest: walk the world with no account, sign up when you like"
+      ]
+    },
+    {
+      "date": "2026-10-29",
+      "items": [
+        "18 new characters to talk to: Sendy, Ribbit, Shibe, Diamond Ape, Laser Bull, Grizz, Gm Rooster, the WAGMI Wizard, Upbot, Rug Raccoon, Sir Whalesworth, Hammy, Gigabrain, Feels, Chad Block, Moon Kid, Glitch Cat, Ser Knight",
+        "New module: Season Hall (`season`), 3 facets, 27 functions",
+        "New place: Season Hall in Send Town",
+        "Season 1, \"Neon Dawn\": 56 items to win",
+        "New: 90-day seasons: season XP from everything you do, 13 weeks of items to win, crowns for the top 25",
+        "Staker revenue: 11 → 12 functions",
+        "LP farms: 26 → 27 functions",
+        "NFT bazaar: 14 → 18 functions",
+        "Send Power: 33 → 51 functions",
+        "Season Hall: 27 → 33 functions",
+        "New: One Send Power for everything: every building's real moves earn it, under a daily game budget",
+        "New: Sendy Universe: a walkable 3D world in Sendy's toy style, with Send Town as the hub",
+        "New: The Menu: every place, feature and contract function within three clicks, with search",
+        "New: Every item trades at the Bazaar for SEND or ETH: lots of potions, treasures and season items, and season items are ledger items you can wear, send or sell",
+        "New: Play together: every Send ID holder in the world live, with chat, emotes, colours and the season items they wear",
+        "New: Talk to the meme characters: each has its own brain and memory, and learns from players",
+        "New: Rocket flight: double-tap Space to fly, and Sendy floats gently down: no fall damage",
+        "Contract functions in all: 1,161 → 1,218"
+      ]
+    },
+    {
+      "date": "2026-10-28",
+      "baseline": true,
+      "items": [
+        "The platform as first recorded: 54 modules, 1,161 contract functions, 70 places in 5 regions"
+      ]
+    }
+  ]
+}

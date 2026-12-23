@@ -1,0 +1,31 @@
+/* Surfing (surf/index.js): what you're doing on the board, the ride's points, the trick you just pulled.
+   House rules: every font-size is max(var(--text-floor), …). */
+.meta-surf { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--g-b, 12px) + var(--low-h, 100px) + var(--g, 12px)); z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 0.45rem; width: min(30rem, calc(100% - 32px)); pointer-events: none; }
+.meta-surf[hidden] { display: none; }
+.meta-surf-row { display: flex; align-items: center; gap: 0.55rem; max-width: 100%; padding: 0.3rem 0.4rem 0.3rem 0.8rem; border-radius: var(--r-pill, 999px); border: 2px solid color-mix(in srgb, var(--meta-cyan, var(--neon-cyan, #45e5ff)) 70%, transparent); background: rgba(6, 14, 32, 0.9); color: var(--text, #f2f6ec); box-shadow: 0 0 0 2px rgba(4, 6, 4, 0.7), 0 0 14px rgba(0, 229, 255, 0.28); pointer-events: auto; }
+.meta-surf-row b { font-weight: 800; font-size: max(var(--text-floor), 0.9rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta-surf-pts { color: var(--meta-lime, var(--green-bright, #c6f000)); font-weight: 800; font-variant-numeric: tabular-nums; font-size: max(var(--text-floor), 0.86rem); white-space: nowrap; }
+.meta-surf-pts:empty { display: none; }
+.meta-surf-drop { min-height: 34px; padding: 0.2rem 0.7rem; border-radius: var(--r-pill, 999px); border: 0; background: rgba(255, 255, 255, 0.14); color: var(--text, #f2f6ec); font-weight: 700; font-size: max(var(--text-floor), 0.8rem); cursor: pointer; white-space: nowrap; }
+.meta-surf-drop:hover, .meta-surf-drop:focus-visible { background: rgba(255, 255, 255, 0.24); }
+.meta-surf-flash { min-height: 1.2em; font-family: var(--font-disp); font-size: max(var(--text-floor), 1.35rem); letter-spacing: 0.03em; color: #fff; text-shadow: 0 2px 0 rgba(4, 6, 4, 0.85), 0 0 18px rgba(0, 229, 255, 0.55); opacity: 0; transform: translateY(8px) scale(0.96); transition: opacity 0.2s ease, transform 0.2s ease; text-align: center; }
+.meta-surf-flash.is-on { opacity: 1; transform: none; }
+.meta-surf-flash[data-kind="trick"] { color: var(--meta-lime, var(--green-bright, #c6f000)); }
+.meta-surf-flash[data-kind="wipe"] { color: #ffffff; }
+.meta-surf-flash[data-kind="barrel"] { color: var(--meta-cyan, var(--neon-cyan, #45e5ff)); }
+.meta-surf-flash[data-kind="bank"] { color: var(--meta-gold, #ffb340); }
+.meta-layer.is-photo .meta-surf { display: none; }
+.meta-surf-lede { margin: 0 0 0.6rem; line-height: 1.45; font-size: max(var(--text-floor), 0.95rem); }
+.meta-surf-breaks { margin: 0; padding-left: 1.1rem; line-height: 1.9; font-size: max(var(--text-floor), 0.9rem); }
+html.motion-off .meta-surf-flash { transition: none; }
+@media (prefers-reduced-motion: reduce) { .meta-surf-flash { transition: none; } }
+/* the cue (a wave's coming: turn, paddle, pop up) pulses; the ✋ to trail a hand on the wall; the fish's hi */
+.meta-surf[data-cue="turn"] .meta-surf-row, .meta-surf[data-cue="paddle"] .meta-surf-row { border-color: var(--meta-gold, #ffb340); animation: meta-surf-cue 0.8s ease-in-out infinite; }
+.meta-surf[data-cue="pop"] .meta-surf-row { border-color: var(--meta-lime, var(--green-bright, #c6f000)); box-shadow: 0 0 0 2px rgba(5, 6, 4, 0.7), 0 0 22px rgba(158, 232, 31, 0.7); animation: meta-surf-cue 0.35s ease-in-out infinite; }
+@keyframes meta-surf-cue { 50% { transform: scale(1.05); } }
+.meta-surf-reach { min-width: 44px; min-height: 44px; border-radius: 50%; border: 2px solid var(--meta-cyan, var(--neon-cyan, #45e5ff)); background: rgba(0, 229, 255, 0.16); color: var(--text, #f2f6ec); font-size: max(var(--text-floor), 1.2rem); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+.meta-surf-reach[hidden] { display: none; }
+.meta-surf-reach:active { background: rgba(0, 229, 255, 0.4); }
+.meta-label.meta-surf-hi { padding: 0.15rem 0.5rem; border-radius: 999px; background: var(--ctl-2-fill, #f4f6f0); color: #08202c; border: 2px solid var(--meta-cyan, var(--neon-cyan, #45e5ff)); font-weight: 800; font-size: max(var(--text-floor), 0.82rem); white-space: nowrap; }
+html.motion-off .meta-surf-row { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .meta-surf-row { animation: none !important; } }

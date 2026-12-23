@@ -1,0 +1,11 @@
+/* Sendling Day Care (game/play/daycare.js): the stay, the stays on offer, the quote. */
+.pl-dc-stays { gap: 0.45rem; }
+.pl-dc-stay-chip { display: inline-flex; flex-direction: column; align-items: flex-start; min-height: 44px; padding: 0.35rem 0.8rem; line-height: 1.15; }
+.pl-dc-stay-chip b { font-size: max(var(--text-floor), 0.9rem); }
+.pl-dc-stay-chip small { font-size: max(var(--text-floor), 0.75rem); opacity: 0.8; }
+.pl-dc-stay-chip.is-on { color: #0b1000; background: linear-gradient(180deg, #e6ff8a, var(--meta-lime, #c6f000)); border-color: transparent; box-shadow: 0 3px 0 #6f8a00; }
+.pl-dc-quote { margin: 0.2rem 0; font-size: max(var(--text-floor), 0.95rem); }
+.pl-dc-left { margin: 0; font-size: max(var(--text-floor), 1rem); }
+.pl-dc-left b { font-size: max(var(--text-floor), 1.25rem); color: var(--meta-lime, #c6f000); }
+.pl-dc-paused { margin: 0; color: #ffb36b; }
+.pl-dc-guests { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0; }

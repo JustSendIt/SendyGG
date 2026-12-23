@@ -1,0 +1,1210 @@
+{
+  "comment": "Facets replaced in place on a world built before them (game/upgrade.mjs, PRACTICE_UPGRADE; game/PUBLIC.md \"Replacing a facet on a live world\"). Each replace names the facet, its module, why, and the deployed code it was checked against: `code` is keccak256 of the deployed runtime code with its CBOR metadata removed, and `commit` the source that code was built from (the storage rule, game/tools/storage-rule.mjs, compares the facet's import closure at that commit with this checkout's). A world whose facet has other code is refused. A replace runs once per world (the save's world.json records its id in `replaced`) and only when the deployed code differs from this build. An entry { facet, keep: true, reason } acknowledges a facet whose deployed code differs from the build and is deliberately left as it is. A replace marked \"applied\": [\"sendy.gg\"] has run on every world that needs it: the gate and the storage rule's test stop asking for its recorded check (update-live.sh also skips whatever the live save itself records as applied).",
+  "replaces": [
+    {
+      "id": "sendlings-guards-2026-11/NftPoolFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "NftPoolFacet",
+      "module": "nftPool",
+      "reason": "Refuses a Sendling (and its collection key) in a pool: one spot price can't cover its Fuel, pocket and outfit, and a pooled Sendling could be bought, stripped and sold back (audit S26, round-2 #7). Without it, cutting the Sendlings group into sendy.gg opens permissionless Sendling pools.",
+      "deployed": [
+        {
+          "commit": "5965e751fb0501e6545e10eef46863ce7c243287",
+          "code": "0x5ff7d88c0c23a56074437ea3445a9b62cfe888c66b41f93feb0508a467573330",
+          "checked": {
+            "sources": "0x1ea7ee8bb2789019159432b2d64c1077cb006abd0334e6daea37458d043e6994",
+            "changed": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "sendlings-guards-2026-11/NftPoolManageFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "NftPoolManageFacet",
+      "module": "nftPool",
+      "reason": "The pool owner's deposits go through the same Sendling refusal as NftPoolFacet (round-2 #7). Its code is the same as the build today, so on sendy.gg this replace only records itself; it is listed so a later change to the shared pool library reaches it the same way.",
+      "deployed": [
+        {
+          "commit": "5965e751fb0501e6545e10eef46863ce7c243287",
+          "code": "0xb861ffdee1c92f400387ec975e2562fc1e0c7f859b9d085a6e18d4b8a37c8d49",
+          "checked": {
+            "sources": "0xfc1168f3452b23472492c839ea64644e8a0459d31cae08343c8a307576a3ee1b",
+            "changed": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "sendlings-guards-2026-11/LendVaultFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "LendVaultFacet",
+      "module": "lendVault",
+      "reason": "Refuses a Sendling as LendVault collateral: its Fuel, pocket and outfit could be stripped while it is pledged (audit S1/S26, round-2 #7, #48).",
+      "deployed": [
+        {
+          "commit": "5965e751fb0501e6545e10eef46863ce7c243287",
+          "code": "0xc322677ee9588b6af1e7cf9b1ac3b3208a19e024c3f9bbec3c3b34783b3dcd5e",
+          "checked": {
+            "sources": "0x424eb9cca9022bd31ccc9dc48b198abb7c8e1016215eb7173a10dceaaad99264",
+            "changed": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "sendlings-guards-2026-11/LendVaultAdminFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "LendVaultAdminFacet",
+      "module": "lendVault",
+      "reason": "The owner can't set LendVault terms for the Sendling collection key (round-2 #7, #48).",
+      "deployed": [
+        {
+          "commit": "5965e751fb0501e6545e10eef46863ce7c243287",
+          "code": "0x27d3cb028387ba46ee3f674ad5d09b9634fc4a5d590bc748b294a87a3fae0387",
+          "checked": {
+            "sources": "0x8881c10a0be267592b26e348f0121146340d18a372bd124b6de33d0e4f6b2372",
+            "changed": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "sendlings-guards-2026-11/NftLoanFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "NftLoanFacet",
+      "module": "nftLoan",
+      "reason": "A loan offer on a Sendling names one Sendling and pins what travels with it (audit S25, round-2 #8, #40, #43, #48): the lender commits to the travel hash they priced and a Fuel floor; the pin lives in a mapping appended to LibSendNftLoan's storage and has its own view, so NftLoanOffer and every live view keep their ABI.",
+      "deployed": [
+        {
+          "commit": "5965e751fb0501e6545e10eef46863ce7c243287",
+          "code": "0x9f49df546d33f8149b8fe2f38705ef0c65cc738704f35ae0e72369aa9e1a718b",
+          "checked": {
+            "sources": "0xd7b2e6b4c6386484ea4325a1d3cc16e2d0155edcd5ee055bfd8c68a7c513e745",
+            "changed": [
+              "contracts/farms/libraries/LibSendNftLoan.sol:LibSendNftLoan:Storage"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sendlings-guards-2026-11/RhAccountsAdminFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "RhAccountsAdminFacet",
+      "module": "rhAccounts",
+      "reason": "rhSetRelayable refuses the Sendlings group's ten diamond-only hooks (ISendlings.sol: the sendling module's XP, renter and Fuel doors, the wardrobe's mint and release, the Rally's outfit and Send-off drops, the prize draw's earn) as it refuses SendRH's own (LibRhAccounts.diamondOnly, round-3 R27). Without it, a mistaken mark on sendy.gg would let the relay carry a hook to the chain, and while the mark stood the diamond's own self-calls (every kept-piece wardrobe change, every Send-off, every Fuel credit) would revert. It is replaced before the group is cut in, so the group's seeds mark their moves through it. Round 5 adds one function in the same cut (an Add): rhAdminClearHandles, a moderator's, the owner's or the game operator's name clear (the G2 redesign: game/gate/handle-watch.mjs takes a SendRH.com member's @handle back from a Send ID that isn't the member's), on the existing mappings only, never relayable (diamondOnly). Its storage doesn't change.",
+      "deployed": [
+        {
+          "commit": "5965e751fb0501e6545e10eef46863ce7c243287",
+          "code": "0x7935e59fbf6084432c8983abeb9240ac325b6652ebf9214b3d24829fd3225e3d",
+          "checked": {
+            "sources": "0x718f90de7d7a65a46ff286cab7f4523e9ffc76c4191950ac17083c26a7633ead",
+            "changed": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "house-2026-11/RhPointsFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "RhPointsFacet",
+      "module": "rhPoints",
+      "reason": "House Send IDs (round 5, the owner's decision on U14): the practice chain's published accounts each hold a Send ID of their own on sendy.gg, nobody plays them, and they would otherwise take Biggest Sender rungs and board places from players. Adds one owner-only function in the same cut (an Add): rhSetHouse(ids, house) sets or clears a new bit, RH_FLAG_HOUSE (16), in the existing RhAccount.flags of LibRhAccounts' storage (no storage change). rhSettleDecay, the boards' only door (every award's sync goes through it), takes a house account off the all-time board and the week's board instead of moving it on them; rhSettleWeek passes a house account over (no rung, no prize, the players below keep their order). Without it, cutting the published accounts' Send IDs into sendy.gg puts twelve of them on the deploy week's board at 150, ahead of every player under 150.",
+      "deployed": [
+        {
+          "commit": "5965e751fb0501e6545e10eef46863ce7c243287",
+          "code": "0xecabd727f1f868cae2af5306fa8d29fa4919070ded77b13f30b063cbcaf57bc1",
+          "checked": {
+            "sources": "0x8585c59bbb99d539771080485d617cbf7a7101c79dc77db162bec9066b01d4a8",
+            "changed": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "season-pieces-2026-11/SeasonsFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "SeasonsFacet",
+      "module": "season",
+      "reason": "Season Hall for every Sendling slot (owner, 2026-11-25): seasonClaimItem also takes item idx 4–9 (body, eyes, left hand, right hand, pet, backdrop), each minting one copy of the wardrobe type its week names (LibSeasonWardrobe, the wardrobe's diamond-only mint), with the same week, XP and once-per-account rules; claimed bits for them sit at 64 and up of the account's season bitmap, clear of the live ones (0–51, crowns 60–63). New storage to these facets: LibSeasonWardrobe's root (empty until the owner names pieces) and the wardrobe's own root, which the live wardrobe module (cut in at 82fb68b, LibWardrobe unchanged since) already keeps in this very layout: Season Hall only reads its types and mints through LibWardrobe.mint.",
+      "newStorage": [
+        "contracts/seasons/libraries/LibSeasonWardrobe.sol:LibSeasonWardrobe:Storage",
+        "contracts/sendlings/libraries/LibWardrobe.sol:LibWardrobe:Storage"
+      ],
+      "deployed": [
+        {
+          "commit": "5965e751fb0501e6545e10eef46863ce7c243287",
+          "code": "0x2f8626d19c56bd5af9301047afd1b042f9d047f955bf249d0e0173a2cd824883",
+          "checked": {
+            "sources": "0x49095922e074ad115d6266544a857bf4438f8ba78cd82b44ee63b8ce8a117997",
+            "changed": [
+              "contracts/seasons/libraries/LibSeasons.sol:LibSeasons:Storage"
+            ],
+            "newStorage": [
+              "contracts/seasons/libraries/LibSeasonWardrobe.sol:LibSeasonWardrobe:Storage",
+              "contracts/sendlings/libraries/LibWardrobe.sol:LibWardrobe:Storage"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "season-pieces-2026-11/SeasonsViewFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "SeasonsViewFacet",
+      "module": "season",
+      "reason": "Season Hall for every Sendling slot (owner, 2026-11-25): seasonPieces(season) shows each week's wardrobe pieces, and seasonItemsOf/seasonClaimed count the idx 4–9 claims (bits 64 and up). New storage to these facets: LibSeasonWardrobe's root (empty until the owner names pieces) and the wardrobe's own root, which the live wardrobe module (cut in at 82fb68b, LibWardrobe unchanged since) already keeps in this very layout: Season Hall only reads its types and mints through LibWardrobe.mint.",
+      "newStorage": [
+        "contracts/seasons/libraries/LibSeasonWardrobe.sol:LibSeasonWardrobe:Storage",
+        "contracts/sendlings/libraries/LibWardrobe.sol:LibWardrobe:Storage"
+      ],
+      "deployed": [
+        {
+          "commit": "5965e751fb0501e6545e10eef46863ce7c243287",
+          "code": "0xf60883157b266a7f8c62d064d0c49471b0f840c10ad03e2a0b328b5725921be9",
+          "checked": {
+            "sources": "0xfa9442cd763677f4f5717f3b90aee7e16fd9e3d90f4e8a0ad73b82982484fc9e",
+            "changed": [
+              "contracts/seasons/libraries/LibSeasons.sol:LibSeasons:Storage"
+            ],
+            "newStorage": [
+              "contracts/seasons/libraries/LibSeasonWardrobe.sol:LibSeasonWardrobe:Storage",
+              "contracts/sendlings/libraries/LibWardrobe.sol:LibWardrobe:Storage"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "season-pieces-2026-11/SeasonsAdminFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "SeasonsAdminFacet",
+      "module": "season",
+      "reason": "Season Hall for every Sendling slot (owner, 2026-11-25): seasonSetPieces names a season's weekly wardrobe pieces (each checked to go in its slot), and seasonSetRules takes up to 10 items a week (was 4). New storage to these facets: LibSeasonWardrobe's root (empty until the owner names pieces) and the wardrobe's own root, which the live wardrobe module (cut in at 82fb68b, LibWardrobe unchanged since) already keeps in this very layout: Season Hall only reads its types and mints through LibWardrobe.mint.",
+      "newStorage": [
+        "contracts/seasons/libraries/LibSeasonWardrobe.sol:LibSeasonWardrobe:Storage",
+        "contracts/sendlings/libraries/LibWardrobe.sol:LibWardrobe:Storage"
+      ],
+      "deployed": [
+        {
+          "commit": "5965e751fb0501e6545e10eef46863ce7c243287",
+          "code": "0xc53337d42d32e042327aa97de3815556d3bc9839c0b87a91805ce20af48d95c4",
+          "checked": {
+            "sources": "0x0e8cea7cd36ec0429cdc0ca65606b4dc64d34f07730225ecf97f948b53c77e2b",
+            "changed": [
+              "contracts/seasons/libraries/LibSeasons.sol:LibSeasons:Storage"
+            ],
+            "newStorage": [
+              "contracts/seasons/libraries/LibSeasonWardrobe.sol:LibSeasonWardrobe:Storage",
+              "contracts/sendlings/libraries/LibWardrobe.sol:LibWardrobe:Storage"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "eyes-face-2026-12/WardrobeFacet",
+      "facet": "WardrobeFacet",
+      "module": "wardrobe",
+      "reason": "Eyes and face apart (owner, 2026-12-02: \"make the eyes and face slot not conflict ... and don’t let eye wearables be put in the face slot\"): LibWardrobe.maskFor puts Season Hall’s face items (all eyewear) in a Sendling’s eyes slot and refuses them in the face slot, which keeps for face pieces; wardrobeEquip carries it. No storage changes. Module eyesSlot moves the ones worn in face slots once.",
+      "deployed": [
+        {
+          "commit": "ba482a02a1687dd565a612c997b4c5e79ecaaa44",
+          "code": "0x44a60402c6bea41f9173fb2db8f841b75cedd64893614b0e0f705c6bf946962d",
+          "checked": {
+            "sources": "0x5f7b9224313b0a1f10d022e3a41decc84b0d828f9e6c2cabb055423bf57c5c98",
+            "changed": [
+              "contracts/seasons/libraries/LibSeasons.sol:LibSeasons:Storage"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "eyes-face-2026-12/WardrobeLookFacet",
+      "facet": "WardrobeLookFacet",
+      "module": "wardrobe",
+      "reason": "Eyes and face apart (owner, 2026-12-02: \"make the eyes and face slot not conflict ... and don’t let eye wearables be put in the face slot\"): wearing a saved look goes through the same LibWardrobe.maskFor, so a look puts Season eyewear in the eyes slot too. No storage changes.",
+      "deployed": [
+        {
+          "commit": "ba482a02a1687dd565a612c997b4c5e79ecaaa44",
+          "code": "0xe795e557d7745ba4369e18d067ae083e470f7e32637f960d65ebc2a4b40bb9e1",
+          "checked": {
+            "sources": "0x3a1186b013fb12a6fefccb79ca2ac6eacddf599de26e0b62b20158c739b4202c",
+            "changed": [
+              "contracts/seasons/libraries/LibSeasons.sol:LibSeasons:Storage"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "eyes-face-2026-12/SeasonsAdminFacet",
+      "facet": "SeasonsAdminFacet",
+      "module": "season",
+      "reason": "Eyes and face apart (owner, 2026-12-02: \"make the eyes and face slot not conflict ... and don’t let eye wearables be put in the face slot\"): Season Hall’s weekly wardrobe piece idx 5 is a face piece now, not an eyes one (LibSeasonWardrobe.fits), so the Hall hands out face wearables while its own items are the eyewear; the deploy’s upgrade re-names idx 5 for the weeks not open yet. No storage changes.",
+      "deployed": [
+        {
+          "commit": "ba482a02a1687dd565a612c997b4c5e79ecaaa44",
+          "code": "0xfa1d71e90d7738fc186a3b5fd70510fe2c04f3b76438b9fa3a2c238fb17f4e77",
+          "checked": {
+            "sources": "0x0e8cea7cd36ec0429cdc0ca65606b4dc64d34f07730225ecf97f948b53c77e2b",
+            "changed": [
+              "contracts/seasons/libraries/LibSeasons.sol:LibSeasons:Storage"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "farms-upstream-2026-12/AmmFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "AmmFacet",
+      "module": "amm",
+      "reason": "The upstream farms port (owner, 2026-12-02: \"integrate everything new\"): opening the SEND/ETH pool costs the opener 0.006 ETH to the treasury (ammCreatePool is payable, the first ammAddLiquidityEth takes it off the top). sendy.gg's pool already exists, so no one pays it there; the replace keeps the served ABI (ammCreatePool payable) and the code the same as every fresh world's.",
+      "deployed": [
+        {
+          "commit": "b37145659c7e1ed68903a233e6b99c802b46a923",
+          "code": "0x2e8fbdbd8b345ed3ee01fd78baaebd6e8e9564eff3200e0e0f5b0900cc4464fc",
+          "checked": {
+            "sources": "0x106da267aa3fcb2ac9d74744d29097c8973a595a76f577be17c4458bdd027c3b",
+            "changed": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "farms-upstream-2026-12/AmmViewFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "AmmViewFacet",
+      "module": "amm",
+      "reason": "The upstream farms port: adds ammOpeningFee, which the Riverside Market and the Workbench read to show and pay the opening fee.",
+      "deployed": [
+        {
+          "commit": "b37145659c7e1ed68903a233e6b99c802b46a923",
+          "code": "0x98a3c20f018d77c9682b171551c8e6762ffc55ff92c80d10bbb7c20f30cb3893",
+          "checked": {
+            "sources": "0x7a0dde52fefc68186750f6a435ecceed4210f0930010dabe2cef2b346be98c3c",
+            "changed": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "farms-upstream-2026-12/PolFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "PolFacet",
+      "module": "pol",
+      "reason": "The upstream farms port: PolFacet inlines the AMM's add-liquidity, which now pays the opening fee when a player (never the diamond) opens the pool. POL only adds to a pool that exists, so nothing it does changes; replaced so its code matches the build.",
+      "deployed": [
+        {
+          "commit": "b37145659c7e1ed68903a233e6b99c802b46a923",
+          "code": "0xdd545f625f8a926556a795a86ad055166d7e9fc8fa6cb15d17be44d73c191d66",
+          "checked": {
+            "sources": "0xf3a1613eb547e25509f27e3588dfd9086e093961a4a5b5b23c31dba6d863c03a",
+            "changed": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "farms-upstream-2026-12/NftPoolFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "NftPoolFacet",
+      "module": "nftPool",
+      "reason": "The upstream farms port: opening an NFT pool costs 0.006 ETH to the treasury on top of its deposit (NftPoolOpeningFee / NftPoolOpeningFeePaid), as upstream's NFT pool factory now charges.",
+      "deployed": [
+        {
+          "commit": "b37145659c7e1ed68903a233e6b99c802b46a923",
+          "code": "0x522fb2b302beb12c3d907bb8b0d7e8f23ac75962b5caceaa59147b607ece3c4d",
+          "checked": {
+            "sources": "0x1ea7ee8bb2789019159432b2d64c1077cb006abd0334e6daea37458d043e6994",
+            "changed": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "farms-upstream-2026-12/NftPoolViewFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "NftPoolViewFacet",
+      "module": "nftPool",
+      "reason": "The upstream farms port: adds nftPoolOpeningFee, which the Pawn Shop and the Workbench read to pay the opening fee.",
+      "deployed": [
+        {
+          "commit": "b37145659c7e1ed68903a233e6b99c802b46a923",
+          "code": "0x807fe620c36e4ff32b62c363ee9086b751a7a0832facf208c1beb44c86b6a289",
+          "checked": {
+            "sources": "0xe854111cf9ecea5f4804a73d7f5c87e6808236d8a04d02e95e7fedda59af35a1",
+            "changed": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "send-marketplace-2026-12/ExchangeFacet",
+      "facet": "ExchangeFacet",
+      "module": "exchange",
+      "reason": "The Send Marketplace's one fee (the owner, 2026-12-04: \"reduce all the fees to 1%\"): a Hero Exchange sale pays 1% to the treasury, not 5% (LibKdExchange.MARKET_FEE_BPS 500 -> 100). Listings already open pay 1% when bought.",
+      "deployed": [
+        {
+          "commit": "3c2e8731e9c8db7fd86791f9d5ef5e3fa52e73fb",
+          "code": "0x1ef6b4593c9e5cd54b88b3831359efbb66ee199d9e814cbb05a6b4af351e4e53",
+          "checked": {
+            "sources": "0xc64cecc532cdc1da281da9a3e9667504c5b9cd3ac7e8a697db91816ee8dd718b",
+            "changed": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "sendling-stats-2026-12/SendlingFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "SendlingFacet",
+      "module": "sendling",
+      "reason": "Every Sendling's stats (the owner, 2026-12-05; contracts/sendlings/SENDLINGSTATS.md): Adopting stands a Sendling at the level its choice rolled (1–10) with that level's XP as start XP (its base level and start XP kept in the stats module's storage, SendlingStartLevel), its pat points at 0; its stake is the band of its start level's base Shine.",
+      "newStorage": [
+        "contracts/sendlings/libraries/LibSendlingStats.sol:LibSendlingStats:Storage"
+      ],
+      "deployed": [
+        {
+          "commit": "e0b33e5985ad446dfc29a688f20da016100f4c5d",
+          "code": "0x0cc5867452027f597bb13477430733748eff8336f628925beaa6e89e5fa2bb20",
+          "checked": {
+            "sources": "0xe8d91f9c0af4defdc5fb86f1955cc859fdc06fba9aa14432d1165987cbe16fe0",
+            "changed": [
+              "contracts/seasons/libraries/LibSeasons.sol:LibSeasons:Storage"
+            ],
+            "newStorage": [
+              "contracts/sendlings/libraries/LibSendlingStats.sol:LibSendlingStats:Storage"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sendling-stats-2026-12/SendlingCareFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "SendlingCareFacet",
+      "module": "sendling",
+      "reason": "Every Sendling's stats (the owner, 2026-12-05; contracts/sendlings/SENDLINGSTATS.md): A pat adds a pat point only when it is the first pat of its UTC day (still once every 12 hours); the points keep for a week after the last pat, then fall one every 24 hours to 0.",
+      "newStorage": [
+        "contracts/sendlings/libraries/LibSendlingStats.sol:LibSendlingStats:Storage"
+      ],
+      "deployed": [
+        {
+          "commit": "e0b33e5985ad446dfc29a688f20da016100f4c5d",
+          "code": "0x4d159e735976915345993b109262db76e09477fe0574ca8ee26c3922e4869430",
+          "checked": {
+            "sources": "0x4b9c7d03c1fff362cbccacfffda5559b053042e0344bc1776435dbfdae4cbe5c",
+            "changed": [],
+            "newStorage": [
+              "contracts/sendlings/libraries/LibSendlingStats.sol:LibSendlingStats:Storage"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sendling-stats-2026-12/SendlingFuelFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "SendlingFuelFacet",
+      "module": "sendling",
+      "reason": "Every Sendling's stats (the owner, 2026-12-05; contracts/sendlings/SENDLINGSTATS.md): A Send-off passes on only the XP its Sendling earned, never its start XP (the stats module's storage), so boxes can't be farmed for XP.",
+      "newStorage": [
+        "contracts/sendlings/libraries/LibSendlingStats.sol:LibSendlingStats:Storage"
+      ],
+      "deployed": [
+        {
+          "commit": "e0b33e5985ad446dfc29a688f20da016100f4c5d",
+          "code": "0x06e86366c4b8ec1597ccf2536d0a8b166685615f89d768624b6f8ca1eb7c5645",
+          "checked": {
+            "sources": "0x400abfc6b9f3dcbeccccc065c18afe36cf3e5276d0e3d407ace893af243b2cf2",
+            "changed": [
+              "contracts/seasons/libraries/LibSeasons.sol:LibSeasons:Storage"
+            ],
+            "newStorage": [
+              "contracts/sendlings/libraries/LibSendlingStats.sol:LibSendlingStats:Storage"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sendling-stats-2026-12/SendlingJobsFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "SendlingJobsFacet",
+      "module": "sendling",
+      "reason": "Every Sendling's stats (the owner, 2026-12-05; contracts/sendlings/SENDLINGSTATS.md): A Friendship treat banks the pat points under the new rule (a week's grace from the last pat, then one a day).",
+      "newStorage": [
+        "contracts/sendlings/libraries/LibSendlingStats.sol:LibSendlingStats:Storage"
+      ],
+      "deployed": [
+        {
+          "commit": "e0b33e5985ad446dfc29a688f20da016100f4c5d",
+          "code": "0x5b20ad3758c031b6785b5b966416991d411c9f19293ae8e51bf6727ecd3c84ba",
+          "checked": {
+            "sources": "0x757cef78f76df42a00c6ed38158443127321138a63458b0752523c24ffcdb62c",
+            "changed": [
+              "contracts/seasons/libraries/LibSeasons.sol:LibSeasons:Storage"
+            ],
+            "newStorage": [
+              "contracts/sendlings/libraries/LibSendlingStats.sol:LibSendlingStats:Storage"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sendling-stats-2026-12/SendlingViewFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "SendlingViewFacet",
+      "module": "sendling",
+      "reason": "Every Sendling's stats (the owner, 2026-12-05; contracts/sendlings/SENDLINGSTATS.md): Shine is the base Shine (300 + 30 × the level it started at, the stats module's storage) plus what it wears; the choices show their start level's base Shine; Friendship reads as the pat points under the new rule.",
+      "newStorage": [
+        "contracts/sendlings/libraries/LibSendlingStats.sol:LibSendlingStats:Storage"
+      ],
+      "deployed": [
+        {
+          "commit": "e0b33e5985ad446dfc29a688f20da016100f4c5d",
+          "code": "0xc1a040ca243929c0ef0ae96661bcec3c2981e23e621c8d25c0ee5b6b89602990",
+          "checked": {
+            "sources": "0x07cac0fbc4243d2f80c0d8c67d1da3f475c55990b10a4ca58c99825073c3d296",
+            "changed": [
+              "contracts/seasons/libraries/LibSeasons.sol:LibSeasons:Storage"
+            ],
+            "newStorage": [
+              "contracts/sendlings/libraries/LibSendlingStats.sol:LibSendlingStats:Storage"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sendling-stats-2026-12/SendlingDayCareFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "SendlingDayCareFacet",
+      "module": "dayCare",
+      "reason": "Every Sendling's stats (the owner, 2026-12-05; contracts/sendlings/SENDLINGSTATS.md): A day-care pat is a pat: a pat point for the first pat of each UTC day, the week's grace and the daily fall as by hand.",
+      "newStorage": [
+        "contracts/sendlings/libraries/LibSendlingStats.sol:LibSendlingStats:Storage"
+      ],
+      "deployed": [
+        {
+          "commit": "e0b33e5985ad446dfc29a688f20da016100f4c5d",
+          "code": "0xb1d3c867ff7a20873c0394049df89757a7a0a45b5a1ed62c0c3276377569514a",
+          "checked": {
+            "sources": "0x2bf5a9f088758c01cd6c7271147e05c20a87fa0201433d4033bd357d0f76c144",
+            "changed": [
+              "contracts/seasons/libraries/LibSeasons.sol:LibSeasons:Storage"
+            ],
+            "newStorage": [
+              "contracts/sendlings/libraries/LibSendlingStats.sol:LibSendlingStats:Storage"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sendling-stats-2026-12/SendlingDayCareViewFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "SendlingDayCareViewFacet",
+      "module": "dayCare",
+      "reason": "Every Sendling's stats (the owner, 2026-12-05; contracts/sendlings/SENDLINGSTATS.md): dayCareOf's Friendship after the owed pats follows the pat points' rule.",
+      "newStorage": [
+        "contracts/sendlings/libraries/LibSendlingStats.sol:LibSendlingStats:Storage"
+      ],
+      "deployed": [
+        {
+          "commit": "e0b33e5985ad446dfc29a688f20da016100f4c5d",
+          "code": "0x338a6f975f49e4615585cceccfd1bfa14fdf453b7f964cfec2285d34bf567f7e",
+          "checked": {
+            "sources": "0x85e6a0f493cb210669b76ab0678b78a53c73a4dbd2a189c08ff03eabd0325b55",
+            "changed": [
+              "contracts/seasons/libraries/LibSeasons.sol:LibSeasons:Storage"
+            ],
+            "newStorage": [
+              "contracts/sendlings/libraries/LibSendlingStats.sol:LibSendlingStats:Storage"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sendling-play-2026-12/SendlingCareFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "SendlingCareFacet",
+      "module": "sendling",
+      "reason": "Frenship from play (contracts/sendlings/SENDLINGSTATS.md \"Frenship\"): There is no pat (the owner, 2026-12-05: \"Change the term pat play, and make it instead of a button people click\"): sendlingPat reverts SendlingPatRetired; Frenship comes from play (module sendlingPlay, sendlingPlayCredit), and the pat streak's storage counts days of play.",
+      "newStorage": [
+        "contracts/sendlings/libraries/LibSendlingPlay.sol:LibSendlingPlay:Storage"
+      ],
+      "deployed": [
+        {
+          "commit": "5535213f746b06cabd8dbfce527f036ae323124b",
+          "code": "0x47daae27a1aeb8d3030005fec964da645157f18ac764aebf3ece9bc0553a36f7",
+          "checked": {
+            "sources": "0x2e242570f50650233d880759401e4b671d9cedee49a18e3edeeb3fef3d45386a",
+            "changed": [
+              "contracts/seasons/libraries/LibSeasons.sol:LibSeasons:Storage"
+            ],
+            "newStorage": [
+              "contracts/sendlings/libraries/LibSendlingPlay.sol:LibSendlingPlay:Storage"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sendling-play-2026-12/SendlingDayCareFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "SendlingDayCareFacet",
+      "module": "dayCare",
+      "reason": "Frenship from play (contracts/sendlings/SENDLINGSTATS.md \"Frenship\"): A Day Care visit is care, not play: it adds no Frenship but holds the play clock, so a Sendling's Frenship doesn't fall while it stays.",
+      "deployed": [
+        {
+          "commit": "5535213f746b06cabd8dbfce527f036ae323124b",
+          "code": "0xf509b641e533e9fe37d545052f8172e9448d19b9008403c62f01b5382e7b0543",
+          "checked": {
+            "sources": "0x2bf5a9f088758c01cd6c7271147e05c20a87fa0201433d4033bd357d0f76c144",
+            "changed": [
+              "contracts/seasons/libraries/LibSeasons.sol:LibSeasons:Storage"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sendling-play-2026-12/SendlingDayCareViewFacet",
+      "applied": [
+        "sendy.gg"
+      ],
+      "facet": "SendlingDayCareViewFacet",
+      "module": "dayCare",
+      "reason": "Frenship from play (contracts/sendlings/SENDLINGSTATS.md \"Frenship\"): dayCareOf's Frenship after the owed visits follows the same rule: none added, none fallen while it stays.",
+      "deployed": [
+        {
+          "commit": "5535213f746b06cabd8dbfce527f036ae323124b",
+          "code": "0x20ee7021b0b669e6fdb8e97a96a126c8d5e9dc4a60c666fc946b1ab3beef9127",
+          "checked": {
+            "sources": "0x85e6a0f493cb210669b76ab0678b78a53c73a4dbd2a189c08ff03eabd0325b55",
+            "changed": [
+              "contracts/seasons/libraries/LibSeasons.sol:LibSeasons:Storage"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "audit-2026-12/DiamondCutFacet",
+      "facet": "DiamondCutFacet",
+      "module": "core",
+      "reason": "The contract audit of 2026-12-08: off the practice chain a cut can be made to wait in public before it runs (GOVERNANCE.md). On the practice chain the delay is always 0 and can't be set, so upgrades work as before; diamondCut keeps its selector and its interface id.",
+      "newStorage": [
+        "contracts/libraries/LibCutTimelock.sol:LibCutTimelock:Storage"
+      ],
+      "deployed": [
+        {
+          "commit": "7e2a5fd449567476562fd391caf6a0f287d0349f",
+          "code": "0xe0832e2ed30cabf7a833977e85c48966fa48fb48752fd5e9acc4459b63cab6b2",
+          "checked": {
+            "sources": "0x04246c6bc605931019ffb51a1a1c540e5a499b72ef2bcc083a6f723bb8708b31",
+            "changed": [],
+            "newStorage": [
+              "contracts/libraries/LibCutTimelock.sol:LibCutTimelock:Storage"
+            ]
+          }
+        }
+      ],
+      "applied": [
+        "sendy.gg"
+      ]
+    },
+    {
+      "id": "audit-2026-12/LedgerFacet",
+      "facet": "LedgerFacet",
+      "module": "ledger",
+      "reason": "The contract audit of 2026-12-08: transfer and transferFrom refuse the diamond's own address as the receiver, where tokens would be stranded (LedgerTransferToDiamond). Escrow addresses work as before.",
+      "deployed": [
+        {
+          "commit": "7e2a5fd449567476562fd391caf6a0f287d0349f",
+          "code": "0xbd710263c9a87da03a334a4a3b12c3db190961e134ed2ebe77399facee51c821",
+          "checked": {
+            "sources": "0x864dd51b5b8b9638e02de56c2c777f43a5e850f5b80574903a46facda8d6d310",
+            "changed": []
+          }
+        }
+      ],
+      "applied": [
+        "sendy.gg"
+      ]
+    },
+    {
+      "id": "audit-2026-12/AdminFacet",
+      "facet": "AdminFacet",
+      "module": "ledger",
+      "reason": "The contract audit of 2026-12-08: the party start fee (the owner, 2026-12-08): the one account every fee collected through LibFees is paid to, the treasury until the owner names another.",
+      "newStorage": [
+        "contracts/libraries/LibFees.sol:LibFees:Storage"
+      ],
+      "deployed": [
+        {
+          "commit": "7e2a5fd449567476562fd391caf6a0f287d0349f",
+          "code": "0x9c8032d45c66add2a9818382cbf456e389fcc9271880b2d48625bf537bec3f7c",
+          "checked": {
+            "sources": "0x4c64bbc136416b31dff363862d26cee8f50f81d714c3029a82adb6e864376869",
+            "changed": [],
+            "newStorage": [
+              "contracts/libraries/LibFees.sol:LibFees:Storage"
+            ]
+          }
+        }
+      ],
+      "applied": [
+        "sendy.gg"
+      ]
+    },
+    {
+      "id": "audit-2026-12/ShopFacet",
+      "facet": "ShopFacet",
+      "module": "shop",
+      "reason": "The contract audit of 2026-12-08: shopBuy takes the most SEND the buyer will pay, so a price raised between the quote and the buy reverts (ShopCostTooHigh). The old two-argument shopBuy leaves in the same cut.",
+      "remove": [
+        "shopBuy(uint256,uint256)"
+      ],
+      "deployed": [
+        {
+          "commit": "7e2a5fd449567476562fd391caf6a0f287d0349f",
+          "code": "0xc99fb0fe1475d527aaf4bf484bb4871434adb3edb95d83de92720bacc99743a0",
+          "checked": {
+            "sources": "0xf32e50684ed95c709e12583c9164f8d740fe1d6d387bac28e23efc8b538fdd80",
+            "changed": [],
+            "removed": [
+              "shopBuy(uint256,uint256)"
+            ]
+          }
+        }
+      ],
+      "applied": [
+        "sendy.gg"
+      ]
+    },
+    {
+      "id": "audit-2026-12/AmmFacet",
+      "facet": "AmmFacet",
+      "module": "amm",
+      "reason": "The contract audit of 2026-12-08: every swap and liquidity call takes a deadline, so a signed call that lands late reverts (AmmExpired) instead of trading at a stale minimum. The seven old forms without one leave in the same cut.",
+      "remove": [
+        "ammAddLiquidity(uint256,uint256,uint256,uint256,uint256,uint256,address)",
+        "ammAddLiquidityEth(uint256,uint256,uint256,uint256,address)",
+        "ammRemoveLiquidity(uint256,uint256,uint256,uint256,uint256,address)",
+        "ammSwapEthForExactOut(uint256[],uint256,address)",
+        "ammSwapExactEthIn(uint256[],uint256,address)",
+        "ammSwapExactIn(uint256[],uint256,uint256,address)",
+        "ammSwapExactOut(uint256[],uint256,uint256,address)"
+      ],
+      "deployed": [
+        {
+          "commit": "7e2a5fd449567476562fd391caf6a0f287d0349f",
+          "code": "0x9f191b70eb8b456eac9dd063d1a73af65dea523e5dd331d2f7f1d030fc911a61",
+          "checked": {
+            "sources": "0xb8b91370af8e40cb2dd89b8da2679ef043976e9de53400d7d021e19b1ac01029",
+            "changed": [],
+            "removed": [
+              "ammAddLiquidity(uint256,uint256,uint256,uint256,uint256,uint256,address)",
+              "ammAddLiquidityEth(uint256,uint256,uint256,uint256,address)",
+              "ammRemoveLiquidity(uint256,uint256,uint256,uint256,uint256,address)",
+              "ammSwapEthForExactOut(uint256[],uint256,address)",
+              "ammSwapExactEthIn(uint256[],uint256,address)",
+              "ammSwapExactIn(uint256[],uint256,uint256,address)",
+              "ammSwapExactOut(uint256[],uint256,uint256,address)"
+            ]
+          }
+        }
+      ],
+      "applied": [
+        "sendy.gg"
+      ]
+    },
+    {
+      "id": "audit-2026-12/CurveFacet",
+      "facet": "CurveFacet",
+      "module": "curve",
+      "reason": "The contract audit of 2026-12-08: it seeds the DEX pool at graduation, which takes a deadline now (its own block time).",
+      "deployed": [
+        {
+          "commit": "7e2a5fd449567476562fd391caf6a0f287d0349f",
+          "code": "0x51b57377ee5d37c487e0efc8180fdb422b3ee0a9806a3abfecfae5fd2988200b",
+          "checked": {
+            "sources": "0x2952cfe606127ae6709e7adb1b99d46dca899474ff40aa75e6e8ff021c604b53",
+            "changed": []
+          }
+        }
+      ],
+      "applied": [
+        "sendy.gg"
+      ]
+    },
+    {
+      "id": "audit-2026-12/FeeLockerFacet",
+      "facet": "FeeLockerFacet",
+      "module": "feeLocker",
+      "reason": "The contract audit of 2026-12-08: it takes liquidity out of the DEX, which takes a deadline now (its own block time).",
+      "deployed": [
+        {
+          "commit": "7e2a5fd449567476562fd391caf6a0f287d0349f",
+          "code": "0xb72e8f9da42d4945041341fb498e76dcc708ce271baf9bad19d98bc7f71841b0",
+          "checked": {
+            "sources": "0xa93936f133ba565b2959a6b0e61f1831178ebf1f3e55ce86f10ce51f128d1f01",
+            "changed": []
+          }
+        }
+      ],
+      "applied": [
+        "sendy.gg"
+      ]
+    },
+    {
+      "id": "audit-2026-12/AggregatorFacet",
+      "facet": "AggregatorFacet",
+      "module": "aggregator",
+      "reason": "The contract audit of 2026-12-08: it swaps on the DEX, which takes a deadline now (its own block time).",
+      "deployed": [
+        {
+          "commit": "7e2a5fd449567476562fd391caf6a0f287d0349f",
+          "code": "0x42c36640e2fe344fbf30a162d4533091720159aa76062cd50430ebe55036887f",
+          "checked": {
+            "sources": "0x1a468b609a353058d1f8dc304ae165ad7f5c0bd41288ba442020c5b47c54e254",
+            "changed": []
+          }
+        }
+      ],
+      "applied": [
+        "sendy.gg"
+      ]
+    },
+    {
+      "id": "audit-2026-12/HarvestFacet",
+      "facet": "HarvestFacet",
+      "module": "harvest",
+      "reason": "The contract audit of 2026-12-08: it swaps and adds liquidity on the DEX, which take a deadline now (its own block time).",
+      "deployed": [
+        {
+          "commit": "7e2a5fd449567476562fd391caf6a0f287d0349f",
+          "code": "0xe7822e19c4e76c9742205722fc78959523ab9390a8506f1d84f428ce61e18a08",
+          "checked": {
+            "sources": "0x200ddf100ade8c7ff3e71cfc8fb700a8425c6f7bb7bc8415b0df9cc1d7e0c967",
+            "changed": []
+          }
+        }
+      ],
+      "applied": [
+        "sendy.gg"
+      ]
+    },
+    {
+      "id": "audit-2026-12/LendingFacet",
+      "facet": "LendingFacet",
+      "module": "lending",
+      "reason": "The contract audit of 2026-12-08: collateral with no debt against it leaves even while lending is paused, since liquidations stay open in a pause.",
+      "deployed": [
+        {
+          "commit": "7e2a5fd449567476562fd391caf6a0f287d0349f",
+          "code": "0x3c3c0708d123c7daeb38d67143a6fec342d42f9a3b804c0cda3417bee16fafa8",
+          "checked": {
+            "sources": "0xe35aaad0acc053be21533e6c83841e305ed4395367387d794cda3e939de9e2a0",
+            "changed": []
+          }
+        }
+      ],
+      "applied": [
+        "sendy.gg"
+      ]
+    },
+    {
+      "id": "audit-2026-12/SeasonsFacet",
+      "facet": "SeasonsFacet",
+      "module": "season",
+      "reason": "The contract audit of 2026-12-08: a season's pot can be claimed while its module is paused: a pause never traps what is owed.",
+      "deployed": [
+        {
+          "commit": "7e2a5fd449567476562fd391caf6a0f287d0349f",
+          "code": "0xda2852c55f033d4f217f0633217c4cd86ceaefa3071635648de290dae4cf03ec",
+          "checked": {
+            "sources": "0x49095922e074ad115d6266544a857bf4438f8ba78cd82b44ee63b8ce8a117997",
+            "changed": [
+              "contracts/seasons/libraries/LibSeasons.sol:LibSeasons:Storage"
+            ]
+          }
+        }
+      ],
+      "applied": [
+        "sendy.gg"
+      ]
+    },
+    {
+      "id": "audit-2026-12/PartyFacet",
+      "facet": "PartyFacet",
+      "module": "party",
+      "reason": "The contract audit of 2026-12-08: the party findings and the 1% start fee (the owner, 2026-12-08): throwaway hosts can't hold every slot (half the list at most waits to start; a full list drops a party nobody came to), a wallet that has waited 14 days redeems without a price when there is none, and a host pays the start fee on top of the party's SEND.",
+      "newStorage": [
+        "contracts/libraries/LibFees.sol:LibFees:Storage"
+      ],
+      "deployed": [
+        {
+          "commit": "7e2a5fd449567476562fd391caf6a0f287d0349f",
+          "code": "0x22235b5b06a240926f2128d1fd69837a505dd0cf382b00451ad9dc0fa3677314",
+          "checked": {
+            "sources": "0xb13de668f96118aac4615516d74d987a8e9ae64d72499ae970941ce714768157",
+            "changed": [
+              "contracts/party/libraries/LibParty.sol:LibParty:Storage"
+            ],
+            "newStorage": [
+              "contracts/libraries/LibFees.sol:LibFees:Storage"
+            ]
+          }
+        }
+      ],
+      "applied": [
+        "sendy.gg"
+      ]
+    },
+    {
+      "id": "audit-2026-12/PartyViewFacet",
+      "facet": "PartyViewFacet",
+      "module": "party",
+      "reason": "The contract audit of 2026-12-08: the party findings: the wallet view says when SEND may be redeemed without a price, and partyStartFee says what starting a party costs.",
+      "deployed": [
+        {
+          "commit": "7e2a5fd449567476562fd391caf6a0f287d0349f",
+          "code": "0xc49f672918cd82a25a9a8048f39623d4bd29b994efc441c6f742012c63e122e2",
+          "checked": {
+            "sources": "0x8879fc1ce19d8859de7060a7d492f9b394a4be33f008cb039171dfda8fb1df1d",
+            "changed": [
+              "contracts/party/libraries/LibParty.sol:LibParty:Storage"
+            ]
+          }
+        }
+      ],
+      "applied": [
+        "sendy.gg"
+      ]
+    },
+    {
+      "id": "audit-2026-12/PartyAdminFacet",
+      "facet": "PartyAdminFacet",
+      "module": "party",
+      "reason": "The contract audit of 2026-12-08: the 1% start fee (the owner, 2026-12-08): the owner sets its rate, 5% at most.",
+      "deployed": [
+        {
+          "commit": "7e2a5fd449567476562fd391caf6a0f287d0349f",
+          "code": "0x93bdf75f203534eace5d576f10633cbb73479cddc9654006735c47d46e19c03d",
+          "checked": {
+            "sources": "0x386e332c1df46e2cc2720c495ae146750aa77d03be380a7ee6c1cb0849ed9271",
+            "changed": [
+              "contracts/party/libraries/LibParty.sol:LibParty:Storage"
+            ]
+          }
+        }
+      ],
+      "applied": [
+        "sendy.gg"
+      ]
+    },
+    {
+      "id": "audit-2026-12/PrizeDrawFacet",
+      "facet": "PrizeDrawFacet",
+      "module": "prizeDraw",
+      "reason": "The contract audit of 2026-12-08: the prize draw finding: the keeper may fix a secret before entries close, and the draw then rolls from it and a later block together, so nobody can roll again. A draw with no secret settles as before.",
+      "deployed": [
+        {
+          "commit": "7e2a5fd449567476562fd391caf6a0f287d0349f",
+          "code": "0xb284f6ede390e4c0f040dd5b0f43486049a11c4ce146e3e3e5682aaa38bda6d0",
+          "checked": {
+            "sources": "0x0fc3a07b696307c27cf3d8347612419bbaedf53185aad0c1810efc866319a6be",
+            "changed": [
+              "contracts/sendlings/libraries/LibPrizeDraw.sol:LibPrizeDraw:Storage"
+            ]
+          }
+        }
+      ],
+      "applied": [
+        "sendy.gg"
+      ]
+    },
+    {
+      "id": "audit-2026-12/PrizeDrawViewFacet",
+      "facet": "PrizeDrawViewFacet",
+      "module": "prizeDraw",
+      "reason": "The contract audit of 2026-12-08: the prize draw finding: prizeDrawSecretOf shows a draw's commitment, the block hash kept for it and when it may settle without the secret.",
+      "deployed": [
+        {
+          "commit": "7e2a5fd449567476562fd391caf6a0f287d0349f",
+          "code": "0xa7d3ce9b2e19e93118cb6d74e06c5ebba8e54b1274f0944975147551a0731e40",
+          "checked": {
+            "sources": "0xd6cf0f698396408bca292e7f41b19dff110a0a739f9f45b1d7ccd5117e5e58a3",
+            "changed": [
+              "contracts/sendlings/libraries/LibPrizeDraw.sol:LibPrizeDraw:Storage"
+            ]
+          }
+        }
+      ],
+      "applied": [
+        "sendy.gg"
+      ]
+    },
+    {
+      "id": "audit-2026-12/StakesFacet",
+      "facet": "StakesFacet",
+      "module": "stakes",
+      "reason": "The contract audit of 2026-12-08: the stakes findings: a pot can name the Send IDs that may lock into it, a result can be posted while the module is paused, and a refund opens half an hour after the match's end, so a late result is not undone by the loser.",
+      "deployed": [
+        {
+          "commit": "7e2a5fd449567476562fd391caf6a0f287d0349f",
+          "code": "0x06b940f6a97353fbdb9f1288fcb250e0030fd9b66697764711b4a745b84e54bd",
+          "checked": {
+            "sources": "0x5829711c12dfffe2cca45b3a540cd23fde5bdb6818e759d1ed50250fe2b52c81",
+            "changed": [
+              "contracts/sports/libraries/LibStakes.sol:LibStakes:Storage"
+            ]
+          }
+        }
+      ],
+      "applied": [
+        "sendy.gg"
+      ]
+    },
+    {
+      "id": "daily-2026-12/ArenaFacet",
+      "facet": "ArenaFacet",
+      "module": "arena",
+      "reason": "The arena's daily reward opens at 00:00 UTC, like every daily thing (the owner, 2026-12-13), instead of 24 hours after the last one.",
+      "deployed": [
+        {
+          "commit": "b246d901835e37f9b3d0da66ef8829546632fa66",
+          "code": "0x46ceea5d3a20e7dd197e35680a5a9e491ddf26605233cabb535368b60108d14c",
+          "checked": {
+            "sources": "0x1856f58133dbf0d0d966b5c084c3a6a1c73af42870967ce6021cb5f3b9c09596",
+            "changed": []
+          }
+        }
+      ],
+      "applied": [
+        "sendy.gg"
+      ]
+    },
+    {
+      "id": "daily-2026-12/RhPointsFacet",
+      "facet": "RhPointsFacet",
+      "module": "rhPoints",
+      "reason": "The daily check-in opens at 00:00 UTC, like every daily thing (the owner, 2026-12-13), instead of 24 hours after the last one.",
+      "deployed": [
+        {
+          "commit": "b246d901835e37f9b3d0da66ef8829546632fa66",
+          "code": "0x13d172aeec5c28ee6aa6db74dec70c5c5272c07a0554f05e04f2a37b12c502fe",
+          "checked": {
+            "sources": "0x8585c59bbb99d539771080485d617cbf7a7101c79dc77db162bec9066b01d4a8",
+            "changed": []
+          }
+        }
+      ],
+      "applied": [
+        "sendy.gg"
+      ]
+    },
+    {
+      "id": "daily-2026-12/RhPointsViewFacet",
+      "facet": "RhPointsViewFacet",
+      "module": "rhPoints",
+      "reason": "The check-in view says the next one opens at 00:00 UTC, with RhPointsFacet.",
+      "deployed": [
+        {
+          "commit": "b246d901835e37f9b3d0da66ef8829546632fa66",
+          "code": "0xffcb659758a9078bb6203293a15e0a1d766aa408676ee15285505866750dc3d3",
+          "checked": {
+            "sources": "0x9b03ebf92dbc79a2fb672c25f3962eb75a27e87cf8f7afc486aed79db8b519f1",
+            "changed": []
+          }
+        }
+      ],
+      "applied": [
+        "sendy.gg"
+      ]
+    },
+    {
+      "id": "daily-2026-12/RhCallsFacet",
+      "facet": "RhCallsFacet",
+      "module": "rhCalls",
+      "reason": "The daily allowance of Send Calls is whole again at 00:00 UTC, like every daily thing (the owner, 2026-12-13), instead of slot by slot 24 hours after each call.",
+      "deployed": [
+        {
+          "commit": "b246d901835e37f9b3d0da66ef8829546632fa66",
+          "code": "0x67385e9418a136adbfe4a489dd1c6351b05a02252708969fefb001abeef4b352",
+          "checked": {
+            "sources": "0x1d8eb75fe4f2fd9731471813919b9fb05204a9067d97a9cfbc8af3b047d1ea76",
+            "changed": []
+          }
+        }
+      ],
+      "applied": [
+        "sendy.gg"
+      ]
+    },
+    {
+      "id": "daily-2026-12/RhCallsViewFacet",
+      "facet": "RhCallsViewFacet",
+      "module": "rhCalls",
+      "reason": "The allowance view counts the UTC day's calls and says the next 00:00 UTC, with RhCallsFacet.",
+      "deployed": [
+        {
+          "commit": "b246d901835e37f9b3d0da66ef8829546632fa66",
+          "code": "0xb1294e3f3b2ce39e2db4734e1f10ed6fce0a4ff1e1088585fed19029e8230570",
+          "checked": {
+            "sources": "0xc39b5bf3c63cd88299d0a6e7d3b8369b80235b41e0f694e0be5ee7021b0b3d67",
+            "changed": []
+          }
+        }
+      ],
+      "applied": [
+        "sendy.gg"
+      ]
+    },
+    {
+      "id": "players-win-2026-12/SeasonsFacet",
+      "facet": "SeasonsFacet",
+      "module": "season",
+      "reason": "Only real players win a season (the owner, 2026-12-13): the game's own Send IDs (the house mark) hold no place on the board, so the crowns and the pot go to the next players; seasonPlace puts a board right.",
+      "deployed": [
+        {
+          "commit": "11ba8b0b76d8bed79160142aee3142e6a675c492",
+          "code": "0x7d78f5854c6f965d66e6fa1e26a76efcba6013680f0c2fe3626d0db3e913058b",
+          "checked": {
+            "sources": "0x49095922e074ad115d6266544a857bf4438f8ba78cd82b44ee63b8ce8a117997",
+            "changed": [
+              "contracts/seasons/libraries/LibSeasons.sol:LibSeasons:Storage"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "players-win-2026-12/SeasonsViewFacet",
+      "facet": "SeasonsViewFacet",
+      "module": "season",
+      "reason": "The season's board and a Send ID's standing count players only, with SeasonsFacet.",
+      "deployed": [
+        {
+          "commit": "11ba8b0b76d8bed79160142aee3142e6a675c492",
+          "code": "0xdad062f9119410004ab9872c2f452ec3f2620112f2d12cd6f1aba86de00c6f10",
+          "checked": {
+            "sources": "0xfa9442cd763677f4f5717f3b90aee7e16fd9e3d90f4e8a0ad73b82982484fc9e",
+            "changed": [
+              "contracts/seasons/libraries/LibSeasons.sol:LibSeasons:Storage"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "players-win-2026-12/RallyFacet",
+      "facet": "RallyFacet",
+      "module": "rally",
+      "reason": "Only real players win (the owner, 2026-12-13): one of the game's own Send IDs can't submit a Sendling to the Rarity Rally.",
+      "deployed": [
+        {
+          "commit": "11ba8b0b76d8bed79160142aee3142e6a675c492",
+          "code": "0x81165389bce18726c9ff802c5445ff050318bc3c1f791b2908ff6004fcafa40f",
+          "checked": {
+            "sources": "0xf997bd1088b22edef563df1a848b099dae94aed14ac7d143061afc6ee11a441a",
+            "changed": [
+              "contracts/seasons/libraries/LibSeasons.sol:LibSeasons:Storage"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "players-win-2026-12/RallyViewFacet",
+      "facet": "RallyViewFacet",
+      "module": "rally",
+      "reason": "rallyCanSubmit says why one of the game's own Send IDs can't submit, with RallyFacet.",
+      "deployed": [
+        {
+          "commit": "11ba8b0b76d8bed79160142aee3142e6a675c492",
+          "code": "0xf09de0c185cb3ac327e5f8b3f728765014bf484a2a7a6459a3bbc6839f313fab",
+          "checked": {
+            "sources": "0x49f72aa05febe8f6045d9f6c7f130ff821e1ecb21d4ac947a89df26f033d9a42",
+            "changed": [
+              "contracts/seasons/libraries/LibSeasons.sol:LibSeasons:Storage"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "born-at-zero-2026-12/SendlingFacet",
+      "facet": "SendlingFacet",
+      "module": "sendling",
+      "reason": "Born at zero: a new Sendling starts at level 1 with 0 XP; the 1–10 its box rolls is its rarity (its base level, base Shine and stake band), no longer XP.",
+      "deployed": [
+        {
+          "commit": "e1434d9bfe1a0c90dc164a5bbb8386648ebbdc12",
+          "code": "0x67c4a59124dc9368399a695e005c9977d14e8d8792bc1d00810a5294d8740dfb",
+          "checked": {
+            "sources": "0xe8d91f9c0af4defdc5fb86f1955cc859fdc06fba9aa14432d1165987cbe16fe0",
+            "changed": []
+          }
+        }
+      ]
+    }
+  ]
+}

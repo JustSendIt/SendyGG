@@ -1,0 +1,7 @@
+{
+ "comment": "The seasons that have a catalogue in this folder (<n>.json: names, keys and art by item id). A season not listed shows plain names until its catalogue is written.",
+ "seasons": {
+  "1": "Neon Dawn",
+  "2": "Moontide"
+ }
+}

@@ -1,0 +1,50 @@
+/* The Sequencer Beacon's play layer: a radio mast on a hill, its lamp green, amber or red, waves when it transmits. */
+.pl-sequencer-scene { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 1rem; align-items: stretch; padding: 0.8rem; border-radius: var(--r-3);
+  background: radial-gradient(70% 60% at 20% 0%, rgba(255, 255, 255, 0.1), transparent 60%), linear-gradient(180deg, #120a24 0%, #1c1236 55%, #261a3e 100%); border: 1px solid rgba(255, 255, 255, 0.22); overflow: hidden; }
+.pl-sequencer-tower { --lamp: #7dff9a; --lamp-glow: rgba(125, 255, 154, 0.55); position: relative; min-height: 290px; }
+.pl-sequencer-tower.is-grace { --lamp: #ffb340; --lamp-glow: rgba(255, 179, 64, 0.6); }
+.pl-sequencer-tower.is-down { --lamp: #ff4d4d; --lamp-glow: rgba(255, 77, 77, 0.65); }
+.pl-sequencer-pole { position: absolute; left: 50%; bottom: 34px; width: 70px; height: 170px; transform: translateX(-50%); clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+  background: repeating-linear-gradient(180deg, #c9c3d8 0 6px, transparent 6px 22px), linear-gradient(90deg, transparent 47%, #c9c3d8 47% 53%, transparent 53%); opacity: 0.9; }
+.pl-sequencer-pole::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(60deg, transparent 0 12px, rgba(201, 195, 216, 0.75) 12px 14px), repeating-linear-gradient(-60deg, transparent 0 12px, rgba(201, 195, 216, 0.75) 12px 14px); }
+.pl-sequencer-lamp { position: absolute; left: 50%; bottom: 198px; width: 26px; height: 26px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, var(--lamp) 55%); box-shadow: 0 0 26px 10px var(--lamp-glow); transition: background 0.6s ease, box-shadow 0.6s ease; }
+.pl-sequencer-tower.is-down .pl-sequencer-lamp { animation: pl-sequencer-blink 0.9s steps(2, jump-none) infinite; }
+.pl-sequencer-tower.is-grace .pl-sequencer-lamp { animation: pl-sequencer-pulse 1.8s ease-in-out infinite; }
+.pl-sequencer-waves { position: absolute; left: 50%; bottom: 211px; width: 0; height: 0; }
+.pl-sequencer-waves i { position: absolute; left: -20px; top: -20px; width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--lamp); opacity: 0; animation: pl-sequencer-wave 2.4s ease-out infinite; }
+.pl-sequencer-waves i:nth-child(2) { animation-delay: 0.8s; }
+.pl-sequencer-waves i:nth-child(3) { animation-delay: 1.6s; }
+.pl-sequencer-tower.is-down .pl-sequencer-waves i { animation: none; opacity: 0; }
+.pl-sequencer-hill { position: absolute; left: -12px; right: -12px; bottom: 0; height: 44px; border-radius: 50% 50% 0 0 / 80% 80% 0 0; background: radial-gradient(60% 90% at 50% 100%, #3b2a52, #22173a); }
+.pl-sequencer-sign { justify-self: start; padding: 0.45rem 0.9rem; border-radius: 999px; font-weight: 900; font-size: max(var(--text-floor), 1.05rem); background: var(--glass-well); border: 1px solid var(--hair); }
+.pl-sequencer-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 0.45rem; }
+.pl-sequencer-chat:empty { display: none; }
+.pl-sequencer-feed { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr)); gap: 0.35rem; padding: 0.5rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--hair); font-family: var(--font-mono, monospace); }
+.pl-sequencer-feed div { display: grid; gap: 0.1rem; min-width: 0; }
+.pl-sequencer-feed small { font-size: max(var(--text-floor), 0.72rem); color: var(--text-dim); }
+.pl-sequencer-feed b { font-size: max(var(--text-floor), 0.85rem); overflow-wrap: anywhere; }
+.pl-sequencer-link { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: max(var(--text-floor), 0.9rem); }
+.pl-sequencer-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.pl-sequencer-log li { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 0.5rem; align-items: baseline; padding: 0.35rem 0.6rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--hair); font-size: max(var(--text-floor), 0.9rem); }
+.pl-sequencer-log li.is-down { border-color: rgba(255, 77, 77, 0.45); }
+.pl-sequencer-log small { text-align: right; color: var(--text-dim); font-size: max(var(--text-floor), 0.8rem); overflow-wrap: anywhere; }
+.pl-sequencer-found:empty { display: none; }
+.pl-sequencer-crew { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+
+@keyframes pl-sequencer-wave { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(3.2); opacity: 0; } }
+@keyframes pl-sequencer-blink { 0% { opacity: 1; } 100% { opacity: 0.25; } }
+@keyframes pl-sequencer-pulse { 0%, 100% { box-shadow: 0 0 18px 6px var(--lamp-glow); } 50% { box-shadow: 0 0 34px 14px var(--lamp-glow); } }
+@media (prefers-reduced-motion: reduce) { .pl-sequencer-waves i, .pl-sequencer-lamp { animation: none !important; } }
+html.motion-off .pl-sequencer-waves i, html.motion-off .pl-sequencer-lamp { animation: none !important; }
+@media (max-width: 560px) { .pl-sequencer-scene { grid-template-columns: 1fr; } .pl-sequencer-tower { min-height: 290px; max-width: 220px; justify-self: center; width: 100%; } }
+
+/* folded shelf: the owner's desk, collapsed at the bottom of the building */
+.pl-sequencer-fold { grid-column: 1 / -1; display: grid; gap: 0.8rem; }
+.pl-sequencer-fold > summary { list-style: none; cursor: pointer; justify-self: start; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; padding: 0.6rem 1.15rem; border-radius: 18px; background: var(--ctl-fill); color: var(--ctl-ink); border: 2px solid var(--ctl-fill); font-weight: 900; font-size: max(var(--text-floor), 1rem); box-shadow: 0 4px 0 var(--green-dark); }
+.pl-sequencer-fold > summary::-webkit-details-marker { display: none; }
+.pl-sequencer-fold > summary::after { content: "▾"; transition: transform var(--dur-2) ease; }
+.pl-sequencer-fold[open] > summary::after { transform: rotate(180deg); }
+.pl-sequencer-fold > summary:hover { background: var(--ctl-fill-hi); }
+.pl-sequencer-fold > summary small { font-weight: 700; font-size: max(var(--text-floor), 0.8rem); opacity: 0.85; }
+/* the simple card (engine/front.js) on a phone: the light and the answer, without the tower */
+@media (max-width: 560px) { .is-front .pl-sequencer-tower { display: none; } }

@@ -1,0 +1,91 @@
+/* The TV coverage every game shares (js/engine/broadcast.js): the score bug, the walk-out card, the commentator's
+   strip, the replay tag and a game's first-time controls card. It stands alone on every page (its own colours, no
+   page stylesheet needed). House rules: every font-size is max(var(--text-floor, 14px), …); the words are white or
+   lime on a near-black plate (WCAG AA over any game); pink is not used; nothing here takes a press but the controls
+   card's own button; nothing flashes. Original designs: no broadcaster's or league's look. */
+.bc-bug, .bc-lineup, .bc-call, .bc-replay, .bc-how { --bc-plate: #0c0e09; --bc-text: #ffffff; --bc-dim: var(--text-dim, #b6beac); --bc-lime: #c6f000; --bc-ink: #0c0e09; font-family: var(--font-body, "Rubik", system-ui, sans-serif); box-sizing: border-box; }
+.bc-bug *, .bc-lineup *, .bc-how * { box-sizing: border-box; }
+
+/* --- the score bug: [chip HOME 2][1 AWAY chip] | clock, period; a row of tags under it ------------------------------- */
+.bc-bug { display: grid; justify-items: center; gap: 4px; padding: 0 !important; background: none !important; border: 0 !important; overflow: visible !important; max-width: calc(100vw - 16px) !important; color: var(--bc-text); }
+.bc-bug:empty { display: none; }
+.bc-row { display: flex; align-items: stretch; border-radius: 12px; overflow: hidden; background: var(--bc-plate); border: 2px solid rgba(198, 240, 0, 0.6); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); }
+.bc-side { display: flex; align-items: center; gap: 7px; padding: 5px 10px; min-width: 0; }
+.bc-side.away { flex-direction: row-reverse; border-left: 2px solid rgba(255, 255, 255, 0.16); }
+.bc-chip { flex: 0 0 auto; width: 10px; height: 22px; border-radius: 3px; background: var(--bc-team, var(--green-bright, #c6f000)); border: 2px solid var(--bc-trim, #ffffff); }
+.bc-side.home .bc-chip { background: var(--bc-home, var(--green-bright, #c6f000)); border-color: var(--bc-home-trim, #ffffff); }
+.bc-side.away .bc-chip { background: var(--bc-away, #ffffff); border-color: var(--bc-away-trim, #c6f000); }
+.bc-name { font-weight: 800; font-size: max(var(--text-floor, 14px), 0.85rem); letter-spacing: 0.4px; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 9ch; }
+.bc-side.on .bc-name::after { content: " •"; color: var(--bc-lime); }
+.bc-score { font-family: var(--font-disp, "Luckiest Guy", "Rubik", system-ui, sans-serif); font-size: max(var(--text-floor, 14px), 1.55rem); line-height: 1; min-width: 1.1ch; text-align: center; font-variant-numeric: tabular-nums; color: var(--bc-text); padding-top: 3px; }
+.bc-sub { font-weight: 800; font-size: max(var(--text-floor, 14px), 0.85rem); color: var(--bc-ink); background: var(--bc-lime); border-radius: 6px; padding: 1px 6px; font-variant-numeric: tabular-nums; }
+.bc-time { display: grid; align-content: center; justify-items: center; padding: 3px 10px; background: var(--bc-lime); color: var(--bc-ink); line-height: 1.1; }
+.bc-clock { font-weight: 900; font-size: max(var(--text-floor, 14px), 1rem); font-variant-numeric: tabular-nums; }
+.bc-period { font-weight: 700; font-size: max(var(--text-floor, 14px), 0.72rem); white-space: nowrap; }
+.bc-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.bc-tag { padding: 1px 9px; border-radius: 999px; background: var(--bc-plate); border: 1px solid rgba(255, 255, 255, 0.22); font-weight: 700; font-size: max(var(--text-floor, 14px), 0.78rem); white-space: nowrap; max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis; }
+.bc-bases { position: relative; width: 34px; height: 24px; flex: 0 0 auto; background: var(--bc-plate); border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.22); }
+.bc-base { position: absolute; width: 8px; height: 8px; transform: rotate(45deg); border: 2px solid var(--bc-dim); }
+.bc-base.on { background: var(--bc-lime); border-color: var(--bc-lime); }
+.bc-base.b1 { right: 5px; top: 10px; }
+.bc-base.b2 { left: 13px; top: 3px; }
+.bc-base.b3 { left: 5px; top: 10px; }
+
+/* --- the walk-out card: the lower third, over the opening camera move; it takes no press ------------------------- */
+.bc-lineup { position: fixed; z-index: 9300; left: 50%; bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px)); width: min(680px, calc(100vw - 24px)); transform: translate(-50%, 24px); opacity: 0; transition: opacity 0.24s ease, transform 0.24s ease; pointer-events: none; padding: 12px 16px 10px; border-radius: 16px; background: var(--bc-plate); border: 2px solid var(--bc-lime); color: var(--bc-text); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55); }
+.bc-lineup.on { opacity: 1; transform: translate(-50%, 0); }
+.bc-lineup.still { transition: none; }
+.bc-lu-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.bc-lu-emoji { font-size: max(var(--text-floor, 14px), 1.9rem); line-height: 1; }
+.bc-lu-titles { display: grid; min-width: 0; }
+.bc-lu-title { font-family: var(--font-disp, "Luckiest Guy", "Rubik", system-ui, sans-serif); color: var(--bc-lime); font-size: max(var(--text-floor, 14px), 1.45rem); line-height: 1.1; letter-spacing: 0.5px; }
+.bc-lu-sub { color: var(--bc-dim); font-weight: 600; font-size: max(var(--text-floor, 14px), 0.85rem); }
+.bc-lu-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px 18px; }
+.bc-lu-side { display: grid; align-content: start; gap: 2px; min-width: 0; }
+.bc-lu-side.wrap { display: flex; flex-wrap: wrap; gap: 2px 16px; }
+.bc-lu-side.wrap .bc-lu-team { flex: 1 0 100%; }
+.bc-lu-team { display: flex; align-items: center; gap: 7px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; font-size: max(var(--text-floor, 14px), 0.9rem); padding-bottom: 3px; margin-bottom: 2px; border-bottom: 2px solid rgba(255, 255, 255, 0.18); }
+.bc-lu-team .bc-chip { height: 16px; }
+.bc-lu-p { font-weight: 600; font-size: max(var(--text-floor, 14px), 0.85rem); color: var(--bc-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bc-lu-p.human { color: var(--bc-text); font-weight: 800; }
+.bc-lu-p.you { color: var(--bc-lime); font-weight: 900; }
+.bc-lu-p.more { font-style: italic; }
+.bc-lu-hint { display: block; margin-top: 8px; text-align: center; color: var(--bc-dim); font-size: max(var(--text-floor, 14px), 0.8rem); }
+
+/* --- the commentator's strip: one line, the lower third (a phone: under the score bug, clear of the touch controls) --- */
+.bc-call { position: fixed; z-index: 9250; left: 50%; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 58px); transform: translate(-50%, 6px); opacity: 0; transition: opacity 0.18s ease, transform 0.18s ease; pointer-events: none; max-width: calc(100vw - 24px); padding: 4px 14px; border-radius: 999px; background: var(--bc-plate); border: 2px solid rgba(255, 255, 255, 0.3); color: var(--bc-text); font-weight: 800; font-size: max(var(--text-floor, 14px), 0.95rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bc-call.on { opacity: 1; transform: translate(-50%, 0); }
+.bc-call.good { border-color: var(--bc-lime); color: var(--bc-lime); }
+.bc-call.bad { border-color: #ffb340; color: #ffd08a; }
+
+/* --- the replay tag --------------------------------------------------------------------------------------------------- */
+.bc-replay { position: fixed; z-index: 9250; left: max(12px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 4px); display: none; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 10px; background: var(--bc-plate); border: 2px solid var(--bc-lime); color: var(--bc-text); font-weight: 900; text-transform: uppercase; letter-spacing: 1px; font-size: max(var(--text-floor, 14px), 0.9rem); pointer-events: none; }
+.bc-replay.on { display: flex; }
+.bc-replay-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bc-lime); }
+.bc-replay-hint { color: var(--bc-dim); font-weight: 600; text-transform: none; letter-spacing: 0; font-size: max(var(--text-floor, 14px), 0.78rem); }
+
+/* --- a game's controls card, the first time ------------------------------------------------------------------------- */
+.bc-how { position: fixed; z-index: 9350; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; display: grid; gap: 10px; padding: 16px 18px; border-radius: 16px; background: var(--bc-plate); border: 2px solid var(--bc-lime); color: var(--bc-text); box-shadow: 0 16px 44px rgba(0, 0, 0, 0.6); }
+.bc-how-title { font-family: var(--font-disp, "Luckiest Guy", "Rubik", system-ui, sans-serif); color: var(--bc-lime); font-size: max(var(--text-floor, 14px), 1.35rem); letter-spacing: 0.5px; }
+.bc-how-rows { display: grid; gap: 6px; }
+.bc-how-row { display: grid; grid-template-columns: minmax(84px, auto) 1fr; gap: 10px; align-items: center; }
+.bc-how-key { justify-self: start; padding: 2px 9px; border-radius: 8px; background: #ffffff; color: var(--bc-ink); font-weight: 900; font-size: max(var(--text-floor, 14px), 0.85rem); white-space: nowrap; }
+.bc-how-what { font-weight: 600; font-size: max(var(--text-floor, 14px), 0.9rem); }
+.bc-how-note { color: var(--bc-dim); font-size: max(var(--text-floor, 14px), 0.82rem); }
+.bc-how-ok { justify-self: end; min-height: 44px; padding: 8px 20px; border-radius: 999px; border: 0; background: var(--bc-lime); color: var(--bc-ink); font: inherit; font-weight: 900; font-size: max(var(--text-floor, 14px), 0.95rem); cursor: pointer; }
+.bc-how-ok:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
+
+/* a phone: the bug is tighter, the card sits above the touch controls */
+@media (max-width: 760px), (pointer: coarse) {
+  .bc-side { padding: 4px 7px; gap: 5px; }
+  .bc-name { max-width: 6ch; font-size: max(var(--text-floor, 14px), 0.78rem); }
+  .bc-score { font-size: max(var(--text-floor, 14px), 1.3rem); }
+  .bc-time { padding: 2px 7px; }
+  .bc-lineup { bottom: auto; top: calc(max(10px, env(safe-area-inset-top)) + 96px); padding: 10px 12px 8px; }
+  .bc-lu-title { font-size: max(var(--text-floor, 14px), 1.2rem); }
+  .bc-call { bottom: auto; top: calc(max(10px, env(safe-area-inset-top)) + 106px); }
+  .bc-replay { top: calc(max(10px, env(safe-area-inset-top)) + 64px); }
+}
+html.ui-off :is(.bc-bug, .bc-call, .bc-lineup, .bc-replay) { display: none !important; }
+html.motion-off :is(.bc-lineup, .bc-call) { transition: none; }
+@media (prefers-reduced-motion: reduce) { .bc-lineup, .bc-call { transition: none; } }

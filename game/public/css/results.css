@@ -1,0 +1,74 @@
+/* The results screen every game shows when one ends (js/results/sheet.js): a card over the game, its winners first,
+   each row a face, an @handle, the game's own result, the XP given and a detail line; the stakes; the buttons. It reads
+   at 390 wide. The page never scrolls: the rows scroll inside the card when there are many (two columns of them on a
+   wide screen), and the head and the buttons (Play again) stay in view. Every size keeps to the text floor
+   (max(var(--text-floor), …)). */
+.rs-sheet { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: rgba(5, 6, 4, 0.62); backdrop-filter: blur(3px); overflow: hidden; }
+.rs-card { width: min(560px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; /* (only on a screen too short for the buttons: the rows give way first) */ background: #0c0e09; color: #f4f6f0; border: 2px solid #c6f000; border-radius: 18px; padding: 16px; box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55); display: flex; flex-direction: column; gap: 12px; }
+.rs-card > * { flex: none; }
+.rs-head { display: flex; gap: 12px; align-items: center; }
+.rs-emoji { font-size: max(var(--text-floor, 14px), 2.1rem); line-height: 1; }
+.rs-head h2 { margin: 0; font-size: max(var(--text-floor, 14px), 1.3rem); font-weight: 900; line-height: 1.15; }
+.rs-sub { margin: 2px 0 0; color: var(--text-dim, #b6beac); font-size: max(var(--text-floor, 14px), 0.92rem); }
+.rs-card > .rs-rows { flex: 1 1 auto; min-height: 64px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.rs-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; align-content: start; }
+@media (min-width: 900px) {
+  .rs-card.many { width: min(1000px, 100%); }
+  .rs-card.many .rs-rows { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+.rs-row { display: grid; grid-template-columns: 2rem 44px 1fr auto auto; grid-template-areas: "rank face who main xp" "rank face detail detail detail"; align-items: center; column-gap: 10px; padding: 8px 10px; border-radius: 12px; background: #14170f; }
+.rs-row.won { background: linear-gradient(90deg, rgba(198, 240, 0, 0.22), #14170f 70%); }
+.rs-row.you { outline: 2px solid #ffffff; outline-offset: -2px; }
+.rs-rank { grid-area: rank; font-weight: 900; text-align: center; font-size: max(var(--text-floor, 14px), 1.05rem); }
+.rs-face { grid-area: face; position: relative; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--face, var(--green-bright, #c6f000)); color: #0c0e09; font-weight: 900; font-size: max(var(--text-floor, 14px), 1.05rem); }
+.rs-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #22261b; }
+.rs-who { grid-area: who; min-width: 0; display: flex; gap: 6px; align-items: baseline; }
+.rs-who b { min-width: 0; overflow-wrap: anywhere; font-size: max(var(--text-floor, 14px), 0.98rem); }
+.rs-who small { color: #949c8a; font-size: max(var(--text-floor, 14px), 0.78rem); }
+.rs-main { grid-area: main; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: max(var(--text-floor, 14px), 1rem); }
+.rs-xp { grid-area: xp; padding: 2px 8px; border-radius: 999px; background: #c6f000; color: #0c0e09; font-weight: 800; white-space: nowrap; font-size: max(var(--text-floor, 14px), 0.78rem); }
+.rs-detail { grid-area: detail; color: var(--text-dim, #b6beac); font-variant-numeric: tabular-nums; font-size: max(var(--text-floor, 14px), 0.8rem); overflow-wrap: anywhere; }
+.rs-stakes { display: grid; gap: 3px; padding: 10px 12px; border-radius: 12px; background: #241a06; border: 1px solid #ffb340; font-size: max(var(--text-floor, 14px), 0.9rem); }
+.rs-stakes[hidden] { display: none; }
+.rs-stakes small { color: #d9c49a; font-size: max(var(--text-floor, 14px), 0.75rem); }
+.rs-note { margin: 0; color: var(--text-dim, #b6beac); font-size: max(var(--text-floor, 14px), 0.85rem); }
+.rs-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.rs-btn { flex: 1 1 140px; min-height: 44px; border-radius: 12px; border: 2px solid #f4f6f0; background: #ffffff; color: #0c0e09; font-weight: 800; font-size: max(var(--text-floor, 14px), 0.95rem); cursor: pointer; }
+.rs-btn.primary { background: #c6f000; border-color: #c6f000; }
+.rs-btn:focus-visible { outline: 3px solid var(--focus, #f2f6ec); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, rgba(5, 6, 4, 0.92)); }
+@media (max-width: 480px) {
+  .rs-sheet { padding: 8px; place-items: end center; }
+  .rs-card { padding: 12px; border-radius: 16px; max-height: calc(100dvh - 16px); }
+  .rs-row { grid-template-columns: 1.6rem 38px 1fr auto; grid-template-areas: "rank face who main" "rank face detail xp"; column-gap: 8px; padding: 7px 8px; }
+  .rs-face { width: 38px; height: 38px; }
+}
+
+/* The game's board (showResults({ board })): beside the results on a wide screen, as tall as the card, its rows
+   scrolling inside; on a narrow one behind the head's "🏆 Board" button, in the card's place, with "← Results". */
+.rs-pair { display: flex; gap: 16px; justify-content: center; align-items: stretch; width: 100%; min-width: 0; }
+.rs-board { display: none; flex-direction: column; gap: 10px; width: min(560px, 100%); max-height: calc(100dvh - 32px); background: #0c0e09; color: #f4f6f0; border: 2px solid #3a4030; border-radius: 18px; padding: 16px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5); }
+.rs-board > * { flex: none; }
+.rs-board h3 { margin: 0; font-size: max(var(--text-floor, 14px), 1.1rem); font-weight: 900; }
+.rs-board-rows { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; align-content: start; }
+.rs-board-rows li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 10px; background: #14170f; font-size: max(var(--text-floor, 14px), 0.9rem); }
+.rs-board-rows li.you { outline: 2px solid #ffffff; outline-offset: -2px; }
+.rs-board-rows li b { min-width: 0; overflow-wrap: anywhere; }
+.rs-board-rank { font-weight: 900; text-align: center; color: #c6f000; }
+.rs-board-val { color: var(--text-dim, #b6beac); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rs-board-rows li.rs-board-wait { display: block; background: none; color: var(--text-dim, #b6beac); }
+.rs-head .rs-board-btn { flex: none; margin-left: auto; padding: 0 14px; }
+.rs-pair.board-on > .rs-card { display: none; }
+.rs-pair.board-on > .rs-board { display: flex; }
+@media (min-width: 1000px) {
+  .rs-pair:not(:has(.rs-card.many)) > .rs-card { display: flex; }
+  .rs-pair:not(:has(.rs-card.many)) > .rs-board { display: flex; width: 320px; contain: size; } /* (the card sets the height) */
+  .rs-pair:not(:has(.rs-card.many)) :is(.rs-board-btn, .rs-board-back) { display: none; }
+}
+@media (min-width: 1400px) {
+  .rs-pair.has-board > .rs-card { display: flex; }
+  .rs-pair > .rs-board { display: flex; width: 320px; contain: size; }
+  .rs-pair :is(.rs-board-btn, .rs-board-back) { display: none; }
+}
+@media (max-width: 480px) {
+  .rs-board { padding: 12px; border-radius: 16px; max-height: calc(100dvh - 16px); }
+}

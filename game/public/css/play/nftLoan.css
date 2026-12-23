@@ -1,0 +1,58 @@
+/* The Valley Bank's play layer: a ledger of loans with deadline clocks that turn amber, then red. */
+.pl-nftLoan-rows { display: grid; gap: 0.6rem; }
+.pl-nftLoan-row { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 0.8rem; align-items: start; padding: 0.7rem; border-radius: var(--r-3);
+  background: linear-gradient(90deg, rgba(159, 224, 255, 0.07), transparent 60%), var(--glass-well); border: 1px solid var(--d-edge); }
+.pl-nftLoan-row.is-repaid { border-color: var(--g-lit); opacity: 0.86; }
+.pl-nftLoan-row.is-seized { border-color: var(--r-edge); opacity: 0.86; }
+.pl-nftLoan-row.is-dead { border-color: var(--red); box-shadow: 0 0 22px rgba(255, 93, 93, 0.25); }
+.pl-nftLoan-coll { position: relative; }
+.pl-nftLoan-img { width: 100%; aspect-ratio: 5 / 7; object-fit: contain; border-radius: 8px; background: #0a0e1a; display: block; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5); }
+.pl-nftLoan-row.is-seized .pl-nftLoan-coll::after { content: "SEIZED"; position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%) rotate(-18deg); padding: 0 6px; border: 3px solid var(--red); border-radius: 6px; color: var(--red); font-family: var(--font-disp); font-size: max(var(--text-floor), 1rem); background: rgba(0, 0, 0, 0.6); }
+.pl-nftLoan-row.is-repaid .pl-nftLoan-coll::after { content: "PAID"; position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%) rotate(-18deg); padding: 0 6px; border: 3px solid var(--green-bright); border-radius: 6px; color: var(--green-bright); font-family: var(--font-disp); font-size: max(var(--text-floor), 1rem); background: rgba(0, 0, 0, 0.6); }
+.pl-nftLoan-rowhead { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: center; }
+.pl-nftLoan-rowhead b { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.1rem); color: var(--diamond); }
+.pl-nftLoan-what { font-weight: 800; color: var(--text-dim); font-size: max(var(--text-floor), 0.85rem); }
+.pl-nftLoan-parties { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; font-weight: 800; font-size: max(var(--text-floor), 0.88rem); }
+.pl-nftLoan-parties i { font-style: normal; color: var(--text-mute); font-weight: 700; }
+.pl-nftLoan-row .station-actions .verb { padding: 0.55rem 0.9rem; font-size: max(var(--text-floor), 0.9rem); }
+
+/* the clock: calm, amber at 3 days, red at 1, flashing in grace, dead in default */
+.pl-nftLoan-clock { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.6rem; border-radius: 999px; font-weight: 900; font-size: max(var(--text-floor), 0.85rem); border: 1.5px solid var(--d-edge); color: var(--diamond); background: var(--d-tint); }
+.pl-nftLoan-clock .countdown { padding: 0; border: 0; background: none; color: inherit; font-size: max(var(--text-floor), 1em); }
+.pl-nftLoan-clock.is-amber { border-color: var(--o-edge); color: var(--gold); background: var(--o-tint); }
+.pl-nftLoan-clock.is-red { border-color: var(--r-edge); color: var(--red); background: var(--r-tint); }
+.pl-nftLoan-clock.is-late { border-color: var(--red); color: #fff; background: #a32020; animation: pl-nftLoan-pulse 0.9s ease-in-out infinite alternate; }
+.pl-nftLoan-clock.is-dead { border-color: var(--red); color: #fff; background: #5a0f0f; }
+
+.pl-nftLoan-none { display: grid; justify-items: center; gap: 0.2rem; text-align: center; padding: 0.6rem; }
+.pl-nftLoan-none span { font-size: max(var(--text-floor), 2.6rem); }
+.pl-nftLoan-none p { margin: 0; color: var(--text-dim); }
+.pl-nftLoan-h { margin: 0; font-size: max(var(--text-floor), 1rem); color: var(--gold); }
+.pl-nftLoan-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 0.5rem; }
+.pl-nftLoan-pick { display: grid; gap: 0.25rem; padding: 0.35rem; border-radius: 10px; border: 2px solid var(--ctl-fill-lo); background: var(--ctl-fill-lo); color: var(--ctl-ink); font: inherit; font-weight: 800; font-size: max(var(--text-floor), 0.72rem); line-height: 1.15; cursor: pointer; overflow-wrap: anywhere; }
+.pl-nftLoan-pick.is-on { background: var(--green-bright); border-color: var(--green-bright); box-shadow: 0 0 14px var(--glow-g); }
+.pl-nftLoan-quote { margin: 0; font-weight: 800; color: var(--gold); font-size: max(var(--text-floor), 0.88rem); }
+.pl-nftLoan-sep { color: var(--text-mute); font-weight: 900; }
+.pl-nftLoan-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 0.5rem; }
+.pl-nftLoan-purse { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 0.5rem; }
+.pl-nftLoan-hint { margin: 0; font-weight: 800; color: var(--gold); font-size: max(var(--text-floor), 0.88rem); }
+.pl-nftLoan-chat:empty { display: none; }
+@keyframes pl-nftLoan-pulse { from { box-shadow: 0 0 0 rgba(255, 93, 93, 0); } to { box-shadow: 0 0 16px rgba(255, 93, 93, 0.8); } }
+@media (prefers-reduced-motion: reduce) { .pl-nftLoan-clock.is-late { animation: none; } }
+html.motion-off .pl-nftLoan-clock.is-late { animation: none; }
+@media (max-width: 520px) { .pl-nftLoan-row { grid-template-columns: 64px minmax(0, 1fr); gap: 0.6rem; padding: 0.55rem; } }
+
+/* folded shelves: secondary stations and the owner's desk, collapsed at the bottom of the building */
+.pl-nftLoan-fold { grid-column: 1 / -1; display: grid; gap: 0.8rem; }
+.pl-nftLoan-fold > summary { list-style: none; cursor: pointer; justify-self: start; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; padding: 0.6rem 1.15rem; border-radius: 18px; background: var(--ctl-fill); color: var(--ctl-ink); border: 2px solid var(--ctl-fill); font-weight: 900; font-size: max(var(--text-floor), 1rem); box-shadow: 0 4px 0 var(--green-dark); }
+.pl-nftLoan-fold > summary::-webkit-details-marker { display: none; }
+.pl-nftLoan-fold > summary::after { content: "▾"; transition: transform var(--dur-2) ease; }
+.pl-nftLoan-fold[open] > summary::after { transform: rotate(180deg); }
+.pl-nftLoan-fold > summary:hover { background: var(--ctl-fill-hi); }
+.pl-nftLoan-fold > summary small { font-weight: 700; font-size: max(var(--text-floor), 0.8rem); opacity: 0.85; }
+
+/* phones: a long status or countdown chip wraps instead of widening the page */
+.scene[data-loc="nftLoan"] .scene-body .chip { white-space: normal; max-width: 100%; }
+/* the vault's Sendling read (R39 of the c0b2dc9 check): the 66-character travel hash and the pocket's token addresses break anywhere, inside the card */
+.pl-nftLoan-shown { display: grid; gap: 0.35rem; min-width: 0; overflow-wrap: anywhere; }
+.pl-nftLoan-shown code { overflow-wrap: anywhere; word-break: break-all; font-size: max(var(--text-floor), 0.72rem); }

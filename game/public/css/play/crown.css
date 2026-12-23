@@ -1,0 +1,64 @@
+/* Crown Hall's play layer. */
+.pl-crown-room { position: relative; padding: 0.9rem; border-radius: var(--r-3); background: radial-gradient(70% 90% at 50% 0%, rgba(255, 179, 64, 0.16), transparent 70%), var(--glass-well); border: 1px solid var(--o-edge); }
+.pl-crown-court { display: grid; grid-template-columns: minmax(0, 1fr) minmax(48px, 0.6fr) minmax(0, 1fr); align-items: end; gap: 0.6rem; max-width: 760px; margin: 0 auto; width: 100%; }
+.pl-crown-seat { position: relative; display: grid; justify-items: center; gap: 0.1rem; padding: 1.5rem 0.5rem 0.7rem; border-radius: 22px 22px 14px 14px; text-align: center; background: linear-gradient(180deg, rgba(160, 30, 50, 0.35), rgba(60, 10, 20, 0.5)); border: 2px solid var(--o-edge); box-shadow: inset 0 0 26px rgba(255, 179, 64, 0.12); min-width: 0; }
+.pl-crown-seat b { font-size: max(var(--text-floor), 1rem); overflow-wrap: anywhere; }
+.pl-crown-seat small { font-family: var(--mono); font-size: max(var(--text-floor), 0.72rem); color: var(--text-mute); }
+.pl-crown-seat.is-heir { background: linear-gradient(180deg, rgba(42, 127, 176, 0.3), rgba(10, 30, 50, 0.5)); border-color: var(--d-edge); }
+.pl-crown-seat.is-empty { border-style: dashed; opacity: 0.75; }
+.pl-crown-face { font-size: max(var(--text-floor), 3rem); line-height: 1.1; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6)); }
+.pl-crown-crown { position: absolute; top: -22px; left: 50%; margin-left: -20px; width: 40px; text-align: center; font-size: max(var(--text-floor), 2rem); line-height: 1; filter: drop-shadow(0 0 12px rgba(255, 179, 64, 0.8)); animation: pl-crown-bob 2.4s ease-in-out infinite; }
+@keyframes pl-crown-bob { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-6px) rotate(4deg); } }
+.pl-crown-path { display: flex; justify-content: center; align-items: center; gap: 6px; padding-bottom: 3.2rem; }
+.pl-crown-path i { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-5); }
+.pl-crown-path.is-waiting i { background: var(--gold); animation: pl-crown-flow 1.2s ease-in-out infinite; }
+.pl-crown-path.is-waiting i:nth-child(2) { animation-delay: 0.2s; }
+.pl-crown-path.is-waiting i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes pl-crown-flow { 0%, 100% { opacity: 0.25; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.2); } }
+.pl-crown-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.pl-crown-steps li { padding: 0.2rem 0.7rem; border-radius: 999px; border: 1.5px solid var(--ink-5); background: var(--ink-2); font-weight: 800; font-size: max(var(--text-floor), 0.8rem); color: var(--text-dim); }
+.pl-crown-steps li.is-done { border-color: var(--g-lit); background: var(--g-tint); color: var(--green-bright); }
+.pl-crown-pick { display: grid; gap: 0.35rem; }
+.pl-crown-pick .chip.btnlike { justify-self: start; }
+
+.pl-crown-lineage { list-style: none; display: grid; gap: 0.35rem; max-height: 380px; overflow: auto; padding-right: 0.3rem; }
+.pl-crown-lineage li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.55rem; align-items: center; padding: 0.45rem 0.65rem; border-radius: 12px; background: var(--glass-well); border: 1px solid var(--hair); font-size: max(var(--text-floor), 0.86rem); }
+.pl-crown-lineage li.is-crowned { border-color: var(--o-edge); }
+.pl-crown-lin-icon { font-size: max(var(--text-floor), 1.2rem); }
+
+.pl-crown-emptyvault { display: grid; justify-items: center; gap: 0.3rem; padding: 1.2rem; border-radius: var(--r-3); border: 1.5px dashed var(--d-edge); text-align: center; }
+.pl-crown-emptyvault > span { font-size: max(var(--text-floor), 2.4rem); }
+.pl-crown-gems { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0.7rem; }
+.pl-crown-gem { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 0.5rem 0.8rem; align-items: center; padding: 0.7rem; border-radius: var(--r-3); background: var(--glass-well); border: 1.5px solid var(--d-edge); }
+.pl-crown-gem.is-legendary { border-color: var(--gold); box-shadow: 0 0 20px rgba(255, 179, 64, 0.2); }
+.pl-crown-gem.is-sealed { border-color: var(--ink-5); }
+.pl-crown-gem-title { display: grid; min-width: 0; }
+.pl-crown-gem-title b { font-size: max(var(--text-floor), 1.05rem); }
+.pl-crown-gem-body { grid-column: 1 / -1; display: grid; gap: 0.5rem; }
+.pl-crown-mini { position: relative; width: 84px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 40% 35%, rgba(159, 224, 255, 0.22), transparent 70%), #05080c; box-shadow: 0 0 0 2px var(--d-edge), 0 0 18px rgba(159, 224, 255, 0.18); }
+.pl-crown-gem.is-legendary .pl-crown-mini { box-shadow: 0 0 0 2px var(--gold), 0 0 22px rgba(255, 179, 64, 0.35); }
+.pl-crown-gem.is-sealed .pl-crown-mini { box-shadow: 0 0 0 2px var(--ink-5); background: #0b0b0b; }
+.pl-crown-mini svg { width: 100%; height: auto; display: block; }
+.pl-crown-face-poly { stroke: rgba(4, 10, 16, 0.85); stroke-width: 0.8; }
+.pl-crown-table { fill: #0a1a24; stroke: #9fe0ff; stroke-width: 1; }
+.pl-crown-gem.is-sealed .pl-crown-table { fill: #222; stroke: #666; }
+.pl-crown-lock { position: absolute; font-size: max(var(--text-floor), 1.4rem); line-height: 1; filter: drop-shadow(0 2px 4px #000); }
+@media (min-width: 1180px) { .pl-crown-span2 { grid-column: span 2; } }
+
+@media (max-width: 560px) {
+  .pl-crown-room { padding: 0.7rem 0.5rem; }
+  .pl-crown-court { grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr); gap: 0.3rem; }
+  .pl-crown-seat { padding: 1.4rem 0.25rem 0.6rem; }
+  .pl-crown-face { font-size: max(var(--text-floor), 2.3rem); }
+  .pl-crown-path { gap: 3px; padding-bottom: 2.6rem; }
+  .pl-crown-path i { width: 6px; height: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .pl-crown-crown, .pl-crown-path.is-waiting i { animation: none !important; } }
+html.motion-off .pl-crown-crown, html.motion-off .pl-crown-path.is-waiting i { animation: none !important; }
+
+/* phones: the station to do next comes first */
+@media (max-width: 700px) { .pl-crown-grid > .station-glow { order: -1; } }
+
+/* the realm's crown: its keeper's desk (owner only) */
+.pl-crown-desk > summary { cursor: pointer; font-weight: 800; font-size: max(var(--text-floor), 0.95rem); padding: 0.3rem 0; }
+.pl-crown-desk > .stack { margin-top: 0.5rem; }

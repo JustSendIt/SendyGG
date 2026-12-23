@@ -1,0 +1,44 @@
+/* Community Halls' play layer (and the hall cards Squad HQ and The Forum reuse).
+   The social kit's styles are in wall.css. */
+.pl-halls-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 0.6rem; }
+.pl-halls-card {
+  display: grid; gap: 0.4rem; align-content: start; text-align: left; padding: 0.8rem; border-radius: var(--r-3); cursor: pointer;
+  background: var(--glass-lo); border: 1.5px solid var(--hair); color: var(--text); font: inherit;
+  transition: border-color var(--dur-2) ease, transform var(--dur-1) ease;
+}
+.pl-halls-card:hover { border-color: var(--g-edge); transform: translateY(-1px); }
+.pl-halls-card.is-live { border-color: var(--g-edge); }
+.pl-halls-card.is-sel { border-color: var(--green-bright); box-shadow: 0 0 0 2px var(--g-veil), 0 0 18px var(--glow-g); }
+.pl-halls-card-top { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; }
+.pl-halls-card-top b { font-size: max(var(--text-floor), 1rem); }
+.pl-halls-card small { font-size: max(var(--text-floor), 0.8rem); }
+.pl-halls-chips { gap: 0.3rem; }
+.pl-halls-board { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 0.3rem; font-size: max(var(--text-floor), 0.9rem); }
+.pl-halls-link { background: none; border: 0; padding: 0; color: var(--green-bright); font: inherit; font-weight: 800; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.pl-halls-info { font-size: max(var(--text-floor), 0.82rem); }
+.pl-halls-head { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.pl-halls-token { display: flex; align-items: center; gap: 0.5rem; }
+.pl-halls-token b { font-size: max(var(--text-floor), 1.35rem); color: var(--green-bright); }
+.pl-halls-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 0.5rem; }
+.pl-halls-facts > span { display: grid; gap: 0.1rem; padding: 0.5rem 0.65rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--hair); }
+.pl-halls-facts small { font-size: max(var(--text-floor), 0.72rem); text-transform: uppercase; letter-spacing: 0.06em; }
+.pl-halls-facts b { font-size: max(var(--text-floor), 0.95rem); overflow-wrap: anywhere; }
+.pl-halls-msg { margin: 0; }
+.pl-halls-pane { display: grid; gap: 0.6rem; }
+.pl-halls-roster { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.pl-halls-roster li { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 0.55rem; align-items: center; }
+.pl-halls-rank { font-variant-numeric: tabular-nums; color: var(--text-dim); font-size: max(var(--text-floor), 0.85rem); min-width: 2.2em; }
+.pl-halls-roster small { font-size: max(var(--text-floor), 0.78rem); }
+.pl-halls-detail-slot { display: contents; }
+/* in the building frame's row of stations (engine/placekit.js sections) the picked hall is a column of its own that
+   scrolls in itself: as display: contents its tall detail was cut off by the row, its buttons out of reach */
+.place-stage > .pl-halls-detail-slot { display: block; grid-column: span 2; }
+.place-stage[data-per="1"] > .pl-halls-detail-slot { grid-column: auto; }
+.pl-halls-detail { grid-column: 1 / -1; display: grid; }
+@media (max-width: 640px) {
+  .pl-halls-roster li { grid-template-columns: auto auto minmax(0, 1fr); }
+  .pl-halls-roster li > .row { grid-column: 2 / -1; }
+}
+@media (prefers-reduced-motion: reduce) { .pl-halls-card { transition: none; } .pl-halls-card:hover { transform: none; } }
+html.motion-off .pl-halls-card { transition: none; }
+html.motion-off .pl-halls-card:hover { transform: none; }

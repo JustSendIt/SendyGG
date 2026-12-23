@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The public game server (https://sendy.gg through the Cloudflare Tunnel), sandboxed:
+  game/ops/public-run.sh runs `node game/server.mjs` under game/ops/public.sb.
+
+  A TEMPLATE: not installed. game/ops/README.md, "Going live", installs it:
+    mkdir -p ~/SendSolidityTest/game/.public-logs
+    cp ~/SendSolidityTest/game/ops/com.sendy.public.plist ~/Library/LaunchAgents/
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.sendy.public.plist
+
+  It starts at login and again whenever the server stops for any reason other than
+  `launchctl bootout gui/$(id -u)/com.sendy.public` (which stops it for good, until the next
+  bootstrap or login). The server's own log is game/.public-logs/server.log; launchd.log here
+  only catches the launcher's own complaints (a missing node, a bad setting).
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.sendy.public</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>/Users/you/SendSolidityTest/game/ops/public-run.sh</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>/Users/you/SendSolidityTest</string>
+
+  <!-- The launcher's defaults are the go-live settings (public-run.sh's header lists them).
+       Anything set here is passed on to the server only if public-run.sh allows it. -->
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PUBLIC_ORIGIN</key>
+    <string>https://sendy.gg</string>
+    <key>PORT</key>
+    <string>4800</string>
+    <key>SEND_GAME_SAVE</key>
+    <string>/Users/you/SendSolidityTest/game/.public-save</string>
+    <key>NPC_BRAIN</key>
+    <string>offline</string>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <!-- at most one restart every 15 s if it keeps dying at start (a broken build) -->
+  <key>ThrottleInterval</key>
+  <integer>15</integer>
+  <!-- a stop gives the server 20 s to finish its writes before launchd kills it -->
+  <key>ExitTimeOut</key>
+  <integer>20</integer>
+  <key>ProcessType</key>
+  <string>Standard</string>
+
+  <key>StandardOutPath</key>
+  <string>/Users/you/SendSolidityTest/game/.public-logs/launchd.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/you/SendSolidityTest/game/.public-logs/launchd.log</string>
+</dict>
+</plist>

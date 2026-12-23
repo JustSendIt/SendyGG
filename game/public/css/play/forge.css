@@ -1,0 +1,71 @@
+/* The Diamond Forge's play layer. */
+.pl-forge-anvil { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.pl-forge-stage { min-height: 340px; }
+.pl-forge-stage svg { width: min(100%, 500px); }
+.pl-forge-stage .facet.pl-forge-picked { stroke: #ffffff; stroke-width: 2.4; filter: brightness(1.45) drop-shadow(0 0 7px #ffffff); }
+.pl-forge-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 0.5rem; }
+.pl-forge-empty { display: grid; justify-items: center; gap: 0.3rem; padding: 1.2rem 0.6rem; border-radius: var(--r-3); border: 1.5px dashed var(--d-edge); text-align: center; }
+.pl-forge-empty > span { font-size: max(var(--text-floor), 2.4rem); }
+.pl-forge-glass { --face: var(--diamond); display: grid; gap: 0.45rem; padding: 0.8rem 0.9rem; border-radius: var(--r-3); background: radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--face) 22%, transparent), transparent 70%), var(--glass-well); border: 1.5px solid color-mix(in srgb, var(--face) 55%, transparent); box-shadow: 0 0 22px color-mix(in srgb, var(--face) 18%, transparent); }
+.pl-forge-sig { font-size: max(var(--text-floor), 1rem); font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.pl-forge-dot { display: inline-block; width: 11px; height: 11px; border-radius: 3px; flex: 0 0 auto; }
+.pl-forge-fnchips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.pl-forge-fnchips .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.pl-forge-fnchips .chip small { font-size: max(var(--text-floor), 0.7rem); opacity: 0.75; }
+.pl-forge-fnchips .chip.pl-forge-on { background: var(--diamond); border-color: var(--diamond); color: var(--on-diamond); }
+.pl-forge-cab { display: grid; gap: 0.6rem; }
+.pl-forge-shelf { display: grid; gap: 0.4rem; align-content: start; padding: 0.6rem 0.7rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--hair); }
+.pl-forge-shelf-h { display: flex; align-items: center; gap: 0.4rem; font-weight: 800; font-size: max(var(--text-floor), 0.85rem); color: var(--text-dim); }
+.pl-forge-drawer:empty { display: none; }
+.pl-forge-drawer { display: grid; gap: 0.5rem; padding: 0.7rem 0.8rem; border-radius: var(--r-2); border: 1.5px solid var(--d-edge); background: var(--d-tint); }
+.pl-forge-line { min-height: 1.4em; font-size: max(var(--text-floor), 0.85rem); }
+
+/* hallmarks: round seals that get stamped */
+.pl-forge-seals { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 0.5rem; }
+.pl-forge-seal { position: relative; display: grid; justify-items: center; gap: 0.1rem; padding: 0.6rem 0.3rem 0.5rem; border-radius: 18px; background: var(--glass-well); border: 2px dashed var(--ink-5); text-align: center; }
+.pl-forge-seal b { font-size: max(var(--text-floor), 0.82rem); line-height: 1.15; }
+.pl-forge-seal small { font-size: max(var(--text-floor), 0.68rem); color: var(--text-mute); }
+.pl-forge-seal-icon { font-size: max(var(--text-floor), 1.6rem); line-height: 1.1; }
+.pl-forge-seal-mark { position: absolute; top: -9px; right: -7px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: max(var(--text-floor), 0.9rem); background: var(--ink-4); color: var(--text-dim); border: 2px solid var(--ink-5); }
+.pl-forge-seal.is-yes { border: 2px solid var(--g-lit); background: radial-gradient(circle at 50% 30%, var(--g-tint), transparent 70%), var(--glass-well); }
+.pl-forge-seal.is-yes .pl-forge-seal-mark { background: var(--green-bright); color: var(--on-green); border-color: var(--green-bright); }
+.pl-forge-seal.is-no { border: 2px solid var(--r-edge); opacity: 0.85; }
+.pl-forge-seal.is-no .pl-forge-seal-mark { background: var(--red); color: var(--on-red); border-color: var(--red); }
+.pl-forge-stamped { animation: pl-forge-stamp 0.42s var(--ease-pop); }
+@keyframes pl-forge-stamp { 0% { transform: scale(1.6) rotate(-8deg); opacity: 0.2; } 70% { transform: scale(0.94) rotate(2deg); opacity: 1; } 100% { transform: none; } }
+
+/* the void: a black hole that swallows selectors */
+.pl-forge-void { background: radial-gradient(60% 70% at 50% 50%, rgba(140, 70, 255, 0.18), transparent 70%), #030207; }
+.pl-forge-hole { position: relative; width: 150px; height: 150px; display: grid; place-items: center; }
+.pl-forge-hole i { position: absolute; inset: 0; border-radius: 50%; border: 3px solid transparent; border-top-color: rgba(185, 140, 255, 0.85); border-left-color: rgba(69, 229, 255, 0.45); animation: pl-forge-swirl 3.2s linear infinite; }
+.pl-forge-hole i:nth-child(2) { inset: 18px; animation-duration: 2.1s; border-top-color: rgba(255, 255, 255, 0.7); }
+.pl-forge-hole i:nth-child(3) { inset: 40px; animation-duration: 1.4s; background: radial-gradient(circle, #000 45%, rgba(80, 40, 160, 0.6) 100%); box-shadow: 0 0 40px rgba(140, 70, 255, 0.55), inset 0 0 18px #000; }
+@keyframes pl-forge-swirl { to { transform: rotate(360deg); } }
+.pl-forge-mote { position: absolute; left: 6%; top: 18%; padding: 0.15rem 0.5rem; border-radius: 999px; background: #f2f6ec; color: var(--ink-1); font-family: var(--mono); font-weight: 800; font-size: max(var(--text-floor), 0.8rem); pointer-events: none; animation: pl-forge-fall 1.4s cubic-bezier(.6, 0, .4, 1) forwards; }
+@keyframes pl-forge-fall { 0% { transform: none; opacity: 0; } 15% { opacity: 1; } 100% { left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(540deg) scale(0.1); opacity: 0; } }
+
+@media (max-width: 760px) {
+  .pl-forge-anvil { grid-template-columns: 1fr; }
+  .pl-forge-stage { min-height: 300px; }
+}
+@media (prefers-reduced-motion: reduce) { .pl-forge-hole i, .pl-forge-mote, .pl-forge-stamped { animation: none !important; } .pl-forge-mote { display: none; } }
+html.motion-off .pl-forge-hole i, html.motion-off .pl-forge-stamped { animation: none !important; }
+html.motion-off .pl-forge-mote { display: none; }
+
+/* the anvil's district bars */
+.pl-forge-districts { display: grid; gap: 0.4rem; }
+.pl-forge-district { --c: var(--diamond); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.6rem; align-items: center; font-size: max(var(--text-floor), 0.84rem); color: var(--text-dim); font-weight: 700; }
+.pl-forge-district > span:first-child { display: inline-flex; align-items: center; gap: 0.4rem; }
+.pl-forge-district b { color: var(--text); font-variant-numeric: tabular-nums; }
+.pl-forge-district-bar { grid-column: 1 / -1; height: 8px; border-radius: 999px; background: var(--ink-4); overflow: hidden; }
+.pl-forge-district-bar i { display: block; height: 100%; border-radius: inherit; background: var(--c); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 60%, transparent); }
+
+/* phones: the station to do next comes first */
+@media (max-width: 700px) { .pl-forge-grid > .station-glow { order: -1; } }
+
+/* the keeper's desk (owner only) */
+.pl-forge-desk > summary { cursor: pointer; font-weight: 800; font-size: max(var(--text-floor), 0.95rem); padding: 0.3rem 0; }
+.pl-forge-desk > .stack { margin-top: 0.5rem; }
+/* the simple card (engine/front.js) */
+.is-front .pl-forge-stage { min-height: 0; padding-block: 0.4rem; }
+.is-front .pl-forge-stage svg { max-height: min(300px, 29vh); }

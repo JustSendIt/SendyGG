@@ -1,0 +1,181 @@
+/* Hero Hall, plus the hero pieces every Kingdom hero building shares
+   (art, the active-hero strip, the roster card). Every font-size is
+   max(var(--text-floor), …); motion stops with reduced motion. */
+
+/* --- hero art ------------------------------------------------------------------------ */
+.pl-hero-art { --sz: 96px; position: relative; width: var(--sz); height: calc(var(--sz) * 1.2); flex: 0 0 auto; display: grid; place-items: end center; isolation: isolate; }
+.pl-hero-art::before { content: ""; position: absolute; inset: 12% 8% 4%; border-radius: 50%; background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--cls, var(--gold)) 38%, transparent), transparent 68%); z-index: -1; }
+.pl-hero-fig { width: 100%; height: 100%; transform-origin: 50% 92%; animation: pl-hero-bob 3.2s ease-in-out infinite; }
+.pl-hero-fig svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.45)); }
+@keyframes pl-hero-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3%); } }
+.pl-hero-art.pose-rest .pl-hero-fig { animation: none; transform: translateY(18%) rotate(-78deg) scale(0.86); }
+.pl-hero-art.pose-rest::after { content: "z z Z"; position: absolute; top: 4%; right: 2%; font-family: var(--font-disp); color: var(--diamond); font-size: max(var(--text-floor), calc(var(--sz) * 0.16)); letter-spacing: 0.1em; animation: pl-hero-zzz 2.4s ease-in-out infinite; }
+@keyframes pl-hero-zzz { 0% { opacity: 0; transform: translate(0, 6px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translate(8px, -12px); } }
+.pl-hero-art.pose-meditate .pl-hero-fig { animation: pl-hero-float 2.6s ease-in-out infinite; }
+.pl-hero-art.pose-meditate::after { content: ""; position: absolute; left: 10%; right: 10%; bottom: 0; height: 14%; border-radius: 50%; border: 2px solid var(--diamond); box-shadow: 0 0 16px var(--diamond); animation: pl-hero-ring 2.6s ease-in-out infinite; }
+@keyframes pl-hero-float { 0%, 100% { transform: translateY(-6%); } 50% { transform: translateY(-14%); } }
+@keyframes pl-hero-ring { 0%, 100% { opacity: 0.5; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.08); } }
+.pl-hero-art.pose-walk .pl-hero-fig { animation: pl-hero-step 0.55s ease-in-out infinite alternate; }
+@keyframes pl-hero-step { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-5%) rotate(3deg); } }
+.pl-hero-art.pose-ko .pl-hero-fig { animation: none; transform: translateY(16%) rotate(84deg) scale(0.86); filter: grayscale(0.85) brightness(0.7); }
+.pl-hero-art.pose-win .pl-hero-fig { animation: pl-hero-win 1.4s ease-in-out infinite; }
+@keyframes pl-hero-win { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-6%) scale(1.03); } }
+.pl-hero-art.pose-guard::after { content: "🛡️"; position: absolute; top: 0; right: 0; font-size: max(var(--text-floor), calc(var(--sz) * 0.2)); }
+
+/* --- the active-hero strip ------------------------------------------------------------------ */
+.pl-hero-strip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.9rem; align-items: center; padding: 0.7rem 1rem; border-radius: var(--r-4); background: radial-gradient(70% 140% at 0% 50%, color-mix(in srgb, var(--cls, var(--gold)) 16%, transparent), transparent 60%), var(--glass-hi); border: 1px solid color-mix(in srgb, var(--cls, var(--gold)) 35%, transparent); box-shadow: var(--shadow-2); }
+.pl-hero-strip.is-empty { grid-template-columns: auto minmax(0, 1fr) auto; }
+.pl-hero-ghost { font-size: max(var(--text-floor), 3rem); filter: grayscale(1) opacity(0.6); }
+.pl-hero-strip-main { display: grid; gap: 0.45rem; min-width: 0; }
+.pl-hero-name { font-size: max(var(--text-floor), 1.35rem); letter-spacing: 0.03em; color: var(--text); overflow-wrap: anywhere; }
+.pl-hero-meters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
+.pl-hero-pick { display: flex; flex-direction: column; gap: 0.3rem; align-items: stretch; max-width: 220px; }
+.pl-hero-pickbtn { display: flex; align-items: center; gap: 0.4rem; min-height: 44px; padding: 0.15rem 0.6rem 0.15rem 0.2rem; border-radius: var(--r-pill); border: 1.5px solid var(--ctl-fill-lo); background: var(--ctl-fill-lo); color: var(--ctl-ink); font: inherit; font-weight: 800; font-size: max(var(--text-floor), 0.85rem); cursor: pointer; overflow: hidden; }
+.pl-hero-pickbtn .pl-hero-art { --sz: 34px !important; }
+.pl-hero-pickbtn .pl-hero-art::before { display: none; }
+.pl-hero-pickbtn .pl-hero-fig { animation: none; }
+.pl-hero-pickbtn span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-hero-pickbtn[aria-pressed="true"] { background: var(--green-bright); border-color: var(--green-bright); box-shadow: 0 0 12px var(--glow-g); }
+.pl-hero-cap { gap: 0.35rem; flex-wrap: wrap; }
+
+/* --- the calling altar --------------------------------------------------------------------- */
+.pl-hero-altar { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 1rem; align-items: center; }
+.pl-hero-altar-art { display: grid; place-items: center; min-height: 200px; border-radius: var(--r-3); background: radial-gradient(60% 50% at 50% 70%, rgba(185, 140, 255, 0.28), transparent 70%), repeating-conic-gradient(from 0deg, rgba(185, 140, 255, 0.07) 0 10deg, transparent 10deg 20deg), var(--glass-well); border: 1px solid rgba(185, 140, 255, 0.35); }
+.pl-hero-classes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.pl-hero-class { display: grid; justify-items: center; gap: 0.1rem; padding: 0.4rem 0.3rem 0.5rem; border-radius: var(--r-3); border: 2px solid var(--ctl-fill-lo); background: var(--ctl-fill-lo); color: var(--ctl-ink); font: inherit; cursor: pointer; transition: transform var(--dur-1) ease; }
+.pl-hero-class:hover { transform: translateY(-3px); }
+.pl-hero-class b { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1rem); letter-spacing: 0.03em; }
+.pl-hero-class[aria-checked="true"] { background: var(--green-bright); border-color: var(--green-bright); box-shadow: 0 0 18px var(--glow-g); }
+.pl-hero-class .pl-hero-fig { animation: none; }
+.pl-hero-namerow { align-items: center; }
+.pl-hero-namein { flex: 1 1 180px; min-width: 0; min-height: 44px; font-family: var(--font-disp); font-size: max(var(--text-floor), 1.15rem); letter-spacing: 0.03em; }
+.pl-hero-blurb { color: var(--text-dim); font-size: max(var(--text-floor), 0.88rem); }
+.pl-hero-blurb b { color: var(--text); }
+.pl-hero-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 0.5rem; }
+
+/* --- the roster ---------------------------------------------------------------------------------- */
+.pl-hero-roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 0.9rem; }
+.pl-hero-card { display: grid; gap: 0.5rem; align-content: start; padding: 0.8rem; border-radius: var(--r-4); background: linear-gradient(180deg, color-mix(in srgb, var(--cls) 12%, transparent), transparent 40%), var(--glass-lo); border: 1.5px solid color-mix(in srgb, var(--cls) 40%, transparent); min-width: 0; }
+.pl-hero-portrait { position: relative; display: grid; place-items: center; min-height: 150px; border-radius: var(--r-3); background: radial-gradient(60% 60% at 50% 60%, color-mix(in srgb, var(--cls) 22%, transparent), transparent 70%), var(--glass-well); border: 1px solid var(--hair); overflow: hidden; }
+.pl-hero-lvl { position: absolute; top: 0.4rem; left: 0.6rem; font-family: var(--font-disp); color: var(--gold); font-size: max(var(--text-floor), 1.3rem); text-shadow: 0 2px 0 #3a2500; }
+.pl-hero-star { position: absolute; top: 0.45rem; right: 0.45rem; }
+.pl-hero-cardhead { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.pl-hero-cardhead .pl-hero-name { font-size: max(var(--text-floor), 1.25rem); }
+.pl-hero-sub { font-size: max(var(--text-floor), 0.82rem); margin-top: -0.35rem; }
+.pl-hero-card .pl-hero-meters { grid-template-columns: 1fr; gap: 0.35rem; }
+.pl-hero-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.3rem; }
+.pl-hero-stats > div { display: grid; justify-items: center; padding: 0.25rem 0.1rem; border-radius: var(--r-1); background: var(--glass-well); border: 1px solid var(--hair); min-width: 0; }
+.pl-hero-stats span { font-size: max(var(--text-floor), 0.95rem); line-height: 1.1; }
+.pl-hero-stats small { font-size: max(var(--text-floor), 0.62rem); color: var(--text-mute); font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-hero-stats b { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.05rem); }
+.pl-hero-levelrow { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; }
+.pl-hero-levelrow .field { flex: 1 1 130px; min-width: 0; }
+.pl-hero-levelrow .verb { flex: 1 1 150px; }
+.pl-hero-levelrow select { min-height: 44px; }
+details.pl-hero-more > summary { cursor: pointer; font-weight: 800; color: var(--text-dim); font-size: max(var(--text-floor), 0.86rem); min-height: 44px; display: flex; align-items: center; }
+details.pl-hero-more .row { align-items: end; }
+details.pl-hero-more .field { flex: 1 1 140px; }
+.pl-hero-none { padding: 0.4rem 0; }
+.pl-hero-scrollart { display: grid; place-items: center; }
+
+/* --- the royal treasury ------------------------------------------------------------------------- */
+.pl-hero-potgrid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.9rem; align-items: center; }
+.pl-hero-urn { font-size: max(var(--text-floor), 4rem); line-height: 1; filter: drop-shadow(0 0 18px var(--glow-o)); animation: pl-hero-bob 3.6s ease-in-out infinite; }
+.pl-hero-urn.is-empty { filter: grayscale(0.9) opacity(0.6); animation: none; }
+.pl-hero-decree { display: grid; gap: 0.5rem; padding: 0.7rem; border-radius: var(--r-3); background: repeating-linear-gradient(0deg, rgba(255, 179, 64, 0.04) 0 2px, transparent 2px 6px), var(--glass-well); border: 1px dashed var(--o-edge); }
+
+/* --- the hall of heroes ---------------------------------------------------------------------------- */
+.pl-hero-board { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 0.4rem; }
+.pl-hero-board li { display: grid; grid-template-columns: 2rem auto minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; padding: 0.25rem 0.6rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--hair); }
+.pl-hero-board .pl-hero-art::before { display: none; }
+.pl-hero-board .pl-hero-fig { animation: none; }
+.pl-hero-rank { font-family: var(--font-disp); color: var(--gold); text-align: center; font-size: max(var(--text-floor), 1.05rem); }
+.pl-hero-bname { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: max(var(--text-floor), 0.92rem); }
+.pl-hero-bname small { font-size: max(var(--text-floor), 0.78rem); font-weight: 700; }
+.pl-hero-blvl { font-family: var(--font-disp); font-weight: 400; color: var(--gold); font-size: max(var(--text-floor), 1rem); }
+
+@media (max-width: 760px) {
+  .pl-hero-strip { grid-template-columns: auto minmax(0, 1fr); }
+  .pl-hero-pick { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; max-width: none; }
+  .pl-hero-meters { grid-template-columns: 1fr; }
+  .pl-hero-altar { grid-template-columns: 1fr; }
+  .pl-hero-altar-art { min-height: 180px; }
+}
+@media (max-width: 420px) {
+  .pl-hero-strip.is-empty { grid-template-columns: 1fr; justify-items: start; }
+  .pl-hero-classes { gap: 0.3rem; }
+  .pl-hero-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-hero-fig, .pl-hero-art::after, .pl-hero-urn { animation: none !important; }
+}
+html.motion-off .pl-hero-fig, html.motion-off .pl-hero-art::after, html.motion-off .pl-hero-urn { animation: none !important; }
+.pl-hero-treasury .pl-hero-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pl-hero-treasury { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.pl-hero-altar .field select { max-width: 360px; }
+@media (max-width: 760px) { .pl-hero-treasury { grid-template-columns: 1fr; } }
+
+/* --- the battle stage (Monster Lair, Colosseum) ---------------------------------------------- */
+.pl-hero-battle { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 0.5rem; min-height: 290px; padding: 0.8rem 1rem 1.2rem; border-radius: var(--r-3); overflow: hidden; border: 1px solid var(--hair);
+  background: radial-gradient(60% 45% at 50% 100%, color-mix(in srgb, var(--region) 22%, transparent), transparent 70%), linear-gradient(180deg, #120d0a 0%, #1c140e 62%, #2a1d12 62%, #1a120b 100%); }
+.pl-hero-battle-side { display: grid; justify-items: center; gap: 0.6rem; min-width: 0; z-index: 1; }
+.pl-hero-battle-hp { width: min(100%, 220px); display: grid; gap: 0.2rem; }
+.pl-hero-battle-hptop { display: flex; justify-content: space-between; gap: 0.4rem; font-weight: 800; font-size: max(var(--text-floor), 0.85rem); }
+.pl-hero-battle-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.pl-hero-battle-hptop b { color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pl-hero-battle-track { height: 12px; border-radius: 999px; background: var(--ink-4); overflow: hidden; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6); }
+.pl-hero-battle-track i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #a33232, #ff6b6b); transition: width 0.2s linear; }
+.pl-hero-battle-track i.low { background: linear-gradient(90deg, #7a1d1d, #ff3b3b); }
+.pl-hero-battle-fig { display: grid; place-items: end center; min-height: 170px; transition: transform 0.6s var(--ease-out), filter 0.6s ease, opacity 0.6s ease; }
+.side-right .pl-hero-battle-fig .pl-hero-fig svg { transform: scaleX(-1); }
+.pl-hero-battle-side.is-ko .pl-hero-battle-fig { transform: translateY(14%) rotate(-12deg) scale(0.9); filter: grayscale(0.9) brightness(0.55); opacity: 0.75; }
+.pl-hero-battle-side.is-win .pl-hero-battle-fig { filter: drop-shadow(0 0 22px var(--gold)); }
+.pl-hero-battle-vs { align-self: center; font-family: var(--font-disp); font-size: max(var(--text-floor), 2.4rem); color: var(--gold); text-shadow: 0 3px 0 #3a2500, 0 0 18px var(--glow-o); z-index: 1; }
+.pl-hero-battle-banner { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(0.6); opacity: 0; pointer-events: none; z-index: 5; padding: 0.4rem 1.4rem; border-radius: 14px; font-family: var(--font-disp); font-size: max(var(--text-floor), clamp(1.8rem, 5vw, 3rem)); letter-spacing: 0.04em; white-space: nowrap; text-align: center; transition: transform 0.45s cubic-bezier(0.2, 2.2, 0.4, 1), opacity 0.25s ease; }
+.pl-hero-battle-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.pl-hero-battle-banner.win { color: var(--on-gold); background: linear-gradient(180deg, #ffe08a, var(--gold)); box-shadow: 0 0 40px var(--glow-o), 0 8px 0 var(--gold-deep); }
+.pl-hero-battle-banner.lose { color: #fff; background: linear-gradient(180deg, #c62828, #8a1414); box-shadow: 0 0 40px rgba(255, 93, 93, 0.5), 0 8px 0 #5a1010; }
+.pl-hero-battle-banner.info { color: var(--on-diamond); background: linear-gradient(180deg, #d6f4ff, var(--diamond)); box-shadow: 0 0 30px var(--d-edge); font-size: max(var(--text-floor), clamp(1.2rem, 3.6vw, 2rem)); }
+.pl-hero-battle-dice { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); font-size: max(var(--text-floor), 2.6rem); opacity: 0; z-index: 4; pointer-events: none; }
+.pl-hero-battle-dice.rolling { opacity: 1; animation: pl-hero-dice 0.3s linear infinite; }
+@keyframes pl-hero-dice { from { transform: translateX(-50%) rotate(0deg) scale(1.1); } to { transform: translateX(-50%) rotate(360deg) scale(1.1); } }
+@media (max-width: 560px) {
+  .pl-hero-battle { min-height: 250px; padding: 0.6rem 0.5rem 1rem; gap: 0.2rem; }
+  .pl-hero-battle-fig { min-height: 130px; }
+  .pl-hero-battle-vs { font-size: max(var(--text-floor), 1.6rem); }
+}
+@media (prefers-reduced-motion: reduce) { .pl-hero-battle-dice.rolling { animation: none; } .pl-hero-battle-fig, .pl-hero-battle-banner { transition: none; } }
+html.motion-off .pl-hero-battle-dice.rolling { animation: none; } html.motion-off .pl-hero-battle-fig, html.motion-off .pl-hero-battle-banner { transition: none; }
+
+/* a building redrawing for a newly picked hero, or a region redrawing for a new choice */
+.scene-body.pl-hero-switching .station, .pl-hero-stale { opacity: 0.55; pointer-events: none; transition: opacity 0.15s ease; }
+.pl-hero-stale { cursor: progress; }
+
+/* content never widens a card past its column */
+.pl-hero-card, .pl-hero-strip-main, .pl-hero-card .stack { grid-template-columns: minmax(0, 1fr); }
+.pl-hero-card .chip, .pl-hero-strip .chip, .pl-hero-cap .chip { white-space: normal; }
+.pl-hero-card .pl-hero-cap { flex-wrap: wrap; }
+@media (max-width: 480px) { .pl-hero-treasury .pl-hero-facts, .pl-hero-facts { grid-template-columns: 1fr; } .pl-hero-potgrid { grid-template-columns: 1fr; justify-items: center; } .pl-hero-potgrid > .pl-hero-facts { justify-self: stretch; } }
+/* both health bars sit on one line, whatever each fighter's height */
+.pl-hero-battle { align-items: stretch; }
+.pl-hero-battle-side { grid-template-rows: auto 1fr; }
+.pl-hero-battle-side .pl-hero-battle-fig { align-self: end; }
+@media (max-width: 560px) { .pl-hero-battle .pl-hero-art { --sz: 100px !important; } }
+
+/* --- page layout: strip + stations, the owner's desk ------------------------------------------- */
+.pl-hero-grid > .pl-hero-stripwrap { grid-column: 1 / -1; }
+@media (max-width: 760px) {
+  .pl-hero-grid > .station-glow { order: -2; }
+  .pl-hero-grid > .pl-hero-stripwrap { order: -1; }
+}
+details.pl-hero-desk { border-radius: var(--r-4); border: 1px dashed var(--o-edge); background: var(--glass-lo); padding: 0.4rem 0.9rem; }
+details.pl-hero-desk > summary { cursor: pointer; display: flex; align-items: center; gap: 0.7rem; min-height: 48px; font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.03em; color: var(--gold); font-size: max(var(--text-floor), 1.15rem); }
+details.pl-hero-desk > summary small { font-family: var(--font-body); font-weight: 800; color: var(--text-dim); font-size: max(var(--text-floor), 0.8rem); }
+details.pl-hero-desk[open] > summary { margin-bottom: 0.6rem; }
+.pl-hero-why { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+/* a verb the page hides until it can succeed */
+.verb[hidden] { display: none !important; }
+/* a reason chip is a sentence: it wraps on a phone instead of pushing the page sideways */
+.pl-hero-why > .chip { white-space: normal; max-width: 100%; border-radius: 14px; }
+/* the simple card (engine/front.js) */
+.is-front .pl-hero-class { padding-block: 0.3rem; }

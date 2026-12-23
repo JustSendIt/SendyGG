@@ -1,0 +1,129 @@
+/* The Send Sky Circuit (js/meta/circuit/hud.js): the dash, the lap clock, a race's card, the start lights, the pops, and
+   the Menu's sheet. The HUD's own regions (css/meta.css tokens): the dash where the ski readout sits (over the bottom
+   right), the clock and the race card at the top middle, the lights and GO in the middle band. */
+:root { --cir-ink: var(--ink-3, #14170f); --cir-lime: var(--green-bright, #c6f000); --cir-white: var(--ctl-2-fill, #f4f6f0); --cir-cyan: var(--neon-cyan, #45e5ff); --cir-gold: var(--gold, #ffb340); }
+
+/* ===== the dash ===== */
+.cir-dash { position: absolute; right: var(--g-r, 14px); bottom: calc(var(--g-b, 12px) + var(--low-h, 100px) + var(--g, 12px)); z-index: 3; pointer-events: none; display: grid; gap: 0.2rem; min-width: 9.5rem; padding: 0.35rem 0.75rem 0.45rem; border-radius: 16px; background: rgba(6, 9, 5, 0.86); border: 2px solid var(--cir-cyan); color: var(--text, #f2f6ec); font-variant-numeric: tabular-nums; opacity: 0; transition: opacity 0.25s ease; }
+.cir-dash.on { opacity: 1; }
+.cir-spdrow { display: flex; align-items: baseline; gap: 0.35rem; }
+.cir-spd { font-family: var(--font-disp, inherit); font-weight: 400; font-size: max(var(--text-floor), 2rem); line-height: 1; min-width: 3.2ch; text-align: right; }
+.cir-unit { font-size: max(var(--text-floor), 0.75rem); opacity: 0.75; font-weight: 700; }
+.cir-gear { margin-left: auto; min-width: 1.6em; text-align: center; padding: 0.05rem 0.4rem; border-radius: 8px; background: var(--cir-lime); color: var(--cir-ink); font-weight: 900; font-size: max(var(--text-floor), 1.05rem); }
+.cir-revbar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.cir-revs { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--cir-cyan), var(--cir-lime) 60%, var(--cir-gold) 85%, #ff1638); transition: width 0.06s linear; }
+.cir-dash.redline .cir-gear { background: #e0201a; color: #fff; }
+.cir-slide { min-height: 0; font-size: max(var(--text-floor), 0.78rem); font-weight: 800; color: var(--cir-white); }
+.cir-slide:empty { display: none; }
+.cir-dlap { display: none; flex-wrap: wrap; gap: 0.1rem 0.45rem; font-size: max(var(--text-floor), 0.76rem); font-weight: 700; }
+.cir-dlap b { color: var(--cir-lime); }
+.cir-dlap .cir-pos { color: var(--cir-gold); }
+
+/* ===== the lap clock and a race's card, top middle ===== */
+.cir-lap { position: absolute; left: 50%; top: calc(var(--g-t, 12px) + var(--top-off, 0px) + 0.2rem); z-index: 4; transform: translateX(-50%); pointer-events: none; display: none; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0.2rem 0.6rem; max-width: min(94vw, 620px); padding: 0.3rem 0.9rem; border-radius: var(--r-pill, 999px); background: rgba(6, 9, 5, 0.86); border: 1.5px solid rgba(0, 229, 255, 0.55); color: #f4f6f0; font-variant-numeric: tabular-nums; font-size: max(var(--text-floor), 0.86rem); white-space: nowrap; }
+.cir-lap.on { display: flex; }
+.cir-lap b { color: var(--cir-lime); }
+.cir-lap .cir-pos { color: var(--cir-gold); }
+.cir-now { font-weight: 800; }
+.cir-delta.up { color: var(--cir-lime); font-weight: 800; }
+.cir-delta.down { color: #ff5d5d; font-weight: 800; }
+.cir-race { position: absolute; left: 50%; top: calc(var(--g-t, 12px) + var(--top-off, 0px) + 2.8rem); z-index: 4; transform: translateX(-50%); display: none; justify-items: center; gap: 0.15rem; padding: 0.4rem 0.9rem; border-radius: 14px; background: rgba(6, 9, 5, 0.88); border: 1.5px solid rgba(255, 255, 255, 0.6); color: #f4f6f0; text-align: center; max-width: min(92vw, 520px); font-size: max(var(--text-floor), 0.86rem); pointer-events: none; }
+.cir-race.on { display: grid; }
+.cir-race b { color: var(--cir-white); font-size: max(var(--text-floor), 0.95rem); }
+.cir-race .cir-btn { pointer-events: auto; }
+.cir-dim { opacity: 0.75; }
+
+/* ===== the start lights, GO, the pops ===== */
+.cir-lights { position: absolute; left: 50%; top: 24%; z-index: 6; transform: translateX(-50%); display: none; gap: 0.6rem; padding: 0.6rem 0.9rem; border-radius: 16px; background: rgba(6, 9, 5, 0.9); border: 2px solid #1d2719; pointer-events: none; }
+.cir-lights.on { display: flex; }
+.cir-lights i { width: clamp(1.8rem, 7vw, 2.8rem); aspect-ratio: 1; border-radius: 50%; background: #3a0610; box-shadow: inset 0 0 0 3px #1a0208; }
+.cir-lights i.lit { background: #ff1638; box-shadow: 0 0 22px #ff1638, inset 0 0 0 3px #ff8a99; }
+.cir-go { position: absolute; left: 50%; top: 30%; z-index: 6; transform: translate(-50%, -50%); pointer-events: none; font-family: var(--font-disp, inherit); font-weight: 400; line-height: 1; letter-spacing: 0.04em; font-size: max(var(--text-floor), clamp(3.6rem, 14vw, 8rem)); color: var(--cir-lime); text-shadow: 0 0 30px rgba(158, 232, 31, 0.95), 0 6px 0 var(--cir-ink); opacity: 0; }
+.cir-go.on { opacity: 1; animation: cir-pop 0.9s var(--ease-out, ease-out); }
+@keyframes cir-pop { from { transform: translate(-50%, -50%) scale(1.5); } to { transform: translate(-50%, -50%) scale(1); } }
+.cir-pop { position: absolute; left: 50%; top: 38%; z-index: 6; transform: translateX(-50%); pointer-events: none; max-width: min(92vw, 560px); padding: 0.4rem 0.9rem; border-radius: 14px; background: rgba(6, 9, 5, 0.9); border: 1.5px solid var(--cir-lime); color: var(--text, #f2f6ec); text-align: center; font-weight: 800; font-size: max(var(--text-floor), 0.95rem); opacity: 0; transition: opacity 0.25s ease; }
+.cir-pop.on { opacity: 1; }
+.cir-pop.bad { border-color: #ff5d5d; }
+
+/* ===== the sheet ===== */
+.cir-sheet { display: grid; gap: 0.7rem; }
+.cir-intro { margin: 0; opacity: 0.85; }
+.cir-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.cir-tab { min-height: 44px; padding: 0.35rem 0.8rem; border-radius: var(--r-pill, 999px); border: 1.5px solid rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.05); color: inherit; font: inherit; font-weight: 800; font-size: max(var(--text-floor), 0.88rem); cursor: pointer; }
+.cir-tab[aria-selected="true"] { background: var(--cir-lime); color: var(--cir-ink); border-color: var(--cir-lime); }
+.cir-cars { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 0.7rem; }
+.cir-car { display: grid; gap: 0.35rem; align-content: start; padding: 0.7rem; border-radius: 14px; background: rgba(255, 255, 255, 0.04); border: 1.5px solid var(--k, var(--cir-cyan)); }
+.cir-car h4 { margin: 0; font-size: max(var(--text-floor), 1.02rem); }
+.cir-car p { margin: 0; font-size: max(var(--text-floor), 0.86rem); opacity: 0.85; }
+.cir-cls { color: var(--k, var(--cir-cyan)); font-weight: 800; font-size: max(var(--text-floor), 0.8rem); }
+.cir-specs { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.cir-specs li { padding: 0.08rem 0.45rem; border-radius: 8px; background: rgba(255, 255, 255, 0.08); font-variant-numeric: tabular-nums; font-size: max(var(--text-floor), 0.76rem); }
+.cir-paints { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.cir-paint { width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.3); background: var(--c); cursor: pointer; padding: 0; }
+@media (pointer: coarse), (max-width: 760px) { .cir-paint { width: 44px; height: 44px; } }
+.cir-paint[aria-checked="true"] { border-color: #fff; box-shadow: 0 0 0 2px var(--cir-ink), 0 0 0 4px #fff; }
+.cir-btn { justify-self: start; padding: 0.4rem 1rem; border-radius: var(--r-pill, 999px); border: 2px solid var(--cir-ink); background: var(--cir-lime); color: var(--cir-ink); font: inherit; font-weight: 900; font-size: max(var(--text-floor), 0.92rem); cursor: pointer; }
+.cir-btn:hover, .cir-btn:focus-visible { background: #c6f000; }
+.cir-btn.big { font-size: max(var(--text-floor), 1.05rem); padding: 0.55rem 1.3rem; }
+.cir-board { margin: 0; padding-left: 1.6rem; display: grid; gap: 0.15rem; }
+.cir-board li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0.6rem; font-variant-numeric: tabular-nums; }
+.cir-board li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cir-pane h4 { margin: 0.6rem 0 0.2rem; }
+.cir-how { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.4rem 0.8rem; margin: 0; }
+.cir-how dt { font-weight: 900; color: var(--cir-lime); }
+.cir-how dd { margin: 0; }
+
+/* ===== a phone: the dash low over the cluster, the clock a line at the top ===== */
+@media (max-width: 699px) {
+  .cir-dash { bottom: var(--band-b); min-width: 8rem; }
+  .meta-layer:has(> .meta-prompt.on) > .cir-dash { bottom: calc(var(--band-b) + var(--prompt-h) + 6px); }
+  .cir-lap { display: none !important; }
+  .cir-dlap:not(:empty) { display: flex; }
+  .cir-pop { top: 22%; }
+  .cir-race { top: calc(var(--g-t, 12px) + var(--top-off, 0px) + 4.2rem); }
+  .cir-board li { grid-template-columns: minmax(0, 1fr) auto; }
+  .cir-board li span.cir-dim { display: none; }
+  .cir-how { grid-template-columns: minmax(0, 1fr); }
+}
+html.motion-off .cir-go.on { animation: none; }
+@media (prefers-reduced-motion: reduce) { .cir-go.on { animation: none; } .cir-dash, .cir-pop { transition: none; } }
+
+/* ===== the Pit Stop: the car on its turntable, the options under it ===== */
+.cir-pit { display: grid; gap: 0.7rem; }
+.cir-pit-view { position: relative; border-radius: 16px; overflow: hidden; background: radial-gradient(ellipse at 50% 70%, #1d2719, #0c0e09 70%); border: 1.5px solid rgba(0, 229, 255, 0.35); }
+.cir-pit-canvas { display: block; width: 100%; height: clamp(180px, 34vh, 300px); }
+.cir-pit-name { position: absolute; left: 0.7rem; right: 0.7rem; bottom: 0.5rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.6rem; pointer-events: none; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8); }
+.cir-pit-name b { font-size: max(var(--text-floor), 1.05rem); }
+.cir-pit-name .cir-dim { font-size: max(var(--text-floor), 0.78rem); font-variant-numeric: tabular-nums; }
+.cir-pit-opts { display: grid; gap: 0.55rem; }
+.cir-opt { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); align-items: center; gap: 0.6rem; }
+.cir-opt-l { font-weight: 900; color: var(--cir-lime); font-size: max(var(--text-floor), 0.85rem); }
+.cir-chips, .cir-carpick { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
+.cir-chip { min-height: 40px; min-width: 40px; padding: 0.22rem 0.65rem; border-radius: var(--r-pill, 999px); border: 1.5px solid rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.05); color: inherit; font: inherit; font-weight: 800; font-size: max(var(--text-floor), 0.8rem); cursor: pointer; }
+.cir-chip[aria-checked="true"], .cir-chip[aria-pressed="true"] { background: var(--k, var(--cir-lime)); border-color: var(--k, var(--cir-lime)); color: var(--cir-ink); }
+.cir-carpick .cir-chip { border-color: var(--k); }
+.cir-num { min-width: 2.2ch; text-align: center; font-variant-numeric: tabular-nums; font-size: max(var(--text-floor), 1rem); }
+.cir-paint.cir-off { background: repeating-linear-gradient(45deg, #444 0 4px, #222 4px 8px); }
+.cir-pit-go { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-top: 0.3rem; }
+.cir-btn.ghost { background: transparent; color: inherit; border-color: rgba(255, 255, 255, 0.35); }
+@media (max-width: 699px) { .cir-opt { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; } }
+
+/* the item you hold (kit.js): left of the dash; tap it (or Q) to use it */
+.cir-item { position: absolute; right: calc(var(--g-r, 14px) + 11rem); bottom: calc(var(--g-b, 12px) + var(--low-h, 100px) + var(--g, 12px)); z-index: 3; display: none; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 0.55rem; max-width: min(46vw, 16rem); padding: 0.4rem 0.75rem; border-radius: 16px; border: 2px solid #f4f6f0; background: rgba(6, 9, 5, 0.88); color: #f4f6f0; font: inherit; font-size: max(var(--text-floor), 0.8rem); text-align: left; cursor: pointer; pointer-events: auto; }
+.cir-item.on { display: grid; animation: cir-pop 0.5s var(--ease-out, ease-out); }
+.cir-item .cir-item-ic { grid-row: span 2; font-size: max(var(--text-floor), 1.9rem); line-height: 1; }
+.cir-item b { color: var(--cir-lime); font-size: max(var(--text-floor), 0.92rem); }
+.cir-item:hover, .cir-item:focus-visible { border-color: var(--cir-lime); }
+/* the race's grid: Go, and the count (3, 2, 1, Send It!) */
+.cir-race .cir-go-row { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; pointer-events: auto; }
+.cir-race .cir-btn { justify-self: center; }
+.cir-race.under { visibility: hidden; }
+.cir-npc { pointer-events: auto; gap: 0.35rem; border-color: rgba(0, 229, 255, 0.7); }
+.cir-npc b { color: var(--cir-cyan, var(--neon-cyan, #45e5ff)); }
+.cir-npc .cir-opt { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }
+.cir-npc .cir-chips { display: flex; gap: 0.3rem; flex-wrap: wrap; justify-content: center; }
+.cir-count { position: absolute; left: 50%; top: 30%; z-index: 6; transform: translate(-50%, -50%); pointer-events: none; font-family: var(--font-disp, inherit); line-height: 1; font-size: max(var(--text-floor), clamp(4rem, 16vw, 9rem)); color: #fff; text-shadow: 0 0 28px rgba(255, 255, 255, 0.6), 0 6px 0 var(--cir-ink); opacity: 0; white-space: nowrap; }
+.cir-count.on { opacity: 1; animation: cir-pop 0.9s var(--ease-out, ease-out); }
+.cir-count.send { color: var(--cir-lime); text-shadow: 0 0 34px rgba(158, 232, 31, 0.95), 0 6px 0 var(--cir-ink); }
+@media (max-width: 699px) { .cir-item { right: auto; left: var(--g-l, 12px); max-width: 52vw; } }
+@media (prefers-reduced-motion: reduce) { .cir-item.on, .cir-count.on { animation: none; } }

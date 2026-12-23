@@ -1,0 +1,50 @@
+/* The Fields' play layer: plots of soil whose crops grow with the harvest. */
+.scene[data-loc="farm"] .play-grid > * { min-width: 0; }
+.pl-farm-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.1fr); gap: 0.6rem; align-items: end; }
+.pl-farm-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; align-items: end; }
+.pl-farm-four { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 0.6rem; align-items: end; }
+.pl-farm-plots { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+.pl-farm-plot {
+  display: grid; gap: 0.6rem; padding: 0.85rem; border-radius: var(--r-3);
+  background: radial-gradient(120% 80% at 50% 0%, rgba(198, 240, 0, 0.08), transparent 60%), linear-gradient(180deg, #1a140c, #0e0b06);
+  border: 1.5px solid rgba(168, 206, 0, 0.28); box-shadow: var(--shadow-1);
+}
+.pl-farm-plot.mine { border-color: var(--g-lit); box-shadow: 0 0 22px rgba(198, 240, 0, 0.18), var(--shadow-1); }
+.pl-farm-plot.closed { filter: grayscale(0.6); }
+.pl-farm-plot h4 { font-weight: 400; font-size: max(var(--text-floor), 1.2rem); color: var(--green-bright); line-height: 1.1; }
+.pl-farm-soil {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.15rem; padding: 0.55rem 0.5rem 0.4rem; border-radius: var(--r-2); min-height: 92px; align-items: end;
+  background: repeating-linear-gradient(180deg, #3b2614 0 14px, #2c1c0e 14px 22px), #3b2614; box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.6);
+}
+.pl-farm-crop { text-align: center; line-height: 1; transform-origin: 50% 100%; font-size: max(var(--text-floor), 1.1rem); }
+.pl-farm-soil.others .pl-farm-crop { opacity: 0.45; filter: grayscale(0.4); }
+.pl-farm-crop.s0 { opacity: 0.35; font-size: max(var(--text-floor), 0.8rem); }
+.pl-farm-crop.s1 { font-size: max(var(--text-floor), 1.15rem); }
+.pl-farm-crop.s2 { font-size: max(var(--text-floor), 1.55rem); animation: pl-farm-sway 3s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.pl-farm-crop.s3 { font-size: max(var(--text-floor), 2rem); animation: pl-farm-sway 2.4s ease-in-out infinite; animation-delay: var(--d, 0s); filter: drop-shadow(0 0 6px rgba(255, 210, 90, 0.55)); }
+@keyframes pl-farm-sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+.pl-farm-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 115px), 1fr)); gap: 0.45rem; }
+.pl-farm-stats .stat-icon { display: none; }
+.pl-farm-stats .stat-value { font-size: max(var(--text-floor), 1.1rem); }
+.pl-farm-plot .stat, .pl-farm-stats .stat { padding: 0.4rem 0.6rem; }
+.pl-farm-plot .stat-value { font-size: max(var(--text-floor), 1.1rem); }
+.pl-farm-harvest { color: var(--green-bright); }
+.pl-farm-tip { font-weight: 700; color: var(--gold); font-size: max(var(--text-floor), 0.85rem); }
+.pl-farm-more > summary { cursor: pointer; font-weight: 800; color: var(--text-dim); font-size: max(var(--text-floor), 0.88rem); }
+.pl-farm-more[open] > summary { margin-bottom: 0.5rem; color: var(--text); }
+.pl-farm-quote { font-weight: 700; color: var(--text-dim); font-size: max(var(--text-floor), 0.85rem); min-height: 1.4em; }
+.pl-farm-empty { display: grid; gap: 0.6rem; justify-items: center; text-align: center; color: var(--text-dim); }
+.pl-farm-empty .pl-farm-soil { width: min(100%, 420px); }
+.pl-farm-neighbour { display: flex; gap: 0.6rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 0.4rem 0.6rem; border-radius: var(--r-1); background: var(--ink-2); }
+.pl-farm-stale { color: var(--gold); }
+.pl-farm-almanac { list-style: none; display: grid; gap: 0.3rem; }
+.pl-farm-almanac li { display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; padding: 0.3rem 0.55rem; border-radius: var(--r-1); background: var(--ink-2); }
+.pl-farm-almanac li b { color: var(--green-bright); margin-left: auto; }
+@media (max-width: 720px) {
+  .pl-farm-head, .pl-farm-two { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .pl-farm-crop { animation: none !important; } }
+html.motion-off .pl-farm-crop { animation: none !important; }
+
+/* phones: a long status or countdown chip wraps instead of widening the page */
+.scene[data-loc="farm"] .scene-body .chip { white-space: normal; max-width: 100%; }

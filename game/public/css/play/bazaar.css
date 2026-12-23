@@ -1,0 +1,61 @@
+/* The NFT Bazaar's play layer: market stalls with striped awnings, the wares, the sign, the board. */
+.pl-bazaar-chat:empty { display: none; }
+.pl-bazaar-empty { padding: 0.6rem 0; }
+.pl-bazaar-stalls { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 1rem 0.8rem; padding-top: 0.4rem; }
+.pl-bazaar-stall {
+  --rar: #c9cfc0; position: relative; display: grid; gap: 0.55rem; align-content: start; padding: 1.4rem 0.85rem 0.85rem; border-radius: var(--r-3);
+  background: radial-gradient(90% 60% at 20% 0%, color-mix(in srgb, var(--rar) 16%, transparent), transparent 70%), var(--glass-well);
+  border: 2px solid color-mix(in srgb, var(--rar) 50%, transparent); box-shadow: var(--shadow-1); overflow: hidden;
+}
+.pl-bazaar-stall.rarity-uncommon, .pl-bazaar-grid .loot.rarity-uncommon { --rar: #7ee08a; }
+.pl-bazaar-stall.rarity-rare { --rar: var(--diamond); }
+.pl-bazaar-stall.rarity-epic { --rar: #b98cff; }
+.pl-bazaar-stall.rarity-legendary { --rar: var(--gold); }
+.pl-bazaar-stall.is-mine { border-style: dashed; border-color: var(--g-lit); }
+.pl-bazaar-awning {
+  position: absolute; inset: 0 0 auto 0; height: 14px;
+  background: repeating-linear-gradient(90deg, #c6f000 0 18px, #f4f6f0 18px 36px);
+  border-bottom-left-radius: 50% 8px; border-bottom-right-radius: 50% 8px; opacity: 0.9;
+}
+.pl-bazaar-stall.is-mine .pl-bazaar-awning { background: repeating-linear-gradient(90deg, var(--green-bright) 0 18px, #f2ffd0 18px 36px); }
+.pl-bazaar-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.6rem; align-items: center; }
+.pl-bazaar-ware {
+  display: grid; place-items: center; width: 58px; height: 58px; border-radius: 16px; font-size: max(var(--text-floor), 1.9rem);
+  background: radial-gradient(circle at 40% 30%, color-mix(in srgb, var(--rar) 32%, var(--ink-3)), var(--ink-1)); border: 2px solid color-mix(in srgb, var(--rar) 60%, transparent);
+}
+.pl-bazaar-who { display: grid; min-width: 0; }
+.pl-bazaar-name { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.2rem); color: var(--text); letter-spacing: 0.02em; line-height: 1.15; overflow-wrap: anywhere; }
+.pl-bazaar-who small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.78rem); overflow-wrap: anywhere; }
+.pl-bazaar-price { grid-column: 1 / -1; justify-self: start; padding: 0.2rem 0.75rem; border-radius: 999px; font-family: var(--font-disp); font-size: max(var(--text-floor), 1.1rem); letter-spacing: 0.02em; color: var(--gold); background: var(--o-tint); border: 1.5px solid var(--o-edge); }
+.pl-bazaar-price.is-eth { color: var(--diamond); background: var(--d-tint); border-color: var(--d-edge); }
+.pl-bazaar-stall .reward { white-space: normal; }
+.pl-bazaar-offers { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.pl-bazaar-offers .verb, .pl-bazaar-reprice .verb { min-height: 44px; padding: 0.35rem 0.8rem; }
+.pl-bazaar-reprice { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: end; }
+.pl-bazaar-reprice .field { flex: 1 1 140px; min-width: 0; }
+.pl-bazaar-faces { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.pl-bazaar-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.5rem; }
+.pl-bazaar-found:empty { display: none; }
+
+/* the owner's desk: a folded shelf at the bottom of the building */
+.pl-bazaar-fold { grid-column: 1 / -1; margin-top: 0.4rem; border-radius: var(--r-3); border: 1.5px dashed var(--o-edge); background: linear-gradient(180deg, var(--o-tint), transparent 70%), var(--glass-lo); }
+.pl-bazaar-fold > summary { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: baseline; padding: 0.8rem 1rem; cursor: pointer; list-style: none; }
+.pl-bazaar-fold > summary::-webkit-details-marker { display: none; }
+.pl-bazaar-fold > summary::before { content: "▸"; color: var(--gold); font-weight: 900; }
+.pl-bazaar-fold[open] > summary::before { content: "▾"; }
+.pl-bazaar-fold-t { font-weight: 400; color: var(--gold); font-size: max(var(--text-floor), 1.2rem); }
+.pl-bazaar-fold > summary small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.85rem); }
+.pl-bazaar-fold > .play-grid { padding: 0 0.8rem 0.8rem; }
+
+@media (max-width: 640px) {
+  .pl-bazaar-grid > .station-glow { order: -1; }
+  .pl-bazaar-ware { width: 48px; height: 48px; }
+}
+
+/* the picked currency, direction or slippage chip */
+.pl-bazaar-grid .chip.btnlike[aria-checked="true"] { background: var(--green-bright); border-color: var(--green-bright); box-shadow: 0 0 12px var(--glow-g); }
+
+/* the stalls' kind chips, and a season item's drawn icon on its stall */
+.pl-bazaar-kinds { flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.4rem; }
+.pl-bazaar-ware img { width: 44px; height: 44px; object-fit: contain; }
+.pl-bazaar-grid .loot-icon img { width: 40px; height: 40px; object-fit: contain; }

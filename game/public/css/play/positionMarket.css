@@ -1,0 +1,53 @@
+/* The Relic Exchange's play layer: relic cards in the hall, the stall, the traders, the appraiser. */
+.pl-positionMarket-chat:empty { display: none; }
+.pl-positionMarket-empty { padding: 0.6rem 0; }
+.pl-positionMarket-relics { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 0.8rem; }
+.pl-positionMarket-relic {
+  --rar: #c9cfc0; position: relative; display: grid; gap: 0.55rem; align-content: start; padding: 0.85rem; border-radius: var(--r-3);
+  background: radial-gradient(90% 60% at 20% 0%, color-mix(in srgb, var(--rar) 18%, transparent), transparent 70%), var(--glass-well);
+  border: 2px solid color-mix(in srgb, var(--rar) 50%, transparent); box-shadow: var(--shadow-1);
+}
+.pl-positionMarket-relic.rarity-rare { --rar: var(--diamond); }
+.pl-positionMarket-relic.rarity-epic { --rar: #b98cff; }
+.pl-positionMarket-relic.rarity-legendary { --rar: var(--gold); }
+.pl-positionMarket-relic.is-mine { border-style: dashed; border-color: var(--g-lit); }
+.pl-positionMarket-relic.is-mine::before { content: "YOUR RELIC"; position: absolute; top: -10px; left: 12px; padding: 0 8px; border-radius: 999px; background: var(--green-bright); color: var(--on-green); font-weight: 900; letter-spacing: 0.06em; font-size: max(var(--text-floor), 0.66rem); }
+.pl-positionMarket-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.6rem; align-items: center; }
+.pl-positionMarket-orb {
+  display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; font-size: max(var(--text-floor), 1.9rem);
+  background: radial-gradient(circle at 40% 30%, color-mix(in srgb, var(--rar) 34%, var(--ink-3)), var(--ink-1)); border: 2px solid color-mix(in srgb, var(--rar) 60%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--rar) 35%, transparent);
+}
+.pl-positionMarket-who { display: grid; min-width: 0; }
+.pl-positionMarket-name { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.2rem); color: var(--text); letter-spacing: 0.02em; line-height: 1.15; overflow-wrap: anywhere; }
+.pl-positionMarket-who small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.78rem); overflow-wrap: anywhere; }
+.pl-positionMarket-price { grid-column: 1 / -1; justify-self: start; padding: 0.2rem 0.75rem; border-radius: 999px; font-family: var(--font-disp); font-size: max(var(--text-floor), 1.1rem); letter-spacing: 0.02em; color: var(--gold); background: var(--o-tint); border: 1.5px solid var(--o-edge); }
+.pl-positionMarket-price.is-eth { color: var(--diamond); background: var(--d-tint); border-color: var(--d-edge); }
+.pl-positionMarket-relic .rewards { gap: 0.3rem; }
+.pl-positionMarket-relic .chip { white-space: normal; }
+.pl-positionMarket-offers { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.pl-positionMarket-offers .verb, .pl-positionMarket-reprice .verb { min-height: 44px; padding: 0.35rem 0.8rem; }
+.pl-positionMarket-reprice { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: end; }
+.pl-positionMarket-reprice .field { flex: 1 1 140px; min-width: 0; }
+.pl-positionMarket-faces { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.pl-positionMarket-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.5rem; }
+.pl-positionMarket-found:empty { display: none; }
+
+/* the owner's desk: a folded shelf at the bottom of the building */
+.pl-positionMarket-fold { grid-column: 1 / -1; margin-top: 0.4rem; border-radius: var(--r-3); border: 1.5px dashed var(--o-edge); background: linear-gradient(180deg, var(--o-tint), transparent 70%), var(--glass-lo); }
+.pl-positionMarket-fold > summary { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: baseline; padding: 0.8rem 1rem; cursor: pointer; list-style: none; }
+.pl-positionMarket-fold > summary::-webkit-details-marker { display: none; }
+.pl-positionMarket-fold > summary::before { content: "▸"; color: var(--gold); font-weight: 900; }
+.pl-positionMarket-fold[open] > summary::before { content: "▾"; }
+.pl-positionMarket-fold-t { font-weight: 400; color: var(--gold); font-size: max(var(--text-floor), 1.2rem); }
+.pl-positionMarket-fold > summary small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.85rem); }
+.pl-positionMarket-fold > .play-grid { padding: 0 0.8rem 0.8rem; }
+
+/* on a phone the glowing station (the thing to do now) comes first */
+@media (max-width: 640px) {
+  .pl-positionMarket-grid > .station-glow { order: -1; }
+  .pl-positionMarket-orb { width: 48px; height: 48px; }
+}
+
+/* the picked currency, direction or slippage chip */
+.pl-positionMarket-grid .chip.btnlike[aria-checked="true"] { background: var(--green-bright); border-color: var(--green-bright); box-shadow: 0 0 12px var(--glow-g); }

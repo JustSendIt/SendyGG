@@ -1,0 +1,66 @@
+/* Crossroads Inn's play layer: the signpost, your tab, the table of referrals. */
+.pl-referral-sign { display: flex; gap: 0.7rem; align-items: center; padding: 0.6rem 0.8rem; border-radius: var(--r-2); background: linear-gradient(180deg, rgba(176, 122, 62, 0.22), rgba(94, 58, 23, 0.18)); border: 1.5px dashed #b07a3e; }
+.pl-referral-sign.set { border-style: solid; border-color: var(--g-lit); background: linear-gradient(180deg, var(--g-tint), transparent); }
+.pl-referral-sign b { display: block; font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.03em; font-size: max(var(--text-floor), 1.1rem); }
+.pl-referral-sign small { display: block; font-size: max(var(--text-floor), 0.82rem); }
+.pl-referral-signpost { font-size: max(var(--text-floor), 2.3rem); line-height: 1; }
+.pl-referral-tabnums { gap: 0.4rem; }
+.pl-referral-roll { font-variant-numeric: tabular-nums; }
+.pl-referral-path { list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.pl-referral-path li { padding: 0.25rem 0.6rem; border-radius: 999px; border: 1.5px dashed var(--ink-5); color: var(--text-dim); font-weight: 800; font-size: max(var(--text-floor), 0.78rem); }
+.pl-referral-path li.done { border-style: solid; border-color: var(--g-lit); color: var(--green-bright); background: var(--g-wash); }
+.pl-referral-table { position: relative; height: clamp(300px, 40vw, 420px); border-radius: var(--r-3); overflow: hidden; border: 1px solid var(--hair); background: radial-gradient(60% 55% at 50% 50%, rgba(176, 122, 62, 0.16), transparent 70%), radial-gradient(120% 100% at 50% 0%, #1d1608, #080603 75%); }
+.pl-referral-tabletop { position: absolute; left: 30%; right: 30%; top: 32%; bottom: 32%; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #a0703c, #5e3a17 70%); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.6), inset 0 -6px 12px rgba(0, 0, 0, 0.4); }
+.pl-referral-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pl-referral-link { stroke: var(--ink-5); stroke-width: 2.5; stroke-dasharray: 7 6; }
+.pl-referral-link.paid { stroke: var(--green-bright); stroke-width: 3; animation: pl-referral-flow 1.2s linear infinite; filter: drop-shadow(0 0 4px rgba(198, 240, 0, 0.6)); }
+@keyframes pl-referral-flow { to { stroke-dashoffset: -26; } }
+.pl-referral-seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 0.05rem; min-width: 74px; padding: 0.35rem 0.45rem; border-radius: 16px; background: rgba(12, 14, 9, 0.92); border: 1.5px solid var(--ink-5); cursor: help; }
+.pl-referral-seat.paid { border-color: var(--g-lit); box-shadow: 0 0 14px var(--glow-g); }
+.pl-referral-seat.me { border-color: var(--gold); box-shadow: 0 0 18px var(--glow-o); }
+.pl-referral-seat.banned { border-color: var(--red); opacity: 0.75; }
+.pl-referral-seat.pulse { animation: pl-referral-pop 0.9s cubic-bezier(0.2, 2.2, 0.4, 1); }
+@keyframes pl-referral-pop { from { transform: translate(-50%, -50%) scale(0.6); } }
+.pl-referral-seatface { font-size: max(var(--text-floor), 1.7rem); line-height: 1.1; }
+.pl-referral-seat small { font-weight: 800; font-size: max(var(--text-floor), 0.72rem); white-space: nowrap; }
+.pl-referral-badge { position: absolute; top: -8px; right: -8px; min-width: 22px; height: 22px; padding: 0 6px; display: grid; place-items: center; border-radius: 999px; background: var(--gold); color: var(--on-gold); font-weight: 900; font-size: max(var(--text-floor), 0.72rem); }
+.pl-referral-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.8rem); }
+.pl-referral-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.pl-referral-key { display: inline-block; width: 22px; height: 0; border-top: 3px dashed var(--ink-5); }
+.pl-referral-key.paid { border-top: 3px solid var(--green-bright); }
+.pl-referral-key.num { width: auto; height: auto; border: 0; padding: 0 6px; border-radius: 999px; background: var(--gold); color: var(--on-gold); font-size: max(var(--text-floor), 0.72rem); }
+.pl-referral-book { display: grid; gap: 0.3rem; }
+.pl-referral-booktitle { font-weight: 900; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; font-size: max(var(--text-floor), 0.72rem); }
+.pl-referral-bookrow { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; padding: 0.3rem 0.55rem; border-radius: var(--r-1); background: var(--glass-well); font-size: max(var(--text-floor), 0.85rem); }
+.pl-referral-regulars { display: grid; gap: 0.4rem; }
+.pl-referral-regular { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.2rem 0.6rem; align-items: center; padding: 0.4rem 0.55rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--hair); }
+.pl-referral-regular .verb { grid-column: 1 / -1; justify-self: start; min-height: 44px; padding: 0.4rem 0.9rem; font-size: max(var(--text-floor), 0.88rem); flex-wrap: nowrap; }
+.pl-referral-face { font-size: max(var(--text-floor), 1.8rem); }
+.pl-referral-who small { display: block; font-size: max(var(--text-floor), 0.8rem); }
+.pl-referral-owner { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0.9rem; align-items: start; }
+.pl-referral-kvs { display: grid; gap: 0.25rem; padding: 0.5rem 0.7rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px dashed var(--g-edge); }
+.pl-referral-kv { display: flex; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; font-size: max(var(--text-floor), 0.85rem); }
+.pl-referral-kv span { color: var(--text-dim); font-weight: 700; }
+@media (max-width: 640px) {
+  .pl-referral-owner { grid-template-columns: 1fr; }
+  .pl-referral-seat { min-width: 54px; max-width: 76px; padding: 0.25rem 0.3rem; }
+  .pl-referral-seat small { white-space: normal; text-align: center; line-height: 1.1; }
+  .pl-referral-seatface { font-size: max(var(--text-floor), 1.3rem); }
+}
+@media (prefers-reduced-motion: reduce) { .pl-referral-link.paid, .pl-referral-seat.pulse { animation: none; } }
+html.motion-off .pl-referral-link.paid, html.motion-off .pl-referral-seat.pulse { animation: none; }
+.scene[data-loc="referral"] .station-actions .verb { flex-wrap: nowrap; }
+/* folded drawers: secondary stations and the owner's desk */
+.pl-referral-fold { margin-top: 1rem; border-radius: var(--r-3); border: 1px solid var(--hair); background: var(--glass-lo); }
+.pl-referral-fold > .play-grid { padding: 0 0.8rem 0.8rem; }
+.pl-referral-foldsum { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 0.5rem; min-height: 48px; padding: 0.6rem 1rem; font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.03em; color: var(--region); font-size: max(var(--text-floor), 1.1rem); }
+.pl-referral-foldsum::-webkit-details-marker { display: none; }
+.pl-referral-foldsum::after { content: "▸"; margin-left: auto; color: var(--text-dim); transition: transform var(--dur-2) ease; }
+.pl-referral-fold[open] > .pl-referral-foldsum::after { transform: rotate(90deg); }
+.pl-referral-foldsum:hover { background: var(--g-wash); border-radius: var(--r-3); }
+/* on a phone the glowing station (the next thing to do) comes first */
+@media (max-width: 640px) { .scene[data-loc="referral"] .play-grid > .station-glow { order: -1; } }
+.pl-referral-addr { width: 100%; min-width: 0; box-sizing: border-box; font-family: var(--font-mono, monospace); font-size: max(var(--text-floor), 0.85rem); }
+
+/* phones: a long status or countdown chip wraps instead of widening the page */
+.scene[data-loc="referral"] .scene-body .chip { white-space: normal; max-width: 100%; }

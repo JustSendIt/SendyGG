@@ -1,0 +1,63 @@
+/* The Pooled Vault's play layer: a share meter, a lending desk, a loan book with clocks, and a hall of defaulted NFTs on plinths. */
+.pl-lendVault-chat:empty { display: none; }
+.pl-lendVault-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); gap: 0.5rem; }
+.pl-lendVault-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 0.5rem; }
+.pl-lendVault-quote, .pl-lendVault-hint { margin: 0; font-weight: 800; color: var(--gold); font-size: max(var(--text-floor), 0.88rem); }
+.pl-lendVault-frozen { margin: 0; padding: 0.5rem 0.7rem; border-radius: var(--r-3); border: 1.5px solid var(--d-edge); background: var(--d-tint); color: var(--diamond); font-weight: 900; font-size: max(var(--text-floor), 0.9rem); }
+
+/* the desk: each collection's terms as a small card, then the NFTs to pick */
+.pl-lendVault-terms { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 0.5rem; }
+.pl-lendVault-term { display: grid; gap: 0.15rem; padding: 0.5rem 0.65rem; border-radius: var(--r-3); background: var(--glass-well); border: 1px solid var(--d-edge); font-size: max(var(--text-floor), 0.85rem); font-weight: 700; }
+.pl-lendVault-term b { font-weight: 900; color: var(--diamond); }
+.pl-lendVault-term.is-off { opacity: 0.7; border-style: dashed; }
+.pl-lendVault-term .countdown { font-size: max(var(--text-floor), 0.8rem); }
+.pl-lendVault-max { color: var(--gold); font-weight: 900; }
+.pl-lendVault-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 0.5rem; }
+.pl-lendVault-pick { display: grid; gap: 0.25rem; padding: 0.35rem; border-radius: 10px; border: 2px solid var(--ctl-fill-lo); background: var(--ctl-fill-lo); color: var(--ctl-ink); font: inherit; font-weight: 800; font-size: max(var(--text-floor), 0.72rem); line-height: 1.15; cursor: pointer; overflow-wrap: anywhere; }
+.pl-lendVault-pick.is-on { background: var(--green-bright); border-color: var(--green-bright); box-shadow: 0 0 14px var(--glow-g); }
+.pl-lendVault-img { width: 100%; aspect-ratio: 5 / 7; object-fit: contain; border-radius: 8px; background: #0a0e1a; display: block; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5); }
+
+/* the loan book */
+.pl-lendVault-rows { display: grid; gap: 0.6rem; }
+.pl-lendVault-row { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 0.8rem; align-items: start; padding: 0.7rem; border-radius: var(--r-3); background: linear-gradient(90deg, rgba(240, 196, 80, 0.07), transparent 60%), var(--glass-well); border: 1px solid var(--d-edge); }
+.pl-lendVault-row.is-dead { border-color: var(--red); box-shadow: 0 0 22px rgba(255, 93, 93, 0.25); }
+.pl-lendVault-rowhead { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: center; }
+.pl-lendVault-rowhead b { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.1rem); color: var(--gold); }
+.pl-lendVault-what { font-weight: 800; color: var(--text-dim); font-size: max(var(--text-floor), 0.85rem); }
+.pl-lendVault-parties { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; font-weight: 800; font-size: max(var(--text-floor), 0.88rem); }
+.pl-lendVault-parties i { font-style: normal; color: var(--text-mute); font-weight: 700; }
+.pl-lendVault-row .station-actions .verb { padding: 0.55rem 0.9rem; font-size: max(var(--text-floor), 0.9rem); }
+.pl-lendVault-clock { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.6rem; border-radius: 999px; font-weight: 900; font-size: max(var(--text-floor), 0.85rem); border: 1.5px solid var(--d-edge); color: var(--diamond); background: var(--d-tint); }
+.pl-lendVault-clock .countdown { padding: 0; border: 0; background: none; color: inherit; font-size: max(var(--text-floor), 1em); }
+.pl-lendVault-clock.is-amber { border-color: var(--o-edge); color: var(--gold); background: var(--o-tint); }
+.pl-lendVault-clock.is-red { border-color: var(--r-edge); color: var(--red); background: var(--r-tint); }
+.pl-lendVault-clock.is-late { border-color: var(--red); color: #fff; background: #a32020; animation: pl-lendVault-pulse 0.9s ease-in-out infinite alternate; }
+.pl-lendVault-clock.is-dead { border-color: var(--red); color: #fff; background: #5a0f0f; }
+.pl-lendVault-none { display: grid; justify-items: center; gap: 0.2rem; text-align: center; padding: 0.6rem; }
+.pl-lendVault-none span { font-size: max(var(--text-floor), 2.6rem); }
+.pl-lendVault-none p { margin: 0; color: var(--text-dim); }
+
+/* the hall: NFTs on plinths with their price tags */
+.pl-lendVault-hall { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 0.8rem; }
+.pl-lendVault-plinth { display: grid; gap: 0.3rem; justify-items: center; text-align: center; padding: 0.7rem 0.6rem 0.6rem; border-radius: var(--r-3); background: linear-gradient(180deg, transparent 55%, rgba(176, 108, 240, 0.18)), var(--glass-well); border: 1px solid var(--d-edge); border-bottom: 6px solid rgba(176, 108, 240, 0.55); }
+.pl-lendVault-plinth .pl-lendVault-img { max-width: 120px; }
+.pl-lendVault-plinth b { font-weight: 900; font-size: max(var(--text-floor), 0.95rem); }
+.pl-lendVault-plinth small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.8rem); }
+.pl-lendVault-price { padding: 0.1rem 0.6rem; border-radius: 999px; background: var(--o-tint); border: 1.5px solid var(--o-edge); color: var(--gold); font-weight: 900; font-size: max(var(--text-floor), 0.9rem); }
+.pl-lendVault-plinth .station-actions { justify-content: center; }
+.pl-lendVault-plinth .verb { padding: 0.5rem 0.8rem; font-size: max(var(--text-floor), 0.88rem); }
+.pl-lendVault-list { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.3rem; font-weight: 700; font-size: max(var(--text-floor), 0.88rem); }
+
+@keyframes pl-lendVault-pulse { from { box-shadow: 0 0 0 rgba(255, 93, 93, 0); } to { box-shadow: 0 0 16px rgba(255, 93, 93, 0.8); } }
+@media (prefers-reduced-motion: reduce) { .pl-lendVault-clock.is-late { animation: none; } }
+html.motion-off .pl-lendVault-clock.is-late { animation: none; }
+@media (max-width: 520px) { .pl-lendVault-row { grid-template-columns: 64px minmax(0, 1fr); gap: 0.6rem; padding: 0.55rem; } }
+
+/* folded shelves at the bottom of the building */
+.pl-lendVault-fold { grid-column: 1 / -1; display: grid; gap: 0.8rem; }
+.pl-lendVault-fold > summary { list-style: none; cursor: pointer; justify-self: start; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; padding: 0.6rem 1.15rem; border-radius: 18px; background: var(--ctl-fill); color: var(--ctl-ink); border: 2px solid var(--ctl-fill); font-weight: 900; font-size: max(var(--text-floor), 1rem); box-shadow: 0 4px 0 var(--green-dark); }
+.pl-lendVault-fold > summary::-webkit-details-marker { display: none; }
+.pl-lendVault-fold > summary::after { content: "▾"; transition: transform var(--dur-2) ease; }
+.pl-lendVault-fold[open] > summary::after { transform: rotate(180deg); }
+.pl-lendVault-fold > summary:hover { background: var(--ctl-fill-hi); }
+.pl-lendVault-fold > summary small { font-weight: 700; font-size: max(var(--text-floor), 0.8rem); opacity: 0.85; }

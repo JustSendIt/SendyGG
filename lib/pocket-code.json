@@ -1,0 +1,17 @@
+{
+  "comment": "Runtime code hashes of the pocket diamonds (Send, ImmutableSend) that earlier builds of the game forged, one entry per build, derived from that build's artifacts by game/tools/pocket-code.mjs --add (V11 of the 27fd58f check). The cast guard (game/gate/cast.mjs) knows these besides the running build's own, so a pocket forged before a save recorded its builds keeps its crown door. Never edit by hand.",
+  "builds": [
+    {
+      "commit": "5965e751fb0501e6545e10eef46863ce7c243287",
+      "profile": "production",
+      "code": {
+        "Send": "0x8965bdc8dd22964411baa1f26d674cf60e962be1e76a6d3d04fac76f14fe8126",
+        "ImmutableSend": "0xdbb922ac41656632ee7361e2f616947199b4259a3f45f823085d6a7079b9ef9e"
+      },
+      "buildInfo": {
+        "Send": "solc-0_8_34-7749c982cbc7871c0abe88e2ad0669febb0d4775",
+        "ImmutableSend": "solc-0_8_34-358807e108458f3a63e677290a09f0b3d57e049c"
+      }
+    }
+  ]
+}

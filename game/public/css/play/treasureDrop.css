@@ -1,0 +1,78 @@
+/* The Sky Dock's play layer: the sky of balloons, the landing pad, the logs. */
+.pl-treasureDrop-air {
+  position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 0.8rem 1.1rem; min-height: 250px; padding: 1.2rem 1rem 2.6rem; border-radius: var(--r-3); overflow: hidden;
+  background: linear-gradient(180deg, #16314a 0%, #1f4a6b 45%, #3b6f8f 80%, #5c8a6a 100%);
+  border: 1px solid var(--d-edge);
+}
+.pl-treasureDrop-clouds {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0.55;
+  background: radial-gradient(60px 22px at 12% 22%, rgba(255, 255, 255, 0.5), transparent 70%), radial-gradient(90px 26px at 18% 26%, rgba(255, 255, 255, 0.35), transparent 70%),
+    radial-gradient(80px 24px at 72% 16%, rgba(255, 255, 255, 0.45), transparent 70%), radial-gradient(110px 30px at 80% 20%, rgba(255, 255, 255, 0.3), transparent 70%),
+    radial-gradient(70px 20px at 46% 52%, rgba(255, 255, 255, 0.22), transparent 70%);
+  animation: pl-treasureDrop-drift 40s linear infinite alternate;
+}
+.pl-treasureDrop-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 1.8rem; background: repeating-linear-gradient(90deg, #6b4a25 0 18px, #5a3d1e 18px 36px); border-top: 3px solid #8a6534; }
+.pl-treasureDrop-empty { position: relative; align-self: center; max-width: 30rem; }
+.pl-treasureDrop-balloon {
+  position: relative; z-index: 1; display: grid; justify-items: center; gap: 0; width: 128px; padding: 0.2rem 0.2rem 0.4rem; border: 0; border-radius: var(--r-3); background: transparent; color: var(--text); cursor: pointer; font: inherit;
+  animation: pl-treasureDrop-bob 3.2s ease-in-out infinite; animation-delay: calc(var(--k) * -0.55s);
+}
+.pl-treasureDrop-balloon:focus-visible { outline-offset: 4px; }
+.pl-treasureDrop-envelope { font-size: max(var(--text-floor), 3.2rem); line-height: 1; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35)); }
+.pl-treasureDrop-rope { width: 2px; height: 18px; background: rgba(255, 255, 255, 0.7); }
+.pl-treasureDrop-crate {
+  --rar: #c9cfc0; display: grid; place-items: center; width: 48px; height: 44px; border-radius: 8px; font-size: max(var(--text-floor), 1.5rem);
+  background: linear-gradient(180deg, #a87b45, #7a5329); border: 2px solid color-mix(in srgb, var(--rar) 70%, #4a3015); box-shadow: 0 0 12px color-mix(in srgb, var(--rar) 40%, transparent);
+}
+.pl-treasureDrop-crate.rarity-rare { --rar: var(--diamond); } .pl-treasureDrop-crate.rarity-epic { --rar: #b98cff; } .pl-treasureDrop-crate.rarity-legendary { --rar: var(--gold); }
+.pl-treasureDrop-tag { margin-top: 0.3rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: rgba(2, 3, 1, 0.72); font-weight: 800; font-size: max(var(--text-floor), 0.72rem); line-height: 1.3; text-align: center; max-width: 100%; overflow-wrap: anywhere; }
+.pl-treasureDrop-balloon.is-mine .pl-treasureDrop-envelope { filter: drop-shadow(0 0 14px var(--green-bright)) drop-shadow(0 0 6px var(--green-bright)); }
+.pl-treasureDrop-balloon.is-mine .pl-treasureDrop-tag { background: var(--green-bright); color: var(--on-green); }
+.pl-treasureDrop-balloon.is-caught, .pl-treasureDrop-balloon.is-closed { animation: none; opacity: 0.6; }
+.pl-treasureDrop-balloon.is-picked .pl-treasureDrop-tag { outline: 2px solid var(--gold); outline-offset: 2px; }
+.pl-treasureDrop-balloon.is-new { animation: pl-treasureDrop-arrive 1.1s var(--ease-out) both, pl-treasureDrop-bob 3.2s ease-in-out 1.1s infinite; }
+.pl-treasureDrop-pad { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.9rem; align-items: center; padding: 0.8rem 0.9rem; border-radius: var(--r-3); background: var(--glass-well); border: 1px solid var(--hair); }
+.pl-treasureDrop-prize {
+  --rar: #c9cfc0; display: grid; place-items: center; width: 84px; height: 84px; border-radius: var(--r-3); font-size: max(var(--text-floor), 2.8rem);
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--rar) 26%, var(--ink-3)), var(--ink-1)); border: 2px solid color-mix(in srgb, var(--rar) 60%, transparent);
+}
+.pl-treasureDrop-prize.rarity-rare { --rar: var(--diamond); } .pl-treasureDrop-prize.rarity-epic { --rar: #b98cff; } .pl-treasureDrop-prize.rarity-legendary { --rar: var(--gold); }
+.pl-treasureDrop-h { font-family: var(--font-disp); font-weight: 400; color: var(--gold); font-size: max(var(--text-floor), 1rem); letter-spacing: 0.02em; }
+.pl-treasureDrop-name { font-family: var(--font-disp); font-weight: 400; color: var(--diamond); font-size: max(var(--text-floor), 1.2rem); letter-spacing: 0.02em; }
+.pl-treasureDrop-ok { color: var(--green-bright); font-weight: 800; }
+.pl-treasureDrop-cast { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.pl-treasureDrop-cast .verb { min-height: 44px; padding: 0.35rem 0.8rem; }
+.pl-treasureDrop-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.5rem; }
+.pl-treasureDrop-ticket { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.4rem 0.6rem; align-items: center; padding: 0.55rem 0.75rem; border-radius: var(--r-2); background: repeating-linear-gradient(135deg, var(--d-tint) 0 8px, transparent 8px 16px), var(--glass-well); border: 1px dashed var(--d-edge); }
+.pl-treasureDrop-ticket > span:first-child { font-size: max(var(--text-floor), 1.6rem); }
+.pl-treasureDrop-ticket code { font-family: var(--mono); font-size: max(var(--text-floor), 0.8rem); color: var(--diamond); overflow-wrap: anywhere; }
+.pl-treasureDrop-ticket .chip { white-space: normal; grid-column: 1 / -1; justify-self: start; }
+.pl-treasureDrop-ticket b { display: block; }
+.pl-treasureDrop-log { display: grid; gap: 0.35rem; max-height: 320px; overflow-y: auto; padding-right: 0.2rem; }
+.pl-treasureDrop-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.3rem 0.55rem; border-radius: var(--r-1); background: var(--glass-well); border: 1px solid var(--hair); font-size: max(var(--text-floor), 0.88rem); }
+.pl-treasureDrop-row b { flex: 1 1 140px; }
+.pl-treasureDrop-row .verb { min-height: 44px; padding: 0.3rem 0.7rem; }
+
+@keyframes pl-treasureDrop-bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-9px) rotate(2deg); } }
+@keyframes pl-treasureDrop-arrive { from { transform: translateY(-220px) scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pl-treasureDrop-drift { from { background-position: 0 0; } to { background-position: 120px 0; } }
+@media (prefers-reduced-motion: reduce) { .pl-treasureDrop-balloon, .pl-treasureDrop-balloon.is-new, .pl-treasureDrop-clouds { animation: none; } }
+html.motion-off .pl-treasureDrop-balloon, html.motion-off .pl-treasureDrop-balloon.is-new, html.motion-off .pl-treasureDrop-clouds { animation: none; }
+
+@media (max-width: 520px) {
+  .pl-treasureDrop-air { gap: 0.6rem; padding: 0.9rem 0.4rem 2.4rem; }
+  .pl-treasureDrop-balloon { width: 96px; }
+  .pl-treasureDrop-envelope { font-size: max(var(--text-floor), 2.6rem); }
+  .pl-treasureDrop-pad { grid-template-columns: 1fr; justify-items: start; }
+}
+
+/* the Owner's desk: every owner-only station, folded at the bottom */
+.pl-treasureDrop-desk > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.8rem; cursor: pointer; list-style: none; }
+.pl-treasureDrop-desk > summary::-webkit-details-marker { display: none; }
+.pl-treasureDrop-desk > summary::before { content: "▸"; color: var(--gold); font-size: max(var(--text-floor), 1.1rem); transition: transform var(--dur-2) ease; }
+.pl-treasureDrop-desk[open] > summary::before { transform: rotate(90deg); }
+.pl-treasureDrop-desk-title { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.02em; color: var(--gold); font-size: max(var(--text-floor), 1.2rem); }
+.pl-treasureDrop-desk > summary small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.85rem); }
+.pl-treasureDrop-desk .station { box-shadow: none; background: var(--glass-well); }
+/* on a phone the glowing station (the thing to do now) comes first */
+@media (max-width: 640px) { .pl-treasureDrop-grid > .station-glow { order: -1; } }

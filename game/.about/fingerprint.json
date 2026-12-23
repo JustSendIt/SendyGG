@@ -1,0 +1,1767 @@
+{
+  "modules": [
+    {
+      "id": "ledger",
+      "title": "Ledger and admin",
+      "group": "Send",
+      "facets": 2,
+      "functions": 28
+    },
+    {
+      "id": "hero",
+      "title": "Heroes",
+      "group": "Kingdoms",
+      "facets": 2,
+      "functions": 22
+    },
+    {
+      "id": "heroDrop",
+      "title": "Hero drops",
+      "group": "Kingdoms",
+      "facets": 1,
+      "functions": 9
+    },
+    {
+      "id": "train",
+      "title": "Training",
+      "group": "Kingdoms",
+      "facets": 1,
+      "functions": 8
+    },
+    {
+      "id": "quest",
+      "title": "Quests",
+      "group": "Kingdoms",
+      "facets": 1,
+      "functions": 17
+    },
+    {
+      "id": "monster",
+      "title": "Monsters",
+      "group": "Kingdoms",
+      "facets": 2,
+      "functions": 24
+    },
+    {
+      "id": "arena",
+      "title": "Arena",
+      "group": "Kingdoms",
+      "facets": 1,
+      "functions": 24
+    },
+    {
+      "id": "treasure",
+      "title": "Treasures",
+      "group": "Kingdoms",
+      "facets": 1,
+      "functions": 14
+    },
+    {
+      "id": "equip",
+      "title": "Armoury",
+      "group": "Kingdoms",
+      "facets": 2,
+      "functions": 20
+    },
+    {
+      "id": "shop",
+      "title": "Shop",
+      "group": "Kingdoms",
+      "facets": 1,
+      "functions": 12
+    },
+    {
+      "id": "craft",
+      "title": "Crafting",
+      "group": "Kingdoms",
+      "facets": 2,
+      "functions": 10
+    },
+    {
+      "id": "treasureDrop",
+      "title": "Treasure drops",
+      "group": "Kingdoms",
+      "facets": 1,
+      "functions": 14
+    },
+    {
+      "id": "exchange",
+      "title": "Exchange",
+      "group": "Kingdoms",
+      "facets": 1,
+      "functions": 12
+    },
+    {
+      "id": "amm",
+      "title": "Send DEX",
+      "group": "Send Farms",
+      "facets": 3,
+      "functions": 30
+    },
+    {
+      "id": "twap",
+      "title": "Price oracle",
+      "group": "Send Farms",
+      "facets": 1,
+      "functions": 14
+    },
+    {
+      "id": "referral",
+      "title": "Referrals",
+      "group": "Send Farms",
+      "facets": 1,
+      "functions": 16
+    },
+    {
+      "id": "revenue",
+      "title": "Staker revenue",
+      "group": "Send Farms",
+      "facets": 1,
+      "functions": 12
+    },
+    {
+      "id": "pol",
+      "title": "Protocol-owned liquidity",
+      "group": "Send Farms",
+      "facets": 2,
+      "functions": 10
+    },
+    {
+      "id": "feeRouter",
+      "title": "Fee router",
+      "group": "Send Farms",
+      "facets": 2,
+      "functions": 15
+    },
+    {
+      "id": "staking",
+      "title": "veSEND staking",
+      "group": "Send Farms",
+      "facets": 4,
+      "functions": 36
+    },
+    {
+      "id": "farm",
+      "title": "LP farms",
+      "group": "Send Farms",
+      "facets": 3,
+      "functions": 27
+    },
+    {
+      "id": "gauge",
+      "title": "Gauge voting",
+      "group": "Send Farms",
+      "facets": 2,
+      "functions": 25
+    },
+    {
+      "id": "bribe",
+      "title": "Vote bribes",
+      "group": "Send Farms",
+      "facets": 3,
+      "functions": 21
+    },
+    {
+      "id": "grant",
+      "title": "Community grants",
+      "group": "Send Farms",
+      "facets": 3,
+      "functions": 27
+    },
+    {
+      "id": "bounty",
+      "title": "Meme bounties",
+      "group": "Send Farms",
+      "facets": 2,
+      "functions": 23
+    },
+    {
+      "id": "drop",
+      "title": "NFT launchpad",
+      "group": "Send Farms",
+      "facets": 3,
+      "functions": 32
+    },
+    {
+      "id": "premium",
+      "title": "Premium access",
+      "group": "Send Farms",
+      "facets": 2,
+      "functions": 23
+    },
+    {
+      "id": "curve",
+      "title": "SEND sale curve",
+      "group": "Send Farms",
+      "facets": 2,
+      "functions": 22
+    },
+    {
+      "id": "ladder",
+      "title": "Lighthouse ladders",
+      "group": "Send Farms",
+      "facets": 2,
+      "functions": 26
+    },
+    {
+      "id": "nftPool",
+      "title": "NFT pools",
+      "group": "Send Farms",
+      "facets": 3,
+      "functions": 35
+    },
+    {
+      "id": "nftLoan",
+      "title": "NFT loans",
+      "group": "Send Farms",
+      "facets": 3,
+      "functions": 29
+    },
+    {
+      "id": "uri",
+      "title": "Token cards",
+      "group": "Send Farms",
+      "facets": 2,
+      "functions": 4
+    },
+    {
+      "id": "lendVault",
+      "title": "Pooled NFT lending vault",
+      "group": "Send Frontier",
+      "facets": 3,
+      "functions": 30
+    },
+    {
+      "id": "bnpl",
+      "title": "Layaway",
+      "group": "Send Frontier",
+      "facets": 2,
+      "functions": 21
+    },
+    {
+      "id": "auction",
+      "title": "Dutch auctions",
+      "group": "Send Frontier",
+      "facets": 2,
+      "functions": 18
+    },
+    {
+      "id": "feeLocker",
+      "title": "Fee locker",
+      "group": "Send Frontier",
+      "facets": 2,
+      "functions": 17
+    },
+    {
+      "id": "positionMarket",
+      "title": "Position market",
+      "group": "Send Frontier",
+      "facets": 2,
+      "functions": 14
+    },
+    {
+      "id": "bazaar",
+      "title": "NFT bazaar",
+      "group": "Send Frontier",
+      "facets": 2,
+      "functions": 18
+    },
+    {
+      "id": "aggregator",
+      "title": "Route finder",
+      "group": "Send Frontier",
+      "facets": 2,
+      "functions": 7
+    },
+    {
+      "id": "vesting",
+      "title": "Vesting orchard",
+      "group": "Send Frontier",
+      "facets": 2,
+      "functions": 15
+    },
+    {
+      "id": "airdrop",
+      "title": "SEND airdrops",
+      "group": "Send Frontier",
+      "facets": 2,
+      "functions": 14
+    },
+    {
+      "id": "lockVault",
+      "title": "Lock vault",
+      "group": "Send Frontier",
+      "facets": 2,
+      "functions": 19
+    },
+    {
+      "id": "restaking",
+      "title": "Restaking",
+      "group": "Send Frontier",
+      "facets": 2,
+      "functions": 18
+    },
+    {
+      "id": "harvest",
+      "title": "Harvest silo",
+      "group": "Send Frontier",
+      "facets": 3,
+      "functions": 24
+    },
+    {
+      "id": "stream",
+      "title": "Revenue stream",
+      "group": "Send Frontier",
+      "facets": 2,
+      "functions": 16
+    },
+    {
+      "id": "sequencer",
+      "title": "Sequencer beacon",
+      "group": "Send Frontier",
+      "facets": 2,
+      "functions": 12
+    },
+    {
+      "id": "rugEscrow",
+      "title": "Launch escrow",
+      "group": "Send Frontier",
+      "facets": 2,
+      "functions": 23
+    },
+    {
+      "id": "lending",
+      "title": "Credit union",
+      "group": "Send Frontier",
+      "facets": 4,
+      "functions": 22
+    },
+    {
+      "id": "rhAccounts",
+      "title": "Accounts",
+      "group": "SendRH",
+      "facets": 6,
+      "functions": 58
+    },
+    {
+      "id": "rhPoints",
+      "title": "Send Power",
+      "group": "SendRH",
+      "facets": 4,
+      "functions": 52
+    },
+    {
+      "id": "rhSocial",
+      "title": "Wall and social graph",
+      "group": "SendRH",
+      "facets": 3,
+      "functions": 32
+    },
+    {
+      "id": "rhArcade",
+      "title": "Send Arcade",
+      "group": "SendRH",
+      "facets": 2,
+      "functions": 29
+    },
+    {
+      "id": "rhCommunity",
+      "title": "Communities, Send Squads and proposals",
+      "group": "SendRH",
+      "facets": 7,
+      "functions": 52
+    },
+    {
+      "id": "rhCalls",
+      "title": "Send Calls",
+      "group": "SendRH",
+      "facets": 5,
+      "functions": 30
+    },
+    {
+      "id": "season",
+      "title": "Season Hall",
+      "group": "Send Seasons",
+      "facets": 3,
+      "functions": 36
+    },
+    {
+      "id": "party",
+      "title": "AirDrop Parties",
+      "group": "Sendy's Universe",
+      "facets": 3,
+      "functions": 24
+    },
+    {
+      "id": "sendling",
+      "title": "Sendlings",
+      "group": "Sendlings",
+      "facets": 7,
+      "functions": 70
+    },
+    {
+      "id": "rental",
+      "title": "Borrow a Buddy",
+      "group": "Sendlings",
+      "facets": 3,
+      "functions": 23
+    },
+    {
+      "id": "offers",
+      "title": "Bazaar Offers",
+      "group": "Send Frontier",
+      "facets": 4,
+      "functions": 25
+    },
+    {
+      "id": "wardrobe",
+      "title": "The Wardrobe",
+      "group": "Sendlings",
+      "facets": 5,
+      "functions": 53
+    },
+    {
+      "id": "presents",
+      "title": "Sendy's Present Hunt",
+      "group": "Sendlings",
+      "facets": 3,
+      "functions": 5
+    },
+    {
+      "id": "sunken",
+      "title": "Sunken Treasure",
+      "group": "Sendlings",
+      "facets": 3,
+      "functions": 4
+    },
+    {
+      "id": "wearables",
+      "title": "Wearables (ERC-1155) and gifts",
+      "group": "Sendlings",
+      "facets": 4,
+      "functions": 12
+    },
+    {
+      "id": "workshop",
+      "title": "Toy Workshop",
+      "group": "Sendlings",
+      "facets": 4,
+      "functions": 28
+    },
+    {
+      "id": "prizeDraw",
+      "title": "Prize Draw",
+      "group": "Sendlings",
+      "facets": 3,
+      "functions": 23
+    },
+    {
+      "id": "rally",
+      "title": "Rarity Rally",
+      "group": "Sendlings",
+      "facets": 3,
+      "functions": 16
+    },
+    {
+      "id": "sendlingPocket",
+      "title": "The Pocket",
+      "group": "Sendlings",
+      "facets": 1,
+      "functions": 10
+    },
+    {
+      "id": "realm",
+      "title": "The Kingdom Realm",
+      "group": "Kingdoms",
+      "facets": 3,
+      "functions": 36
+    },
+    {
+      "id": "citadel",
+      "title": "The Sendlands",
+      "group": "Sendy's Universe",
+      "facets": 3,
+      "functions": 33
+    },
+    {
+      "id": "dayCare",
+      "title": "Sendling Day Care",
+      "group": "Sendlings",
+      "facets": 3,
+      "functions": 10
+    },
+    {
+      "id": "wrapSlot",
+      "title": "One Vehicle wrap slot",
+      "group": "Sendlings",
+      "facets": 1,
+      "functions": 1
+    },
+    {
+      "id": "eyesSlot",
+      "title": "Eyes and face apart",
+      "group": "Sendlings",
+      "facets": 1,
+      "functions": 1
+    },
+    {
+      "id": "shoeSlot",
+      "title": "Shoes",
+      "group": "Sendlings",
+      "facets": 3,
+      "functions": 5
+    },
+    {
+      "id": "emotes",
+      "title": "Emotes",
+      "group": "Sendlings",
+      "facets": 3,
+      "functions": 10
+    },
+    {
+      "id": "stakes",
+      "title": "Sports Stakes",
+      "group": "Sendy's Universe",
+      "facets": 3,
+      "functions": 15
+    },
+    {
+      "id": "farmTools",
+      "title": "Farm tools",
+      "group": "Send Farms",
+      "facets": 1,
+      "functions": 6
+    },
+    {
+      "id": "sendlingStats",
+      "title": "Sendling stats",
+      "group": "Sendlings",
+      "facets": 2,
+      "functions": 8
+    },
+    {
+      "id": "sendlingPlay",
+      "title": "Frenship from play",
+      "group": "Sendlings",
+      "facets": 1,
+      "functions": 4
+    },
+    {
+      "id": "sendlingElements",
+      "title": "Elemental Sendlings",
+      "group": "Sendlings",
+      "facets": 1,
+      "functions": 4
+    },
+    {
+      "id": "sendlingElementSets",
+      "title": "Element sets",
+      "group": "Sendlings",
+      "facets": 1,
+      "functions": 5
+    },
+    {
+      "id": "sendlingZeroStart",
+      "title": "Born at zero",
+      "group": "Sendlings",
+      "facets": 1,
+      "functions": 1
+    },
+    {
+      "id": "seasonServerCredit",
+      "title": "Season XP from play",
+      "group": "Send Seasons",
+      "facets": 1,
+      "functions": 4
+    }
+  ],
+  "core": {
+    "facets": 3,
+    "functions": 17
+  },
+  "regions": [
+    {
+      "id": "forge",
+      "name": "Forge Peak"
+    },
+    {
+      "id": "kingdom",
+      "name": "The Kingdom"
+    },
+    {
+      "id": "valley",
+      "name": "Send Valley"
+    },
+    {
+      "id": "frontier",
+      "name": "The Frontier"
+    },
+    {
+      "id": "town",
+      "name": "Send Town"
+    },
+    {
+      "id": "sendlings",
+      "name": "Sendling Isle"
+    }
+  ],
+  "places": [
+    {
+      "id": "forge",
+      "name": "The Diamond Forge",
+      "region": "forge",
+      "mod": null
+    },
+    {
+      "id": "lab",
+      "name": "The Cutting Lab",
+      "region": "forge",
+      "mod": null
+    },
+    {
+      "id": "crown",
+      "name": "Crown Hall",
+      "region": "forge",
+      "mod": null
+    },
+    {
+      "id": "ledger",
+      "name": "The Ledger Bank",
+      "region": "forge",
+      "mod": null
+    },
+    {
+      "id": "watchtower",
+      "name": "The Watchtower",
+      "region": "forge",
+      "mod": null
+    },
+    {
+      "id": "chronicle",
+      "name": "The Chronicle",
+      "region": "forge",
+      "mod": null
+    },
+    {
+      "id": "codex",
+      "name": "The Codex Library",
+      "region": "forge",
+      "mod": null
+    },
+    {
+      "id": "hero",
+      "name": "Hero Hall",
+      "region": "kingdom",
+      "mod": null
+    },
+    {
+      "id": "heroDrop",
+      "name": "Summoning Circle",
+      "region": "kingdom",
+      "mod": null
+    },
+    {
+      "id": "train",
+      "name": "Training Grounds",
+      "region": "kingdom",
+      "mod": null
+    },
+    {
+      "id": "quest",
+      "name": "Adventurers' Gate",
+      "region": "kingdom",
+      "mod": null
+    },
+    {
+      "id": "monster",
+      "name": "Monster Lair",
+      "region": "kingdom",
+      "mod": null
+    },
+    {
+      "id": "arena",
+      "name": "The Colosseum",
+      "region": "kingdom",
+      "mod": null
+    },
+    {
+      "id": "treasure",
+      "name": "Treasure Vault",
+      "region": "kingdom",
+      "mod": null
+    },
+    {
+      "id": "equip",
+      "name": "The Armory",
+      "region": "kingdom",
+      "mod": null
+    },
+    {
+      "id": "shop",
+      "name": "General Store",
+      "region": "kingdom",
+      "mod": null
+    },
+    {
+      "id": "craft",
+      "name": "The Blacksmith",
+      "region": "kingdom",
+      "mod": null
+    },
+    {
+      "id": "treasureDrop",
+      "name": "Sky Dock",
+      "region": "kingdom",
+      "mod": null
+    },
+    {
+      "id": "realm",
+      "name": "The Realm Gate",
+      "region": "kingdom",
+      "mod": null
+    },
+    {
+      "id": "amm",
+      "name": "Riverside Market",
+      "region": "valley",
+      "mod": null
+    },
+    {
+      "id": "twap",
+      "name": "Oracle Tower",
+      "region": "valley",
+      "mod": null
+    },
+    {
+      "id": "referral",
+      "name": "Crossroads Inn",
+      "region": "valley",
+      "mod": null
+    },
+    {
+      "id": "revenue",
+      "name": "Revenue Well",
+      "region": "valley",
+      "mod": null
+    },
+    {
+      "id": "pol",
+      "name": "POL Reservoir",
+      "region": "valley",
+      "mod": null
+    },
+    {
+      "id": "feeRouter",
+      "name": "The Fee Mill",
+      "region": "valley",
+      "mod": null
+    },
+    {
+      "id": "staking",
+      "name": "Staking Temple",
+      "region": "valley",
+      "mod": null
+    },
+    {
+      "id": "farm",
+      "name": "The Fields",
+      "region": "valley",
+      "mod": null
+    },
+    {
+      "id": "gauge",
+      "name": "Town Hall",
+      "region": "valley",
+      "mod": null
+    },
+    {
+      "id": "bribe",
+      "name": "Bribe Tavern",
+      "region": "valley",
+      "mod": null
+    },
+    {
+      "id": "grant",
+      "name": "Grants Council",
+      "region": "valley",
+      "mod": null
+    },
+    {
+      "id": "bounty",
+      "name": "Bounty Billboard",
+      "region": "valley",
+      "mod": null
+    },
+    {
+      "id": "drop",
+      "name": "NFT Gallery",
+      "region": "valley",
+      "mod": null
+    },
+    {
+      "id": "premium",
+      "name": "Premium Club",
+      "region": "valley",
+      "mod": null
+    },
+    {
+      "id": "curve",
+      "name": "Rocket Pad",
+      "region": "valley",
+      "mod": null
+    },
+    {
+      "id": "ladder",
+      "name": "The Lighthouse",
+      "region": "valley",
+      "mod": null
+    },
+    {
+      "id": "nftLoan",
+      "name": "Valley Bank",
+      "region": "valley",
+      "mod": null
+    },
+    {
+      "id": "uri",
+      "name": "Card Museum",
+      "region": "valley",
+      "mod": null
+    },
+    {
+      "id": "vesting",
+      "name": "Vesting Orchard",
+      "region": "frontier",
+      "mod": null
+    },
+    {
+      "id": "airdrop",
+      "name": "Airdrop Tower",
+      "region": "frontier",
+      "mod": null
+    },
+    {
+      "id": "lockVault",
+      "name": "Lock Vault",
+      "region": "frontier",
+      "mod": null
+    },
+    {
+      "id": "rugEscrow",
+      "name": "Launch Escrow",
+      "region": "frontier",
+      "mod": null
+    },
+    {
+      "id": "sequencer",
+      "name": "Sequencer Beacon",
+      "region": "frontier",
+      "mod": null
+    },
+    {
+      "id": "lending",
+      "name": "Credit Union",
+      "region": "frontier",
+      "mod": null
+    },
+    {
+      "id": "lendVault",
+      "name": "Pooled Vault",
+      "region": "frontier",
+      "mod": null
+    },
+    {
+      "id": "restaking",
+      "name": "Compounding Shrine",
+      "region": "frontier",
+      "mod": null
+    },
+    {
+      "id": "harvest",
+      "name": "Harvest Silo",
+      "region": "frontier",
+      "mod": null
+    },
+    {
+      "id": "stream",
+      "name": "Revenue Stream",
+      "region": "frontier",
+      "mod": null
+    },
+    {
+      "id": "market",
+      "name": "Send Marketplace",
+      "region": "frontier",
+      "mod": "bazaar"
+    },
+    {
+      "id": "aggregator",
+      "name": "Route Finder",
+      "region": "frontier",
+      "mod": null
+    },
+    {
+      "id": "feeLocker",
+      "name": "Fee Locker",
+      "region": "frontier",
+      "mod": null
+    },
+    {
+      "id": "crier",
+      "name": "Town Crier",
+      "region": "frontier",
+      "mod": null
+    },
+    {
+      "id": "stats",
+      "name": "Stats Hall",
+      "region": "frontier",
+      "mod": null
+    },
+    {
+      "id": "idoffice",
+      "name": "Send ID Office",
+      "region": "town",
+      "mod": "rhAccounts"
+    },
+    {
+      "id": "power",
+      "name": "Send Power Tower",
+      "region": "town",
+      "mod": "rhPoints"
+    },
+    {
+      "id": "wall",
+      "name": "The Send Wall",
+      "region": "town",
+      "mod": "rhSocial"
+    },
+    {
+      "id": "halls",
+      "name": "Community Halls",
+      "region": "town",
+      "mod": "rhCommunity"
+    },
+    {
+      "id": "calls",
+      "name": "Calls Exchange",
+      "region": "town",
+      "mod": "rhCalls"
+    },
+    {
+      "id": "kiosk",
+      "name": "SendRH.com Kiosk",
+      "region": "town",
+      "mod": "rhAccounts"
+    },
+    {
+      "id": "ghosts",
+      "name": "Ghost Gallery",
+      "region": "town",
+      "mod": "rhPoints"
+    },
+    {
+      "id": "lodge",
+      "name": "Moderators' Lodge",
+      "region": "town",
+      "mod": "rhAccounts"
+    },
+    {
+      "id": "plaza",
+      "name": "Frens Plaza",
+      "region": "town",
+      "mod": "rhSocial"
+    },
+    {
+      "id": "squads",
+      "name": "Squad HQ",
+      "region": "town",
+      "mod": "rhCommunity"
+    },
+    {
+      "id": "forum",
+      "name": "The Forum",
+      "region": "town",
+      "mod": "rhCommunity"
+    },
+    {
+      "id": "memes",
+      "name": "Meme Market",
+      "region": "town",
+      "mod": "rhCalls"
+    },
+    {
+      "id": "trading",
+      "name": "The Trading Desk",
+      "region": "town",
+      "mod": "rhCalls"
+    },
+    {
+      "id": "arcade",
+      "name": "Send Arcade",
+      "region": "town",
+      "mod": "rhArcade"
+    },
+    {
+      "id": "season",
+      "name": "Season Hall",
+      "region": "town",
+      "mod": "season"
+    },
+    {
+      "id": "sendling",
+      "name": "The Hatchery",
+      "region": "sendlings",
+      "mod": null
+    },
+    {
+      "id": "wardrobe",
+      "name": "The Fitting Room",
+      "region": "sendlings",
+      "mod": null
+    },
+    {
+      "id": "workshop",
+      "name": "Toy Workshop",
+      "region": "sendlings",
+      "mod": null
+    },
+    {
+      "id": "prizeDraw",
+      "name": "Prize Booth",
+      "region": "sendlings",
+      "mod": null
+    },
+    {
+      "id": "rally",
+      "name": "Rally Stadium",
+      "region": "sendlings",
+      "mod": null
+    },
+    {
+      "id": "rental",
+      "name": "Buddy Board",
+      "region": "sendlings",
+      "mod": null
+    },
+    {
+      "id": "pocket",
+      "name": "The Pocket",
+      "region": "sendlings",
+      "mod": "sendlingPocket"
+    },
+    {
+      "id": "loom",
+      "name": "The Loom",
+      "region": "sendlings",
+      "mod": "wardrobe"
+    },
+    {
+      "id": "daycare",
+      "name": "Sendling Day Care",
+      "region": "sendlings",
+      "mod": "dayCare"
+    }
+  ],
+  "npcs": [
+    {
+      "id": "sendy",
+      "name": "Sendy"
+    },
+    {
+      "id": "ribbit",
+      "name": "Ribbit"
+    },
+    {
+      "id": "shibe",
+      "name": "Shibe"
+    },
+    {
+      "id": "ape",
+      "name": "Diamond Ape"
+    },
+    {
+      "id": "bull",
+      "name": "Laser Bull"
+    },
+    {
+      "id": "bear",
+      "name": "Grizz"
+    },
+    {
+      "id": "rooster",
+      "name": "Gm Rooster"
+    },
+    {
+      "id": "wizard",
+      "name": "the WAGMI Wizard"
+    },
+    {
+      "id": "upbot",
+      "name": "Upbot"
+    },
+    {
+      "id": "raccoon",
+      "name": "Rug Raccoon"
+    },
+    {
+      "id": "whale",
+      "name": "Sir Whalesworth"
+    },
+    {
+      "id": "hammy",
+      "name": "Hammy"
+    },
+    {
+      "id": "gigabrain",
+      "name": "Gigabrain"
+    },
+    {
+      "id": "feels",
+      "name": "Feels"
+    },
+    {
+      "id": "chad",
+      "name": "Chad Block"
+    },
+    {
+      "id": "moonkid",
+      "name": "Moon Kid"
+    },
+    {
+      "id": "glitchcat",
+      "name": "Glitch Cat"
+    },
+    {
+      "id": "ser",
+      "name": "Ser Knight"
+    },
+    {
+      "id": "fren",
+      "name": "Fren"
+    },
+    {
+      "id": "wen",
+      "name": "Wen"
+    },
+    {
+      "id": "anon",
+      "name": "Anon"
+    },
+    {
+      "id": "rekt",
+      "name": "Rekt"
+    },
+    {
+      "id": "vaultkeeper",
+      "name": "Vault Keeper"
+    },
+    {
+      "id": "exchangeclerk",
+      "name": "Exchange Clerk"
+    },
+    {
+      "id": "councilherald",
+      "name": "Council Herald"
+    },
+    {
+      "id": "tavernkeeper",
+      "name": "Tavern Keeper"
+    },
+    {
+      "id": "steward",
+      "name": "Steward of Legends"
+    },
+    {
+      "id": "sage",
+      "name": "The Sage"
+    },
+    {
+      "id": "shrinekeeper",
+      "name": "Shrine Keeper"
+    },
+    {
+      "id": "provisioner",
+      "name": "Provisioner"
+    },
+    {
+      "id": "toolwright",
+      "name": "Toolwright"
+    },
+    {
+      "id": "armourer",
+      "name": "Armourer"
+    },
+    {
+      "id": "curiotrader",
+      "name": "Curio Trader"
+    },
+    {
+      "id": "attackguild",
+      "name": "Attack Guild"
+    },
+    {
+      "id": "defenceguild",
+      "name": "Defence Guild"
+    },
+    {
+      "id": "magicguild",
+      "name": "Magic Guild"
+    },
+    {
+      "id": "vitalityguild",
+      "name": "Vitality Guild"
+    },
+    {
+      "id": "hashingguild",
+      "name": "Hashing Guild"
+    },
+    {
+      "id": "farmingguild",
+      "name": "Farming Guild"
+    },
+    {
+      "id": "fishingguild",
+      "name": "Fishing Guild"
+    },
+    {
+      "id": "forgingguild",
+      "name": "Forging Guild"
+    },
+    {
+      "id": "tradingguild",
+      "name": "Trading Guild"
+    },
+    {
+      "id": "wardingguild",
+      "name": "Warding Guild"
+    },
+    {
+      "id": "validatingguild",
+      "name": "Validating Guild"
+    },
+    {
+      "id": "bridgingguild",
+      "name": "Bridging Guild"
+    },
+    {
+      "id": "wardennorth",
+      "name": "Warden Holt"
+    },
+    {
+      "id": "wardeneast",
+      "name": "Warden Brook"
+    },
+    {
+      "id": "wardensouth",
+      "name": "Warden Fenn"
+    },
+    {
+      "id": "wardenwest",
+      "name": "Warden Cragg"
+    },
+    {
+      "id": "wick",
+      "name": "Wick"
+    },
+    {
+      "id": "pip",
+      "name": "Pip"
+    },
+    {
+      "id": "mossy",
+      "name": "Mossy"
+    },
+    {
+      "id": "bramble",
+      "name": "Old Bramble"
+    },
+    {
+      "id": "tilly",
+      "name": "Tilly Reed"
+    },
+    {
+      "id": "cobble",
+      "name": "Cobble"
+    },
+    {
+      "id": "caravanmaster",
+      "name": "Caravan Master"
+    },
+    {
+      "id": "ferryman",
+      "name": "The Ferryman"
+    },
+    {
+      "id": "bogtrader",
+      "name": "The Bog Trader"
+    },
+    {
+      "id": "riftmonger",
+      "name": "The Riftmonger"
+    },
+    {
+      "id": "reefhand",
+      "name": "The Reefhand"
+    },
+    {
+      "id": "hazel",
+      "name": "Hazel Thorn"
+    },
+    {
+      "id": "lichen",
+      "name": "Old Lichen"
+    },
+    {
+      "id": "ivo",
+      "name": "Ivo Fernwhistle"
+    },
+    {
+      "id": "marigold",
+      "name": "Marigold Eddy"
+    },
+    {
+      "id": "pell",
+      "name": "Pell"
+    },
+    {
+      "id": "dilly",
+      "name": "Dilly Sower"
+    },
+    {
+      "id": "barnaby",
+      "name": "Barnaby Hale"
+    },
+    {
+      "id": "greta",
+      "name": "Greta Strike"
+    },
+    {
+      "id": "pim",
+      "name": "Pim Chisel"
+    },
+    {
+      "id": "rhoswen",
+      "name": "Rhoswen"
+    },
+    {
+      "id": "bodo",
+      "name": "Bodo Span"
+    },
+    {
+      "id": "kestrel",
+      "name": "Kestrel"
+    },
+    {
+      "id": "agnes",
+      "name": "Agnes Mend"
+    },
+    {
+      "id": "tamar",
+      "name": "Tamar Kindle"
+    },
+    {
+      "id": "corwin",
+      "name": "Corwin Bell"
+    },
+    {
+      "id": "sabra",
+      "name": "Sabra"
+    },
+    {
+      "id": "faro",
+      "name": "Faro"
+    },
+    {
+      "id": "nell",
+      "name": "Nell Truewater"
+    },
+    {
+      "id": "quill",
+      "name": "Quill"
+    },
+    {
+      "id": "tally",
+      "name": "Tally"
+    },
+    {
+      "id": "wendell",
+      "name": "Wendell Wax"
+    },
+    {
+      "id": "hilde",
+      "name": "Hilde Hearth"
+    },
+    {
+      "id": "ossian",
+      "name": "Ossian Fold"
+    },
+    {
+      "id": "wren",
+      "name": "Wren Still"
+    },
+    {
+      "id": "murk",
+      "name": "Murk"
+    },
+    {
+      "id": "maren",
+      "name": "Skipper Maren"
+    },
+    {
+      "id": "finch",
+      "name": "Coral Finch"
+    },
+    {
+      "id": "lumen",
+      "name": "Lumen"
+    },
+    {
+      "id": "sable",
+      "name": "Sable"
+    },
+    {
+      "id": "scoutpoppy",
+      "name": "Scout Poppy"
+    },
+    {
+      "id": "scouttansy",
+      "name": "Scout Tansy"
+    },
+    {
+      "id": "scoutwade",
+      "name": "Scout Wade"
+    },
+    {
+      "id": "scoutmarlin",
+      "name": "Scout Marlin"
+    },
+    {
+      "id": "scoutslate",
+      "name": "Scout Slate"
+    },
+    {
+      "id": "scoutgranite",
+      "name": "Scout Granite"
+    },
+    {
+      "id": "scoutrook",
+      "name": "Scout Rook"
+    },
+    {
+      "id": "scoutsorrel",
+      "name": "Scout Sorrel"
+    },
+    {
+      "id": "scouthaskell",
+      "name": "Scout Haskell"
+    },
+    {
+      "id": "scoutjory",
+      "name": "Scout Jory"
+    },
+    {
+      "id": "scouttess",
+      "name": "Scout Tess"
+    },
+    {
+      "id": "scoutaldo",
+      "name": "Scout Aldo"
+    },
+    {
+      "id": "scoutyara",
+      "name": "Scout Yara"
+    },
+    {
+      "id": "scoutbastian",
+      "name": "Scout Bastian"
+    },
+    {
+      "id": "scoutlinnet",
+      "name": "Scout Linnet"
+    },
+    {
+      "id": "scoutfennick",
+      "name": "Scout Fennick"
+    },
+    {
+      "id": "scoutlotte",
+      "name": "Scout Lotte"
+    },
+    {
+      "id": "scoutbrisk",
+      "name": "Scout Brisk"
+    },
+    {
+      "id": "scoutingrid",
+      "name": "Scout Ingrid"
+    },
+    {
+      "id": "scoutkai",
+      "name": "Scout Kai"
+    },
+    {
+      "id": "scoutvesper",
+      "name": "Scout Vesper"
+    },
+    {
+      "id": "scoutorrin",
+      "name": "Scout Orrin"
+    },
+    {
+      "id": "rowan",
+      "name": "Rowan the Pedlar"
+    },
+    {
+      "id": "mags",
+      "name": "Mags the Courier"
+    },
+    {
+      "id": "tobias",
+      "name": "Tobias Tinker"
+    },
+    {
+      "id": "calla",
+      "name": "Sister Calla"
+    },
+    {
+      "id": "dax",
+      "name": "Surveyor Dax"
+    },
+    {
+      "id": "bryn",
+      "name": "Bryn the Lamplighter"
+    },
+    {
+      "id": "odalie",
+      "name": "Post Keeper Odalie"
+    },
+    {
+      "id": "brann",
+      "name": "Post Keeper Brann"
+    },
+    {
+      "id": "suli",
+      "name": "Post Keeper Suli"
+    },
+    {
+      "id": "tamsin",
+      "name": "Post Keeper Tamsin"
+    }
+  ],
+  "seasons": [
+    {
+      "season": 1,
+      "name": "Neon Dawn",
+      "items": 56
+    },
+    {
+      "season": 2,
+      "name": "Moontide",
+      "items": 56
+    }
+  ],
+  "features": [
+    {
+      "id": "diamond",
+      "name": "The Send diamond: one ERC-2535 contract, every feature a facet"
+    },
+    {
+      "id": "ledger",
+      "name": "One ERC-6909 ledger for SEND, ETH and every item"
+    },
+    {
+      "id": "kingdoms",
+      "name": "The Kingdom: heroes, quests, monsters and gear"
+    },
+    {
+      "id": "farms",
+      "name": "The Market Quarter and Send Farms: the market, staking, farms and votes"
+    },
+    {
+      "id": "frontier",
+      "name": "Side features: vesting, airdrops, locks, lending and more"
+    },
+    {
+      "id": "sendTown",
+      "name": "Send Town: SendRH.com's features on the diamond"
+    },
+    {
+      "id": "twoChains",
+      "name": "Two chains: Robinhood Chain Testnet with your own wallet, or the practice chain"
+    },
+    {
+      "id": "aboutGuide",
+      "name": "The About page: Sendy's Guide, the white paper and a guided tour"
+    },
+    {
+      "id": "seasons",
+      "name": "90-day seasons: season XP from everything you do, 13 weeks of items to win, crowns for the top 25"
+    },
+    {
+      "id": "powerEverywhere",
+      "name": "One level for everything: every building's real moves earn XP toward it, under a daily game budget"
+    },
+    {
+      "id": "universe",
+      "name": "Sendy Universe: a walkable 3D world in Sendy's toy style, with Send Town as the hub"
+    },
+    {
+      "id": "menu3",
+      "name": "The Menu: every place, feature and contract function within three clicks, with search"
+    },
+    {
+      "id": "tradeEveryItem",
+      "name": "Every item trades at the Send Marketplace for SEND or ETH: buy now, auctions, pools, layaway and offers in one place, one fee of 1%; season items are ledger items you can wear, send or sell"
+    },
+    {
+      "id": "multiplayer",
+      "name": "Play together: every Send ID holder in the world live, with chat, emotes, colors and the season items they wear"
+    },
+    {
+      "id": "npcTalk",
+      "name": "Talk to the meme characters: each has its own brain and memory, and learns from players"
+    },
+    {
+      "id": "rocketFlight",
+      "name": "Rocket flight: double-tap Space to fly, and Sendy floats gently down: no fall damage"
+    },
+    {
+      "id": "oneScreenSignUp",
+      "name": "Sign up on one screen: pick your @handle and play as yourself"
+    },
+    {
+      "id": "ownerSend",
+      "name": "One owner: @send, claimed with a one-time code from the game's computer"
+    },
+    {
+      "id": "guests",
+      "name": "Explore as a guest: walk the world with no account, sign up when you like"
+    },
+    {
+      "id": "sendrhSignIn",
+      "name": "Sign in with SendRH.com: one account on both, your sendrh.com @handle and Send ID in the game"
+    },
+    {
+      "id": "realSun",
+      "name": "A real day in the 3D world: the sun rises and sets on your own clock, with dawn, dusk and a starry night"
+    },
+    {
+      "id": "mountains",
+      "name": "Mountain ranges round the world: ridgelines, snow caps and haze in three layers"
+    },
+    {
+      "id": "space",
+      "name": "Fly to space and the Send Moon: land on it, and collect the stars of space"
+    },
+    {
+      "id": "skyRace",
+      "name": "The sky race: one ring in the sky for everyone, first through wins XP; a board for today and all-time"
+    },
+    {
+      "id": "launchPads",
+      "name": "Rocket launch pads: 3… 2… 1… Send It! and a blast straight into space"
+    },
+    {
+      "id": "sea",
+      "name": "The sea all round the land: waves, swimming and diving, meme fish and sea life, and four sea folk to talk to"
+    },
+    {
+      "id": "airdropParty",
+      "name": "AirDrop Parties: throw SEND into the sky as drops for everyone to catch, into an AirDrop wallet on the diamond that redeems to your own wallet at $10"
+    },
+    {
+      "id": "quirks",
+      "name": "Quirks round the world: Boing Shrooms, a HODL Button, a hat vending machine, a talking rock, disco floors, ziplines, a beach ball, a teleporting duck and more to poke"
+    },
+    {
+      "id": "livingMeadows",
+      "name": "Living meadows: flowers with real petals, seeds and leaves, and grass that parts round you as you walk, run or land, and lies over when a gust of wind sweeps across the land"
+    },
+    {
+      "id": "dropWalkOver",
+      "name": "Catch an AirDrop Party drop by walking over it, as you pick up a crystal shard"
+    },
+    {
+      "id": "chatHideScroll",
+      "name": "A chat you can hide and scroll back: a 💬 pill counts what you missed, and the pill or T brings it back"
+    },
+    {
+      "id": "phones",
+      "name": "Sendy Universe on a phone: a stick, big buttons in the corner, tap-to-walk, and panels that slide up from the bottom"
+    },
+    {
+      "id": "noResetUpdates",
+      "name": "Updates without a reset: new code, art and even new diamond modules reach sendy.gg in place, and every account, Send ID and save is kept"
+    },
+    {
+      "id": "aboutWorld",
+      "name": "The About Guide, the white paper and Sendy's tour now cover Sendy Universe, with three new videos: a flight to the Moon, a swim in the sea and an AirDrop Party"
+    },
+    {
+      "id": "aboutRemade",
+      "name": "The About page's videos and stills are back, re-made in a practice world with a made-up player: 19 videos with captions and the game's own music, and 11 stills"
+    },
+    {
+      "id": "sendlings",
+      "name": "Sendlings in Sendling Gardens: your own character on the chain, with sixteen slots to dress from a wardrobe of 302 items (some fill two at once), a Pocket for the ERC-20s it carries, the Toy Workshop, Prize Draws, the Rarity Rally, Borrow a Buddy and Bazaar Offers, and a Slots bar that dresses it while you keep steering"
+    },
+    {
+      "id": "kingdomRealm",
+      "name": "The Kingdom Realm: a 3D action realm through the Realm Gate (fields, the three-floor Monster Lair and its two giants, the Colosseum, farm plots, the sea), with your hero, gear and loot on the diamond"
+    },
+    {
+      "id": "sendlands",
+      "name": "The Sendlands: an open world round the Citadel, its only safe place (through the portal by the Realm Gate), with 13 skills from 1 to 99 that teach crypto by doing it, talent trees, quests, monsters and real stakes outside the walls, and every item earned by play, banked on the diamond and traded"
+    },
+    {
+      "id": "zenScore",
+      "name": "A calm zen garden score everywhere: slow, soft koto, shakuhachi and temple bells over quiet strings, low horns, woodwind and harp on a slow downbeat, composed live as you play, never the same twice, following the place, the time of day and the fight, its key walking the seven chakra notes, with optional binaural beats on the strings' low note; the 🔊 on every page turns the music and the game sounds off apart, or mutes all"
+    },
+    {
+      "id": "captureShare",
+      "name": "Pictures and clips from anywhere: take a picture or record a clip of up to 30 seconds as you play (P, then 📸 or 🎥, or R in the 3D world; the 📸 button on the map) as an MP4 every network takes (a tall 9:16 copy too, for Instagram, TikTok and Shorts), then save it, post it to X, Facebook, Instagram, TikTok or YouTube from your own account (your phone's share menu, or the site's own upload page on a computer), or post it to your SendRH.com Send Wall once your account is connected there and you ticked posting"
+    },
+    {
+      "id": "skyCircuit",
+      "name": "The Send Sky Circuit: a neon race track on pylons all the way round the world, ten original Send supercars with real driving physics, their own engine notes and rocket nitro, a fastest-lap board the server times, and races of up to eight; every vehicle in the world glows with neon at night"
+    },
+    {
+      "id": "skyCircuitPitStop",
+      "name": "The Send Sky Circuit's Pit Stop: step onto the track and you're in the Send Driftline, a tuned JDM-style drift coupé; then build any of eleven fully kitted cars your way (paint and finish, wheels, widebody kits, wings, canards, scoops, exhaust flames, underglow, tints, liveries and race numbers) on a live turntable, and everyone sees your build"
+    },
+    {
+      "id": "sound3d",
+      "name": "3D sound: every sound in the world comes from where it is, left, right, ahead or behind, near or far, as your camera faces: other players' footsteps, emotes and rides, monsters and fights, the surf, the stadium crowds, the portals and golf shots (Settings → Sound: 3D sound)"
+    },
+    {
+      "id": "skyCircuitRaces",
+      "name": "Send Sky Circuit races with items: drive up to the start line and press E for a grid box, everyone hits Go, 3, 2, 1, Send It! and three laps, first home wins; boost pads on the straights and Send crates that give you a Send Rocket, Neon Slick, Shock Pulse, Nitro Can or Bubble Shield to use on the cars around you"
+    },
+    {
+      "id": "shoes",
+      "name": "Shoes for your Sendling: a 👟 feet slot of its own and a new pair to claim at Season Hall every week (thirteen of our own designs, from Canvas Sneakers and Puddle Boots to Send Jet Boots), each shoe walking and running with its foot; and every body piece sits flush on your Sendling now, covering it underneath, between the legs"
+    },
+    {
+      "id": "emotes",
+      "name": "Emotes are items: six slots on each Sendling, filled on the launch pad; your starter set is free"
+    },
+    {
+      "id": "aura",
+      "name": "Sendling auras after dark: a soft glow round every Sendling in its own colors, and round yours a light that lights up the ground, buildings, trees and players around you; it fades in at dusk and out at dawn, and shows wherever it's dark, underground, in the realm's halls and deep in the sea; press L (a gamepad's Back, or Settings → Graphics: Your aura) to switch yours off or on whenever you like, and everyone sees it off too"
+    },
+    {
+      "id": "sendPowerPlan",
+      "name": "Send Power from SendRH.com only: your verified SendRH.com account's number, kept up to date while you play, on the HUD, nameplates, your Send ID and the Send Power Tower; everything you earn in Sendy Universe is XP toward one level that never goes down"
+    }
+  ],
+  "guide": {
+    "sections": 51,
+    "uncoveredModules": [
+      "sendlingElementSets",
+      "sendlingZeroStart",
+      "seasonServerCredit"
+    ],
+    "uncoveredPlaces": []
+  }
+}

@@ -1,0 +1,130 @@
+/* The Staking Temple's play layer: the altar, glowing relics, the offering bowl, the board. */
+.scene[data-loc="staking"] .play-grid > * { min-width: 0; }
+.pl-staking-k { font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-mute); font-size: max(var(--text-floor), 0.72rem); }
+.pl-staking-altar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem; align-items: end; }
+.pl-staking-three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 0.6rem; align-items: end; }
+.pl-staking-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; align-items: end; }
+
+/* lock-length rungs: light fills, near-black labels */
+.pl-staking-rungs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.4rem; }
+.pl-staking-rung {
+  display: grid; justify-items: center; gap: 0.05rem; min-height: 54px; padding: 0.35rem 0.2rem; border-radius: var(--r-2); cursor: pointer; font: inherit;
+  border: 1.5px solid var(--ctl-fill-lo); background: var(--ctl-fill-lo); color: var(--ctl-ink); transition: transform var(--dur-1) ease, box-shadow var(--dur-1) ease;
+}
+.pl-staking-rung b { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.15rem); line-height: 1.05; }
+.pl-staking-rung small { font-weight: 800; font-size: max(var(--text-floor), 0.72rem); }
+.pl-staking-rung:hover { transform: translateY(-2px); }
+.pl-staking-rung[aria-checked="true"] { background: var(--ctl-fill-hi); border-color: var(--ctl-2-fill-hi); box-shadow: 0 0 18px var(--glow-g); }
+
+.pl-staking-preview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.pl-staking-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 0.5rem; }
+.pl-staking-stats .stat { padding: 0.45rem 0.6rem; }
+.pl-staking-stats .stat-icon { display: none; }
+.pl-staking-stats .stat-value { font-size: max(var(--text-floor), 1.15rem); }
+.pl-staking-preview:empty { display: none; }
+
+/* relics */
+.pl-staking-relics { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); }
+.pl-staking-relic { container-type: inline-size; }
+.pl-staking-relic-in { display: grid; gap: 0.7rem; }
+@container (min-width: 760px) { .pl-staking-relic-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; } }
+.pl-staking-relic .stat { padding: 0.4rem 0.6rem; gap: 0.4rem; }
+.pl-staking-relic .stat-icon { display: none; }
+.pl-staking-relic .stat-value { font-size: max(var(--text-floor), 1.15rem); }
+.pl-staking-relic {
+  --rar: #c9cfc0; position: relative; display: grid; gap: 0.6rem; padding: 0.9rem; border-radius: var(--r-3); overflow: hidden;
+  background: radial-gradient(120% 90% at 10% 0%, color-mix(in srgb, var(--rar) 16%, transparent), transparent 60%), var(--glass-well);
+  border: 1.5px solid color-mix(in srgb, var(--rar) 55%, transparent);
+  box-shadow: 0 0 calc(34px * var(--glow, 0.4)) color-mix(in srgb, var(--rar) 45%, transparent), var(--shadow-1);
+}
+.pl-staking-relic.rarity-rare { --rar: var(--diamond); }
+.pl-staking-relic.rarity-epic { --rar: #b98cff; }
+.pl-staking-relic.rarity-legendary { --rar: var(--gold); }
+.pl-staking-relic.is-done { filter: saturate(0.6); }
+.pl-staking-relic-top { display: flex; gap: 0.8rem; align-items: center; }
+.pl-staking-relic-head { gap: 0.3rem; min-width: 0; }
+.pl-staking-relic-head h4 { font-weight: 400; font-size: max(var(--text-floor), 1.3rem); color: var(--rar); line-height: 1.1; }
+.pl-staking-orb {
+  flex: 0 0 auto; position: relative; width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--rar) 0 var(--lock, 0%), color-mix(in srgb, var(--rar) 14%, var(--ink-3)) var(--lock, 0%) 100%);
+  box-shadow: 0 0 calc(30px * var(--glow, 0.4)) color-mix(in srgb, var(--rar) 70%, transparent);
+  animation: pl-staking-breathe 3.2s ease-in-out infinite;
+}
+.pl-staking-orb::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--rar) 45%, var(--ink-2)), var(--ink-1) 75%); }
+.pl-staking-orb span { position: relative; font-size: max(var(--text-floor), 2rem); filter: drop-shadow(0 0 8px color-mix(in srgb, var(--rar) 80%, transparent)); }
+@keyframes pl-staking-breathe { 50% { box-shadow: 0 0 calc(46px * var(--glow, 0.4)) color-mix(in srgb, var(--rar) 85%, transparent); transform: scale(1.03); } }
+.pl-staking-reward { color: var(--green-bright); }
+.pl-staking-more > summary { cursor: pointer; font-weight: 800; color: var(--text-dim); font-size: max(var(--text-floor), 0.88rem); padding: 0.2rem 0; }
+.pl-staking-more[open] > summary { margin-bottom: 0.5rem; color: var(--text); }
+.pl-staking-empty { display: grid; justify-items: center; gap: 0.3rem; padding: 1.2rem; text-align: center; color: var(--text-dim); }
+.pl-staking-empty span { font-size: max(var(--text-floor), 2.6rem); }
+
+/* the offering bowl */
+.pl-staking-bowl {
+  position: relative; height: 92px; margin: 0 auto; width: min(100%, 260px); border-radius: 0 0 130px 130px / 0 0 92px 92px; overflow: hidden;
+  background: linear-gradient(180deg, var(--ink-3), var(--ink-1)); border: 2px solid var(--o-edge); border-top-width: 5px; display: grid; place-items: center;
+}
+.pl-staking-bowl-fill { position: absolute; left: 0; right: 0; bottom: 0; height: var(--fill, 0%); background: linear-gradient(180deg, #ffe27a, var(--gold-deep)); box-shadow: 0 -4px 18px rgba(255, 179, 64, 0.5); transition: height 0.8s var(--ease-out); }
+.pl-staking-bowl-n { position: relative; font-size: max(var(--text-floor), 1.5rem); color: var(--text); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8); }
+
+/* the board */
+.pl-staking-board { list-style: none; display: grid; gap: 0.35rem; }
+.pl-staking-board li { display: grid; grid-template-columns: 2.2rem minmax(0, 1.7fr) minmax(0, 0.7fr) auto; gap: 0.5rem; align-items: center; padding: 0.35rem 0.5rem; border-radius: var(--r-1); background: var(--ink-2); }
+.pl-staking-board li.me { outline: 1.5px solid var(--g-lit); background: var(--g-wash); }
+.pl-staking-rank { font-size: max(var(--text-floor), 1.1rem); text-align: center; }
+.pl-staking-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.pl-staking-bar { height: 10px; border-radius: 999px; background: var(--ink-4); overflow: hidden; }
+.pl-staking-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--green-dark), var(--green-bright)); border-radius: inherit; transition: width 0.6s var(--ease-out); }
+.pl-staking-board b { font-variant-numeric: tabular-nums; }
+
+/* the cast's power */
+.pl-staking-faces { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.pl-staking-face { display: grid; justify-items: center; min-width: 54px; padding: 0.2rem 0.3rem; border-radius: var(--r-1); background: var(--ink-2); border: 1px solid var(--ink-4); opacity: 0.6; }
+.pl-staking-face.on { opacity: 1; border-color: var(--green-bright); box-shadow: 0 0 10px var(--glow-g); }
+.pl-staking-face-e { font-size: max(var(--text-floor), 1.3rem); line-height: 1.2; }
+.pl-staking-face small { font-weight: 800; font-size: max(var(--text-floor), 0.7rem); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 720px) {
+  .pl-staking-rungs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pl-staking-preview { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; }
+  .pl-staking-preview .stat { padding: 0.4rem 0.5rem; }
+  .pl-staking-preview .stat-icon { display: none; }
+  .pl-staking-preview .stat-value { font-size: max(var(--text-floor), 1rem); }
+  .pl-staking-altar, .pl-staking-two { grid-template-columns: 1fr; }
+  .pl-staking-board li { grid-template-columns: 2rem minmax(0, 1fr) auto; }
+  .pl-staking-board .pl-staking-bar { grid-column: 2 / -1; grid-row: 2; }
+}
+@media (prefers-reduced-motion: reduce) { .pl-staking-orb { animation: none; } }
+html.motion-off .pl-staking-orb { animation: none; }
+
+/* the main verb slot, and the owner's desk (shared by the Valley's governance buildings) */
+.pl-staking-lead { display: contents; }
+.pl-staking-desk { margin-top: 1rem; border-radius: var(--r-3); border: 1.5px dashed var(--o-edge); background: linear-gradient(180deg, var(--o-tint), transparent 70%), var(--glass-lo); }
+.pl-staking-desk > summary { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: baseline; padding: 0.8rem 1rem; cursor: pointer; list-style: none; }
+.pl-staking-desk > summary::-webkit-details-marker { display: none; }
+.pl-staking-desk > summary::before { content: "▸"; color: var(--gold); font-weight: 900; }
+.pl-staking-desk[open] > summary::before { content: "▾"; }
+.pl-staking-desk-t { font-weight: 400; color: var(--gold); font-size: max(var(--text-floor), 1.2rem); }
+.pl-staking-desk > summary small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.85rem); }
+.pl-staking-desk-in { padding: 0 0.8rem 0.8rem; }
+
+/* phones: short pages (descriptions clamp; cast rows scroll sideways instead of wrapping) */
+@media (max-width: 640px) {
+  .pl-staking-clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  :is(.scene[data-loc="staking"], .scene[data-loc="farm"], .scene[data-loc="gauge"], .scene[data-loc="bribe"], .scene[data-loc="grant"], .scene[data-loc="bounty"]) .cast-pick,
+  .pl-staking-faces { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.25rem; scrollbar-width: thin; }
+  :is(.scene[data-loc="staking"], .scene[data-loc="farm"], .scene[data-loc="gauge"], .scene[data-loc="bribe"], .scene[data-loc="grant"], .scene[data-loc="bounty"]) .cast-chip { flex: 0 0 auto; }
+  .pl-staking-face { flex: 0 0 auto; }
+}
+/* the testnet's stand-in for a time skip: the wait itself, on the chain's real clock */
+.pl-staking-wait { display: inline-flex; align-items: center; gap: 0.4rem; }
+.pl-staking-wait .countdown { font-size: max(var(--text-floor), 1rem); padding: 0.45rem 0.85rem; }
+
+/* phones: a long status or countdown chip wraps instead of widening the page */
+.scene[data-loc="staking"] .scene-body .chip { white-space: normal; max-width: 100%; }
+/* the simple card (engine/front.js): the lengths in one row, without their boosts (the line under them says what it earns) */
+.is-front .pl-staking-rungs { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.3rem; }
+.is-front .pl-staking-rung { min-height: 44px; padding-inline: 0.1rem; align-content: center; }
+.is-front .pl-staking-rung small { display: none; }
+.is-front .pl-staking-preview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pl-staking-rate { grid-column: 1 / -1; margin: 0; text-align: center; font-weight: 700; font-size: max(var(--text-floor), 0.85rem); line-height: 1.3; }

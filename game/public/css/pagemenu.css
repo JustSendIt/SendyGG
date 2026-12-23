@@ -1,0 +1,34 @@
+/* The Menu on a sport's page and golf (js/engine/pagemenu.js): a ☰ in the top-left corner and its panel.
+   House rules: every font-size is max(var(--text-floor), …); fits a phone (390 px) and its safe areas. */
+.pm-btn { position: fixed; z-index: 60; left: max(12px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); width: 44px; height: 44px; border-radius: 14px; border: 2px solid rgba(198, 240, 0, 0.6); background: rgba(12, 14, 9, 0.86); color: #f4f6f0; font: 800 max(var(--text-floor, 14px), 1.25rem) / 1 "Rubik", system-ui, sans-serif; cursor: pointer; display: grid; place-items: center; }
+.pm-btn:hover, .pm-btn[aria-expanded="true"] { background: #c6f000; color: var(--ink-3, #14170f); }
+.pm-btn:focus-visible, .pm-item:focus-visible, .pm-sport:focus-visible { outline: 3px solid var(--focus, #f2f6ec); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, rgba(5, 6, 4, 0.92)); }
+.pm-panel { position: fixed; z-index: 60; left: max(12px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 52px); width: min(340px, calc(100vw - 24px)); max-height: calc(100vh - 80px); overflow-y: auto; padding: 0.6rem; border-radius: 16px; background: var(--ink-2, #0c0e09); border: 2px solid rgba(198, 240, 0, 0.45); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45); display: grid; gap: 0.35rem; font-family: var(--font-body, "Rubik", system-ui, sans-serif); color: #f4f6f0; }
+.pm-item { display: flex; gap: 0.6rem; align-items: center; min-height: 48px; padding: 0.45rem 0.6rem; border-radius: 12px; color: inherit; text-decoration: none; background: rgba(244, 246, 240, 0.06); }
+.pm-item:hover { background: rgba(198, 240, 0, 0.16); }
+.pm-item.pm-first { border: 1.5px solid rgba(198, 240, 0, 0.55); } /* the Launch pad, first of all */
+button.pm-item { width: 100%; border: 0; font: inherit; text-align: left; cursor: pointer; }
+html.ui-off :is(.pm-btn, .pm-panel) { display: none !important; } /* (the 🙈: the 👁 takes the corner) */
+.pm-ico { font-size: max(var(--text-floor, 14px), 1.4rem); }
+.pm-txt { display: grid; gap: 1px; }
+.pm-txt b { font-size: max(var(--text-floor, 14px), 1rem); }
+.pm-txt small { font-size: max(var(--text-floor, 14px), 0.78rem); opacity: 0.78; }
+.pm-h { margin: 0.35rem 0.2rem 0; font-weight: 800; font-size: max(var(--text-floor, 14px), 0.85rem); opacity: 0.85; }
+.pm-sports { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.3rem; }
+.pm-sport { display: grid; justify-items: center; gap: 2px; min-height: 52px; padding: 0.35rem 0.2rem; border-radius: 12px; color: inherit; text-decoration: none; background: rgba(244, 246, 240, 0.06); font-size: max(var(--text-floor, 14px), 1.2rem); }
+.pm-sport small { font-size: max(var(--text-floor, 14px), 0.7rem); opacity: 0.85; }
+.pm-sport:hover { background: rgba(198, 240, 0, 0.16); }
+/* golf's hole card sits in the same corner: it moves over for the ☰ */
+body.pm-on .gf-hole { left: calc(var(--g) + 54px); max-width: min(360px, calc(100vw - 2 * var(--g) - 204px)); }
+/* the page's own Menu, and Sendy Universe as a side tab (pagemenu.js) */
+.pm-tabs { display: flex; gap: 0.3rem; }
+.pm-tab { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 0.5rem; border-radius: 12px; border: 1.5px solid rgba(244, 246, 240, 0.22); background: rgba(244, 246, 240, 0.06); color: inherit; font: inherit; font-weight: 800; font-size: max(var(--text-floor, 14px), 0.86rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.pm-tab[aria-selected="true"] { border-color: #c6f000; background: rgba(198, 240, 0, 0.18); }
+.pm-tab:focus-visible, .pm-district:focus-visible { outline: 3px solid var(--focus, #f2f6ec); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo, rgba(5, 6, 4, 0.92)); }
+.pm-tabpanel { display: grid; gap: 0.3rem; }
+.pm-tabpanel[hidden] { display: none; }
+.pm-tools { display: grid; gap: 0.3rem; }
+.pm-tools:empty { display: none; }
+.pm-districts { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.pm-district { min-height: 44px; padding: 0 0.7rem; border-radius: 999px; border: 1.5px solid color-mix(in srgb, var(--region, #c6f000) 60%, transparent); background: rgba(244, 246, 240, 0.06); color: inherit; font: inherit; font-weight: 700; font-size: max(var(--text-floor, 14px), 0.82rem); cursor: pointer; }
+.pm-district:hover { background: color-mix(in srgb, var(--region, #c6f000) 25%, transparent); }

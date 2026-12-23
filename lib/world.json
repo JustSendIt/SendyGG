@@ -1,0 +1,1205 @@
+{
+  "comment": "Every module of the Send world, in deployment order. Each module is one diamondCut: Add every selector of its facets, then delegatecall its initialiser. Facet function names carry the module's prefix, so no two modules can claim one selector. Init args starting with $ are filled in at deployment ($sendToken = the $SEND ERC-20).",
+  "core": {
+    "facets": [
+      "DiamondCutFacet",
+      "DiamondLoupeFacet",
+      "OwnershipFacet"
+    ],
+    "init": {
+      "contract": "DiamondInit",
+      "function": "init"
+    }
+  },
+  "modules": [
+    {
+      "id": "ledger",
+      "group": "Send",
+      "title": "Ledger and admin",
+      "summary": "One ERC-6909 ledger for the diamond's two currencies, $SEND and ETH, and every item the modules create (LP shares, positions, heroes, gear, drops), plus owner switches for pausing modules and choosing the treasury.",
+      "facets": [
+        "LedgerFacet",
+        "AdminFacet"
+      ],
+      "init": {
+        "contract": "LedgerInit",
+        "function": "initLedger",
+        "args": [
+          "$sendToken"
+        ]
+      }
+    },
+    {
+      "id": "hero",
+      "group": "Kingdoms",
+      "title": "Heroes",
+      "summary": "Mint a warrior, assassin or mage for 0.016 ETH, level it up with the xp it earns and give it a name of its own; the owner also funds the Kingdom's SEND reward pot here.",
+      "facets": [
+        "HeroFacet",
+        "HeroViewFacet"
+      ]
+    },
+    {
+      "id": "heroDrop",
+      "group": "Kingdoms",
+      "title": "Hero drops",
+      "summary": "Claim one hero from an allowlisted drop, or a paladin from a Scroll drop, if your account is on the list.",
+      "facets": [
+        "HeroDropFacet"
+      ]
+    },
+    {
+      "id": "train",
+      "group": "Kingdoms",
+      "title": "Training",
+      "summary": "Rest a hero to win back health or train its mana, from ten seconds to five minutes a session.",
+      "facets": [
+        "TrainFacet"
+      ]
+    },
+    {
+      "id": "quest",
+      "group": "Kingdoms",
+      "title": "Quests",
+      "summary": "Send a hero on gold quests for SEND from the reward pot, or on gem quests for a Gem treasure, paid for in health and time.",
+      "facets": [
+        "QuestFacet"
+      ],
+      "init": {
+        "contract": "QuestInit",
+        "function": "initQuest"
+      }
+    },
+    {
+      "id": "monster",
+      "group": "Kingdoms",
+      "title": "Monsters",
+      "summary": "Fight basic, magic and treasure monsters for xp, SEND from the reward pot and treasures, and stake SEND for extra magic xp.",
+      "facets": [
+        "MonsterFacet",
+        "MonsterAdminFacet"
+      ],
+      "init": {
+        "contract": "MonsterInit",
+        "function": "initMonster"
+      }
+    },
+    {
+      "id": "arena",
+      "group": "Kingdoms",
+      "title": "Arena",
+      "summary": "Wager SEND against other heroes in basic arenas and on the hill, and claim a daily SEND reward from the pot.",
+      "facets": [
+        "ArenaFacet"
+      ],
+      "init": {
+        "contract": "ArenaInit",
+        "function": "initArena"
+      }
+    },
+    {
+      "id": "treasure",
+      "group": "Kingdoms",
+      "title": "Treasures",
+      "summary": "Rare treasures such as Kyber Shards, Gravity Orbs and Dragon Scales that heroes win, crafters spend, and players trade up, three Kyber Shards for one Gravity Orb.",
+      "facets": [
+        "TreasureFacet"
+      ],
+      "init": {
+        "contract": "TreasureInit",
+        "function": "initTreasure"
+      }
+    },
+    {
+      "id": "equip",
+      "group": "Kingdoms",
+      "title": "Armoury",
+      "summary": "Put helmets, armour, swords, shoes and amulets on your hero in seven slots to raise its stats, and take them off again whenever the hero is idle.",
+      "facets": [
+        "EquipFacet",
+        "EquipAdminFacet"
+      ],
+      "init": {
+        "contract": "EquipInit",
+        "function": "initEquip"
+      }
+    },
+    {
+      "id": "shop",
+      "group": "Kingdoms",
+      "title": "Shop",
+      "summary": "Spend SEND on gear and potions, which pays into the Kingdom reward pot, and drink a potion to heal your hero or restore its mana.",
+      "facets": [
+        "ShopFacet"
+      ],
+      "init": {
+        "contract": "ShopInit",
+        "function": "initShop"
+      }
+    },
+    {
+      "id": "craft",
+      "group": "Kingdoms",
+      "title": "Crafting",
+      "summary": "Upgrade gear with SEND, your hero's mana or treasures, and brew greater potions, from a recipe book of basic, mana and advanced recipes.",
+      "facets": [
+        "CraftFacet",
+        "CraftAdminFacet"
+      ],
+      "init": {
+        "contract": "CraftInit",
+        "function": "initCraft"
+      }
+    },
+    {
+      "id": "treasureDrop",
+      "group": "Kingdoms",
+      "title": "Treasure drops",
+      "summary": "Claim the treasure airdrops you are listed for, once each.",
+      "facets": [
+        "TreasureDropFacet"
+      ]
+    },
+    {
+      "id": "exchange",
+      "group": "Kingdoms",
+      "title": "Exchange",
+      "summary": "Sell heroes, with whatever gear they wear, for SEND or ETH, or buy one listed by another player; 1% of each sale goes to the treasury.",
+      "facets": [
+        "ExchangeFacet"
+      ]
+    },
+    {
+      "id": "amm",
+      "group": "Send Farms",
+      "title": "Send DEX",
+      "summary": "Trade SEND for ETH and back on the SEND/ETH pool, or add liquidity for LP shares that earn 0.25% of every trade (0.05% goes to the treasury).",
+      "facets": [
+        "AmmFacet",
+        "AmmViewFacet",
+        "AmmAdminFacet"
+      ],
+      "init": {
+        "contract": "AmmInit",
+        "function": "initAmm"
+      }
+    },
+    {
+      "id": "twap",
+      "group": "Send Farms",
+      "title": "Price oracle",
+      "summary": "Keepers pay a tiny fee to record the SEND/ETH price every 15 minutes, giving everyone a time-weighted average price that one big trade cannot fake.",
+      "facets": [
+        "TwapFacet"
+      ],
+      "init": {
+        "contract": "TwapInit",
+        "function": "initTwap"
+      }
+    },
+    {
+      "id": "referral",
+      "group": "Send Farms",
+      "title": "Referrals",
+      "summary": "Name the friend who brought you; while they hold 1,000 veSEND they earn 20% of the swap fees you pay, claimable after a week.",
+      "facets": [
+        "ReferralFacet"
+      ],
+      "init": {
+        "contract": "ReferralInit",
+        "function": "initReferral"
+      }
+    },
+    {
+      "id": "revenue",
+      "group": "Send Farms",
+      "title": "Staker revenue",
+      "summary": "Swap fees pile up as ETH and are cut into epochs every 4 hours; veSEND stakers claim their share of each epoch, even after they unstake.",
+      "facets": [
+        "RevenueFacet"
+      ],
+      "init": {
+        "contract": "RevenueInit",
+        "function": "initRevenue"
+      }
+    },
+    {
+      "id": "pol",
+      "group": "Send Farms",
+      "title": "Protocol-owned liquidity",
+      "summary": "Part of the fees can buy SEND and lock it into the SEND/ETH pool as liquidity the protocol owns, at most 10 ETH an hour and 50 ETH a day.",
+      "facets": [
+        "PolFacet",
+        "PolAdminFacet"
+      ],
+      "init": {
+        "contract": "PolInit",
+        "function": "initPol"
+      }
+    },
+    {
+      "id": "feeRouter",
+      "group": "Send Farms",
+      "title": "Fee router",
+      "summary": "The app's swap button: trades through the DEX for a 0.5% fee that pays your referrer and then the stakers, protocol liquidity and treasury.",
+      "facets": [
+        "FeeRouterFacet",
+        "FeeRouterAdminFacet"
+      ],
+      "init": {
+        "contract": "FeeRouterInit",
+        "function": "initFeeRouter"
+      }
+    },
+    {
+      "id": "staking",
+      "group": "Send Farms",
+      "title": "veSEND staking",
+      "summary": "Lock SEND for 7 days to 4 years in a position you can hold or sell: it earns SEND from the reward pot and votes as veSEND, boosted 0.4x to 4.0x by lock length and +0.5x with a hero deposited.",
+      "facets": [
+        "StakingFacet",
+        "StakingExitFacet",
+        "StakingAdminFacet",
+        "StakingViewFacet"
+      ],
+      "init": {
+        "contract": "StakingInit",
+        "function": "initStaking"
+      }
+    },
+    {
+      "id": "farm",
+      "group": "Send Farms",
+      "title": "LP farms",
+      "summary": "Stake SEND/ETH LP shares in a farm to earn SEND, your LP boosted up to 4.5x by your veSEND locks; the farms split the stream by last week's gauge vote.",
+      "facets": [
+        "FarmFacet",
+        "FarmAdminFacet",
+        "FarmViewFacet"
+      ],
+      "init": {
+        "contract": "FarmInit",
+        "function": "initFarm"
+      }
+    },
+    {
+      "id": "gauge",
+      "group": "Send Farms",
+      "title": "Gauge voting",
+      "summary": "Every week veSEND holders vote, openly or by commit-reveal, on how the farms share next week's SEND emission.",
+      "facets": [
+        "GaugeFacet",
+        "GaugeViewFacet"
+      ],
+      "init": {
+        "contract": "GaugeInit",
+        "function": "initGauge"
+      }
+    },
+    {
+      "id": "bribe",
+      "group": "Send Farms",
+      "title": "Vote bribes",
+      "summary": "Put SEND or ETH on a farm's gauge for an epoch, and the voters who reveal votes for that gauge share it.",
+      "facets": [
+        "BribeFacet",
+        "BribeAdminFacet",
+        "BribeViewFacet"
+      ],
+      "init": {
+        "contract": "BribeInit",
+        "function": "initBribe"
+      }
+    },
+    {
+      "id": "grant",
+      "group": "Send Farms",
+      "title": "Community grants",
+      "summary": "Fund a community pot of ETH and SEND, propose a grant paid in milestones for a 42,069 SEND fee, and let veSEND holders vote it through.",
+      "facets": [
+        "GrantFacet",
+        "GrantPayFacet",
+        "GrantViewFacet"
+      ],
+      "init": {
+        "contract": "GrantInit",
+        "function": "initGrant"
+      }
+    },
+    {
+      "id": "bounty",
+      "group": "Send Farms",
+      "title": "Meme bounties",
+      "summary": "Post a bounty with an ETH or SEND reward, enter it with text or a link, and let veSEND holders vote the winner who gets paid.",
+      "facets": [
+        "BountyFacet",
+        "BountyViewFacet"
+      ],
+      "init": {
+        "contract": "BountyInit",
+        "function": "initBounty"
+      }
+    },
+    {
+      "id": "drop",
+      "group": "Send Farms",
+      "title": "NFT launchpad",
+      "summary": "Launch an NFT collection with an allowlist and a public sale priced in ETH or SEND, reveal its art, and withdraw the proceeds minus a 5% platform fee.",
+      "facets": [
+        "DropFacet",
+        "DropAdminFacet",
+        "DropViewFacet"
+      ],
+      "init": {
+        "contract": "DropInit",
+        "function": "initDrop"
+      }
+    },
+    {
+      "id": "premium",
+      "group": "Send Farms",
+      "title": "Premium access",
+      "summary": "Buy premium by the day in SEND or ETH with a pro-rata refund if you cancel, or get it free by locking the owner's chosen pass NFT.",
+      "facets": [
+        "PremiumFacet",
+        "PremiumViewFacet"
+      ],
+      "init": {
+        "contract": "PremiumInit",
+        "function": "initPremium"
+      }
+    },
+    {
+      "id": "curve",
+      "group": "Send Farms",
+      "title": "SEND sale curve",
+      "summary": "Buy treasury SEND with ETH on a bonding curve (and sell it back) until 1.5 ETH is raised, when the ETH and the unsold SEND become burned liquidity in the SEND/ETH pool.",
+      "facets": [
+        "CurveFacet",
+        "CurveViewFacet"
+      ],
+      "init": {
+        "contract": "CurveInit",
+        "function": "initCurve"
+      }
+    },
+    {
+      "id": "ladder",
+      "group": "Send Farms",
+      "title": "Lighthouse ladders",
+      "summary": "Lock SEND for 7 days to 4 years to earn more SEND with up to 4x weight; leaving early costs a penalty that stays in the pot for everyone who keeps their word.",
+      "facets": [
+        "LadderFacet",
+        "LadderViewFacet"
+      ],
+      "init": {
+        "contract": "LadderInit",
+        "function": "initLadder"
+      }
+    },
+    {
+      "id": "nftPool",
+      "group": "Send Farms",
+      "title": "NFT pools",
+      "summary": "Sudoswap-style pools that buy and sell heroes, gear and drop NFTs for ETH along a linear or exponential price curve, run by the players who stock them. Staking positions are not poolable.",
+      "facets": [
+        "NftPoolFacet",
+        "NftPoolManageFacet",
+        "NftPoolViewFacet"
+      ],
+      "init": {
+        "contract": "NftPoolInit",
+        "function": "initNftPool"
+      }
+    },
+    {
+      "id": "nftLoan",
+      "group": "Send Farms",
+      "title": "NFT loans",
+      "summary": "Borrow ETH from another player against a hero, gear piece, stake position or drop NFT; repay principal plus interest before the deadline or the lender keeps the NFT. An offer on a Sendling names one and pins what the lender was shown (its outfit, its pocket, a Fuel floor).",
+      "facets": [
+        "NftLoanFacet",
+        "NftLoanAdminFacet",
+        "NftLoanViewFacet"
+      ],
+      "init": {
+        "contract": "NftLoanInit",
+        "function": "initNftLoan"
+      }
+    },
+    {
+      "id": "uri",
+      "group": "Send Farms",
+      "title": "Token cards",
+      "summary": "An on-chain picture and metadata card for everything in the ledger: SEND, heroes, treasures, gear, positions, LP shares and drops.",
+      "facets": [
+        "UriFacet",
+        "UriCardFacet"
+      ]
+    },
+    {
+      "id": "lendVault",
+      "group": "Send Frontier",
+      "title": "Pooled NFT lending vault",
+      "summary": "Pool ETH for vault shares that lend against NFTs; a borrower who misses the deadline loses the NFT to the vault, which sells it for the depositors.",
+      "facets": [
+        "LendVaultFacet",
+        "LendVaultAdminFacet",
+        "LendVaultViewFacet"
+      ],
+      "init": {
+        "contract": "LendVaultInit",
+        "function": "initLendVault"
+      }
+    },
+    {
+      "id": "bnpl",
+      "group": "Send Frontier",
+      "title": "Layaway",
+      "summary": "Buy an NFT on layaway in SEND or ETH with a down payment and installments; miss one and the seller gets it back and keeps what was paid.",
+      "facets": [
+        "BnplFacet",
+        "BnplViewFacet"
+      ],
+      "init": {
+        "contract": "BnplInit",
+        "function": "initBnpl"
+      }
+    },
+    {
+      "id": "auction",
+      "group": "Send Frontier",
+      "title": "Dutch auctions",
+      "summary": "Put heroes, gear or drop NFTs up for SEND or ETH at a price that falls until someone buys; in a lot of several items every buyer ends up paying the lowest sale price.",
+      "facets": [
+        "AuctionFacet",
+        "AuctionViewFacet"
+      ],
+      "init": {
+        "contract": "AuctionInit",
+        "function": "initAuction"
+      }
+    },
+    {
+      "id": "feeLocker",
+      "group": "Send Frontier",
+      "title": "Fee locker",
+      "summary": "Lock SEND/ETH LP shares until a date or for good and keep collecting the trading fees they earn, split among up to five payees, while the locked liquidity stays put.",
+      "facets": [
+        "FeeLockerFacet",
+        "FeeLockerViewFacet"
+      ],
+      "init": {
+        "contract": "FeeLockerInit",
+        "function": "initFeeLocker"
+      }
+    },
+    {
+      "id": "positionMarket",
+      "group": "Send Frontier",
+      "title": "Position market",
+      "summary": "Sell a locked veSEND position before its lock ends, or buy one, for SEND or ETH: the seller keeps the reward it earned up to the sale, the buyer gets its votes at once, and a 1% fee goes to the treasury.",
+      "facets": [
+        "PositionMarketFacet",
+        "PositionMarketViewFacet"
+      ],
+      "init": {
+        "contract": "PositionMarketInit",
+        "function": "initPositionMarket"
+      }
+    },
+    {
+      "id": "bazaar",
+      "group": "Send Frontier",
+      "title": "NFT bazaar",
+      "summary": "List any item at a fixed price in SEND or ETH: a hero, gear piece or drop NFT alone, or a lot of stackable items, treasures or season items that a buyer takes whole; a 1% fee comes out of each sale, and the buyer's referrer earns the referral registry's share of it.",
+      "facets": [
+        "BazaarFacet",
+        "BazaarViewFacet"
+      ],
+      "init": {
+        "contract": "BazaarInit",
+        "function": "initBazaar"
+      }
+    },
+    {
+      "id": "aggregator",
+      "group": "Send Frontier",
+      "title": "Route finder",
+      "summary": "Buy SEND with ETH, or sell it, through whichever pays more right now, the SEND/ETH pool or the sale curve, or split across both, for a 0.25% fee and never below your floor.",
+      "facets": [
+        "AggregatorFacet",
+        "AggregatorViewFacet"
+      ],
+      "init": {
+        "contract": "AggregatorInit",
+        "function": "initAggregator"
+      }
+    },
+    {
+      "id": "vesting",
+      "group": "Send Frontier",
+      "title": "Vesting orchard",
+      "summary": "Put SEND into a schedule for someone: nothing is payable before the cliff, then it vests steadily until the end, and the creator can never take it back.",
+      "facets": [
+        "VestingFacet",
+        "VestingViewFacet"
+      ],
+      "init": {
+        "contract": "VestingInit",
+        "function": "initVesting"
+      }
+    },
+    {
+      "id": "airdrop",
+      "group": "Send Frontier",
+      "title": "SEND airdrops",
+      "summary": "Fund a SEND airdrop for a list of accounts; each claims its share once with a proof before the deadline, and the funder takes back what is left after it.",
+      "facets": [
+        "AirdropFacet",
+        "AirdropViewFacet"
+      ],
+      "init": {
+        "contract": "AirdropInit",
+        "function": "initAirdrop"
+      }
+    },
+    {
+      "id": "lockVault",
+      "group": "Send Frontier",
+      "title": "Lock vault",
+      "summary": "Lock SEND, ETH or LP shares until a date anyone can check; only the owner takes them out, and only once that date has passed.",
+      "facets": [
+        "LockVaultFacet",
+        "LockVaultViewFacet"
+      ],
+      "init": {
+        "contract": "LockVaultInit",
+        "function": "initLockVault"
+      }
+    },
+    {
+      "id": "restaking",
+      "group": "Send Frontier",
+      "title": "Restaking",
+      "summary": "Hand in a running veSEND position and the shrine harvests its SEND for you, compounding it back into the position or paying it out, while the position also shares an ETH bonus stream; take it back at any time.",
+      "facets": [
+        "RestakingFacet",
+        "RestakingViewFacet"
+      ],
+      "init": {
+        "contract": "RestakingInit",
+        "function": "initRestaking"
+      }
+    },
+    {
+      "id": "harvest",
+      "group": "Send Frontier",
+      "title": "Harvest silo",
+      "summary": "Deposit SEND/ETH LP shares for silo shares; anyone can run the silo harvest, which turns its farm SEND back into LP (TWAP-checked, with a small reward for the caller) so every share redeems for more LP.",
+      "facets": [
+        "HarvestFacet",
+        "HarvestAdminFacet",
+        "HarvestViewFacet"
+      ],
+      "init": {
+        "contract": "HarvestInit",
+        "function": "initHarvest"
+      }
+    },
+    {
+      "id": "stream",
+      "group": "Send Frontier",
+      "title": "Revenue stream",
+      "summary": "ETH paid into the stream flows second by second to every synced staking position in proportion to its veSEND weight, and each position's holder claims what has flowed to it.",
+      "facets": [
+        "StreamFacet",
+        "StreamViewFacet"
+      ],
+      "init": {
+        "contract": "StreamInit",
+        "function": "initStream"
+      }
+    },
+    {
+      "id": "sequencer",
+      "group": "Send Frontier",
+      "title": "Sequencer beacon",
+      "summary": "Attesters post whether the chain's sequencer is up or down, and after an outage anything priced off the chain waits out a grace period before it trusts prices again.",
+      "facets": [
+        "SequencerFacet",
+        "SequencerViewFacet"
+      ],
+      "init": {
+        "contract": "SequencerInit",
+        "function": "initSequencer"
+      }
+    },
+    {
+      "id": "rugEscrow",
+      "group": "Send Frontier",
+      "title": "Launch escrow",
+      "summary": "A launch team escrows its own ETH, SEND or LP shares behind promises the chain can check, collects it in tranches while they hold, and loses what is left to its backers if one breaks.",
+      "facets": [
+        "RugEscrowFacet",
+        "RugEscrowViewFacet"
+      ],
+      "init": {
+        "contract": "RugEscrowInit",
+        "function": "initRugEscrow"
+      }
+    },
+    {
+      "id": "lending",
+      "group": "Send Frontier",
+      "title": "Credit union",
+      "summary": "Lend ETH or SEND for interest, or borrow one against the other at the oracle's average price; loans that fall below the line are liquidated with a bonus.",
+      "facets": [
+        "LendingFacet",
+        "LendingLiquidateFacet",
+        "LendingAdminFacet",
+        "LendingViewFacet"
+      ],
+      "init": {
+        "contract": "LendingInit",
+        "function": "initLending"
+      }
+    },
+    {
+      "id": "rhAccounts",
+      "group": "SendRH",
+      "title": "Accounts",
+      "summary": "SendRH accounts: Send IDs in joining order, @handles, sign-up with a wallet or an email account the game server vouches for, up to five linked wallets, invite codes, the profile and Wall Style, the read-only strike ladder with its paid buy-out, and the relay that lets the game server act for an account.",
+      "facets": [
+        "RhAccountsFacet",
+        "RhAccountsProfileFacet",
+        "RhAccountsLinkFacet",
+        "RhModerationFacet",
+        "RhAccountsAdminFacet",
+        "RhAccountsViewFacet"
+      ],
+      "init": {
+        "contract": "RhAccountsInit",
+        "function": "initRhAccounts",
+        "args": []
+      }
+    },
+    {
+      "id": "rhPoints",
+      "group": "SendRH",
+      "title": "Send Power",
+      "summary": "SendRH's soulbound points, the one score every part of the world feeds: every action pays by the site's bases, daily caps and boost stack, every module of the game earns for your Send ID under its own day budget, one check-in a day (it opens at 00:00 UTC), decay for the days you stay away, levels and titles, the weekly Biggest Sender race with its prize boost, the all-time top twenty, the hunt for 100 hidden eggs, and SendRH.com's bridge for one Send Power on both.",
+      "facets": [
+        "RhPointsFacet",
+        "RhPointsViewFacet",
+        "RhPointsGameFacet",
+        "RhPointsSiteFacet"
+      ],
+      "init": {
+        "contract": "RhPointsInit",
+        "function": "initRhPoints"
+      }
+    },
+    {
+      "id": "rhSocial",
+      "group": "SendRH",
+      "title": "Wall and social graph",
+      "summary": "SendRH walls: posts on the Send Wall, community and squad walls and the support board kept as salted hashes (the game server holds the words), reactions, up/down votes, comments, deleting and moderator takedowns, follows, Conviction Plays with an on-chain price baseline, and a public watchlist, with the site's rate limits and Send Power awards.",
+      "facets": [
+        "RhWallFacet",
+        "RhGraphFacet",
+        "RhSocialViewFacet"
+      ],
+      "init": {
+        "contract": "RhSocialInit",
+        "function": "initRhSocial",
+        "args": []
+      }
+    },
+    {
+      "id": "rhArcade",
+      "group": "SendRH",
+      "title": "Send Arcade",
+      "summary": "Just Spin It as a free pure view: nothing is sent, stored or at stake. The module also holds Rocket Run, the daily flight on a sealed seed, retired on December 13, 2026: launches refuse, a flight already up could still land, and past flights and their points stay on record.",
+      "facets": [
+        "RhArcadeFacet",
+        "RhArcadeViewFacet"
+      ],
+      "init": {
+        "contract": "RhArcadeInit",
+        "function": "initRhArcade"
+      }
+    },
+    {
+      "id": "rhCommunity",
+      "group": "SendRH",
+      "title": "Communities, Send Squads and proposals",
+      "summary": "SendRH.com communities for one token each, live at ten verified holders and adding the 10x to Send Power; Send Squads with gates fixed for good and squad points; two-round community proposals. Holdings are read on-chain across an account's linked wallets.",
+      "facets": [
+        "RhCommunityFacet",
+        "RhCommunityHooksFacet",
+        "RhCommunityAdminFacet",
+        "RhSquadFacet",
+        "RhProposalFacet",
+        "RhCommunityViewFacet",
+        "RhSquadViewFacet"
+      ],
+      "init": {
+        "contract": "RhCommunityInit",
+        "function": "initRhCommunity"
+      }
+    },
+    {
+      "id": "rhCalls",
+      "group": "SendRH",
+      "title": "Send Calls",
+      "summary": "Send Calls and Sent It: a member goes on the record that a token will run through its Robinhood Chain WETH pair, others Send It, and the X ladder and the hold bonus are paid lazily from time-weighted prices anyone may observe, under the site's daily allowance, spam trap and rug penalty.",
+      "facets": [
+        "RhCallsFacet",
+        "RhCallsHopFacet",
+        "RhCallsReactFacet",
+        "RhCallsSettleFacet",
+        "RhCallsViewFacet"
+      ],
+      "init": {
+        "contract": "RhCallsInit",
+        "function": "initRhCalls",
+        "args": [
+          "$weth",
+          "$v2Factory"
+        ]
+      }
+    },
+    {
+      "id": "season",
+      "group": "Send Seasons",
+      "title": "Season Hall",
+      "summary": "90-day seasons that roll forever: every Send Power award also counts as season XP, challenges read any module's views and pay XP once a season, 13 weeks of items (head, face, back and trail, and a Sendling wardrobe piece for body, eyes, each hand, pet and backdrop) that rise in level as the season goes on, are claimed once per Send ID with enough XP and are minted as ledger items to wear, send or sell at the Bazaar, a live top-25 board, crowns for the top 25 by final rank, and a SEND pot the owner may fund for them to share.",
+      "facets": [
+        "SeasonsFacet",
+        "SeasonsViewFacet",
+        "SeasonsAdminFacet"
+      ],
+      "init": {
+        "contract": "SeasonsInit",
+        "function": "initSeasons",
+        "args": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "party",
+      "group": "Sendy's Universe",
+      "title": "AirDrop Parties",
+      "summary": "Start an AirDrop Party: put SEND in, and it splits into equal drops that fall slowly from the sky over Sendy Universe for everyone to catch. Each drop a player reaches is credited to their Send ID's in-game wallet on the diamond (no key holds it); once the wallet is worth the owner's floor (about $10, in WETH at the SEND/WETH pool's time-averaged price) it redeems to the player's own wallet. Starting costs a 1% fee on top (the owner's rate, 5% at most), paid to the treasury. One party per host at a time, a per-player cap, and whatever nobody caught goes back to the host.",
+      "facets": [
+        "PartyFacet",
+        "PartyViewFacet",
+        "PartyAdminFacet"
+      ],
+      "init": {
+        "contract": "PartyInit",
+        "function": "initParty"
+      },
+      "optional": true
+    },
+    {
+      "id": "sendling",
+      "group": "Sendlings",
+      "title": "Sendlings",
+      "summary": "The player's character on-chain: every Send ID claims one free Toy Box, and more are bought for SEND (all of it to the treasury). Open a box, let its seed settle from the next block, and adopt one of the ten Sendlings inside, staking the batch's Fuel minimum by its rarity: six traits and a tint pack, a Shine Score with what it wears, Frenship from play (a Prize Ticket every 7 days of play), XP and levels to 99 riding along on the season XP its player earns, Kingdoms heroes as jobs for a bonus, skill points and respecs, a unique name, and Fuel: SEND credited to the Sendling itself, which travels with it through any sale. A Send ID plays as one Sendling; a Send-off (once its pocket is empty) burns one, returns what it wore and all its Fuel, passes its XP on and yields a Sendy Spark. The Hatchery on Sendling Isle is its home.",
+      "facets": [
+        "SendlingFacet",
+        "SendlingCareFacet",
+        "SendlingFuelFacet",
+        "SendlingJobsFacet",
+        "SendlingViewFacet",
+        "SendlingRulesViewFacet",
+        "SendlingAdminFacet"
+      ],
+      "init": {
+        "contract": "SendlingInit",
+        "function": "initSendling"
+      },
+      "optional": true
+    },
+    {
+      "id": "rental",
+      "group": "Sendlings",
+      "title": "Borrow a Buddy",
+      "summary": "Rent out the play of a Sendling, never its ownership: the holder lists it (it waits in the module escrow) for an upfront SEND price (0 allowed, paid straight to the lister), a period of up to 30 days, a split of the Fuel it earns during the rental between lister, renter and an optional partner, a payout Send ID and an optional reservation (one Send ID or a Send Squad). The renter restates the terms and plays it; any party claims the Fuel shares, earned only during the rental; the renter ends it any time, the lister after the period, anyone after the grace; extensions by mutual terms, auto-relist (never for a reserved listing), a per-Send-ID cap.",
+      "facets": [
+        "RentalFacet",
+        "RentalViewFacet",
+        "RentalAdminFacet"
+      ],
+      "init": {
+        "contract": "RentalInit",
+        "function": "initRental"
+      },
+      "optional": true
+    },
+    {
+      "id": "offers",
+      "group": "Send Frontier",
+      "title": "Bazaar Offers",
+      "summary": "Bids on the Bazaar items, held in escrow: an item offer on one hero, gear piece, drop NFT or Sendling (with an optional condition on its level, Shine, Friendship or gear), one live per Send ID and item, or a stack offer for units of an item, treasure or season item, filled in parts by any holder. Only the holder own balance accepts (never a listed, lent or rented item), paying the Bazaar fee and referral exactly as a Bazaar buy; anyone refunds an expired bid to its bidder. Plus part-buys of a Bazaar lot (the rest stays listed pro rata), several listings at once, and buying for another Send ID.",
+      "facets": [
+        "OffersFacet",
+        "OffersBuyFacet",
+        "OffersViewFacet",
+        "OffersAdminFacet"
+      ],
+      "init": {
+        "contract": "OffersInit",
+        "function": "initOffers"
+      },
+      "optional": true
+    },
+    {
+      "id": "wardrobe",
+      "group": "Sendlings",
+      "title": "The Wardrobe",
+      "summary": "The items a Sendling wears: 302 item types in six tiers (common to cosmic) and 166 outfit sets, copies minted as ledger items within each type's supply cap and sold for SEND to the treasury. A Sendling has sixteen slots (body, face, eyes, head, two hands, back, trail, pet, backdrop and six spare), each item type names the slots it fills as a mask (a two-handed toy fills both hands), and Season Hall's items fit its head, face, back and trail too. Its holder dresses it at the Fitting Room: the piece fills every slot of its mask (a taken slot refuses: take it off first), goes onto the Sendling in the wardrobe's escrow and travels with it when it changes hands. The Loom is the owner's desk for the catalogue. Worn pieces and complete sets add modifiers and Shine; a set's first completion on a Sendling pays Send Power and a Prize Ticket; saved looks belong to the Sendling; and copies lent to another Send ID may be worn on its Sendlings until the loan expires.",
+      "facets": [
+        "WardrobeFacet",
+        "WardrobeLookFacet",
+        "WardrobeLendFacet",
+        "WardrobeViewFacet",
+        "WardrobeAdminFacet"
+      ],
+      "init": {
+        "contract": "WardrobeInit",
+        "function": "initWardrobe"
+      },
+      "optional": true
+    },
+    {
+      "id": "presents",
+      "group": "Sendlings",
+      "title": "Sendy's Present Hunt",
+      "summary": "A present a day hidden somewhere in the 3D world for a set run of days (the first: December 1 to 25, 2026). The game server sees a player walk up to one and, as the operator, opens it for their Send ID: one copy of a Christmas wardrobe piece from the hunt's pool (the server's pick, within each piece's supply), minted to the Send ID's first linked wallet, else its vault. Each Send ID opens each day's present once, and a day's present stays to be found until the hunt ends. The owner sets each hunt's start, length and pool; nothing here takes or moves SEND.",
+      "facets": [
+        "PresentsFacet",
+        "PresentsViewFacet",
+        "PresentsAdminFacet"
+      ],
+      "init": {
+        "contract": "PresentsInit",
+        "function": "initPresents"
+      },
+      "optional": true
+    },
+    {
+      "id": "sunken",
+      "group": "Sendlings",
+      "title": "Sunken Treasure",
+      "summary": "Treasure chests on the floor of the deep sea in the 3D world. The game server sees a player swim down to one and, as the operator, opens it for their Send ID: one copy of a water, ocean, pirate or gold wardrobe piece from the treasure's pool (the server's pick, within each piece's supply), minted to the Send ID's first linked wallet, else its vault. Each Send ID opens each chest once; every chest stays for everyone else. The owner sets how many chests there are and the pool; nothing here takes or moves SEND.",
+      "facets": [
+        "SunkenFacet",
+        "SunkenViewFacet",
+        "SunkenAdminFacet"
+      ],
+      "init": {
+        "contract": "SunkenInit",
+        "function": "initSunken"
+      },
+      "optional": true
+    },
+    {
+      "id": "wearables",
+      "group": "Sendlings",
+      "title": "Wearables (ERC-1155) and gifts",
+      "summary": "Every wearable (wardrobe copies, Season Hall items) is an ERC-1155 token over the ledger's own balances; ERC-1155 approvals move wearables only, never SEND. Gifts: the operator gives each Send ID a gift's piece once; the Sendmas Wrap (a Christmas vehicle wrap) only to Send IDs that opened all 25 presents of the 2026 hunt.",
+      "facets": [
+        "WearablesFacet",
+        "WearablesGiftFacet",
+        "WearablesViewFacet",
+        "WearablesAdminFacet"
+      ],
+      "init": {
+        "contract": "WearablesInit",
+        "function": "initWearables"
+      },
+      "optional": true
+    },
+    {
+      "id": "workshop",
+      "group": "Sendlings",
+      "title": "Toy Workshop",
+      "summary": "Recycle a wardrobe copy into Toy Pellets, a Blueprint of it, a Spring Core for its slot and tier and Capsule Egg progress; build a copy from those materials over time (shorter as a Send ID's Tinkering skill grows, 30 levels), claim it from the workshop's stock or freshly minted within the type's cap (or get every material back), and rush a build with SEND to the treasury. Capsule Eggs crack by commit, then settle from a block hash nobody knew: a tier table rolls the prize tier (sold-out tiers roll down), a separate hash picks the item, a roll with nothing at or below it the wardrobe can mint pays its tier's recycle Pellets (a prize whose cap was raised is restocked first and the same roll picks again; the egg never comes back to roll again, only a wardrobe that can't mint hands it back), and a crack left past 256 blocks hatches only its own row's lowest tier, waiting for a restock while that tier has none. The owner's dials are bounded together so recycling and rebuilding a copy never pays in eggs.",
+      "facets": [
+        "WorkshopFacet",
+        "WorkshopEggFacet",
+        "WorkshopViewFacet",
+        "WorkshopAdminFacet"
+      ],
+      "init": {
+        "contract": "WorkshopInit",
+        "function": "initWorkshop"
+      },
+      "optional": true
+    },
+    {
+      "id": "prizeDraw",
+      "group": "Sendlings",
+      "title": "Prize Draw",
+      "summary": "The owner puts prizes (any ledger items) into a draw with an entry window and a claim deadline. Prize Tickets are only ever earned by playing (other modules pay them through a diamond-only hook, capped per call and per Send ID per day) or granted by the owner within a daily budget; never sold, never traded. Send IDs enter tickets in the window, a commit and a settle fix the seed from a block hash nobody knew, every prize unit goes to the ticket its hash picks, and winners claim to a linked wallet. What nobody won or claimed goes back to the owner.",
+      "facets": [
+        "PrizeDrawFacet",
+        "PrizeDrawViewFacet",
+        "PrizeDrawAdminFacet"
+      ],
+      "init": {
+        "contract": "PrizeDrawInit",
+        "function": "initPrizeDraw"
+      },
+      "optional": true
+    },
+    {
+      "id": "rally",
+      "group": "Sendlings",
+      "title": "Rarity Rally",
+      "summary": "Each season of Season Hall's calendar, a Sendling's player submits its Shine, Friendship and XP to three top-25 boards that keep each Sendling's best (a Sendling that changed hands within a day waits; its Shine place goes when what it keeps changes, so one outfit holds one place at a time, and a sent-off Sendling's places go at once). The owner funds a season's SEND pot before it ends; after the end each board's top places claim their share (Shine half, Friendship and XP a quarter each, by Season Hall's rank table) as Fuel credited into the Sendling. Whatever is unclaimed 60 days after the end goes to the treasury.",
+      "facets": [
+        "RallyFacet",
+        "RallyViewFacet",
+        "RallyAdminFacet"
+      ],
+      "init": {
+        "contract": "RallyInit",
+        "function": "initRally"
+      },
+      "optional": true
+    },
+    {
+      "id": "sendlingPocket",
+      "group": "Sendlings",
+      "title": "The Pocket",
+      "summary": "A Sendling carries ERC-20s in its own pocket: its holder approves the pocket contract and deposits any ERC-20 (a fee-on-transfer token credits what actually arrived), and withdraws to the wallet holding the Sendling. The tokens sit in one SendlingPocket contract the module deploys, never in the diamond, so the ledger still holds only SEND and ETH; the books are per Sendling, so a pocket goes with its Sendling through any sale or transfer, and nobody can reach it while the Sendling is listed, rented out or in another escrow. Both moves are the holding wallet's own (never relayed); withdrawals stay open while paused; a Send-off waits until the pocket is empty.",
+      "facets": [
+        "SendlingPocketFacet"
+      ],
+      "init": {
+        "contract": "SendlingPocketInit",
+        "function": "initSendlingPocket"
+      },
+      "optional": true
+    },
+    {
+      "id": "realm",
+      "group": "Kingdoms",
+      "title": "The Kingdom Realm",
+      "summary": "The Kingdom's 3D action realm on the diamond: every Send ID makes one Realm hero (knight, mage, ranger or rogue, its look and name) and dresses it in seven slots; commons are free for every hero, every other piece of the 65-item catalogue is a ledger item bought for SEND (to the treasury) or crafted from monster drops and a SEND fee, within its supply. Walking, fighting, coins, bags and crops are the game server's; the materials a player earns there reach the chain only through the operator, at most each material's daily cap per Send ID. Six farm plots are leased for seven days at a time, renewed in the last two.",
+      "facets": [
+        "RealmFacet",
+        "RealmViewFacet",
+        "RealmAdminFacet"
+      ],
+      "init": {
+        "contract": "RealmInit",
+        "function": "initRealm"
+      },
+      "optional": true
+    },
+    {
+      "id": "citadel",
+      "group": "Sendy's Universe",
+      "title": "The Sendlands",
+      "summary": "The open world around the Citadel on the diamond: a 262-type catalogue of materials, tools, gear, supplies, relics and keys, each a ledger item earned only through Proof of Play. The game server checks every gather, kill and craft; as the operator it banks a player's pack, at most each type's daily cap per Send ID past the re-bank allowance the player's own deposits earned, records skill XP within a daily cap per skill (13 skills, levels to 99 on the catalogue's table) and quests done. A Send ID takes items back into its pack, withdraws its vault to its own wallets and barters at NPC shops for equal world value in Sparks (no change), gated by its on-chain levels. Bound items never leave its vault; nothing here takes or moves SEND.",
+      "facets": [
+        "CitadelFacet",
+        "CitadelViewFacet",
+        "CitadelAdminFacet"
+      ],
+      "init": {
+        "contract": "CitadelInit",
+        "function": "initCitadel"
+      },
+      "optional": true
+    },
+    {
+      "id": "dayCare",
+      "group": "Sendlings",
+      "title": "Sendling Day Care",
+      "summary": "A Sendling's holder pays SEND to check it in at the Day Care on Sendling Isle (12 hours to 30 days, a longer stay costing more); while it stays, the game server's keeper looks in every 12 hours, so its Frenship doesn't fall. Care gives no XP, Frenship or Send Power. The SEND goes to the treasury; an owner-set refundable share (none by default) is held for an early check-out. Checking in and out are the holder's wallet's own calls; checking out stays open while paused.",
+      "facets": [
+        "SendlingDayCareFacet",
+        "SendlingDayCareViewFacet",
+        "SendlingDayCareAdminFacet"
+      ],
+      "init": {
+        "contract": "SendlingDayCareInit",
+        "function": "initDayCare"
+      },
+      "optional": true
+    },
+    {
+      "id": "wrapSlot",
+      "group": "Sendlings",
+      "title": "One Vehicle wrap slot",
+      "summary": "The wardrobe's backdrop slot (9) is the Vehicle wrap slot: every backdrop is a vehicle wrap, worn or not, same ledger id. Once, as it is cut in, the wraps that filled spare slot 10 move to slot 9 with their worn copies and saved looks (a copy whose slot 9 is taken goes back to its holder).",
+      "facets": [
+        "WrapSlotViewFacet"
+      ],
+      "init": {
+        "contract": "WrapSlotInit",
+        "function": "initWrapSlot"
+      },
+      "optional": true
+    },
+    {
+      "id": "eyesSlot",
+      "group": "Sendlings",
+      "title": "Eyes and face apart",
+      "summary": "Season Hall's face items are eyewear, worn in a Sendling's eyes slot (never its face slot, which is for face pieces: masks, beards, paint, mouth pieces). Once, as it is cut in, any Season item worn or saved in a face slot moves to the eyes slot (a copy whose eyes slot is taken goes back to its holder).",
+      "facets": [
+        "EyesSlotViewFacet"
+      ],
+      "init": {
+        "contract": "EyesSlotInit",
+        "function": "initEyesSlot"
+      },
+      "optional": true
+    },
+    {
+      "id": "shoeSlot",
+      "group": "Sendlings",
+      "title": "Shoes",
+      "summary": "A Sendling's feet get their own wardrobe slot (10, a spare one): shoes are wardrobe types whose mask is that slot alone, worn like any wardrobe copy. Season Hall hands out a pair a week, as it does its other wardrobe pieces: the owner names each week's shoes, and a Send ID claims them once (item idx 10) on Season Hall's terms (the week open, enough season XP, claims close 14 days after the season), one copy minted where Season Hall's items land. Season Hall itself is unchanged.",
+      "facets": [
+        "ShoeSlotFacet",
+        "ShoeSlotViewFacet",
+        "ShoeSlotAdminFacet"
+      ],
+      "init": {
+        "contract": "ShoeSlotInit",
+        "function": "initShoeSlot"
+      },
+      "optional": true
+    },
+    {
+      "id": "emotes",
+      "group": "Sendlings",
+      "title": "Emotes",
+      "summary": "Emotes as items (ERC-1155): six emote slots on every Sendling, filled from what its holder holds; nothing moves. The starter set is free; the server gives earned ones.",
+      "facets": [
+        "EmotesFacet",
+        "EmotesViewFacet",
+        "EmotesAdminFacet"
+      ],
+      "init": {
+        "contract": "EmotesInit",
+        "function": "initEmotes"
+      },
+      "optional": true
+    },
+    {
+      "id": "stakes",
+      "group": "Sendy's Universe",
+      "title": "Sports Stakes",
+      "summary": "A Send Sports party plays for something: its host picks bragging rights (no stake), SEND or ETH and an amount, and each player locks the same stake in from their own wallet before Ready counts. The game server, which runs the match, opens the pot, starts it with the match and posts who won: the winner takes the pot, a tie splits it, a team splits its share. Everything sits in the module's keyless escrow on the ledger, never in a wallet anyone holds; a player who leaves before the match, a pot called off and one whose time ran out (anyone may refund it) are paid back to the wallet they came from. 18+ Send IDs only, capped by the owner. Practice chains only: on Robinhood Chain or any other chain no pot opens (real-money stakes need the owner's OK after a legal check).",
+      "facets": [
+        "StakesFacet",
+        "StakesViewFacet",
+        "StakesAdminFacet"
+      ],
+      "init": {
+        "contract": "StakesInit",
+        "function": "initStakes"
+      },
+      "optional": true
+    },
+    {
+      "id": "farmTools",
+      "group": "Send Farms",
+      "title": "Farm tools",
+      "summary": "Three newer Send Farms moves: stretch a running ladder lock further out without leaving it (priced from today, never a lower weight), fund the staking pot so it pays out over four years, and restart a SEND/ETH pool nobody owns any more at your own price.",
+      "facets": [
+        "FarmToolsFacet"
+      ],
+      "optional": true
+    },
+    {
+      "id": "sendlingStats",
+      "group": "Sendlings",
+      "title": "Sendling stats",
+      "summary": "Thirteen skills wearables raise; a start level 1–10 sets base Shine.",
+      "facets": [
+        "SendlingStatsViewFacet",
+        "SendlingStatsAdminFacet"
+      ],
+      "init": {
+        "contract": "SendlingStatsInit",
+        "function": "initSendlingStats",
+        "args": [
+          false
+        ]
+      },
+      "optional": true
+    },
+    {
+      "id": "sendlingPlay",
+      "group": "Sendlings",
+      "title": "Frenship from play",
+      "summary": "Frenship: +1 a day of play, −1 a day after a week without.",
+      "facets": [
+        "SendlingPlayFacet"
+      ],
+      "init": {
+        "contract": "SendlingPlayInit",
+        "function": "initSendlingPlay"
+      },
+      "optional": true
+    },
+    {
+      "id": "sendlingElements",
+      "group": "Sendlings",
+      "title": "Elemental Sendlings",
+      "summary": "An element from its box; its gear grows a tier every 10 levels by the branch its holder picks.",
+      "facets": [
+        "SendlingElementsFacet"
+      ],
+      "optional": true
+    },
+    {
+      "id": "sendlingElementSets",
+      "group": "Sendlings",
+      "title": "Element sets",
+      "summary": "Each Sendling's holder gets its element's eleven wearables, one a slot, to put on if they like.",
+      "facets": [
+        "SendlingElementSetsFacet"
+      ],
+      "optional": true
+    },
+    {
+      "id": "sendlingZeroStart",
+      "group": "Sendlings",
+      "title": "Born at zero",
+      "summary": "New Sendlings start at level 1 with 0 XP; ones never played with went back to it.",
+      "facets": [
+        "SendlingZeroStartFacet"
+      ],
+      "init": {
+        "contract": "SendlingZeroStartInit",
+        "function": "initSendlingZeroStart"
+      },
+      "optional": true
+    },
+    {
+      "id": "seasonServerCredit",
+      "group": "Send Seasons",
+      "title": "Season XP from play",
+      "summary": "The game server's season XP: the scores it keeps, XP treats and drops, and workshop builds also count toward the season board from the day this ships, posted by the operator only (never relayed), each once, at most 6,000 a Send ID a UTC day (the owner may set it), house accounts held at 0.",
+      "facets": [
+        "SeasonServerCreditFacet"
+      ],
+      "init": {
+        "contract": "SeasonServerCreditInit",
+        "function": "initSeasonServerCredit"
+      },
+      "optional": true
+    }
+  ]
+}

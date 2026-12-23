@@ -1,0 +1,92 @@
+/* The Send Power Tower's play layer: a progression screen and leaderboards. */
+
+/* --- the summit --- */
+.pl-power-summit { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem 1.4rem; align-items: center; }
+.pl-power-badge { width: 112px; height: 112px; border-radius: 50%; display: grid; place-content: center; justify-items: center; background: radial-gradient(circle at 35% 30%, #c9a8ff, #6b3fc4 62%, #2c1760); border: 4px solid #b98cff; box-shadow: 0 0 28px color-mix(in srgb, #b98cff 45%, transparent), inset 0 -6px 14px rgba(0, 0, 0, 0.35); color: #fff; }
+.pl-power-badge small { font-weight: 900; letter-spacing: 0.16em; font-size: max(var(--text-floor), 0.75rem); opacity: 0.85; }
+.pl-power-badge b { font-size: max(var(--text-floor), 2.6rem); line-height: 1; text-shadow: 0 2px 0 #2c1760; }
+.pl-power-who { display: grid; gap: 0.45rem; min-width: 0; }
+.pl-power-name { display: flex; gap: 0.5rem; align-items: center; font-size: max(var(--text-floor), 1.05rem); min-width: 0; }
+.pl-power-name b { overflow-wrap: anywhere; }
+.pl-power-title { font-weight: 900; color: #c9a8ff; font-size: max(var(--text-floor), 1.1rem); }
+.pl-power-power { display: flex; align-items: baseline; gap: 0.2rem; flex-wrap: wrap; }
+.pl-power-num { font-size: max(var(--text-floor), 2.6rem); color: var(--green-bright); line-height: 1; font-variant-numeric: tabular-nums; }
+.pl-power-power small { color: var(--text-dim); font-weight: 800; font-size: max(var(--text-floor), 0.95rem); }
+
+/* --- the fountain --- */
+.pl-power-pool { position: relative; height: 84px; border-radius: 50% / 34%; background: radial-gradient(ellipse at 50% 70%, color-mix(in srgb, var(--diamond) 22%, var(--ink-3)), var(--ink-1)); border: 2px solid color-mix(in srgb, var(--diamond) 30%, transparent); display: flex; justify-content: center; align-items: center; gap: 0.6rem; overflow: hidden; }
+.pl-power-pool.is-open { background: radial-gradient(ellipse at 50% 70%, color-mix(in srgb, var(--diamond) 55%, var(--ink-3)), var(--ink-1)); box-shadow: 0 0 24px color-mix(in srgb, var(--diamond) 35%, transparent); }
+.pl-power-drop { font-size: max(var(--text-floor), 1.5rem); opacity: 0.35; }
+.pl-power-pool.is-open .pl-power-drop { opacity: 1; animation: pl-power-bob 1.8s ease-in-out infinite; }
+.pl-power-pool.is-open .pl-power-drop:nth-child(2) { animation-delay: 0.3s; }
+.pl-power-pool.is-open .pl-power-drop:nth-child(3) { animation-delay: 0.6s; }
+.pl-power-pool.is-pouring .pl-power-drop { animation: pl-power-pour 0.8s ease-in infinite; opacity: 1; }
+@keyframes pl-power-bob { 50% { transform: translateY(-8px); } }
+@keyframes pl-power-pour { from { transform: translateY(-30px); opacity: 0; } 60% { opacity: 1; } to { transform: translateY(24px); opacity: 0; } }
+.pl-power-ready { font-weight: 800; color: var(--diamond); font-size: max(var(--text-floor), 0.95rem); }
+
+/* --- the boost engine --- */
+.pl-power-mult { display: grid; justify-items: center; padding: 0.6rem; border-radius: var(--r-2); background: var(--ink-2); border: 1px solid var(--g-edge); }
+.pl-power-mult small { color: var(--text-dim); font-weight: 800; font-size: max(var(--text-floor), 0.8rem); }
+.pl-power-mult b { font-size: max(var(--text-floor), 2.2rem); color: var(--green-bright); line-height: 1.1; }
+.pl-power-boost { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; padding: 0.5rem 0.7rem; border-radius: var(--r-2); background: var(--ink-2); border: 1px solid var(--ink-5); opacity: 0.85; }
+.pl-power-boost > div { display: grid; flex: 1 1 140px; min-width: 0; }
+.pl-power-boost.is-on { opacity: 1; border-color: var(--g-lit); background: linear-gradient(90deg, var(--g-tint), transparent 70%), var(--ink-2); }
+.pl-power-boost.is-web { border-style: dashed; border-color: var(--d-edge); }
+.pl-power-boosticon { font-size: max(var(--text-floor), 1.5rem); }
+
+/* --- today's caps --- */
+.pl-power-caps { display: grid; gap: 0.55rem; max-height: 360px; overflow-y: auto; padding-right: 0.2rem; }
+.pl-power-cap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; align-items: end; }
+.pl-power-cap .chip { min-height: 44px; }
+
+/* --- the hourglass --- */
+.pl-power-glass { font-size: max(var(--text-floor), 2.6rem); text-align: center; line-height: 1; }
+
+/* --- the race and the hall --- */
+.pl-power-tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.pl-power-tabs .chip.btnlike[aria-selected="false"] { background: var(--ink-3); border-color: var(--ink-5); color: var(--text); }
+.pl-power-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; align-items: end; }
+.pl-power-step { display: grid; justify-items: center; gap: 0.15rem; text-align: center; min-width: 0; }
+.pl-power-step b { overflow-wrap: anywhere; font-size: max(var(--text-floor), 0.95rem); }
+.pl-power-step small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.8rem); }
+.pl-power-step .pl-power-av { font-size: max(var(--text-floor), 2rem); }
+.pl-power-plinth { justify-self: stretch; display: grid; place-items: center; border-radius: var(--r-1) var(--r-1) 0 0; font-size: max(var(--text-floor), 1.6rem); background: linear-gradient(180deg, var(--ink-4), var(--ink-2)); border: 1px solid var(--ink-5); }
+.pl-power-step-1 .pl-power-plinth { height: 92px; background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 45%, var(--ink-3)), var(--ink-2)); border-color: var(--o-edge); }
+.pl-power-step-2 .pl-power-plinth { height: 68px; }
+.pl-power-step-3 .pl-power-plinth { height: 52px; }
+.pl-power-step.is-me b { color: var(--green-bright); }
+.pl-power-step.is-empty { min-height: 1px; }
+.pl-power-rows { display: grid; gap: 0.3rem; }
+.pl-power-rows.is-fame { max-height: 520px; overflow-y: auto; padding-right: 0.2rem; }
+.pl-power-row { display: grid; grid-template-columns: 3rem 2rem minmax(0, 1fr) auto auto; gap: 0.5rem; align-items: center; padding: 0.45rem 0.7rem; border-radius: var(--r-1); background: var(--ink-2); border: 1px solid var(--ink-4); }
+.pl-power-row.is-me { border-color: var(--g-lit); background: linear-gradient(90deg, var(--g-tint), transparent 70%), var(--ink-2); }
+.pl-power-rank { font-weight: 900; font-variant-numeric: tabular-nums; font-size: max(var(--text-floor), 1rem); text-align: center; }
+.pl-power-av { font-size: max(var(--text-floor), 1.3rem); text-align: center; }
+.pl-power-rname { overflow-wrap: anywhere; min-width: 0; }
+.pl-power-score { font-weight: 900; font-variant-numeric: tabular-nums; color: var(--green-bright); }
+
+/* --- the level ladder --- */
+.pl-power-ladder { display: grid; gap: 0.3rem; }
+.pl-power-rung { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.1rem 0.6rem; align-items: center; padding: 0.4rem 0.6rem; border-left: 3px solid #6b3fc4; background: var(--ink-2); border-radius: 0 var(--r-1) var(--r-1) 0; }
+.pl-power-rung small { grid-column: 2; font-size: max(var(--text-floor), 0.78rem); }
+.pl-power-rung.is-me { border-left-color: var(--green-bright); }
+
+/* --- the rulebook --- */
+.pl-power-kinds { display: grid; gap: 0.15rem; max-height: 320px; overflow-y: auto; font-size: max(var(--text-floor), 0.84rem); }
+.pl-power-krow { display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem 3.5rem 3rem; gap: 0.4rem; padding: 0.25rem 0.4rem; border-bottom: 1px dashed var(--ink-4); }
+.pl-power-krow > span:not(:first-child), .pl-power-krow > b:not(:first-child) { text-align: center; font-variant-numeric: tabular-nums; }
+.pl-power-krow.is-head { position: sticky; top: 0; background: var(--ink-2); color: var(--text-dim); }
+.pl-power-krow.is-ledger { opacity: 0.65; }
+
+@media (max-width: 640px) {
+  .pl-power-summit { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+  .pl-power-name, .pl-power-power { justify-content: center; }
+  .pl-power-badge { width: 92px; height: 92px; }
+  .pl-power-num { font-size: max(var(--text-floor), 2.1rem); }
+  .pl-power-row { grid-template-columns: 2.4rem 1.6rem minmax(0, 1fr) auto; }
+  .pl-power-row > :nth-child(n + 5):not(.pl-power-score) { grid-column: 3 / -1; justify-self: start; }
+  .pl-power-krow { grid-template-columns: minmax(0, 1fr) 3.4rem 2.8rem 2.6rem; }
+}
+@media (prefers-reduced-motion: reduce) { .pl-power-drop { animation: none !important; } }
+html.motion-off .pl-power-drop { animation: none !important; }

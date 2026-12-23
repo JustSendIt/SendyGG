@@ -1,0 +1,54 @@
+/* The Watchtower's play layer. */
+.pl-watchtower-alarm { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.pl-watchtower-field { display: block; background: linear-gradient(180deg, rgba(20, 10, 30, 0.2), transparent 50%), radial-gradient(90% 60% at 50% 100%, rgba(255, 93, 93, 0.16), transparent 70%), linear-gradient(0deg, #0b0f08 0 22%, transparent 22%), var(--glass-well); }
+.pl-watchtower-tower { position: absolute; left: 8%; bottom: 18%; display: grid; place-items: center; }
+.pl-watchtower-keep { font-size: max(var(--text-floor), 4.2rem); line-height: 1; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6)); }
+.pl-watchtower-shield { position: absolute; right: -34px; bottom: 6px; font-size: max(var(--text-floor), 2.4rem); line-height: 1; transition: transform 0.2s; }
+.pl-watchtower-rugger { position: absolute; right: 10%; bottom: 18%; font-size: max(var(--text-floor), 3rem); line-height: 1; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6)); }
+.pl-watchtower-banner { position: absolute; left: 0.6rem; right: 0.6rem; top: 0.5rem; text-align: center; font-weight: 800; font-size: max(var(--text-floor), 0.86rem); color: var(--text); text-shadow: 0 2px 6px #000; }
+.pl-watchtower-field.is-charging .pl-watchtower-rugger { animation: pl-watchtower-charge 0.52s cubic-bezier(.5, 0, .9, .4) forwards; }
+@keyframes pl-watchtower-charge { to { transform: translateX(calc(-1 * min(28vw, 220px))) rotate(-12deg); } }
+.pl-watchtower-field.is-blocked .pl-watchtower-rugger { animation: pl-watchtower-knock 0.9s cubic-bezier(.2, .9, .3, 1); }
+@keyframes pl-watchtower-knock { 0% { transform: translateX(calc(-1 * min(28vw, 220px))) rotate(-12deg); } 40% { transform: translateX(20px) translateY(-26px) rotate(18deg); } 100% { transform: none; } }
+.pl-watchtower-field.is-blocked .pl-watchtower-shield { animation: pl-watchtower-block 0.6s ease-out; }
+@keyframes pl-watchtower-block { 0% { transform: scale(1); filter: none; } 30% { transform: scale(1.5); filter: drop-shadow(0 0 16px #9fe0ff) brightness(1.6); } 100% { transform: scale(1); filter: none; } }
+.pl-watchtower-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.5rem; }
+.pl-watchtower-log { list-style: none; display: grid; gap: 0.3rem; }
+.pl-watchtower-log li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.5rem; align-items: center; padding: 0.4rem 0.6rem; border-radius: 12px; background: var(--glass-well); border: 1px solid var(--r-edge); font-size: max(var(--text-floor), 0.82rem); }
+.pl-watchtower-log li.is-through { border-color: var(--gold); }
+.pl-watchtower-log li div { display: grid; min-width: 0; }
+.pl-watchtower-log li small { color: var(--text-mute); font-size: max(var(--text-floor), 0.74rem); overflow-wrap: break-word; }
+
+/* the lever room: a light card per building, near-black labels */
+.pl-watchtower-region { display: grid; gap: 0.4rem; }
+.pl-watchtower-region-h { font-family: var(--font-disp); font-size: max(var(--text-floor), 1rem); color: var(--text-dim); letter-spacing: 0.04em; }
+.pl-watchtower-levers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 172px), 1fr)); gap: 0.45rem; }
+.pl-watchtower-lever { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 0.55rem; align-items: center; text-align: left; padding: 0.45rem 0.6rem; min-height: 54px; border-radius: 14px; cursor: pointer; font: inherit; color: var(--ink-1); background: linear-gradient(180deg, #e6fb9a, #c6f000); border: 2px solid #c6f000; box-shadow: 0 3px 0 var(--green-dark); transition: transform var(--dur-1), box-shadow var(--dur-1); }
+.pl-watchtower-lever:hover { transform: translateY(-2px); box-shadow: 0 5px 0 var(--green-dark), 0 0 16px var(--glow-g); }
+.pl-watchtower-lever.is-paused { background: linear-gradient(180deg, #ffd0d0, #ff9a9a); border-color: #ff9a9a; box-shadow: 0 3px 0 #a33232; }
+.pl-watchtower-lever.is-paused:hover { box-shadow: 0 5px 0 #a33232, 0 0 16px rgba(255, 93, 93, 0.5); }
+.pl-watchtower-lever-name { grid-column: 2; font-weight: 800; font-size: max(var(--text-floor), 0.84rem); line-height: 1.15; overflow-wrap: break-word; min-width: 0; }
+.pl-watchtower-lever small { grid-column: 2; font-weight: 900; font-size: max(var(--text-floor), 0.68rem); letter-spacing: 0.06em; opacity: 0.8; }
+.pl-watchtower-lever-art { grid-row: 1 / span 2; position: relative; width: 16px; height: 38px; border-radius: 8px; background: rgba(5, 6, 4, 0.75); box-shadow: inset 0 2px 4px #000; }
+.pl-watchtower-lever-art i { position: absolute; left: 50%; top: 3px; width: 22px; height: 14px; margin-left: -11px; border-radius: 7px; background: #f2f6ec; border: 2px solid var(--ink-1); transition: top 0.35s var(--ease-pop); }
+.pl-watchtower-lever.is-paused .pl-watchtower-lever-art i { top: 21px; background: #ff5d5d; }
+.pl-watchtower-lever.is-flipped .pl-watchtower-lever-art i { animation: pl-watchtower-flip 0.5s var(--ease-pop); }
+@keyframes pl-watchtower-flip { 0% { transform: scale(1.4); } 100% { transform: none; } }
+.pl-watchtower-lever.is-flipped { animation: pl-watchtower-pop 0.5s var(--ease-pop); }
+@keyframes pl-watchtower-pop { 0% { transform: scale(0.92); } 100% { transform: none; } }
+.pl-watchtower-lever.is-rattled { animation: pl-watchtower-rattle 0.5s linear; }
+@keyframes pl-watchtower-rattle { 0%, 100% { transform: none; } 20% { transform: translateX(-4px) rotate(-2deg); } 40% { transform: translateX(4px) rotate(2deg); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+
+/* the treasury gate */
+.pl-watchtower-vault { display: grid; justify-items: center; gap: 0.1rem; padding: 0.9rem; border-radius: var(--r-3); background: radial-gradient(70% 80% at 50% 20%, var(--o-tint), transparent 70%), var(--glass-well); border: 2px solid var(--o-edge); text-align: center; }
+.pl-watchtower-vault-face { font-size: max(var(--text-floor), 2.8rem); line-height: 1.1; }
+.pl-watchtower-vault b { font-size: max(var(--text-floor), 1.1rem); color: var(--gold); }
+.pl-watchtower-vault small { color: var(--text-mute); font-size: max(var(--text-floor), 0.76rem); }
+
+@media (max-width: 760px) { .pl-watchtower-alarm { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .pl-watchtower-levers { grid-template-columns: 1fr 1fr; } .pl-watchtower-lever { padding: 0.4rem 0.45rem; column-gap: 0.4rem; } }
+@media (prefers-reduced-motion: reduce) { .pl-watchtower-field *, .pl-watchtower-lever, .pl-watchtower-lever * { animation: none !important; transition: none !important; } }
+html.motion-off .pl-watchtower-field *, html.motion-off .pl-watchtower-lever, html.motion-off .pl-watchtower-lever * { animation: none !important; transition: none !important; }
+
+/* phones: the station to do next comes first */
+@media (max-width: 700px) { .pl-watchtower-grid > .station-glow { order: -1; } }

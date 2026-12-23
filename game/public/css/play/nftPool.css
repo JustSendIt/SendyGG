@@ -1,0 +1,50 @@
+/* The Pawn Shop's play layer: a price staircase, a wooden shelf of tagged NFTs and your bag. */
+.pl-nftPool-stairs { display: flex; align-items: flex-end; gap: 0.35rem; height: 170px; padding: 0.6rem 0.6rem 0; border-radius: var(--r-3);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent), repeating-linear-gradient(0deg, transparent 0 33px, rgba(198, 240, 0, 0.07) 33px 34px), var(--glass-well); border: 1px solid var(--hair); overflow-x: auto; }
+.pl-nftPool-step { position: relative; flex: 1 1 0; min-width: 52px; height: 100%; display: grid; grid-template-rows: 1fr auto auto; align-items: end; justify-items: stretch; text-align: center; }
+.pl-nftPool-step i { display: block; align-self: end; border-radius: 8px 8px 0 0; transition: height 0.7s var(--ease-pop); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35); }
+.pl-nftPool-step.is-buy i { background: linear-gradient(180deg, var(--gold), var(--gold-deep)); }
+.pl-nftPool-step.is-sell i { background: linear-gradient(180deg, var(--diamond), var(--diamond-deep)); }
+.pl-nftPool-step.is-spot i { background: linear-gradient(180deg, var(--green-bright), var(--green-dark)); box-shadow: 0 0 16px var(--glow-g); }
+.pl-nftPool-step small { font-weight: 900; font-size: max(var(--text-floor), 0.72rem); color: var(--text); padding-top: 0.15rem; font-variant-numeric: tabular-nums; }
+.pl-nftPool-step b { font-weight: 800; font-size: max(var(--text-floor), 0.66rem); color: var(--text-mute); text-transform: uppercase; letter-spacing: 0.05em; padding-bottom: 0.3rem; }
+.pl-nftPool-legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem; font-weight: 800; font-size: max(var(--text-floor), 0.85rem); }
+.pl-nftPool-legend .is-sell, .pl-nftPool-row .is-sell { color: var(--diamond); }
+.pl-nftPool-legend .is-buy, .pl-nftPool-row .is-buy { color: var(--gold); }
+
+.pl-nftPool-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 0.9rem; }
+.pl-nftPool-split > .stack { padding: 0.7rem; border-radius: var(--r-3); background: linear-gradient(180deg, #2a1b0e, #1a1009); border: 1px solid rgba(255, 179, 64, 0.25); box-shadow: inset 0 -10px 0 #3d2814; }
+.pl-nftPool-h { margin: 0; font-size: max(var(--text-floor), 1rem); color: var(--gold); }
+.pl-nftPool-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 0.55rem; }
+.pl-nftPool-item { position: relative; display: grid; gap: 0.25rem; padding: 0.35rem; border-radius: 10px; cursor: pointer; font: inherit; text-align: center;
+  background: #f3ead7; color: #1b1408; border: 2px solid #c9a96a; box-shadow: 0 4px 0 #8a6a3a; transition: transform var(--dur-1) ease, box-shadow var(--dur-1) ease; }
+.pl-nftPool-item:hover { transform: translateY(-2px); }
+.pl-nftPool-item.is-on { background: var(--green-bright); border-color: var(--green-dark); box-shadow: 0 4px 0 var(--green-dark), 0 0 16px var(--glow-g); }
+.pl-nftPool-item.is-bad { background: #f1d0d0; border-color: #b85050; }
+.pl-nftPool-img { width: 100%; aspect-ratio: 5 / 7; object-fit: contain; border-radius: 6px; background: #0a0e1a; display: block; }
+.pl-nftPool-item .fx-nftph { aspect-ratio: 5 / 7; border-radius: 6px; }
+.pl-nftPool-name { font-weight: 800; font-size: max(var(--text-floor), 0.72rem); line-height: 1.15; overflow-wrap: anywhere; }
+.pl-nftPool-tag { position: absolute; top: -8px; right: -6px; padding: 0 7px; border-radius: 999px; background: var(--gold); color: var(--on-gold); font-weight: 900; font-size: max(var(--text-floor), 0.68rem); transform: rotate(6deg); }
+.pl-nftPool-bad { font-weight: 900; font-size: max(var(--text-floor), 0.68rem); color: #7a1010; }
+.pl-nftPool-quote { margin: 0; font-weight: 800; color: #ffe9b3; font-size: max(var(--text-floor), 0.88rem); }
+.pl-nftPool-chat:empty { display: none; }
+.pl-nftPool-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 0.5rem; }
+.pl-nftPool-purse { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 0.5rem; }
+.pl-nftPool-table { display: grid; gap: 0.3rem; }
+.pl-nftPool-row { display: grid; grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem; align-items: center; padding: 0.35rem 0.6rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--hair); font-weight: 700; font-size: max(var(--text-floor), 0.82rem); }
+.pl-nftPool-row b { overflow-wrap: anywhere; }
+.pl-nftPool-hint { margin: 0; font-weight: 800; color: var(--gold); font-size: max(var(--text-floor), 0.88rem); }
+@media (max-width: 560px) { .pl-nftPool-row { grid-template-columns: 1fr 1fr; } .pl-nftPool-step { min-width: 40px; } .pl-nftPool-items { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .pl-nftPool-step i { transition: none; } }
+
+/* folded shelves: secondary stations and the owner's desk, collapsed at the bottom of the building */
+.pl-nftPool-fold { grid-column: 1 / -1; display: grid; gap: 0.8rem; }
+.pl-nftPool-fold > summary { list-style: none; cursor: pointer; justify-self: start; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; padding: 0.6rem 1.15rem; border-radius: 18px; background: var(--ctl-fill); color: var(--ctl-ink); border: 2px solid var(--ctl-fill); font-weight: 900; font-size: max(var(--text-floor), 1rem); box-shadow: 0 4px 0 var(--green-dark); }
+.pl-nftPool-fold > summary::-webkit-details-marker { display: none; }
+.pl-nftPool-fold > summary::after { content: "▾"; transition: transform var(--dur-2) ease; }
+.pl-nftPool-fold[open] > summary::after { transform: rotate(180deg); }
+.pl-nftPool-fold > summary:hover { background: var(--ctl-fill-hi); }
+.pl-nftPool-fold > summary small { font-weight: 700; font-size: max(var(--text-floor), 0.8rem); opacity: 0.85; }
+
+/* phones: a long status or countdown chip wraps instead of widening the page */
+.scene[data-loc="nftPool"] .scene-body .chip { white-space: normal; max-width: 100%; }

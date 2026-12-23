@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  sendy.gg follows GitHub: game/ops/auto-deploy.sh stays running and every 2 minutes looks at main of the owner's deploy repo and, when it has moved past what is live, builds it, runs every test and
+  puts it live through game/ops/update-live.sh (a rehearsal on a copy of the live save, then the same
+  in-place upgrade on the live one: no reset). game/ops/README.md, "sendy.gg follows GitHub".
+
+  A TEMPLATE: install it with
+    cp ~/SendSolidityTest/game/ops/com.sendy.deploy.plist ~/Library/LaunchAgents/
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.sendy.deploy.plist
+
+  It runs outside the game server's sandbox: it needs git (GitHub through gh's sign-in), npm, the
+  contract build and launchctl. It listens on nothing. Stop it with
+  `launchctl bootout gui/$(id -u)/com.sendy.deploy`, or pause deploys with `game/ops/auto-deploy.sh --hold "why"`.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.sendy.deploy</string>
+
+  <!-- Each pass runs the deployer as GitHub's main last fetched has it (copied out first: a checkout during the
+       pass never changes the script bash is reading), so the deploy steps follow GitHub too. -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>-c</string>
+    <string>mkdir -p "$HOME/.config/sendy-deploy" &amp;&amp; git -C "$HOME/SendSolidityTest" show origin/main:game/ops/auto-deploy.sh &gt; "$HOME/.config/sendy-deploy/pass.sh" &amp;&amp; exec /bin/bash "$HOME/.config/sendy-deploy/pass.sh"</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>/Users/you</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/Users/you/.nvm/versions/node/v24.21.0/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+
+  <!-- The script stays (it makes a pass every 2 minutes itself); this only starts it again if it ends. -->
+  <key>StartInterval</key>
+  <integer>120</integer>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>ProcessType</key>
+  <string>Background</string>
+  <key>LowPriorityIO</key>
+  <true/>
+
+  <key>StandardOutPath</key>
+  <string>/Users/you/Library/Logs/sendy-deploy/launchd.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/you/Library/Logs/sendy-deploy/launchd.log</string>
+</dict>
+</plist>

@@ -1,0 +1,68 @@
+/* The NFT Gallery's play layer: a velvet wall of gold-framed cards, a curtain for the Big Reveal. */
+.pl-drop-strip { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.pl-drop-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.pl-drop-title h4 { margin: 0; font-size: max(var(--text-floor), 1.35rem); color: var(--gold); }
+.pl-drop-title h4 small { font-family: var(--font-body); font-weight: 800; font-size: max(var(--text-floor), 0.85rem); color: var(--text-dim); }
+
+.pl-drop-stage { position: relative; border-radius: var(--r-3); overflow: hidden; min-height: 220px;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(255, 179, 64, 0.16), transparent 60%),
+    repeating-linear-gradient(90deg, #3a0f17 0 18px, #2f0b12 18px 36px);
+  border: 1px solid rgba(255, 179, 64, 0.35); box-shadow: inset 0 10px 40px rgba(0, 0, 0, 0.55); }
+.pl-drop-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 0.9rem; padding: 1rem; }
+.pl-drop-wall > p { grid-column: 1 / -1; margin: 0; }
+.pl-drop-frame { position: relative; display: grid; gap: 0.35rem; padding: 7px 7px 6px; border-radius: 6px; cursor: pointer; font: inherit;
+  background: linear-gradient(145deg, #ffe08a, #b8860b 45%, #ffd56b 70%, #8a6406); border: 0;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(0, 0, 0, 0.25);
+  transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) ease; animation: pl-drop-hang 0.5s var(--ease-pop) both; }
+.pl-drop-frame:hover, .pl-drop-frame:focus-visible { transform: translateY(-4px) rotate(-1deg); box-shadow: 0 14px 26px rgba(0, 0, 0, 0.6), 0 0 22px rgba(255, 179, 64, 0.45); }
+.pl-drop-frame.is-mine { box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55), 0 0 0 3px var(--green-bright), 0 0 18px var(--glow-g); }
+.pl-drop-img { width: 100%; aspect-ratio: 5 / 7; object-fit: contain; display: block; border-radius: 3px; background: #1a1040; }
+.pl-drop-ph { width: 100%; aspect-ratio: 5 / 7; display: grid; place-items: center; border-radius: 3px; background: #1a1040; font-size: max(var(--text-floor), 2.4rem); }
+.pl-drop-plaque { display: block; padding: 0.15rem 0.3rem; border-radius: 3px; background: #f6efd9; color: #1b1408; font-weight: 800; font-size: max(var(--text-floor), 0.72rem); line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+.pl-drop-bare { display: grid; place-items: center; gap: 0.4rem; min-height: 220px; padding: 1.2rem; text-align: center; color: #f6efd9; }
+.pl-drop-bare span { font-size: max(var(--text-floor), 3rem); filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6)); }
+.pl-drop-bare p { margin: 0; font-weight: 800; max-width: 34ch; }
+
+/* the curtain: closed at rest off-stage, it sweeps across and away on the Big Reveal */
+.pl-drop-curtain { position: absolute; inset: 0; pointer-events: none; display: grid; grid-template-columns: 1fr 1fr; }
+.pl-drop-curtain i { display: block; background: repeating-linear-gradient(90deg, #8f1022 0 14px, #6d0a19 14px 28px); box-shadow: inset 0 -20px 30px rgba(0, 0, 0, 0.45); transform: scaleX(0); }
+.pl-drop-curtain i:first-child { transform-origin: left center; }
+.pl-drop-curtain i:last-child { transform-origin: right center; }
+.pl-drop-stage.is-revealing .pl-drop-curtain i { animation: pl-drop-curtain 1.6s var(--ease-out) both; }
+@keyframes pl-drop-curtain { 0% { transform: scaleX(0); } 30%, 45% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
+@keyframes pl-drop-hang { from { transform: translateY(-14px) rotate(3deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.pl-drop-buy { align-items: flex-end; gap: 0.6rem; }
+.pl-drop-buy .field { max-width: 140px; }
+.pl-drop-quote { margin: 0; font-weight: 800; color: var(--gold); font-size: max(var(--text-floor), 0.95rem); }
+.pl-drop-chat:empty { display: none; }
+.pl-drop-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 0.5rem; }
+.pl-drop-guests { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 0.35rem; }
+.pl-drop-guests .cast-chip { min-width: 0; }
+.pl-drop-guests .cast-chip small { white-space: normal; text-align: center; line-height: 1.1; }
+.pl-drop-guests .cast-chip[aria-checked="true"] { background: var(--green-bright); border-color: var(--green-bright); box-shadow: 0 0 14px var(--glow-g); }
+.pl-drop-purse { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 0.5rem; }
+.pl-drop-hint { margin: 0; font-weight: 800; color: var(--gold); font-size: max(var(--text-floor), 0.9rem); }
+.pl-drop-revealimg { width: min(56vw, 190px); height: auto; border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); display: block; margin: 0 auto; }
+
+@media (prefers-reduced-motion: reduce) { .pl-drop-frame { animation: none; } .pl-drop-stage.is-revealing .pl-drop-curtain i { animation: none; } }
+html.motion-off .pl-drop-frame { animation: none; }
+html.motion-off .pl-drop-stage.is-revealing .pl-drop-curtain i { animation: none; }
+@media (max-width: 640px) { .pl-drop-wall { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 0.55rem; padding: 0.6rem; } .pl-drop-frame { padding: 5px 5px 4px; } .pl-drop-strip { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); } }
+
+/* desks with many levers: verbs in a compact grid */
+.pl-drop-tools .station-actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 0.5rem; }
+.pl-drop-tools .station-actions .verb { padding: 0.6rem 0.8rem; min-height: 46px; font-size: max(var(--text-floor), 0.92rem); }
+
+/* folded shelves: secondary stations and the owner's desk, collapsed at the bottom of the building */
+.pl-drop-fold { grid-column: 1 / -1; display: grid; gap: 0.8rem; }
+.pl-drop-fold > summary { list-style: none; cursor: pointer; justify-self: start; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; padding: 0.6rem 1.15rem; border-radius: 18px; background: var(--ctl-fill); color: var(--ctl-ink); border: 2px solid var(--ctl-fill); font-weight: 900; font-size: max(var(--text-floor), 1rem); box-shadow: 0 4px 0 var(--green-dark); }
+.pl-drop-fold > summary::-webkit-details-marker { display: none; }
+.pl-drop-fold > summary::after { content: "▾"; transition: transform var(--dur-2) ease; }
+.pl-drop-fold[open] > summary::after { transform: rotate(180deg); }
+.pl-drop-fold > summary:hover { background: var(--ctl-fill-hi); }
+.pl-drop-fold > summary small { font-weight: 700; font-size: max(var(--text-floor), 0.8rem); opacity: 0.85; }
+
+/* phones: a long status or countdown chip wraps instead of widening the page */
+.scene[data-loc="drop"] .scene-body .chip { white-space: normal; max-width: 100%; }

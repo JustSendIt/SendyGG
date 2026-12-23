@@ -1,0 +1,2869 @@
+{
+ "version": 1,
+ "avatar": {
+  "file": "sendling.glb",
+  "height": 1.8,
+  "root": "Sendling",
+  "tints": [
+   "Tint_Primary",
+   "Tint_Secondary",
+   "Tint_Accent"
+  ],
+  "tintDefaults": {
+   "Tint_Accent": "#14170f",
+   "Tint_Primary": "#9ee81f",
+   "Tint_Secondary": "#c6ff5e"
+  },
+  "clips": [
+   "Cheer",
+   "Dance",
+   "Fall",
+   "Idle",
+   "Jump",
+   "Land",
+   "Run",
+   "Talk",
+   "Walk",
+   "Wave"
+  ],
+  "attach": [
+   "Attach_Back",
+   "Attach_Backdrop",
+   "Attach_Body",
+   "Attach_Face",
+   "Attach_Hand_L",
+   "Attach_Hand_R",
+   "Attach_Head",
+   "Attach_Pet"
+  ],
+  "parts": [
+   "Arm_L",
+   "Arm_R",
+   "Body",
+   "Brow_L",
+   "Brow_R",
+   "Eye_L",
+   "Eye_R",
+   "Flame",
+   "Flame_Core",
+   "Flame_Outer",
+   "Hand_L",
+   "Hand_R",
+   "Leg_L",
+   "Leg_R",
+   "Mouth",
+   "Pupil_L",
+   "Pupil_R",
+   "Shine_L",
+   "Shine_R",
+   "Shoulder_L",
+   "Shoulder_R"
+  ],
+  "portraits": {
+   "happy": "img/meta/portraits/sendling-happy.png",
+   "neutral": "img/meta/portraits/sendling-neutral.png",
+   "talk": "img/meta/portraits/sendling-talk.png"
+  }
+ },
+ "npcs": {
+  "sendy": {
+   "file": "npc-sendy.glb",
+   "height": 2.46,
+   "root": "Sendy",
+   "clips": [
+    "Cheer",
+    "Idle",
+    "Talk",
+    "Walk",
+    "Wave"
+   ],
+   "attach": [
+    "Attach_Back",
+    "Attach_Face",
+    "Attach_Hand_R",
+    "Attach_Head"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Blush_L",
+    "Blush_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Fin_A",
+    "Fin_B",
+    "Fin_C",
+    "Flame",
+    "Flame_Core",
+    "Flame_Outer",
+    "Hand_L",
+    "Hand_R",
+    "Mouth",
+    "Nozzle",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/sendy-happy.png",
+    "neutral": "img/meta/portraits/sendy-neutral.png",
+    "talk": "img/meta/portraits/sendy-talk.png"
+   }
+  },
+  "ribbit": {
+   "file": "npc-ribbit.glb",
+   "height": 1.57,
+   "root": "Ribbit",
+   "clips": [
+    "Cheer",
+    "Idle",
+    "Talk",
+    "Walk",
+    "Wave"
+   ],
+   "attach": [
+    "Attach_Back",
+    "Attach_Face",
+    "Attach_Hand_R",
+    "Attach_Head"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Leg_L",
+    "Leg_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/ribbit-happy.png",
+    "neutral": "img/meta/portraits/ribbit-neutral.png",
+    "talk": "img/meta/portraits/ribbit-talk.png"
+   }
+  },
+  "shibe": {
+   "file": "npc-shibe.glb",
+   "height": 1.61,
+   "root": "Shibe",
+   "clips": [
+    "Cheer",
+    "Idle",
+    "Talk",
+    "Walk",
+    "Wave"
+   ],
+   "attach": [
+    "Attach_Back",
+    "Attach_Face",
+    "Attach_Hand_R",
+    "Attach_Head"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Leg_L",
+    "Leg_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R",
+    "Tail"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/shibe-happy.png",
+    "neutral": "img/meta/portraits/shibe-neutral.png",
+    "talk": "img/meta/portraits/shibe-talk.png"
+   }
+  },
+  "ape": {
+   "file": "npc-ape.glb",
+   "height": 2,
+   "root": "Ape",
+   "clips": [
+    "Cheer",
+    "Idle",
+    "Talk",
+    "Walk",
+    "Wave"
+   ],
+   "attach": [
+    "Attach_Back",
+    "Attach_Face",
+    "Attach_Hand_R",
+    "Attach_Head"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Leg_L",
+    "Leg_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/ape-happy.png",
+    "neutral": "img/meta/portraits/ape-neutral.png",
+    "talk": "img/meta/portraits/ape-talk.png"
+   }
+  },
+  "bull": {
+   "file": "npc-bull.glb",
+   "height": 1.92,
+   "root": "Bull",
+   "clips": [
+    "Cheer",
+    "Idle",
+    "Talk",
+    "Walk",
+    "Wave"
+   ],
+   "attach": [
+    "Attach_Back",
+    "Attach_Face",
+    "Attach_Hand_R",
+    "Attach_Head"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Laser_L",
+    "Laser_R",
+    "Leg_L",
+    "Leg_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/bull-happy.png",
+    "neutral": "img/meta/portraits/bull-neutral.png",
+    "talk": "img/meta/portraits/bull-talk.png"
+   }
+  },
+  "bear": {
+   "file": "npc-bear.glb",
+   "height": 2.14,
+   "root": "Bear",
+   "clips": [
+    "Cheer",
+    "Idle",
+    "Talk",
+    "Walk",
+    "Wave"
+   ],
+   "attach": [
+    "Attach_Back",
+    "Attach_Face",
+    "Attach_Hand_R",
+    "Attach_Head"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Leg_L",
+    "Leg_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/bear-happy.png",
+    "neutral": "img/meta/portraits/bear-neutral.png",
+    "talk": "img/meta/portraits/bear-talk.png"
+   }
+  },
+  "rooster": {
+   "file": "npc-rooster.glb",
+   "height": 1.76,
+   "root": "Rooster",
+   "clips": [
+    "Cheer",
+    "Idle",
+    "Talk",
+    "Walk",
+    "Wave"
+   ],
+   "attach": [
+    "Attach_Back",
+    "Attach_Face",
+    "Attach_Hand_R",
+    "Attach_Head"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Leg_L",
+    "Leg_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/rooster-happy.png",
+    "neutral": "img/meta/portraits/rooster-neutral.png",
+    "talk": "img/meta/portraits/rooster-talk.png"
+   }
+  },
+  "wizard": {
+   "file": "npc-wizard.glb",
+   "height": 2.52,
+   "root": "Wizard",
+   "clips": [
+    "Cheer",
+    "Idle",
+    "Talk",
+    "Walk",
+    "Wave"
+   ],
+   "attach": [
+    "Attach_Back",
+    "Attach_Face",
+    "Attach_Hand_R",
+    "Attach_Head"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/wizard-happy.png",
+    "neutral": "img/meta/portraits/wizard-neutral.png",
+    "talk": "img/meta/portraits/wizard-talk.png"
+   }
+  },
+  "upbot": {
+   "file": "npc-upbot.glb",
+   "height": 1.85,
+   "root": "Upbot",
+   "clips": [
+    "Cheer",
+    "Idle",
+    "Talk",
+    "Walk",
+    "Wave"
+   ],
+   "attach": [
+    "Attach_Back",
+    "Attach_Face",
+    "Attach_Hand_R",
+    "Attach_Head"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Flame",
+    "Flame_Core",
+    "Flame_Outer",
+    "Hand_L",
+    "Hand_R",
+    "Mouth",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/upbot-happy.png",
+    "neutral": "img/meta/portraits/upbot-neutral.png",
+    "talk": "img/meta/portraits/upbot-talk.png"
+   }
+  },
+  "raccoon": {
+   "file": "npc-raccoon.glb",
+   "height": 1.54,
+   "root": "Raccoon",
+   "clips": [
+    "Cheer",
+    "Idle",
+    "Talk",
+    "Walk",
+    "Wave"
+   ],
+   "attach": [
+    "Attach_Back",
+    "Attach_Face",
+    "Attach_Hand_R",
+    "Attach_Head"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Leg_L",
+    "Leg_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R",
+    "Tail"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/raccoon-happy.png",
+    "neutral": "img/meta/portraits/raccoon-neutral.png",
+    "talk": "img/meta/portraits/raccoon-talk.png"
+   }
+  },
+  "whale": {
+   "file": "npc-whale.glb",
+   "height": 2.16,
+   "root": "Whale",
+   "clips": [
+    "Cheer",
+    "Idle",
+    "Talk",
+    "Walk",
+    "Wave"
+   ],
+   "attach": [
+    "Attach_Back",
+    "Attach_Face",
+    "Attach_Hand_R",
+    "Attach_Head"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/whale-happy.png",
+    "neutral": "img/meta/portraits/whale-neutral.png",
+    "talk": "img/meta/portraits/whale-talk.png"
+   }
+  },
+  "hammy": {
+   "file": "npc-hammy.glb",
+   "height": 1.83,
+   "root": "Hammy",
+   "clips": [
+    "Cheer",
+    "Idle",
+    "Talk",
+    "Walk",
+    "Wave"
+   ],
+   "attach": [
+    "Attach_Back",
+    "Attach_Face",
+    "Attach_Hand_R",
+    "Attach_Head"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Leg_L",
+    "Leg_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R",
+    "Stand",
+    "Teeth",
+    "Wheel"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/hammy-happy.png",
+    "neutral": "img/meta/portraits/hammy-neutral.png",
+    "talk": "img/meta/portraits/hammy-talk.png"
+   }
+  },
+  "gigabrain": {
+   "file": "npc-gigabrain.glb",
+   "height": 1.59,
+   "root": "Gigabrain",
+   "clips": [
+    "Cheer",
+    "Idle",
+    "Talk",
+    "Walk",
+    "Wave"
+   ],
+   "attach": [
+    "Attach_Back",
+    "Attach_Face",
+    "Attach_Hand_R",
+    "Attach_Head"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Mouth",
+    "Pad",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/gigabrain-happy.png",
+    "neutral": "img/meta/portraits/gigabrain-neutral.png",
+    "talk": "img/meta/portraits/gigabrain-talk.png"
+   }
+  },
+  "feels": {
+   "file": "npc-feels.glb",
+   "height": 1.5,
+   "root": "Feels",
+   "clips": [
+    "Cheer",
+    "Idle",
+    "Talk",
+    "Walk",
+    "Wave"
+   ],
+   "attach": [
+    "Attach_Back",
+    "Attach_Face",
+    "Attach_Hand_R",
+    "Attach_Head"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Leg_L",
+    "Leg_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/feels-happy.png",
+    "neutral": "img/meta/portraits/feels-neutral.png",
+    "talk": "img/meta/portraits/feels-talk.png"
+   }
+  },
+  "chad": {
+   "file": "npc-chad.glb",
+   "height": 2.09,
+   "root": "Chad",
+   "clips": [
+    "Cheer",
+    "Idle",
+    "Talk",
+    "Walk",
+    "Wave"
+   ],
+   "attach": [
+    "Attach_Back",
+    "Attach_Face",
+    "Attach_Hand_R",
+    "Attach_Head"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Leg_L",
+    "Leg_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R",
+    "Teeth"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/chad-happy.png",
+    "neutral": "img/meta/portraits/chad-neutral.png",
+    "talk": "img/meta/portraits/chad-talk.png"
+   }
+  },
+  "moonkid": {
+   "file": "npc-moonkid.glb",
+   "height": 1.4,
+   "root": "Moonkid",
+   "clips": [
+    "Cheer",
+    "Idle",
+    "Talk",
+    "Walk",
+    "Wave"
+   ],
+   "attach": [
+    "Attach_Back",
+    "Attach_Face",
+    "Attach_Hand_R",
+    "Attach_Head"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Leg_L",
+    "Leg_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/moonkid-happy.png",
+    "neutral": "img/meta/portraits/moonkid-neutral.png",
+    "talk": "img/meta/portraits/moonkid-talk.png"
+   }
+  },
+  "glitchcat": {
+   "file": "npc-glitchcat.glb",
+   "height": 1.45,
+   "root": "Glitchcat",
+   "clips": [
+    "Cheer",
+    "Idle",
+    "Talk",
+    "Walk",
+    "Wave"
+   ],
+   "attach": [
+    "Attach_Back",
+    "Attach_Face",
+    "Attach_Hand_R",
+    "Attach_Head"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Box",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R",
+    "Tail"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/glitchcat-happy.png",
+    "neutral": "img/meta/portraits/glitchcat-neutral.png",
+    "talk": "img/meta/portraits/glitchcat-talk.png"
+   }
+  },
+  "ser": {
+   "file": "npc-ser.glb",
+   "height": 1.91,
+   "root": "Ser",
+   "clips": [
+    "Cheer",
+    "Idle",
+    "Talk",
+    "Walk",
+    "Wave"
+   ],
+   "attach": [
+    "Attach_Back",
+    "Attach_Face",
+    "Attach_Hand_R",
+    "Attach_Head"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Leg_L",
+    "Leg_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/ser-happy.png",
+    "neutral": "img/meta/portraits/ser-neutral.png",
+    "talk": "img/meta/portraits/ser-talk.png"
+   }
+  },
+  "fren": {
+   "file": "npc-fren.glb",
+   "height": 1.46,
+   "root": "Fren",
+   "clips": [
+    "Cheer",
+    "Idle",
+    "Talk",
+    "Walk",
+    "Wave"
+   ],
+   "attach": [
+    "Attach_Back",
+    "Attach_Face",
+    "Attach_Hand_R",
+    "Attach_Head"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Leg_L",
+    "Leg_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/fren-happy.png",
+    "neutral": "img/meta/portraits/fren-neutral.png",
+    "talk": "img/meta/portraits/fren-talk.png"
+   }
+  },
+  "wen": {
+   "file": "npc-wen.glb",
+   "height": 1.75,
+   "root": "Wen",
+   "clips": [
+    "Cheer",
+    "Idle",
+    "Talk",
+    "Walk",
+    "Wave"
+   ],
+   "attach": [
+    "Attach_Back",
+    "Attach_Face",
+    "Attach_Hand_R",
+    "Attach_Head"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Leg_L",
+    "Leg_R",
+    "Lure",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/wen-happy.png",
+    "neutral": "img/meta/portraits/wen-neutral.png",
+    "talk": "img/meta/portraits/wen-talk.png"
+   }
+  },
+  "anon": {
+   "file": "npc-anon.glb",
+   "height": 1.67,
+   "root": "Anon",
+   "clips": [
+    "Cheer",
+    "Idle",
+    "Talk",
+    "Walk",
+    "Wave"
+   ],
+   "attach": [
+    "Attach_Back",
+    "Attach_Face",
+    "Attach_Hand_R",
+    "Attach_Head"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/anon-happy.png",
+    "neutral": "img/meta/portraits/anon-neutral.png",
+    "talk": "img/meta/portraits/anon-talk.png"
+   }
+  },
+  "rekt": {
+   "file": "npc-rekt.glb",
+   "height": 1.53,
+   "root": "Rekt",
+   "clips": [
+    "Cheer",
+    "Idle",
+    "Talk",
+    "Walk",
+    "Wave"
+   ],
+   "attach": [
+    "Attach_Back",
+    "Attach_Face",
+    "Attach_Hand_R",
+    "Attach_Head"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Leg_L",
+    "Leg_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/rekt-happy.png",
+    "neutral": "img/meta/portraits/rekt-neutral.png",
+    "talk": "img/meta/portraits/rekt-talk.png"
+   }
+  }
+ },
+ "creatures": {
+  "sparkfly": {
+   "file": "glitch-sparkfly.glb",
+   "height": 0.66,
+   "root": "Sparkfly",
+   "type": "pump",
+   "rare": false,
+   "clips": [
+    "Faint",
+    "Happy",
+    "Hit",
+    "Hop",
+    "Idle"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R",
+    "Wing_L",
+    "Wing_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/sparkfly-happy.png",
+    "neutral": "img/meta/portraits/sparkfly-neutral.png",
+    "talk": "img/meta/portraits/sparkfly-talk.png"
+   }
+  },
+  "rocketoad": {
+   "file": "glitch-rocketoad.glb",
+   "height": 0.72,
+   "root": "Rocketoad",
+   "type": "pump",
+   "rare": true,
+   "clips": [
+    "Faint",
+    "Happy",
+    "Hit",
+    "Hop",
+    "Idle"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Flame",
+    "Flame_Core",
+    "Flame_Outer",
+    "Hand_L",
+    "Hand_R",
+    "Leg_L",
+    "Leg_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/rocketoad-happy.png",
+    "neutral": "img/meta/portraits/rocketoad-neutral.png",
+    "talk": "img/meta/portraits/rocketoad-talk.png"
+   }
+  },
+  "moonhop": {
+   "file": "glitch-moonhop.glb",
+   "height": 0.82,
+   "root": "Moonhop",
+   "type": "pump",
+   "rare": false,
+   "clips": [
+    "Faint",
+    "Happy",
+    "Hit",
+    "Hop",
+    "Idle"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Leg_L",
+    "Leg_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/moonhop-happy.png",
+    "neutral": "img/meta/portraits/moonhop-neutral.png",
+    "talk": "img/meta/portraits/moonhop-talk.png"
+   }
+  },
+  "blazepup": {
+   "file": "glitch-blazepup.glb",
+   "height": 0.67,
+   "root": "Blazepup",
+   "type": "pump",
+   "rare": false,
+   "clips": [
+    "Faint",
+    "Happy",
+    "Hit",
+    "Hop",
+    "Idle"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Leg_L",
+    "Leg_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R",
+    "Tail"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/blazepup-happy.png",
+    "neutral": "img/meta/portraits/blazepup-neutral.png",
+    "talk": "img/meta/portraits/blazepup-talk.png"
+   }
+  },
+  "drizzlet": {
+   "file": "glitch-drizzlet.glb",
+   "height": 0.68,
+   "root": "Drizzlet",
+   "type": "dump",
+   "rare": false,
+   "clips": [
+    "Faint",
+    "Happy",
+    "Hit",
+    "Hop",
+    "Idle"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Drops",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/drizzlet-happy.png",
+    "neutral": "img/meta/portraits/drizzlet-neutral.png",
+    "talk": "img/meta/portraits/drizzlet-talk.png"
+   }
+  },
+  "dipduck": {
+   "file": "glitch-dipduck.glb",
+   "height": 0.64,
+   "root": "Dipduck",
+   "type": "dump",
+   "rare": false,
+   "clips": [
+    "Faint",
+    "Happy",
+    "Hit",
+    "Hop",
+    "Idle"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Leg_L",
+    "Leg_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/dipduck-happy.png",
+    "neutral": "img/meta/portraits/dipduck-neutral.png",
+    "talk": "img/meta/portraits/dipduck-talk.png"
+   }
+  },
+  "slumpslug": {
+   "file": "glitch-slumpslug.glb",
+   "height": 0.52,
+   "root": "Slumpslug",
+   "type": "dump",
+   "rare": false,
+   "clips": [
+    "Faint",
+    "Happy",
+    "Hit",
+    "Hop",
+    "Idle"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/slumpslug-happy.png",
+    "neutral": "img/meta/portraits/slumpslug-neutral.png",
+    "talk": "img/meta/portraits/slumpslug-talk.png"
+   }
+  },
+  "bluboo": {
+   "file": "glitch-bluboo.glb",
+   "height": 0.96,
+   "root": "Bluboo",
+   "type": "dump",
+   "rare": true,
+   "clips": [
+    "Faint",
+    "Happy",
+    "Hit",
+    "Hop",
+    "Idle"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/bluboo-happy.png",
+    "neutral": "img/meta/portraits/bluboo-neutral.png",
+    "talk": "img/meta/portraits/bluboo-talk.png"
+   }
+  },
+  "vaultle": {
+   "file": "glitch-vaultle.glb",
+   "height": 0.63,
+   "root": "Vaultle",
+   "type": "hodl",
+   "rare": true,
+   "clips": [
+    "Faint",
+    "Happy",
+    "Hit",
+    "Hop",
+    "Idle"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Leg_L",
+    "Leg_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/vaultle-happy.png",
+    "neutral": "img/meta/portraits/vaultle-neutral.png",
+    "talk": "img/meta/portraits/vaultle-talk.png"
+   }
+  },
+  "gripcrab": {
+   "file": "glitch-gripcrab.glb",
+   "height": 0.59,
+   "root": "Gripcrab",
+   "type": "hodl",
+   "rare": false,
+   "clips": [
+    "Faint",
+    "Happy",
+    "Hit",
+    "Hop",
+    "Idle"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/gripcrab-happy.png",
+    "neutral": "img/meta/portraits/gripcrab-neutral.png",
+    "talk": "img/meta/portraits/gripcrab-talk.png"
+   }
+  },
+  "pebblet": {
+   "file": "glitch-pebblet.glb",
+   "height": 0.62,
+   "root": "Pebblet",
+   "type": "hodl",
+   "rare": false,
+   "clips": [
+    "Faint",
+    "Happy",
+    "Hit",
+    "Hop",
+    "Idle"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Leg_L",
+    "Leg_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/pebblet-happy.png",
+    "neutral": "img/meta/portraits/pebblet-neutral.png",
+    "talk": "img/meta/portraits/pebblet-talk.png"
+   }
+  },
+  "mossmole": {
+   "file": "glitch-mossmole.glb",
+   "height": 0.6,
+   "root": "Mossmole",
+   "type": "hodl",
+   "rare": false,
+   "clips": [
+    "Faint",
+    "Happy",
+    "Hit",
+    "Hop",
+    "Idle"
+   ],
+   "parts": [
+    "Arm_L",
+    "Arm_R",
+    "Body",
+    "Brow_L",
+    "Brow_R",
+    "Eye_L",
+    "Eye_R",
+    "Hand_L",
+    "Hand_R",
+    "Leg_L",
+    "Leg_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Shine_L",
+    "Shine_R",
+    "Shoulder_L",
+    "Shoulder_R"
+   ],
+   "portraits": {
+    "happy": "img/meta/portraits/mossmole-happy.png",
+    "neutral": "img/meta/portraits/mossmole-neutral.png",
+    "talk": "img/meta/portraits/mossmole-talk.png"
+   }
+  }
+ },
+ "items": {
+  "paperPartyHat": {
+   "name": "Paper Party Hat",
+   "season": 1,
+   "week": 1,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "common",
+   "file": "item-paperPartyHat.glb",
+   "attach": "Attach_Head",
+   "root": "paperPartyHat",
+   "icon": "img/meta/items/paperPartyHat.png"
+  },
+  "pixelShades": {
+   "name": "Pixel Shades",
+   "season": 1,
+   "week": 1,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "common",
+   "file": "item-pixelShades.glb",
+   "attach": "Attach_Face",
+   "root": "pixelShades",
+   "icon": "img/meta/items/pixelShades.png"
+  },
+  "cardboardRocketPack": {
+   "name": "Cardboard Rocket Pack",
+   "season": 1,
+   "week": 1,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "common",
+   "file": "item-cardboardRocketPack.glb",
+   "attach": "Attach_Back",
+   "root": "cardboardRocketPack",
+   "icon": "img/meta/items/cardboardRocketPack.png"
+  },
+  "chalkDust": {
+   "name": "Chalk Dust",
+   "season": 1,
+   "week": 1,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "common",
+   "icon": "img/meta/items/chalkDust.png"
+  },
+  "propellerCap": {
+   "name": "Propeller Cap",
+   "season": 1,
+   "week": 2,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "common",
+   "file": "item-propellerCap.glb",
+   "attach": "Attach_Head",
+   "root": "propellerCap",
+   "icon": "img/meta/items/propellerCap.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "nerdGoggles": {
+   "name": "Nerd Goggles",
+   "season": 1,
+   "week": 2,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "common",
+   "file": "item-nerdGoggles.glb",
+   "attach": "Attach_Face",
+   "root": "nerdGoggles",
+   "icon": "img/meta/items/nerdGoggles.png"
+  },
+  "paperWings": {
+   "name": "Paper Wings",
+   "season": 1,
+   "week": 2,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "common",
+   "file": "item-paperWings.glb",
+   "attach": "Attach_Back",
+   "root": "paperWings",
+   "icon": "img/meta/items/paperWings.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "bubbles": {
+   "name": "Bubbles",
+   "season": 1,
+   "week": 2,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "common",
+   "icon": "img/meta/items/bubbles.png"
+  },
+  "gmMugHat": {
+   "name": "Gm Mug Hat",
+   "season": 1,
+   "week": 3,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "common",
+   "file": "item-gmMugHat.glb",
+   "attach": "Attach_Head",
+   "root": "gmMugHat",
+   "icon": "img/meta/items/gmMugHat.png"
+  },
+  "monocle": {
+   "name": "Monocle",
+   "season": 1,
+   "week": 3,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "common",
+   "file": "item-monocle.glb",
+   "attach": "Attach_Face",
+   "root": "monocle",
+   "icon": "img/meta/items/monocle.png"
+  },
+  "floppyDiskShield": {
+   "name": "Floppy Disk Shield",
+   "season": 1,
+   "week": 3,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "common",
+   "file": "item-floppyDiskShield.glb",
+   "attach": "Attach_Back",
+   "root": "floppyDiskShield",
+   "icon": "img/meta/items/floppyDiskShield.png"
+  },
+  "confetti": {
+   "name": "Confetti",
+   "season": 1,
+   "week": 3,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "common",
+   "icon": "img/meta/items/confetti.png"
+  },
+  "neonHeadphones": {
+   "name": "Neon Headphones",
+   "season": 1,
+   "week": 4,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "uncommon",
+   "file": "item-neonHeadphones.glb",
+   "attach": "Attach_Head",
+   "root": "neonHeadphones",
+   "icon": "img/meta/items/neonHeadphones.png"
+  },
+  "vrVisor": {
+   "name": "VR Visor",
+   "season": 1,
+   "week": 4,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "uncommon",
+   "file": "item-vrVisor.glb",
+   "attach": "Attach_Face",
+   "root": "vrVisor",
+   "icon": "img/meta/items/vrVisor.png"
+  },
+  "skateDeck": {
+   "name": "Skate Deck",
+   "season": 1,
+   "week": 4,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "uncommon",
+   "file": "item-skateDeck.glb",
+   "attach": "Attach_Back",
+   "root": "skateDeck",
+   "icon": "img/meta/items/skateDeck.png"
+  },
+  "musicNotes": {
+   "name": "Music Notes",
+   "season": 1,
+   "week": 4,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "uncommon",
+   "icon": "img/meta/items/musicNotes.png"
+  },
+  "neonVikingHelm": {
+   "name": "Neon Viking Helm",
+   "season": 1,
+   "week": 5,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "uncommon",
+   "file": "item-neonVikingHelm.glb",
+   "attach": "Attach_Head",
+   "root": "neonVikingHelm",
+   "icon": "img/meta/items/neonVikingHelm.png"
+  },
+  "laserEyes": {
+   "name": "Laser Eyes",
+   "season": 1,
+   "week": 5,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "uncommon",
+   "file": "item-laserEyes.glb",
+   "attach": "Attach_Face",
+   "root": "laserEyes",
+   "icon": "img/meta/items/laserEyes.png"
+  },
+  "jetPack": {
+   "name": "Jet Pack",
+   "season": 1,
+   "week": 5,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "uncommon",
+   "file": "item-jetPack.glb",
+   "attach": "Attach_Back",
+   "root": "jetPack",
+   "icon": "img/meta/items/jetPack.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "sparks": {
+   "name": "Sparks",
+   "season": 1,
+   "week": 5,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "uncommon",
+   "icon": "img/meta/items/sparks.png"
+  },
+  "wagmiWizardHat": {
+   "name": "WAGMI Wizard Hat",
+   "season": 1,
+   "week": 6,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "uncommon",
+   "file": "item-wagmiWizardHat.glb",
+   "attach": "Attach_Head",
+   "root": "wagmiWizardHat",
+   "icon": "img/meta/items/wagmiWizardHat.png"
+  },
+  "starGlasses": {
+   "name": "Star Glasses",
+   "season": 1,
+   "week": 6,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "uncommon",
+   "file": "item-starGlasses.glb",
+   "attach": "Attach_Face",
+   "root": "starGlasses",
+   "icon": "img/meta/items/starGlasses.png"
+  },
+  "hodlCape": {
+   "name": "HODL Cape",
+   "season": 1,
+   "week": 6,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "uncommon",
+   "file": "item-hodlCape.glb",
+   "attach": "Attach_Back",
+   "root": "hodlCape",
+   "icon": "img/meta/items/hodlCape.png"
+  },
+  "rainbow": {
+   "name": "Rainbow",
+   "season": 1,
+   "week": 6,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "uncommon",
+   "icon": "img/meta/items/rainbow.png"
+  },
+  "cyberKabuto": {
+   "name": "Cyber Kabuto",
+   "season": 1,
+   "week": 7,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "rare",
+   "file": "item-cyberKabuto.glb",
+   "attach": "Attach_Head",
+   "root": "cyberKabuto",
+   "icon": "img/meta/items/cyberKabuto.png"
+  },
+  "cyberVisor": {
+   "name": "Cyber Visor",
+   "season": 1,
+   "week": 7,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "rare",
+   "file": "item-cyberVisor.glb",
+   "attach": "Attach_Face",
+   "root": "cyberVisor",
+   "icon": "img/meta/items/cyberVisor.png"
+  },
+  "mechaWings": {
+   "name": "Mecha Wings",
+   "season": 1,
+   "week": 7,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "rare",
+   "file": "item-mechaWings.glb",
+   "attach": "Attach_Back",
+   "root": "mechaWings",
+   "icon": "img/meta/items/mechaWings.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "glitch": {
+   "name": "Glitch",
+   "season": 1,
+   "week": 7,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "rare",
+   "icon": "img/meta/items/glitch.png"
+  },
+  "astroHelmet": {
+   "name": "Astro Helmet",
+   "season": 1,
+   "week": 8,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "rare",
+   "file": "item-astroHelmet.glb",
+   "attach": "Attach_Head",
+   "root": "astroHelmet",
+   "icon": "img/meta/items/astroHelmet.png"
+  },
+  "moonLens": {
+   "name": "Moon Lens",
+   "season": 1,
+   "week": 8,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "rare",
+   "file": "item-moonLens.glb",
+   "attach": "Attach_Face",
+   "root": "moonLens",
+   "icon": "img/meta/items/moonLens.png"
+  },
+  "satellitePack": {
+   "name": "Satellite Pack",
+   "season": 1,
+   "week": 8,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "rare",
+   "file": "item-satellitePack.glb",
+   "attach": "Attach_Back",
+   "root": "satellitePack",
+   "icon": "img/meta/items/satellitePack.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "comet": {
+   "name": "Comet",
+   "season": 1,
+   "week": 8,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "rare",
+   "icon": "img/meta/items/comet.png"
+  },
+  "diamondTiara": {
+   "name": "Diamond Tiara",
+   "season": 1,
+   "week": 9,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "rare",
+   "file": "item-diamondTiara.glb",
+   "attach": "Attach_Head",
+   "root": "diamondTiara",
+   "icon": "img/meta/items/diamondTiara.png"
+  },
+  "hologramMask": {
+   "name": "Hologram Mask",
+   "season": 1,
+   "week": 9,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "rare",
+   "file": "item-hologramMask.glb",
+   "attach": "Attach_Face",
+   "root": "hologramMask",
+   "icon": "img/meta/items/hologramMask.png"
+  },
+  "dragonWings": {
+   "name": "Dragon Wings",
+   "season": 1,
+   "week": 9,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "rare",
+   "file": "item-dragonWings.glb",
+   "attach": "Attach_Back",
+   "root": "dragonWings",
+   "icon": "img/meta/items/dragonWings.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "codeRain": {
+   "name": "Code Rain",
+   "season": 1,
+   "week": 9,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "rare",
+   "icon": "img/meta/items/codeRain.png"
+  },
+  "phoenixCrest": {
+   "name": "Phoenix Crest",
+   "season": 1,
+   "week": 10,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "epic",
+   "file": "item-phoenixCrest.glb",
+   "attach": "Attach_Head",
+   "root": "phoenixCrest",
+   "icon": "img/meta/items/phoenixCrest.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "plasmaGoggles": {
+   "name": "Plasma Goggles",
+   "season": 1,
+   "week": 10,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "epic",
+   "file": "item-plasmaGoggles.glb",
+   "attach": "Attach_Face",
+   "root": "plasmaGoggles",
+   "icon": "img/meta/items/plasmaGoggles.png"
+  },
+  "neonAngelWings": {
+   "name": "Neon Angel Wings",
+   "season": 1,
+   "week": 10,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "epic",
+   "file": "item-neonAngelWings.glb",
+   "attach": "Attach_Back",
+   "root": "neonAngelWings",
+   "icon": "img/meta/items/neonAngelWings.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "flame": {
+   "name": "Flame",
+   "season": 1,
+   "week": 10,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "epic",
+   "icon": "img/meta/items/flame.png"
+  },
+  "lightningCrown": {
+   "name": "Lightning Crown",
+   "season": 1,
+   "week": 11,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "epic",
+   "file": "item-lightningCrown.glb",
+   "attach": "Attach_Head",
+   "root": "lightningCrown",
+   "icon": "img/meta/items/lightningCrown.png"
+  },
+  "galaxyEyes": {
+   "name": "Galaxy Eyes",
+   "season": 1,
+   "week": 11,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "epic",
+   "file": "item-galaxyEyes.glb",
+   "attach": "Attach_Face",
+   "root": "galaxyEyes",
+   "icon": "img/meta/items/galaxyEyes.png"
+  },
+  "blackHolePack": {
+   "name": "Black Hole Pack",
+   "season": 1,
+   "week": 11,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "epic",
+   "file": "item-blackHolePack.glb",
+   "attach": "Attach_Back",
+   "root": "blackHolePack",
+   "icon": "img/meta/items/blackHolePack.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "starfield": {
+   "name": "Starfield",
+   "season": 1,
+   "week": 11,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "epic",
+   "icon": "img/meta/items/starfield.png"
+  },
+  "goldenLaurel": {
+   "name": "Golden Laurel",
+   "season": 1,
+   "week": 12,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "epic",
+   "file": "item-goldenLaurel.glb",
+   "attach": "Attach_Head",
+   "root": "goldenLaurel",
+   "icon": "img/meta/items/goldenLaurel.png"
+  },
+  "prismLens": {
+   "name": "Prism Lens",
+   "season": 1,
+   "week": 12,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "epic",
+   "file": "item-prismLens.glb",
+   "attach": "Attach_Face",
+   "root": "prismLens",
+   "icon": "img/meta/items/prismLens.png"
+  },
+  "diamondWings": {
+   "name": "Diamond Wings",
+   "season": 1,
+   "week": 12,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "epic",
+   "file": "item-diamondWings.glb",
+   "attach": "Attach_Back",
+   "root": "diamondWings",
+   "icon": "img/meta/items/diamondWings.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "aurora": {
+   "name": "Aurora",
+   "season": 1,
+   "week": 12,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "epic",
+   "icon": "img/meta/items/aurora.png"
+  },
+  "sendysHaloCrown": {
+   "name": "Sendy's Halo Crown",
+   "season": 1,
+   "week": 13,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "legendary",
+   "file": "item-sendysHaloCrown.glb",
+   "attach": "Attach_Head",
+   "root": "sendysHaloCrown",
+   "icon": "img/meta/items/sendysHaloCrown.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "infinityVisor": {
+   "name": "Infinity Visor",
+   "season": 1,
+   "week": 13,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "legendary",
+   "file": "item-infinityVisor.glb",
+   "attach": "Attach_Face",
+   "root": "infinityVisor",
+   "icon": "img/meta/items/infinityVisor.png"
+  },
+  "rocketThrone": {
+   "name": "Rocket Throne",
+   "season": 1,
+   "week": 13,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "legendary",
+   "file": "item-rocketThrone.glb",
+   "attach": "Attach_Back",
+   "root": "rocketThrone",
+   "icon": "img/meta/items/rocketThrone.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "supernova": {
+   "name": "Supernova",
+   "season": 1,
+   "week": 13,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "legendary",
+   "icon": "img/meta/items/supernova.png"
+  },
+  "goldCrown": {
+   "name": "Gold Crown",
+   "season": 1,
+   "week": 13,
+   "idx": 255,
+   "slot": "head",
+   "rarity": "legendary",
+   "file": "item-goldCrown.glb",
+   "attach": "Attach_Head",
+   "root": "goldCrown",
+   "icon": "img/meta/items/goldCrown.png",
+   "ranks": [
+    1,
+    1
+   ]
+  },
+  "silverCrown": {
+   "name": "Silver Crown",
+   "season": 1,
+   "week": 13,
+   "idx": 254,
+   "slot": "head",
+   "rarity": "legendary",
+   "file": "item-silverCrown.glb",
+   "attach": "Attach_Head",
+   "root": "silverCrown",
+   "icon": "img/meta/items/silverCrown.png",
+   "ranks": [
+    2,
+    3
+   ]
+  },
+  "bronzeCrown": {
+   "name": "Bronze Crown",
+   "season": 1,
+   "week": 13,
+   "idx": 253,
+   "slot": "head",
+   "rarity": "legendary",
+   "file": "item-bronzeCrown.glb",
+   "attach": "Attach_Head",
+   "root": "bronzeCrown",
+   "icon": "img/meta/items/bronzeCrown.png",
+   "ranks": [
+    4,
+    10
+   ]
+  },
+  "laurelCrown": {
+   "name": "Laurel Crown",
+   "season": 1,
+   "week": 13,
+   "idx": 252,
+   "slot": "head",
+   "rarity": "legendary",
+   "file": "item-laurelCrown.glb",
+   "attach": "Attach_Head",
+   "root": "laurelCrown",
+   "icon": "img/meta/items/laurelCrown.png",
+   "ranks": [
+    11,
+    25
+   ]
+  },
+  "sandBucketHat": {
+   "name": "Sand Bucket Hat",
+   "season": 2,
+   "week": 1,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "common",
+   "file": "item-sandBucketHat.glb",
+   "attach": "Attach_Head",
+   "root": "sandBucketHat",
+   "icon": "img/meta/items/sandBucketHat.png"
+  },
+  "swimGoggles": {
+   "name": "Swim Goggles",
+   "season": 2,
+   "week": 1,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "common",
+   "file": "item-swimGoggles.glb",
+   "attach": "Attach_Face",
+   "root": "swimGoggles",
+   "icon": "img/meta/items/swimGoggles.png"
+  },
+  "paperSailboat": {
+   "name": "Paper Sailboat",
+   "season": 2,
+   "week": 1,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "common",
+   "file": "item-paperSailboat.glb",
+   "attach": "Attach_Back",
+   "root": "paperSailboat",
+   "icon": "img/meta/items/paperSailboat.png"
+  },
+  "sandPuffs": {
+   "name": "Sand Puffs",
+   "season": 2,
+   "week": 1,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "common",
+   "icon": "img/meta/items/sandPuffs.png"
+  },
+  "paperPirateHat": {
+   "name": "Paper Pirate Hat",
+   "season": 2,
+   "week": 2,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "common",
+   "file": "item-paperPirateHat.glb",
+   "attach": "Attach_Head",
+   "root": "paperPirateHat",
+   "icon": "img/meta/items/paperPirateHat.png"
+  },
+  "snorkelMask": {
+   "name": "Snorkel Mask",
+   "season": 2,
+   "week": 2,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "common",
+   "file": "item-snorkelMask.glb",
+   "attach": "Attach_Face",
+   "root": "snorkelMask",
+   "icon": "img/meta/items/snorkelMask.png"
+  },
+  "beachBallPack": {
+   "name": "Beach Ball Pack",
+   "season": 2,
+   "week": 2,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "common",
+   "file": "item-beachBallPack.glb",
+   "attach": "Attach_Back",
+   "root": "beachBallPack",
+   "icon": "img/meta/items/beachBallPack.png"
+  },
+  "seaSpray": {
+   "name": "Sea Spray",
+   "season": 2,
+   "week": 2,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "common",
+   "icon": "img/meta/items/seaSpray.png"
+  },
+  "rubberDuckHat": {
+   "name": "Rubber Duck Hat",
+   "season": 2,
+   "week": 3,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "common",
+   "file": "item-rubberDuckHat.glb",
+   "attach": "Attach_Head",
+   "root": "rubberDuckHat",
+   "icon": "img/meta/items/rubberDuckHat.png"
+  },
+  "shellShades": {
+   "name": "Shell Shades",
+   "season": 2,
+   "week": 3,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "common",
+   "file": "item-shellShades.glb",
+   "attach": "Attach_Face",
+   "root": "shellShades",
+   "icon": "img/meta/items/shellShades.png"
+  },
+  "sandcastlePack": {
+   "name": "Sandcastle Pack",
+   "season": 2,
+   "week": 3,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "common",
+   "file": "item-sandcastlePack.glb",
+   "attach": "Attach_Back",
+   "root": "sandcastlePack",
+   "icon": "img/meta/items/sandcastlePack.png"
+  },
+  "seaFoam": {
+   "name": "Sea Foam",
+   "season": 2,
+   "week": 3,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "common",
+   "icon": "img/meta/items/seaFoam.png"
+  },
+  "neonSailorCap": {
+   "name": "Neon Sailor Cap",
+   "season": 2,
+   "week": 4,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "uncommon",
+   "file": "item-neonSailorCap.glb",
+   "attach": "Attach_Head",
+   "root": "neonSailorCap",
+   "icon": "img/meta/items/neonSailorCap.png"
+  },
+  "captainsSpyglass": {
+   "name": "Captain's Spyglass",
+   "season": 2,
+   "week": 4,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "uncommon",
+   "file": "item-captainsSpyglass.glb",
+   "attach": "Attach_Face",
+   "root": "captainsSpyglass",
+   "icon": "img/meta/items/captainsSpyglass.png"
+  },
+  "neonSurfboard": {
+   "name": "Neon Surfboard",
+   "season": 2,
+   "week": 4,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "uncommon",
+   "file": "item-neonSurfboard.glb",
+   "attach": "Attach_Back",
+   "root": "neonSurfboard",
+   "icon": "img/meta/items/neonSurfboard.png"
+  },
+  "waveWake": {
+   "name": "Wave Wake",
+   "season": 2,
+   "week": 4,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "uncommon",
+   "icon": "img/meta/items/waveWake.png"
+  },
+  "jellyfishHat": {
+   "name": "Jellyfish Hat",
+   "season": 2,
+   "week": 5,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "uncommon",
+   "file": "item-jellyfishHat.glb",
+   "attach": "Attach_Head",
+   "root": "jellyfishHat",
+   "icon": "img/meta/items/jellyfishHat.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "sonarSpecs": {
+   "name": "Sonar Specs",
+   "season": 2,
+   "week": 5,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "uncommon",
+   "file": "item-sonarSpecs.glb",
+   "attach": "Attach_Face",
+   "root": "sonarSpecs",
+   "icon": "img/meta/items/sonarSpecs.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "sharkFin": {
+   "name": "Shark Fin",
+   "season": 2,
+   "week": 5,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "uncommon",
+   "file": "item-sharkFin.glb",
+   "attach": "Attach_Back",
+   "root": "sharkFin",
+   "icon": "img/meta/items/sharkFin.png"
+  },
+  "planktonGlow": {
+   "name": "Plankton Glow",
+   "season": 2,
+   "week": 5,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "uncommon",
+   "icon": "img/meta/items/planktonGlow.png"
+  },
+  "octopusCap": {
+   "name": "Octopus Cap",
+   "season": 2,
+   "week": 6,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "uncommon",
+   "file": "item-octopusCap.glb",
+   "attach": "Attach_Head",
+   "root": "octopusCap",
+   "icon": "img/meta/items/octopusCap.png"
+  },
+  "pearlSpecs": {
+   "name": "Pearl Specs",
+   "season": 2,
+   "week": 6,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "uncommon",
+   "file": "item-pearlSpecs.glb",
+   "attach": "Attach_Face",
+   "root": "pearlSpecs",
+   "icon": "img/meta/items/pearlSpecs.png"
+  },
+  "treasureChestPack": {
+   "name": "Treasure Chest Pack",
+   "season": 2,
+   "week": 6,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "uncommon",
+   "file": "item-treasureChestPack.glb",
+   "attach": "Attach_Back",
+   "root": "treasureChestPack",
+   "icon": "img/meta/items/treasureChestPack.png"
+  },
+  "doubloons": {
+   "name": "Doubloons",
+   "season": 2,
+   "week": 6,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "uncommon",
+   "icon": "img/meta/items/doubloons.png"
+  },
+  "brassDivingHelmet": {
+   "name": "Brass Diving Helmet",
+   "season": 2,
+   "week": 7,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "rare",
+   "file": "item-brassDivingHelmet.glb",
+   "attach": "Attach_Head",
+   "root": "brassDivingHelmet",
+   "icon": "img/meta/items/brassDivingHelmet.png"
+  },
+  "anglerLamp": {
+   "name": "Angler Lamp",
+   "season": 2,
+   "week": 7,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "rare",
+   "file": "item-anglerLamp.glb",
+   "attach": "Attach_Face",
+   "root": "anglerLamp",
+   "icon": "img/meta/items/anglerLamp.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "submarinePack": {
+   "name": "Submarine Pack",
+   "season": 2,
+   "week": 7,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "rare",
+   "file": "item-submarinePack.glb",
+   "attach": "Attach_Back",
+   "root": "submarinePack",
+   "icon": "img/meta/items/submarinePack.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "sonarRings": {
+   "name": "Sonar Rings",
+   "season": 2,
+   "week": 7,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "rare",
+   "icon": "img/meta/items/sonarRings.png"
+  },
+  "nautilusHelm": {
+   "name": "Nautilus Helm",
+   "season": 2,
+   "week": 8,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "rare",
+   "file": "item-nautilusHelm.glb",
+   "attach": "Attach_Head",
+   "root": "nautilusHelm",
+   "icon": "img/meta/items/nautilusHelm.png"
+  },
+  "mermaidMask": {
+   "name": "Mermaid Mask",
+   "season": 2,
+   "week": 8,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "rare",
+   "file": "item-mermaidMask.glb",
+   "attach": "Attach_Face",
+   "root": "mermaidMask",
+   "icon": "img/meta/items/mermaidMask.png"
+  },
+  "mantaWings": {
+   "name": "Manta Wings",
+   "season": 2,
+   "week": 8,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "rare",
+   "file": "item-mantaWings.glb",
+   "attach": "Attach_Back",
+   "root": "mantaWings",
+   "icon": "img/meta/items/mantaWings.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "inkCloud": {
+   "name": "Ink Cloud",
+   "season": 2,
+   "week": 8,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "rare",
+   "icon": "img/meta/items/inkCloud.png"
+  },
+  "tridentHelm": {
+   "name": "Trident Helm",
+   "season": 2,
+   "week": 9,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "rare",
+   "file": "item-tridentHelm.glb",
+   "attach": "Attach_Head",
+   "root": "tridentHelm",
+   "icon": "img/meta/items/tridentHelm.png"
+  },
+  "seaGlassLenses": {
+   "name": "Sea Glass Lenses",
+   "season": 2,
+   "week": 9,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "rare",
+   "file": "item-seaGlassLenses.glb",
+   "attach": "Attach_Face",
+   "root": "seaGlassLenses",
+   "icon": "img/meta/items/seaGlassLenses.png"
+  },
+  "krakenPack": {
+   "name": "Kraken Pack",
+   "season": 2,
+   "week": 9,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "rare",
+   "file": "item-krakenPack.glb",
+   "attach": "Attach_Back",
+   "root": "krakenPack",
+   "icon": "img/meta/items/krakenPack.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "seaGlass": {
+   "name": "Sea Glass",
+   "season": 2,
+   "week": 9,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "rare",
+   "icon": "img/meta/items/seaGlass.png"
+  },
+  "lighthouseHat": {
+   "name": "Lighthouse Hat",
+   "season": 2,
+   "week": 10,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "epic",
+   "file": "item-lighthouseHat.glb",
+   "attach": "Attach_Head",
+   "root": "lighthouseHat",
+   "icon": "img/meta/items/lighthouseHat.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "glowfishGoggles": {
+   "name": "Glowfish Goggles",
+   "season": 2,
+   "week": 10,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "epic",
+   "file": "item-glowfishGoggles.glb",
+   "attach": "Attach_Face",
+   "root": "glowfishGoggles",
+   "icon": "img/meta/items/glowfishGoggles.png"
+  },
+  "jellyWings": {
+   "name": "Jelly Wings",
+   "season": 2,
+   "week": 10,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "epic",
+   "file": "item-jellyWings.glb",
+   "attach": "Attach_Back",
+   "root": "jellyWings",
+   "icon": "img/meta/items/jellyWings.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "moonlitRipples": {
+   "name": "Moonlit Ripples",
+   "season": 2,
+   "week": 10,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "epic",
+   "icon": "img/meta/items/moonlitRipples.png"
+  },
+  "rocketNoseHelm": {
+   "name": "Rocket Nose Helm",
+   "season": 2,
+   "week": 11,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "epic",
+   "file": "item-rocketNoseHelm.glb",
+   "attach": "Attach_Head",
+   "root": "rocketNoseHelm",
+   "icon": "img/meta/items/rocketNoseHelm.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "missionVisor": {
+   "name": "Mission Visor",
+   "season": 2,
+   "week": 11,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "epic",
+   "file": "item-missionVisor.glb",
+   "attach": "Attach_Face",
+   "root": "missionVisor",
+   "icon": "img/meta/items/missionVisor.png"
+  },
+  "boosterRockets": {
+   "name": "Booster Rockets",
+   "season": 2,
+   "week": 11,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "epic",
+   "file": "item-boosterRockets.glb",
+   "attach": "Attach_Back",
+   "root": "boosterRockets",
+   "icon": "img/meta/items/boosterRockets.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "rocketSmoke": {
+   "name": "Rocket Smoke",
+   "season": 2,
+   "week": 11,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "epic",
+   "icon": "img/meta/items/rocketSmoke.png"
+  },
+  "ringedPlanetHat": {
+   "name": "Ringed Planet Hat",
+   "season": 2,
+   "week": 12,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "epic",
+   "file": "item-ringedPlanetHat.glb",
+   "attach": "Attach_Head",
+   "root": "ringedPlanetHat",
+   "icon": "img/meta/items/ringedPlanetHat.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "starMapLenses": {
+   "name": "Star Map Lenses",
+   "season": 2,
+   "week": 12,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "epic",
+   "file": "item-starMapLenses.glb",
+   "attach": "Attach_Face",
+   "root": "starMapLenses",
+   "icon": "img/meta/items/starMapLenses.png"
+  },
+  "cometCape": {
+   "name": "Comet Cape",
+   "season": 2,
+   "week": 12,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "epic",
+   "file": "item-cometCape.glb",
+   "attach": "Attach_Back",
+   "root": "cometCape",
+   "icon": "img/meta/items/cometCape.png"
+  },
+  "stardust": {
+   "name": "Stardust",
+   "season": 2,
+   "week": 12,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "epic",
+   "icon": "img/meta/items/stardust.png"
+  },
+  "sendysMoonHelmet": {
+   "name": "Sendy's Moon Helmet",
+   "season": 2,
+   "week": 13,
+   "idx": 0,
+   "slot": "head",
+   "rarity": "legendary",
+   "file": "item-sendysMoonHelmet.glb",
+   "attach": "Attach_Head",
+   "root": "sendysMoonHelmet",
+   "icon": "img/meta/items/sendysMoonHelmet.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "eclipseVisor": {
+   "name": "Eclipse Visor",
+   "season": 2,
+   "week": 13,
+   "idx": 1,
+   "slot": "face",
+   "rarity": "legendary",
+   "file": "item-eclipseVisor.glb",
+   "attach": "Attach_Face",
+   "root": "eclipseVisor",
+   "icon": "img/meta/items/eclipseVisor.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "moonLander": {
+   "name": "Moon Lander",
+   "season": 2,
+   "week": 13,
+   "idx": 2,
+   "slot": "back",
+   "rarity": "legendary",
+   "file": "item-moonLander.glb",
+   "attach": "Attach_Back",
+   "root": "moonLander",
+   "icon": "img/meta/items/moonLander.png",
+   "clips": [
+    "Idle"
+   ]
+  },
+  "moonbeam": {
+   "name": "Moonbeam",
+   "season": 2,
+   "week": 13,
+   "idx": 3,
+   "slot": "trail",
+   "rarity": "legendary",
+   "icon": "img/meta/items/moonbeam.png"
+  },
+  "goldMoonCrown": {
+   "name": "Gold Moon Crown",
+   "season": 2,
+   "week": 13,
+   "idx": 255,
+   "slot": "head",
+   "rarity": "legendary",
+   "file": "item-goldMoonCrown.glb",
+   "attach": "Attach_Head",
+   "root": "goldMoonCrown",
+   "icon": "img/meta/items/goldMoonCrown.png",
+   "ranks": [
+    1,
+    1
+   ]
+  },
+  "silverMoonCrown": {
+   "name": "Silver Moon Crown",
+   "season": 2,
+   "week": 13,
+   "idx": 254,
+   "slot": "head",
+   "rarity": "legendary",
+   "file": "item-silverMoonCrown.glb",
+   "attach": "Attach_Head",
+   "root": "silverMoonCrown",
+   "icon": "img/meta/items/silverMoonCrown.png",
+   "ranks": [
+    2,
+    3
+   ]
+  },
+  "bronzeMoonCrown": {
+   "name": "Bronze Moon Crown",
+   "season": 2,
+   "week": 13,
+   "idx": 253,
+   "slot": "head",
+   "rarity": "legendary",
+   "file": "item-bronzeMoonCrown.glb",
+   "attach": "Attach_Head",
+   "root": "bronzeMoonCrown",
+   "icon": "img/meta/items/bronzeMoonCrown.png",
+   "ranks": [
+    4,
+    10
+   ]
+  },
+  "kelpLaurelCrown": {
+   "name": "Kelp Laurel Crown",
+   "season": 2,
+   "week": 13,
+   "idx": 252,
+   "slot": "head",
+   "rarity": "legendary",
+   "file": "item-kelpLaurelCrown.glb",
+   "attach": "Attach_Head",
+   "root": "kelpLaurelCrown",
+   "icon": "img/meta/items/kelpLaurelCrown.png",
+   "ranks": [
+    11,
+    25
+   ]
+  }
+ }
+}

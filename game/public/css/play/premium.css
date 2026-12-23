@@ -1,0 +1,70 @@
+/* The Premium Club's play layer: a velvet rope, a gold membership card, the pass vault and the lounge. */
+.pl-premium-door { display: grid; grid-template-columns: 150px minmax(0, 340px) minmax(0, 1fr); gap: 1rem; align-items: center; padding: 0.9rem; border-radius: var(--r-3);
+  background: radial-gradient(90% 80% at 30% 0%, rgba(255, 179, 64, 0.14), transparent 60%), linear-gradient(180deg, #1a0d14, #0d0709); border: 1px solid rgba(255, 179, 64, 0.25); }
+
+/* the rope: two brass posts and a velvet cord that drops when you're a member */
+.pl-premium-rope { position: relative; height: 130px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 6px; }
+.pl-premium-post { display: block; width: 14px; height: 110px; border-radius: 7px 7px 3px 3px; background: linear-gradient(90deg, #8a6406, #ffe08a 40%, #b8860b); box-shadow: 0 6px 12px rgba(0, 0, 0, 0.6); position: relative; }
+.pl-premium-post::before { content: ""; position: absolute; top: -12px; left: -5px; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3c4, #d4a017 55%, #7a5600); }
+.pl-premium-cord { position: absolute; left: 20px; right: 20px; top: 16px; height: 46px; border: 7px solid #a3122a; border-top: 0; border-radius: 0 0 60px 60px / 0 0 46px 46px; box-shadow: 0 6px 10px rgba(0, 0, 0, 0.5); transform-origin: 0 0; transition: transform 0.9s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.pl-premium-rope.is-open .pl-premium-cord { transform: rotate(68deg) scaleX(0.55); }
+
+/* the membership card */
+.pl-premium-card { position: relative; overflow: hidden; aspect-ratio: 1.586; border-radius: 16px; padding: 0.9rem 1rem; display: grid; align-content: space-between; gap: 0.2rem; color: #fff7dd;
+  background: linear-gradient(135deg, #2a2a2a, #121212 60%, #2f2f2f); border: 1.5px solid #6b6b6b; box-shadow: var(--shadow-2); }
+.pl-premium-card.is-active { background: linear-gradient(135deg, #1b1305 0%, #3a2706 30%, #9b6b07 52%, #3a2706 75%, #1b1305 100%); border-color: #ffd56b; box-shadow: var(--shadow-2), 0 0 30px rgba(255, 179, 64, 0.35); }
+.pl-premium-card::after { content: ""; position: absolute; inset: -40% -60%; background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.28) 50%, transparent 60%); transform: translateX(-60%); pointer-events: none; }
+.pl-premium-card.is-shine::after { animation: pl-premium-shine 1.4s ease-out; }
+.pl-premium-card.is-stamp { animation: pl-premium-stamp 0.6s var(--ease-pop); }
+.pl-premium-kicker { font-weight: 900; letter-spacing: 0.18em; font-size: max(var(--text-floor), 0.72rem); color: #ffd56b; }
+.pl-premium-name { font-size: max(var(--text-floor), 1.5rem); line-height: 1.1; color: #fff7dd; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6); overflow-wrap: anywhere; }
+.pl-premium-state { font-weight: 800; font-size: max(var(--text-floor), 0.9rem); }
+.pl-premium-left { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
+.pl-premium-left small { font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; font-size: max(var(--text-floor), 0.7rem); color: #e8d9a8; }
+.pl-premium-left b, .pl-premium-left .countdown { font-family: var(--font-disp); font-size: max(var(--text-floor), 1.35rem); color: #fff; background: rgba(0, 0, 0, 0.35); border-color: rgba(255, 213, 107, 0.5); }
+.pl-premium-passmini { position: absolute; right: 12px; top: 12px; width: 46px; transform: rotate(6deg); }
+.pl-premium-passimg { width: 100%; aspect-ratio: 5 / 7; object-fit: contain; border-radius: 6px; background: #0a0e1a; display: block; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5); }
+
+.pl-premium-purse { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 0.5rem; }
+.pl-premium-days { gap: 0.35rem; flex-wrap: wrap; align-items: center; }
+.pl-premium-sep { color: var(--text-mute); font-weight: 900; padding: 0 0.2rem; }
+.pl-premium-quote { margin: 0; font-weight: 800; color: var(--gold); font-size: max(var(--text-floor), 0.95rem); }
+.pl-premium-chat:empty { display: none; }
+.pl-premium-hint { margin: 0; font-weight: 800; color: var(--gold); font-size: max(var(--text-floor), 0.88rem); }
+
+/* the pass vault */
+.pl-premium-empty { display: grid; justify-items: center; gap: 0.3rem; text-align: center; padding: 0.6rem; }
+.pl-premium-empty span { font-size: max(var(--text-floor), 2.6rem); }
+.pl-premium-empty p { margin: 0; color: var(--text-dim); font-size: max(var(--text-floor), 0.88rem); }
+.pl-premium-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 0.5rem; }
+.pl-premium-pick { display: grid; gap: 0.3rem; padding: 0.4rem; border-radius: var(--r-2); border: 2px solid var(--ctl-fill-lo); background: var(--ctl-fill-lo); color: var(--ctl-ink); font: inherit; font-weight: 800; font-size: max(var(--text-floor), 0.72rem); cursor: pointer; line-height: 1.2; overflow-wrap: anywhere; }
+.pl-premium-pick.is-on { background: var(--green-bright); border-color: var(--green-bright); box-shadow: 0 0 14px var(--glow-g); }
+.pl-premium-locked { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 0.8rem; align-items: center; }
+.pl-premium-slot { padding: 8px; border-radius: 12px; background: repeating-linear-gradient(45deg, #2b2b2b 0 8px, #222 8px 16px); border: 2px solid #ffd56b; box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.7), 0 0 20px rgba(255, 179, 64, 0.3); }
+
+/* the lounge */
+.pl-premium-members { display: grid; gap: 0.35rem; max-height: 260px; overflow: auto; }
+.pl-premium-member { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.5rem; align-items: center; padding: 0.35rem 0.6rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--hair); }
+.pl-premium-member.is-in { border-color: var(--o-edge); background: linear-gradient(90deg, rgba(255, 179, 64, 0.12), transparent); }
+.pl-premium-face { font-size: max(var(--text-floor), 1.3rem); }
+.pl-premium-member b { font-size: max(var(--text-floor), 0.88rem); overflow-wrap: anywhere; }
+.pl-premium-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 0.5rem; }
+
+@keyframes pl-premium-shine { from { transform: translateX(-60%); } to { transform: translateX(60%); } }
+@keyframes pl-premium-stamp { 0% { transform: scale(1); } 40% { transform: scale(1.06) rotate(-1.5deg); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .pl-premium-card.is-shine::after, .pl-premium-card.is-stamp { animation: none; } .pl-premium-cord { transition: none; } }
+html.motion-off .pl-premium-card.is-shine::after, html.motion-off .pl-premium-card.is-stamp { animation: none; }
+@media (max-width: 860px) { .pl-premium-door { grid-template-columns: 120px minmax(0, 1fr); } .pl-premium-door > .stack { grid-column: 1 / -1; } }
+@media (max-width: 520px) { .pl-premium-door { grid-template-columns: 1fr; } .pl-premium-rope { height: 90px; max-width: 200px; margin: 0 auto; width: 100%; } .pl-premium-post { height: 76px; } .pl-premium-locked { grid-template-columns: 90px minmax(0, 1fr); } }
+
+/* folded shelves: secondary stations and the owner's desk, collapsed at the bottom of the building */
+.pl-premium-fold { grid-column: 1 / -1; display: grid; gap: 0.8rem; }
+.pl-premium-fold > summary { list-style: none; cursor: pointer; justify-self: start; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; padding: 0.6rem 1.15rem; border-radius: 18px; background: var(--ctl-fill); color: var(--ctl-ink); border: 2px solid var(--ctl-fill); font-weight: 900; font-size: max(var(--text-floor), 1rem); box-shadow: 0 4px 0 var(--green-dark); }
+.pl-premium-fold > summary::-webkit-details-marker { display: none; }
+.pl-premium-fold > summary::after { content: "▾"; transition: transform var(--dur-2) ease; }
+.pl-premium-fold[open] > summary::after { transform: rotate(180deg); }
+.pl-premium-fold > summary:hover { background: var(--ctl-fill-hi); }
+.pl-premium-fold > summary small { font-weight: 700; font-size: max(var(--text-floor), 0.8rem); opacity: 0.85; }
+
+/* phones: a long status or countdown chip wraps instead of widening the page */
+.scene[data-loc="premium"] .scene-body .chip { white-space: normal; max-width: 100%; }

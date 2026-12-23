@@ -1,0 +1,19 @@
+/* Sendy's Universe at Christmas (js/meta/xmas.js): a present's reveal and the Present Hunt's sheet of days.
+   House rules hold: every font-size is max(var(--text-floor), …); control labels are near-black on a light fill;
+   motion stops with reduced motion or html.motion-off. */
+
+.xmas-reveal { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; text-align: center; padding: 0.4rem 0 0.8rem; }
+.xmas-reveal img { width: min(160px, 42vw); height: auto; border-radius: 18px; background: radial-gradient(circle at 50% 40%, #fff7d6, #ffd23f 55%, #d81e3a); padding: 0.5rem; box-shadow: 0 6px 24px rgba(216, 30, 58, 0.35); animation: xmas-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.xmas-reveal .lead { font-weight: 800; font-size: max(var(--text-floor), 1.15rem); margin: 0.3rem 0 0; }
+.xmas-reveal .muted { font-size: max(var(--text-floor), 0.92rem); max-width: 34ch; margin: 0; }
+@keyframes xmas-pop { from { transform: scale(0.4) rotate(-12deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .xmas-reveal img { animation: none; } }
+html.motion-off .xmas-reveal img { animation: none; }
+
+.xmas-days { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.3rem; }
+.xmas-days li { padding: 0.4rem 0.6rem; border-radius: 10px; background: rgba(255, 255, 255, 0.06); font-size: max(var(--text-floor), 0.92rem); line-height: 1.35; }
+.xmas-days li b { display: inline-block; min-width: 4.2em; color: #ffd23f; }
+.xmas-days li.done { background: rgba(31, 138, 76, 0.22); }
+.xmas-days li.open { background: rgba(216, 30, 58, 0.2); border: 1px solid rgba(255, 210, 63, 0.45); }
+.xmas-days li.locked { opacity: 0.6; }
+.xmas-days li .xmas-holds { display: block; margin-top: 0.1rem; color: #ffd23f; font-weight: 700; font-size: max(var(--text-floor), 0.85rem); }

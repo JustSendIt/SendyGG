@@ -1,0 +1,55 @@
+/* The Codex Library's play layer. */
+.pl-codex-hero { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 1.2rem; align-items: center; }
+.pl-codex-ring { position: relative; width: 200px; aspect-ratio: 1; }
+.pl-codex-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.pl-codex-ring-bg { fill: none; stroke: var(--ink-4); stroke-width: 11; }
+.pl-codex-ring-fg { fill: none; stroke: var(--diamond); stroke-width: 11; stroke-linecap: round; transition: stroke-dashoffset 1.4s var(--ease-out); filter: drop-shadow(0 0 8px rgba(159, 224, 255, 0.6)); }
+.pl-codex-ring-text { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.pl-codex-ring-num { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 2.6rem); color: var(--diamond); line-height: 1; }
+.pl-codex-ring-text small { font-weight: 800; color: var(--text-mute); font-size: max(var(--text-floor), 0.78rem); text-transform: uppercase; letter-spacing: 0.08em; }
+.pl-codex-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.5rem; }
+.pl-codex-miles { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.pl-codex-mile { display: grid; justify-items: center; padding: 0.3rem 0.7rem; border-radius: 12px; border: 1.5px solid var(--ink-5); background: var(--ink-2); font-weight: 900; font-size: max(var(--text-floor), 0.9rem); color: var(--text-dim); }
+.pl-codex-mile small { font-weight: 700; font-size: max(var(--text-floor), 0.68rem); color: var(--text-mute); }
+.pl-codex-mile.is-done { border-color: var(--d-edge); background: var(--d-tint); color: var(--diamond); }
+
+/* the function of the day: a parchment page */
+.pl-codex-page { position: relative; display: grid; gap: 0.5rem; padding: 0.9rem 1rem; border-radius: 6px 18px 18px 6px; background: linear-gradient(90deg, rgba(0, 0, 0, 0.12), transparent 8%), #f4ecd8; color: #1d1608; box-shadow: var(--shadow-2), inset 0 0 30px rgba(120, 90, 30, 0.18); border-left: 6px solid #b7894a; }
+.pl-codex-page.is-done { border-left-color: #6a9a00; }
+.pl-codex-page-head { display: flex; gap: 0.6rem; align-items: center; min-width: 0; }
+.pl-codex-page-head > div { display: grid; min-width: 0; }
+.pl-codex-page-head small { color: #6b5a3a; font-weight: 800; font-size: max(var(--text-floor), 0.74rem); text-transform: uppercase; letter-spacing: 0.06em; }
+.pl-codex-page-icon { font-size: max(var(--text-floor), 2.2rem); }
+.pl-codex-page-name { font-family: var(--mono); font-weight: 800; font-size: max(var(--text-floor), 1.3rem); line-height: 1.15; color: #2a1d05; overflow-wrap: anywhere; }
+.pl-codex-sig { font-family: var(--mono); font-weight: 700; font-size: max(var(--text-floor), 0.82rem); background: rgba(80, 60, 20, 0.1); padding: 0.3rem 0.5rem; border-radius: 8px; overflow-wrap: anywhere; color: #2a1d05; }
+.pl-codex-page .chip { background: #fffaf0; color: #2a1d05; border-color: #c9b48a; }
+.pl-codex-page .chip.green { background: #e7f7b9; border-color: #8fb800; color: #2a3a00; }
+.pl-codex-page .chip.ice { background: #dff4ff; border-color: #6cb8dc; color: #0a3048; }
+.pl-codex-page .chip.gold { background: #ffe9c4; border-color: #e0a040; color: #4a2a00; }
+.pl-codex-page .reward { background: #fffaf0; }
+.pl-codex-page .reward.green { color: #2a3a00; border-color: #8fb800; }
+.pl-codex-page .reward.ice { color: #0a3048; border-color: #6cb8dc; }
+
+.pl-codex-nears { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0.6rem; align-items: start; }
+@media (min-width: 1180px) { .pl-codex-span2 { grid-column: span 2; } }
+.pl-codex-near { display: grid; gap: 0.45rem; padding: 0.6rem 0.7rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--hair); }
+.pl-codex-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.pl-codex-chips .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+
+.pl-codex-shelf { display: grid; gap: 0.45rem; }
+.pl-codex-shelf-h { display: flex; align-items: baseline; gap: 0.6rem; font-family: var(--font-disp); font-size: max(var(--text-floor), 1.1rem); color: var(--text-dim); }
+.pl-codex-shelf-h small { font-family: var(--font-body); font-weight: 800; font-size: max(var(--text-floor), 0.78rem); color: var(--text-mute); }
+.pl-codex-book { padding-bottom: 0.9rem; }
+.pl-codex-book.is-unbuilt { opacity: 0.55; filter: grayscale(0.6); }
+.pl-codex-bar { position: absolute; left: 10px; right: 10px; bottom: 6px; height: 5px; border-radius: 3px; background: var(--ink-4); overflow: hidden; }
+.pl-codex-bar i { display: block; height: 100%; background: var(--rar, var(--diamond)); }
+
+@media (max-width: 640px) {
+  .pl-codex-hero { grid-template-columns: 1fr; justify-items: center; }
+  .pl-codex-ring { width: 170px; }
+}
+@media (prefers-reduced-motion: reduce) { .pl-codex-ring-fg { transition: none; } }
+html.motion-off .pl-codex-ring-fg { transition: none; }
+
+/* phones: the station to do next comes first */
+@media (max-width: 700px) { .pl-codex-grid > .station-glow { order: -1; } }

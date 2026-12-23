@@ -1,0 +1,82 @@
+/* The Armoury's play layer: the paper doll, the bag and the catalogue. */
+.pl-equip-heroes { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.pl-equip-room { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.pl-equip-doll {
+  display: grid; gap: 0.5rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-areas: "s0 hero s6" "s2 hero s3" "s1 hero s4" ". s5 .";
+  padding: 0.8rem; border-radius: var(--r-3);
+  background: radial-gradient(55% 60% at 50% 45%, color-mix(in srgb, var(--gold) 16%, transparent), transparent 70%), var(--glass-well);
+  border: 1px solid var(--hair);
+}
+.pl-equip-socket {
+  --rar: var(--ink-5); position: relative; display: grid; justify-items: center; align-content: center; gap: 0.1rem; min-height: 92px; padding: 0.45rem 0.35rem;
+  border-radius: var(--r-2); cursor: pointer; font: inherit; color: var(--text); text-align: center;
+  background: radial-gradient(circle at 50% 25%, color-mix(in srgb, var(--rar) 18%, var(--ink-3)), var(--ink-1)); border: 2px dashed color-mix(in srgb, var(--text-mute) 45%, transparent);
+  transition: transform var(--dur-1) ease, box-shadow var(--dur-2) ease, border-color var(--dur-2) ease;
+}
+.pl-equip-socket:hover { transform: translateY(-2px); }
+.pl-equip-socket.is-filled { border-style: solid; border-color: color-mix(in srgb, var(--rar) 70%, transparent); }
+.pl-equip-socket.rarity-common { --rar: #c9cfc0; } .pl-equip-socket.rarity-rare { --rar: var(--diamond); } .pl-equip-socket.rarity-epic { --rar: #b98cff; } .pl-equip-socket.rarity-legendary { --rar: var(--gold); }
+.pl-equip-socket.is-target { border-color: var(--green-bright); border-style: solid; box-shadow: 0 0 0 2px var(--green-bright), 0 0 22px var(--glow-g); animation: pl-equip-beckon 1.4s ease-in-out infinite; }
+.pl-equip-socket.is-picked { box-shadow: 0 0 0 3px var(--gold), 0 0 22px var(--glow-o); }
+.pl-equip-socket-icon { font-size: max(var(--text-floor), 1.9rem); line-height: 1.1; }
+.pl-equip-socket:not(.is-filled) .pl-equip-socket-icon { opacity: 0.4; filter: grayscale(1); }
+.pl-equip-socket-name { font-size: max(var(--text-floor), 0.8rem); line-height: 1.15; overflow-wrap: anywhere; }
+.pl-equip-socket-sub { font-size: max(var(--text-floor), 0.68rem); color: var(--text-dim); line-height: 1.15; }
+.pl-equip-socket.is-filled .pl-equip-socket-sub { color: var(--green-bright); font-weight: 800; }
+.pl-equip-hero {
+  display: grid; justify-items: center; align-content: center; gap: 0.25rem; padding: 0.6rem 0.4rem; border-radius: var(--r-3); text-align: center;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--gold) 26%, var(--ink-3)), var(--ink-1) 75%); border: 2px solid var(--o-edge);
+}
+.pl-equip-hero-face { font-size: max(var(--text-floor), 4rem); line-height: 1; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.6)); animation: pl-equip-breathe 3.2s ease-in-out infinite; }
+.pl-equip-hero-name { font-family: var(--font-disp); font-weight: 400; color: var(--gold); font-size: max(var(--text-floor), 1.15rem); letter-spacing: 0.02em; overflow-wrap: anywhere; }
+.pl-equip-hero small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.78rem); }
+.pl-equip-sheet { display: grid; gap: 0.6rem; }
+.pl-equip-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.4rem; }
+.pl-equip-stat { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 0.35rem; padding: 0.4rem 0.55rem; border-radius: var(--r-1); background: var(--glass-well); border: 1px solid var(--hair); }
+.pl-equip-stat small { font-weight: 800; color: var(--text-dim); font-size: max(var(--text-floor), 0.75rem); }
+.pl-equip-stat b { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.1rem); }
+.pl-equip-bonus { font-style: normal; font-weight: 900; padding: 0 5px; border-radius: 999px; background: var(--green-bright); color: var(--on-green); font-size: max(var(--text-floor), 0.66rem); line-height: 1.5; }
+.pl-equip-preview { display: flex; align-items: center; gap: 0.7rem; padding: 0.55rem 0.8rem; border-radius: var(--r-2); background: var(--g-wash); border: 1px solid var(--g-edge); min-height: 3.2rem; }
+.pl-equip-preview:empty { display: none; }
+.pl-equip-pv-icon { font-size: max(var(--text-floor), 1.8rem); }
+.pl-equip-nohero { display: grid; gap: 0.7rem; justify-items: start; }
+.pl-equip-h { font-family: var(--font-disp); font-weight: 400; color: var(--gold); font-size: max(var(--text-floor), 1rem); letter-spacing: 0.02em; }
+.pl-equip-satchel { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.pl-equip-satchel .chip { white-space: normal; }
+.pl-equip-mini { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.3rem; }
+.pl-equip-mini-slot { --rar: var(--ink-5); display: grid; place-items: center; aspect-ratio: 1; border-radius: var(--r-1); font-size: max(var(--text-floor), 1.3rem); background: var(--ink-1); border: 2px solid color-mix(in srgb, var(--rar) 65%, transparent); }
+.pl-equip-mini-slot i { font-style: normal; opacity: 0.3; filter: grayscale(1); }
+.pl-equip-mini-slot.rarity-common { --rar: #c9cfc0; } .pl-equip-mini-slot.rarity-rare { --rar: var(--diamond); } .pl-equip-mini-slot.rarity-epic { --rar: #b98cff; } .pl-equip-mini-slot.rarity-legendary { --rar: var(--gold); }
+.pl-equip-statrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0.5rem; }
+.pl-equip-designs { display: grid; gap: 0.45rem; }
+.pl-equip-design { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 0.5rem; align-items: center; }
+.pl-equip-design-icon { font-size: max(var(--text-floor), 1.4rem); text-align: center; }
+.pl-equip-row { display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; font-size: max(var(--text-floor), 0.88rem); }
+.pl-equip-found { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 0.6rem; align-items: center; }
+.pl-equip-found:empty { display: none; }
+.pl-equip-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.5rem; }
+
+@keyframes pl-equip-beckon { 0%, 100% { box-shadow: 0 0 0 2px var(--green-bright), 0 0 10px var(--glow-g); } 50% { box-shadow: 0 0 0 2px var(--green-bright), 0 0 26px var(--glow-g); } }
+@keyframes pl-equip-breathe { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-3px) scale(1.03); } }
+@media (prefers-reduced-motion: reduce) { .pl-equip-socket.is-target, .pl-equip-hero-face { animation: none; } }
+html.motion-off .pl-equip-socket.is-target, html.motion-off .pl-equip-hero-face { animation: none; }
+
+@media (max-width: 860px) { .pl-equip-room { grid-template-columns: 1fr; } }
+@media (max-width: 520px) {
+  .pl-equip-doll { gap: 0.35rem; padding: 0.5rem; }
+  .pl-equip-socket { min-height: 84px; padding: 0.35rem 0.2rem; }
+  .pl-equip-hero-face { font-size: max(var(--text-floor), 3rem); }
+  .pl-equip-found { grid-template-columns: 1fr; }
+}
+
+/* the Owner's desk: every owner-only station, folded at the bottom */
+.pl-equip-desk > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.8rem; cursor: pointer; list-style: none; }
+.pl-equip-desk > summary::-webkit-details-marker { display: none; }
+.pl-equip-desk > summary::before { content: "▸"; color: var(--gold); font-size: max(var(--text-floor), 1.1rem); transition: transform var(--dur-2) ease; }
+.pl-equip-desk[open] > summary::before { transform: rotate(90deg); }
+.pl-equip-desk-title { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.02em; color: var(--gold); font-size: max(var(--text-floor), 1.2rem); }
+.pl-equip-desk > summary small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.85rem); }
+.pl-equip-desk .station { box-shadow: none; background: var(--glass-well); }
+/* on a phone the glowing station (the thing to do now) comes first */
+@media (max-width: 640px) { .pl-equip-grid > .station-glow { order: -1; } }

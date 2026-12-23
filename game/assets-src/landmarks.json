@@ -1,0 +1,1286 @@
+{
+ "version": 1,
+ "notes": "Every landmark and prop of Sendy's Universe, built by blender/world/build_world.py. Coordinates are glTF axes in metres: x right, y up from the tile's top (0.46 m above the ground), z toward the front (the door faces +z). A part is {p, at, rot (yaw degrees), pitch, roll, s, anim, ...its own params}; `at` may list several positions (with `rot` a matching list); `mirror` repeats it at -x. anim: spin | bob | swing | rock | pulse | hover, or {k, axis, period, amp, phase} (every period divides the 8 s Idle loop). Colours are palette keys of toy.py (\"gold\"), \"neon:<key>\" (bloom), \"glow:<key>\", \"glass:<key>\", \"gem:<key>\" or a #hex. Keep the column in front of each door clear: the tile lays a path from the door to its front edge.",
+ "categories": {"swap": "trade", "market": "trade", "launch": "trade", "earn": "grow", "lend": "grow", "lock": "hold", "vault": "hold", "time": "hold",
+  "vote": "town", "social": "town", "oracle": "town", "id": "town", "battle": "play", "craft": "play", "mint": "play", "games": "play"},
+ "styles": {
+  "forge": {"wall": "obsid", "trim": "slate", "roof": "slateD", "accent": "gold"},
+  "kingdom": {"wall": "warm", "trim": "stone", "roof": "roofP", "accent": "gold"},
+  "valley": {"wall": "plaster", "trim": "woodL", "roof": "roofT", "accent": "gold"},
+  "frontier": {"wall": "adobe", "trim": "woodD", "roof": "tin", "accent": "neon:pink"},
+  "town": {"wall": "cream", "trim": "ink2", "roof": "ink", "accent": "neon:lime2"},
+  "sendlings": {"wall": "cream", "trim": "#7d6fae", "roof": "#b69cff", "accent": "neon:violet"}
+ },
+ "landmarks": {
+
+  "forge": {"name": "The Diamond Forge", "region": "forge", "category": "craft", "footprint": [18, 18], "parts": [
+   {"p": "cyl", "at": [0, 0, -1], "r": 5.6, "h": 4.6, "c": "obsid", "seg": 6, "bev": 0.3},
+   {"p": "cyl", "at": [0, 4.4, -1], "r": 5.85, "h": 0.35, "c": "neon:lime2", "seg": 6, "bev": 0.05},
+   {"p": "cyl", "at": [0, 4.75, -1], "r": 4.3, "h": 1.0, "c": "limeD", "seg": 6, "bev": 0.2},
+   {"p": "door", "at": [0, 0, 3.85], "w": 2.4, "h": 3.4},
+   {"p": "anvil", "at": [0, 5.75, -1], "s": 1.6},
+   {"p": "cyl", "at": [0, 9.15, -1], "r": 0.5, "r2": 1.3, "h": 3.0, "c": "glass:limeL", "seg": 16, "bev": 0, "cap": false, "shade": "smooth"},
+   {"p": "diamond", "at": [0, 14.4, -1], "r": 2.5, "anim": {"k": "hover", "amp": 0.35}},
+   {"p": "blk", "at": [4.7, 4.75, -1], "size": [0.9, 8.4, 0.9], "c": "obsid"},
+   {"p": "blk", "at": [[4.7, 7.0, -1], [4.7, 10.0, -1]], "size": [1.15, 0.4, 1.15], "c": "gold"},
+   {"p": "blk", "at": [3.0, 12.6, -1], "size": [4.0, 0.6, 0.6], "c": "obsid"},
+   {"p": "hammer", "at": [1.4, 12.6, -1], "L": 2.4, "swing": true},
+   {"p": "crystals", "at": [[4.9, 4.6, -1], [2.45, 4.6, -5.2], [-2.45, 4.6, -5.2], [-4.9, 4.6, -1]], "n": 3, "h": 1.8},
+   {"p": "cyl", "at": [-5.6, 0, 5.2], "r": 1.0, "h": 0.8, "c": "obsid", "seg": 6},
+   {"p": "sendy", "at": [-5.6, 0.8, 5.2], "h": 2.6, "rot": 20},
+   {"p": "sph", "at": [[1.6, 10.6, 0.4], [-1.4, 11.4, -0.2], [0.6, 12.4, 0.8]], "r": 0.16, "c": "neon:lime2", "seg": 8},
+   {"p": "entrance", "at": [0.0, 0, 4.75], "sign": "S", "sign_gc": "cyan", "mat": "cyan", "bloom": "cyan", "light": "neon:cyan"}
+  ]},
+
+  "lab": {"name": "The Cutting Lab", "region": "forge", "category": "mint", "footprint": [16, 16], "parts": [
+   {"p": "rtower", "at": [0, 0, -1], "r": 4.4, "h": 4.2, "wall": "slate", "trim": "obsid", "roof": "none", "win": false, "door": true, "seg": 32},
+   {"p": "tor", "at": [0, 4.35, -1], "R": 4.3, "r": 0.25, "c": "gold", "seg": 32},
+   {"p": "dome", "at": [0, 4.35, -1], "r": 4.1, "h": 4.6, "c": "glass:dia", "seg": 32},
+   {"p": "cyl", "at": [0, 4.35, -1], "r": 1.0, "h": 1.6, "c": "obsid", "seg": 12},
+   {"p": "diamond", "at": [0, 7.0, -1], "r": 1.3, "c": "gem:lime2", "anim": {"k": "spin", "period": 4}},
+   {"p": "gear", "at": [2.1, 6.6, -1.2], "r": 0.9, "t": 0.25, "teeth": 12, "c": "steel", "spin": true, "period": 2},
+   {"p": "cyl", "at": [2.1, 4.35, -1.2], "r": 0.2, "h": 2.3, "c": "iron", "seg": 8},
+   {"p": "cyl", "at": [3.6, 0, -4.2], "r": 0.6, "h": 10, "c": "copper", "seg": 14},
+   {"p": "cyl", "at": [3.6, 10, -4.2], "r": 0.8, "h": 0.4, "c": "copper", "seg": 14},
+   {"p": "sph", "at": [[3.8, 11.2, -4.2], [4.3, 12.2, -4.0], [4.9, 13.3, -3.8]], "r": 0.75, "c": "glow:limeL", "seg": 12},
+   {"p": "bottle", "at": [5.0, 0, 3.2], "h": 2.8, "r": 1.0, "liquid": "neon:lime2", "tag": false},
+   {"p": "blk", "at": [-4.8, 0, 3.4], "size": [2.6, 1.0, 1.8], "c": "obsid"},
+   {"p": "blk", "at": [-4.8, 1.0, 3.4], "size": [2.4, 0.2, 1.6], "c": "gold"},
+   {"p": "diamond", "at": [[-5.6, 1.62, 3.4], [-4.8, 1.62, 3.6], [-4.0, 1.62, 3.3]], "r": 0.38, "c": "gem:lime2"},
+   {"p": "diamond", "at": [0, 9.5, -1], "r": 0.6},
+   {"p": "entrance", "at": [0.0, 0, 4.15], "sign": "plus", "sign_gc": "cyan", "mat": "cyan", "bloom": "magenta", "light": "neon:cyan"}
+  ]},
+
+  "crown": {"name": "Crown Hall", "region": "forge", "category": "vote", "footprint": [17, 17], "parts": [
+   {"p": "hall", "at": [0, 0, -1.5], "size": [11, 7, 9], "wall": "marble", "trim": "stoneL", "roof": "none", "archWin": true, "pane": "glow:dia", "door": {"style": "arch", "w": 2.6, "h": 3.8}},
+   {"p": "cyl", "at": [0, 7.2, -1.5], "r": 4.8, "h": 1.0, "c": "marble", "seg": 32},
+   {"p": "crown", "at": [0, 8.2, -1.5], "r": 4.5, "h": 1.8, "points": 8},
+   {"p": "diamond", "at": [0, 15.4, -1.5], "r": 1.4, "anim": "hover"},
+   {"p": "blk", "at": [0, 0, 6.6], "size": [2.2, 0.06, 3.8], "c": "roofR", "r": 0.02, "seg": 1},
+   {"p": "blk", "at": [5.0, 0, 4.4], "size": [3.2, 0.6, 3.2], "c": "marble"},
+   {"p": "blk", "at": [5.0, 0.6, 4.4], "size": [2.2, 0.6, 2.2], "c": "marble"},
+   {"p": "box", "at": [5.0, 1.45, 4.4], "size": [1.6, 0.5, 1.6], "c": "roofR", "r": 0.24},
+   {"p": "crown", "at": [5.0, 1.65, 4.4], "r": 0.6, "h": 0.45, "points": 5, "anim": {"k": "bob", "amp": 0.12, "period": 4}},
+   {"p": "crystals", "at": [[-5.2, 7.2, -5.6], [5.2, 7.2, -5.6]], "n": 3, "h": 1.6},
+   {"p": "entrance", "at": [0.0, 0, 3.9], "doormat": false, "sign": "star", "sign_gc": "gold", "bloom": "gold", "light": "neon:gold"}
+  ]},
+
+  "ledger": {"name": "The Ledger Bank", "region": "forge", "category": "vault", "footprint": [16, 16], "parts": [
+   {"p": "hall", "at": [0, 0, -1.5], "size": [12, 11, 9], "wall": "steel", "trim": "steelD", "roof": "flat", "roofC": "steelD", "win": false, "door": true},
+   {"p": "vault", "at": [0, 7, 3.0], "r": 3.0, "spin": true},
+   {"p": "blk", "at": [0, 10.3, 3.0], "size": [12.4, 0.5, 0.4], "c": "gold"},
+   {"p": "sph", "at": [[-5.4, 1.6, 3.05], [-5.4, 4.6, 3.05], [-5.4, 7.6, 3.05], [5.4, 1.6, 3.05], [5.4, 4.6, 3.05], [5.4, 7.6, 3.05]], "r": 0.22, "c": "steelD", "seg": 8},
+   {"p": "cyl", "at": [0, 11.4, -1.5], "r": 1.0, "h": 0.6, "c": "gold"},
+   {"p": "coin", "at": [0, 13.8, -1.5], "r": 1.6, "both": true, "anim": {"k": "spin", "period": 4}},
+   {"p": "blk", "at": [[-7.5, 0, -0.7], [-6.1, 0, -0.7], [-7.5, 0, -2.3], [-6.1, 0, -2.3]], "size": [0.25, 8.6, 0.25], "c": "steelD"},
+   {"p": "hopper", "at": [-6.8, 8.5, -1.5], "r": 1.4, "h": 1.8},
+   {"p": "coin", "at": [-7.0, 10.6, -1.5], "r": 0.5},
+   {"p": "ethgem", "at": [-6.4, 10.8, -1.2], "r": 0.35},
+   {"p": "chute", "pts": [[-6.8, 8.6, -1.5], [-6.15, 7.6, -1.5]], "w": 0.7, "c": "gold"},
+   {"p": "faucet", "at": [6.5, 0, 1.6], "rot": -90},
+   {"p": "crystals", "at": [[5.4, 11.4, -5.4], [-5.4, 11.4, -5.4]], "n": 3, "h": 1.8},
+   {"p": "entrance", "at": [0.0, 0, 3.9], "sign": "S", "sign_gc": "gold", "mat": "gold", "bloom": "gold", "light": "neon:goldL"}
+  ]},
+
+  "watchtower": {"name": "The Watchtower", "region": "forge", "category": "oracle", "footprint": [15, 15], "parts": [
+   {"p": "rtower", "at": [0, 0, -1], "r": 2.6, "h": 11, "wall": "obsid", "trim": "slate", "roof": "none", "win": false, "door": true},
+   {"p": "cyl", "at": [0, 11, -1], "r": 1.4, "h": 1.2, "c": "slate"},
+   {"p": "eye", "at": [0, 14.6, -1], "r": 3.0, "iris": "lime2"},
+   {"p": "siren", "at": [0, 17.4, -1.4], "r": 0.8},
+   {"p": "beam", "at": [0, 14.6, 1.7], "L": 9, "r0": 0.9, "r1": 2.8, "pitch": -12},
+   {"p": "levers", "at": [4.3, 0, 3.6], "rot": -35, "n": 4},
+   {"p": "blk", "at": [[-1.0, 3.8, 1.55], [1.0, 3.8, 1.55]], "size": [0.3, 6.6, 0.3], "c": "neon:lime2", "r": 0.05},
+   {"p": "entrance", "at": [0.0, 0, 2.35], "sign": "ring", "sign_gc": "cyan", "mat": "cyan", "light": "neon:cyan"}
+  ]},
+
+  "chronicle": {"name": "The Chronicle", "region": "forge", "category": "time", "footprint": [15, 15], "parts": [
+   {"p": "hall", "at": [0, 0, -0.5], "size": [5.6, 14, 5.6], "wall": "marble", "trim": "warmL", "roof": "none", "win": false, "door": true},
+   {"p": "hall", "at": [4.6, 0, -0.8], "size": [3.6, 5.5, 4.6], "wall": "marble", "trim": "warmL", "roof": "hip", "roofC": "slateD", "roofH": 1.6, "frontWin": true, "mirror": true},
+   {"p": "clock", "at": [0, 10.8, 2.32], "r": 2.0},
+   {"p": "clock", "at": [2.82, 10.8, -0.5], "rot": 90, "r": 2.0},
+   {"p": "blk", "at": [0, 4.0, 2.2], "size": [2.3, 4.9, 0.12], "c": "gold", "r": 0.05},
+   {"p": "blk", "at": [0, 4.2, 2.28], "size": [1.8, 4.5, 0.12], "c": "glass:dia", "r": 0.02, "seg": 1},
+   {"p": "group", "at": [0, 8.5, 2.45], "anim": {"k": "swing", "axis": "z", "period": 2, "amp": 14}, "parts": [
+     {"p": "blk", "at": [0, -3.4, 0], "size": [0.12, 3.4, 0.08], "c": "gold", "r": 0},
+     {"p": "cyl", "at": [0, -3.7, -0.06], "r": 0.5, "h": 0.12, "c": "gold", "axis": "z"}]},
+   {"p": "blk", "at": [[2.4, 14.2, 1.9], [-2.4, 14.2, 1.9], [2.4, 14.2, -2.9], [-2.4, 14.2, -2.9]], "size": [0.6, 3.2, 0.6], "c": "marble"},
+   {"p": "blk", "at": [0, 17.4, -0.5], "size": [6.4, 0.5, 6.4], "c": "warmL"},
+   {"p": "roofpart", "at": [0, 17.9, -0.5], "kind": "pyramid", "w": 5.8, "d": 5.8, "h": 3.0, "c": "slateD", "over": 0.2},
+   {"p": "bell", "at": [0, 17.3, -0.5], "r": 1.0},
+   {"p": "diamond", "at": [0, 21.25, -0.5], "r": 0.5},
+   {"p": "entrance", "at": [0.0, 0, 3.2], "sign": "star4", "sign_gc": "gold", "mat": "gold", "bloom": "cyan", "light": "neon:goldL"}
+  ]},
+
+  "codex": {"name": "The Codex Library", "region": "forge", "category": "oracle", "footprint": [17, 16], "parts": [
+   {"p": "hall", "at": [0, 0, -1], "size": [11, 6.5, 8], "wall": "purpleD", "trim": "stoneL", "roof": "none", "archWin": true, "pane": "glow:lime2", "door": true},
+   {"p": "book", "at": [0, 6.9, -1], "w": 13, "d": 9.5, "h": 1.8, "cover": "lime2", "turn": "anim"},
+   {"p": "columns", "at": [0, 0.5, 3.4], "n": 2, "w": 4.8, "h": 5.6, "c": "stoneL"},
+   {"p": "sph", "at": [[-2.0, 10.6, -1], [1.5, 11.4, -0.5], [3.4, 10.0, -2]], "r": 0.22, "c": "neon:lime2", "seg": 8},
+   {"p": "blk", "at": [5.6, 0, 4.8], "size": [1.6, 0.45, 1.1], "c": "roofR"},
+   {"p": "blk", "at": [5.55, 0.45, 4.8], "size": [1.5, 0.4, 1.0], "c": "eth", "rot": 12},
+   {"p": "blk", "at": [5.6, 0.85, 4.8], "size": [1.4, 0.4, 0.95], "c": "lime2", "rot": -8},
+   {"p": "blk", "at": [-5.6, 0, 4.8], "size": [1.5, 0.45, 1.0], "c": "gold"},
+   {"p": "blk", "at": [-5.6, 0.45, 4.8], "size": [1.4, 0.4, 0.95], "c": "roofP", "rot": 15},
+   {"p": "entrance", "at": [0.0, 0, 3.9], "pz": 0.95, "sign": "tick", "sign_gc": "cyan", "mat": "cyan", "light": "neon:cyan"}
+  ]},
+
+  "hero": {"name": "Hero Hall", "region": "kingdom", "category": "mint", "footprint": [17, 16], "parts": [
+   {"p": "hall", "at": [0, 0, -1.5], "size": [10, 8, 9], "wall": "plaster", "trim": "woodD", "roof": "gableZ", "roofC": "roofP", "roofH": 4.5, "door": false, "frontWin": false},
+   {"p": "portal", "at": [0, 0, 3.05], "w": 3.6, "h": 6.2, "ring": "gold", "film": "neon:violet"},
+   {"p": "door", "at": [0, 0, 3.2], "style": "arch", "w": 2.6, "h": 4.6, "panel": "glow:violet", "emblem": 2.6},
+   {"p": "star4", "at": [0, 10.5, 3.6], "r": 1.0, "c": "gold"},
+   {"p": "banner", "at": [5.4, 0, -4.2], "rot": 90, "h": 6.5, "w": 1.4, "L": 2.6, "c": "roofR", "glyph": "x", "sway": true},
+   {"p": "banner", "at": [5.4, 0, -1.5], "rot": 90, "h": 6.5, "w": 1.4, "L": 2.6, "c": "roofB", "glyph": "star4", "sway": true},
+   {"p": "banner", "at": [5.4, 0, 1.2], "rot": 90, "h": 6.5, "w": 1.4, "L": 2.6, "c": "green", "glyph": "arrow", "sway": true},
+   {"p": "cyl", "at": [-4.0, 0, 4.8], "r": 1.0, "r2": 1.2, "h": 1.2, "c": "gold"},
+   {"p": "coinpile", "at": [-4.0, 1.2, 4.8], "r": 1.1, "h": 0.5, "n": 5, "coinR": 0.35},
+   {"p": "figure", "at": [3.0, 0, 4.6], "h": 2.0, "c": "roofB", "arms": true},
+   {"p": "sword", "at": [3.7, 0.3, 4.9], "L": 1.6},
+   {"p": "entrance", "at": [0.0, 0, 4.1], "sign": "star", "sign_gc": "gold", "mat": "red", "bloom": "gold", "light": "neon:goldL"}
+  ]},
+
+  "heroDrop": {"name": "Summoning Circle", "region": "kingdom", "category": "mint", "footprint": [17, 17], "parts": [
+   {"p": "rtower", "at": [-4.2, 0, -4.2], "r": 3.0, "h": 7, "wall": "stone", "trim": "stoneD", "roof": "cone", "roofC": "roofP", "door": true},
+   {"p": "cyl", "at": [2.5, 0, 2.0], "r": 4.4, "h": 0.2, "c": "stoneD", "seg": 32},
+   {"p": "tor", "at": [2.5, 0.22, 2.0], "R": 3.9, "r": 0.13, "c": "neon:violet", "seg": 32},
+   {"p": "glyph", "at": [2.5, 0.25, 2.0], "kind": "star4", "s": 4.5, "c": "neon:violet", "depth": 0.06, "plane": "top"},
+   {"p": "crystals", "at": [[2.5, 0.2, 6.0], [6.3, 0.2, 3.24], [4.85, 0.2, -1.24], [0.15, 0.2, -1.24], [-1.3, 0.2, 3.24]], "n": 2, "h": 2.4},
+   {"p": "cyl", "at": [2.5, 0.2, 2.0], "r": 1.6, "h": 11, "c": "glass:violet", "seg": 24, "bev": 0, "cap": false, "shade": "smooth"},
+   {"p": "star4", "at": [2.5, 12.6, 2.0], "r": 1.4, "c": "gold", "hover": true},
+   {"p": "blk", "at": [-4.8, 0, 4.4], "size": [0.8, 1.5, 0.8], "c": "woodD"},
+   {"p": "scroll", "at": [-4.8, 1.55, 4.7], "pitch": -35, "w": 1.4, "h": 1.2, "ticks": 2},
+   {"p": "entrance", "at": [-4.2, 0, -0.45], "lz": 2.0, "sign": "star4", "sign_gc": "violet", "mat": "purple", "bloom": "violet", "light": "neon:violet"}
+  ]},
+
+  "train": {"name": "Training Grounds", "region": "kingdom", "category": "battle", "footprint": [18, 17], "parts": [
+   {"p": "cyl", "at": [1.5, -0.1, 1.5], "r": 6.4, "h": 0.12, "c": "sand", "seg": 32},
+   {"p": "tent", "at": [-3.6, 0, -3.2], "r": 4.0, "h": 7.0, "c1": "roofR", "c2": "white", "n": 12},
+   {"p": "door", "at": [-3.6, 0, 1.0], "style": "arch", "w": 2.0, "h": 2.8},
+   {"p": "dummy", "at": [3.2, 0, 2.2], "h": 3.6, "anim": {"k": "rock", "axis": "z", "period": 4, "amp": 6}},
+   {"p": "campfire", "at": [-6.2, 0, 5.2]},
+   {"p": "heart", "at": [-6.2, 3.2, 5.2], "s": 1.2, "hover": true, "c": "neon:red"},
+   {"p": "figure", "at": [5.6, 0, -3.6], "h": 1.4, "c": "roofB"},
+   {"p": "orb", "at": [5.6, 3.0, -3.6], "r": 0.6},
+   {"p": "rack", "at": [6.6, 0, 4.8], "rot": -60},
+   {"p": "fence", "at": [1.0, 0, -7.6], "L": 14, "c": "woodL"},
+   {"p": "entrance", "at": [-3.6, 0, 1.9], "lamps": false, "sign": "plus", "sign_gc": "red", "mat": "wood"}
+  ]},
+
+  "quest": {"name": "Adventurers' Gate", "region": "kingdom", "category": "earn", "footprint": [18, 16], "parts": [
+   {"p": "hall", "at": [0, 0, -1.5], "size": [6.4, 8, 4.5], "wall": "warm", "trim": "stone", "roof": "crenel", "win": false, "door": {"style": "arch", "w": 2.8, "h": 4.2, "panel": "woodD"}},
+   {"p": "rtower", "at": [[-5.1, 0, -1.5], [5.1, 0, -1.5]], "r": 2.4, "h": 10.5, "wall": "warm", "trim": "stone", "roof": "cone", "roofC": "roofP"},
+   {"p": "banner", "at": [-5.1, 3.5, 0.95], "h": 5.5, "w": 1.6, "L": 2.8, "c": "roofP", "glyph": "S", "gc": "lime2"},
+   {"p": "banner", "at": [5.1, 3.5, 0.95], "h": 5.5, "w": 1.6, "L": 2.8, "c": "roofP", "glyph": "gem", "gc": "eth"},
+   {"p": "group", "at": [-6.2, 0, 4.6], "rot": 25, "parts": [
+     {"p": "sign", "w": 2.8, "h": 2.0, "post": 1.2, "c": "woodL"},
+     {"p": "blk", "at": [-0.65, 1.45, 0.1], "size": [0.9, 1.1, 0.06], "c": "paper", "r": 0},
+     {"p": "blk", "at": [0.6, 1.5, 0.1], "size": [0.9, 1.0, 0.06], "c": "paper", "r": 0},
+     {"p": "glyph", "at": [-0.65, 2.0, 0.15], "kind": "x", "s": 0.5, "c": "redD", "depth": 0.04}]},
+   {"p": "chest", "at": [5.8, 0, 4.6], "rot": -25, "w": 2.2},
+   {"p": "lamp", "at": [[-2.1, 0, 1.4], [2.1, 0, 1.4]], "h": 2.4, "light": "neon:orange", "c": "woodD"},
+   {"p": "entrance", "at": [0.0, 0, 1.65], "lamps": false, "sign": "arrow", "sign_gc": "gold", "mat": "red", "bloom": "gold"}
+  ]},
+
+  "monster": {"name": "Monster Lair", "region": "kingdom", "category": "battle", "footprint": [18, 17], "parts": [
+   {"p": "dome", "at": [0, 0, -2], "r": 7, "h": 7.5, "c": "stoneD", "seg": 28},
+   {"p": "cyl", "at": [-3.2, 6.0, -2.5], "r": 1.1, "r2": 0, "h": 4.2, "c": "cream", "roll": 25, "seg": 12},
+   {"p": "cyl", "at": [3.2, 6.0, -2.5], "r": 1.1, "r2": 0, "h": 4.2, "c": "cream", "roll": -25, "seg": 12},
+   {"p": "tor", "at": [0, 2.0, 4.9], "R": 2.4, "r": 0.5, "c": "redD", "axis": "z", "arc": 180, "seg": 20},
+   {"p": "blk", "at": [0, 0, 4.6], "size": [5.8, 2.0, 1.2], "c": "stoneD"},
+   {"p": "door", "at": [0, 0, 5.2], "style": "arch", "w": 3.0, "h": 3.9, "panel": "night", "depth": 1.4},
+   {"p": "cyl", "at": [[-1.3, 4.1, 5.5], [0, 4.45, 5.5], [1.3, 4.1, 5.5]], "r": 0.32, "r2": 0, "h": 1.0, "c": "cream", "axis": "-y", "seg": 8},
+   {"p": "cyl", "at": [[-2.3, 0, 5.6], [2.3, 0, 5.6]], "r": 0.3, "r2": 0, "h": 1.2, "c": "cream", "seg": 8},
+   {"p": "sph", "at": [[-1.9, 5.2, 2.6], [1.9, 5.2, 2.6]], "r": 0.9, "c": "neon:gold", "sc": [1, 0.75, 0.7]},
+   {"p": "sph", "at": [[-1.9, 5.2, 3.15], [1.9, 5.2, 3.15]], "r": 0.4, "c": "pupil", "sc": [0.45, 1, 0.5]},
+   {"p": "sph", "at": [[-0.7, 6.5, 2.2], [0.7, 6.5, 2.2]], "r": 0.35, "c": "stoneL", "seg": 10},
+   {"p": "tube", "pts": [[4.6, 0.2, 4.6], [6.1, 0.2, 5.6]], "r": 0.16, "c": "cream"},
+   {"p": "sph", "at": [[4.5, 0.25, 4.5], [4.7, 0.25, 4.75], [6.0, 0.25, 5.5], [6.25, 0.25, 5.7]], "r": 0.22, "c": "cream", "seg": 8},
+   {"p": "coinpile", "at": [-5.4, 0, 4.6], "r": 1.6, "h": 0.8, "c": "gold", "n": 6, "coinR": 0.35},
+   {"p": "group", "at": [6.0, 0, 1.4], "rot": -30, "parts": [
+     {"p": "blk", "size": [0.3, 2.2, 0.3], "c": "woodD"},
+     {"p": "dial", "at": [0, 3.0, 0], "r": 0.9, "sectors": ["red", "gold", "lime2"]}]},
+   {"p": "entrance", "at": [0.0, 0, 6.1], "lz": 1.5, "mat": "plum", "bloom": "red", "light": "neon:red", "leaf": "inkG"}
+  ]},
+
+  "arena": {"name": "The Colosseum", "region": "kingdom", "category": "battle", "footprint": [20, 20], "parts": [
+   {"p": "cyl", "at": [0, -0.13, -0.5], "r": 6.6, "h": 0.15, "c": "sand", "seg": 32},
+   {"p": "ringwall", "at": [0, 0, -0.5], "R": 7.6, "h": 5, "t": 1.4, "gap": 38, "arches": 18, "crowd": true},
+   {"p": "hall", "at": [0, 0, 7.2], "size": [5.2, 6.5, 2.2], "wall": "warm", "trim": "stone", "roof": "crenel", "win": false, "door": {"style": "arch", "w": 2.6, "h": 3.8, "depth": 2.4}},
+   {"p": "cyl", "at": [0, 0, -0.5], "r": 1.0, "h": 1.4, "c": "stoneL", "seg": 16},
+   {"p": "coin", "at": [0, 3.0, -0.5], "r": 1.3, "both": true, "anim": "spin"},
+   {"p": "figure", "at": [-2.8, 0, -0.5], "rot": 90, "h": 2.2, "c": "roofB", "arms": true},
+   {"p": "figure", "at": [2.8, 0, -0.5], "rot": -90, "h": 2.2, "c": "roofR", "arms": true},
+   {"p": "sword", "at": [-1.9, 1.0, -0.3], "roll": -60, "L": 1.6},
+   {"p": "sword", "at": [1.9, 1.0, -0.3], "roll": 60, "L": 1.6},
+   {"p": "flag", "at": [[-6.1, 5.4, -5.0], [6.1, 5.4, -5.0], [0, 5.4, -8.1], [-7.8, 5.4, 0.5], [7.8, 5.4, 0.5]], "h": 3, "w": 1.4, "fh": 0.9, "c": "roofR", "pole": "woodD"},
+   {"p": "entrance", "at": [0.0, 0, 9.2], "lamps": false, "doormat": false, "pw": 2.6, "pz": 0.0, "bloom": "gold"}
+  ]},
+
+  "treasure": {"name": "Treasure Vault", "region": "kingdom", "category": "vault", "footprint": [17, 16], "parts": [
+   {"p": "chest", "at": [0, 0, -1.6], "w": 11, "lid": 22, "lock": false, "c": "wood", "band": "gold"},
+   {"p": "door", "at": [0, 0, 1.85], "style": "rect", "w": 2.2, "h": 2.8, "panel": "woodD", "emblem": 3.2},
+   {"p": "vault", "at": [0, 4.0, 1.82], "r": 0.72, "d": 0.3, "spin": true},
+   {"p": "blk", "at": [5.6, 0, 4.4], "size": [2.4, 1.0, 1.6], "c": "stoneL"},
+   {"p": "gemp", "at": [[4.9, 1.5, 4.4], [5.6, 1.6, 4.6], [6.3, 1.5, 4.4]], "r": 0.16, "h": 0.9, "c": "gem:dia", "kind": "shard"},
+   {"p": "orb", "at": [5.6, 3.0, 4.4], "r": 0.5, "c": "neon:violet"},
+   {"p": "coinpile", "at": [-5.4, 0, 4.4], "r": 1.3, "h": 0.6, "c": "gold", "n": 5, "coinR": 0.3},
+   {"p": "entrance", "at": [0.0, 0, 2.75], "sign": "star", "sign_gc": "gold", "mat": "gold", "bloom": "gold", "light": "neon:goldL"}
+  ]},
+
+  "equip": {"name": "The Armoury", "region": "kingdom", "category": "battle", "footprint": [16, 16], "parts": [
+   {"p": "hall", "at": [0, 0, -1.5], "size": [9, 6, 8], "wall": "stone", "trim": "stoneD", "roof": "none", "door": true},
+   {"p": "helmet", "at": [0, 6.2, -1.5], "r": 4.2, "plume": "roofR", "sway": true},
+   {"p": "group", "at": [4.6, 1.2, -1.5], "rot": 90, "parts": [
+     {"p": "blk", "size": [6.0, 2.6, 0.2], "c": "woodD"},
+     {"p": "shield", "at": [-2.2, 1.3, 0.2], "s": 0.7, "c": "roofB", "glyph": "star4", "gc": "gold"},
+     {"p": "sword", "at": [-1.0, 0.25, 0.2], "L": 2.0},
+     {"p": "sph", "at": [0.2, 1.4, 0.25], "r": 0.45, "c": "steel", "seg": 12},
+     {"p": "blk", "at": [1.25, 0.6, 0.2], "size": [0.6, 1.2, 0.3], "c": "roofR"},
+     {"p": "tor", "at": [2.3, 1.3, 0.2], "R": 0.35, "r": 0.08, "c": "gold", "axis": "z"}]},
+   {"p": "group", "at": [4.6, 0, 4.8], "rot": -30, "parts": [
+     {"p": "cyl", "r": 0.12, "h": 1.2, "c": "woodD"},
+     {"p": "lathe", "at": [0, 1.0, 0], "prof": [[0.5, 0], [0.6, 0.6], [0.45, 1.1], [0, 1.2]], "c": "steel"},
+     {"p": "dome", "at": [0, 2.25, 0], "r": 0.45, "c": "steel", "h": 0.55},
+     {"p": "shield", "at": [0, 1.4, 0.6], "s": 0.5, "c": "roofP", "glyph": "star4", "gc": "gold"}]},
+   {"p": "banner", "at": [[-3.3, 3.2, 2.6]], "h": 2.6, "w": 1.2, "L": 2.0, "c": "roofP", "glyph": "x", "pole": "gold"},
+   {"p": "entrance", "at": [0.0, 0, 3.4], "sign": "x", "sign_gc": "steel", "mat": "steel", "bloom": "gold", "light": "neon:goldL"}
+  ]},
+
+  "shop": {"name": "General Store", "region": "kingdom", "category": "market", "footprint": [16, 16], "parts": [
+   {"p": "hall", "at": [0, 0, -1.5], "size": [9, 6, 7.5], "wall": "plaster", "trim": "woodD", "roof": "hip", "roofC": "roofR", "roofH": 2.0, "door": true},
+   {"p": "bottle", "at": [0, 8.0, -1.5], "h": 6.5, "r": 2.2, "liquid": "neon:magenta"},
+   {"p": "awning", "at": [0, 4.6, 2.3], "w": 8.4, "d": 1.8, "h": 0.8, "c1": "roofR", "c2": "white", "n": 9},
+   {"p": "blk", "at": [-3.2, 0, 3.5], "size": [2.6, 1.1, 1.0], "c": "woodL"},
+   {"p": "bottle", "at": [[-3.9, 1.1, 3.5], [-2.5, 1.1, 3.5]], "h": 0.9, "r": 0.3, "tag": false, "liquid": "neon:lime2"},
+   {"p": "bottle", "at": [-3.2, 1.1, 3.5], "h": 1.0, "r": 0.32, "tag": false, "liquid": "neon:cyan"},
+   {"p": "tag", "at": [3.4, 1.6, 3.6], "s": 0.8, "rot": -15},
+   {"p": "barrel", "at": [[3.6, 0, 4.4], [4.6, 0, 3.6]], "h": 1.2},
+   {"p": "entrance", "at": [0.0, 0, 3.15], "sign": "heart", "sign_gc": "pink", "mat": "red", "bloom": "gold", "light": "neon:goldL"}
+  ]},
+
+  "craft": {"name": "The Blacksmith", "region": "kingdom", "category": "craft", "footprint": [17, 16], "parts": [
+   {"p": "hall", "at": [-1, 0, -2], "size": [9, 5.5, 7], "wall": "warm", "trim": "stoneD", "roof": "gable", "roofC": "roofP", "door": true},
+   {"p": "chimney", "at": [-4.4, 0, -4.4], "w": 1.6, "h": 10.5, "c": "stone", "smoke": "stoneL"},
+   {"p": "blk", "at": [3.55, 0.6, -2], "size": [0.2, 2.2, 2.6], "c": "neon:orange"},
+   {"p": "anvil", "at": [4.8, 0, 3.6], "s": 0.8, "rot": -20},
+   {"p": "hammer", "at": [5.1, 4.0, 3.6], "L": 1.4, "swing": true},
+   {"p": "figure", "at": [6.7, 0, 3.0], "h": 1.9, "c": "woodD", "rot": -90, "arms": true},
+   {"p": "cauldron", "at": [-5.6, 0, 4.2], "r": 1.2},
+   {"p": "group", "at": [-3.0, 0, 4.6], "rot": 15, "parts": [
+     {"p": "blk", "size": [0.6, 1.4, 0.6], "c": "woodD"},
+     {"p": "book", "at": [0, 1.45, 0], "s": 0.25, "w": 6, "d": 4, "h": 0.8, "turn": false}]},
+   {"p": "entrance", "at": [-1.0, 0, 2.4], "lz": 3.4, "sign": "bolt", "sign_gc": "orange", "mat": "woodD", "bloom": "orange", "light": "neon:orange"}
+  ]},
+
+  "treasureDrop": {"name": "Sky Dock", "region": "kingdom", "category": "earn", "footprint": [16, 16], "parts": [
+   {"p": "rtower", "at": [-3.5, 0, -3.5], "r": 2.4, "h": 9, "wall": "woodL", "trim": "woodD", "roof": "none", "door": true},
+   {"p": "cyl", "at": [-3.5, 9.0, -3.5], "r": 3.6, "h": 0.5, "c": "woodD", "seg": 20},
+   {"p": "tor", "at": [-3.5, 10.4, -3.5], "R": 3.4, "r": 0.08, "c": "woodD", "seg": 24},
+   {"p": "cyl", "at": [[-0.1, 9.5, -3.5], [-6.9, 9.5, -3.5], [-3.5, 9.5, -0.1], [-3.5, 9.5, -6.9]], "r": 0.09, "h": 0.95, "c": "woodD", "seg": 6},
+   {"p": "flag", "at": [-3.5, 9.5, -3.5], "h": 3.4, "w": 1.6, "fh": 1.0, "c": "roofP", "glyph": "star4", "gc": "gold", "wave": true},
+   {"p": "balloon", "at": [2.6, 6.2, -3.0], "r": 2.6, "sendy_": true},
+   {"p": "tube", "pts": [[-0.2, 9.4, -3.5], [2.0, 7.1, -3.0]], "r": 0.05, "c": "woodD"},
+   {"p": "parachute", "at": [3.4, 5.8, 3.6], "r": 1.2, "phase": 0.0},
+   {"p": "parachute", "at": [-0.6, 8.2, 3.0], "r": 1.1, "phase": 0.5, "c": "gold"},
+   {"p": "parachute", "at": [6.0, 9.0, 0.2], "r": 1.0, "phase": 0.25, "c": "roofP"},
+   {"p": "cyl", "at": [3.6, 0, 4.0], "r": 2.2, "h": 0.06, "c": "gold", "seg": 24},
+   {"p": "glyph", "at": [3.6, 0.1, 4.0], "kind": "x", "s": 2.6, "c": "redD", "depth": 0.06, "plane": "top"},
+   {"p": "entrance", "at": [-3.5, 0, -0.35], "sign": "arrow", "sign_gc": "cyan", "mat": "cyan", "bloom": "cyan", "light": "neon:goldL"}
+  ]},
+
+
+  "amm": {"name": "Riverside Market", "region": "valley", "category": "swap", "footprint": [18, 16], "parts": [
+   {"p": "blk", "at": [5.6, -0.05, -2.5], "size": [5, 0.3, 9], "c": "glow:water", "r": 0.2},
+   {"p": "hall", "at": [0.4, 0, -3], "size": [7.5, 7, 7], "roof": "gableZ", "roofC": "roofT", "door": true, "chimney": true},
+   {"p": "waterwheel", "at": [5.6, 3.45, -3], "r": 3.2, "w": 1.4},
+   {"p": "scales", "at": [-4.6, 0, 3.2], "w": 6.4, "h": 5.0},
+   {"p": "entrance", "at": [0.4, 0, 1.4], "sign": "S", "sign_gc": "green", "mat": "green", "bloom": "pink", "light": "neon:goldL"}
+  ]},
+
+  "twap": {"name": "Oracle Tower", "region": "valley", "category": "oracle", "footprint": [15, 15], "parts": [
+   {"p": "rtower", "at": [-1.5, 0, -2], "r": 3.0, "h": 10, "wall": "cream", "trim": "woodL", "roof": "crenel", "door": true},
+   {"p": "dome", "at": [-1.5, 10.1, -2], "r": 2.2, "h": 1.0, "c": "roofT"},
+   {"p": "telescope", "at": [-1.5, 10.7, -2], "L": 7.5, "r": 0.8, "tilt": 36, "yaw_": 25},
+   {"p": "clock", "at": [-1.5, 7.0, 1.0], "r": 1.2},
+   {"p": "coin", "at": [3.8, 13.5, 1.5], "r": 0.9, "both": true, "anim": "hover"},
+   {"p": "ethgem", "at": [5.4, 11.6, -1.2], "r": 0.6, "anim": {"k": "hover", "phase": 0.5}},
+   {"p": "chart", "at": [4.0, 0, 3.6], "rot": -15, "w": 4.4, "h": 2.8, "kind": "line", "posts": 1.4},
+   {"p": "entrance", "at": [-1.5, 0, 1.75], "sign": "star4", "sign_gc": "cyan", "mat": "cyan", "bloom": "cyan", "light": "neon:goldL"}
+  ]},
+
+  "referral": {"name": "Crossroads Inn", "region": "valley", "category": "social", "footprint": [17, 16], "parts": [
+   {"p": "hall", "at": [-1, 0, -2], "size": [9, 7, 7], "wall": "plaster", "trim": "woodD", "roof": "gable", "roofC": "roofR", "door": true, "chimney": true},
+   {"p": "group", "at": [1.2, 9.6, -2], "s": 1.45, "parts": [
+     {"p": "blk", "at": [0, 0, 0], "size": [0.5, 1.4, 0.5], "c": "woodD"},
+     {"p": "cyl", "at": [0, 2.9, -0.2], "r": 1.8, "h": 0.4, "c": "white", "axis": "z", "seg": 24},
+     {"p": "shape", "at": [-0.9, 1.25, 0], "pts": [[0, 0.7], [0.9, 0.5], [-0.6, -0.5]], "depth": 0.4, "c": "white"},
+     {"p": "tor", "at": [[-0.5, 2.9, 0.25], [0.5, 2.9, 0.25]], "R": 0.55, "r": 0.15, "c": "lime2", "axis": "z"}]},
+   {"p": "signpost", "at": [5.8, 0, 4.4], "s": 1.4},
+   {"p": "mailbox", "at": [6.6, 0, 1.2], "rot": -90},
+   {"p": "coin", "at": [[1.8, 0.55, 3.8], [3.2, 0.55, 3.0], [4.6, 0.55, 2.2]], "r": 0.55, "rot": -60},
+   {"p": "entrance", "at": [-1.0, 0, 2.4], "sign": "arrow", "sign_gc": "gold", "mat": "wood", "bloom": "gold", "light": "neon:goldL"}
+  ]},
+
+  "revenue": {"name": "Revenue Well", "region": "valley", "category": "earn", "footprint": [16, 16], "parts": [
+   {"p": "hall", "at": [-2.2, 0, -3.8], "size": [8, 5.2, 5.2], "wall": "stone", "trim": "woodL", "roof": "hip", "roofC": "roofT", "door": true},
+   {"p": "cyl", "at": [3.4, 0, 2.6], "r": 3.0, "h": 1.1, "c": "stoneL", "seg": 24},
+   {"p": "cyl", "at": [3.4, 0.9, 2.6], "r": 2.6, "h": 0.25, "c": "glow:water", "seg": 24},
+   {"p": "blk", "at": [[1.4, 1.1, 2.6], [5.4, 1.1, 2.6]], "size": [0.35, 3.5, 0.35], "c": "woodD"},
+   {"p": "cyl", "at": [1.4, 4.4, 2.6], "r": 0.15, "h": 4.0, "c": "woodD", "axis": "x"},
+   {"p": "tube", "pts": [[3.4, 4.4, 2.6], [3.4, 2.9, 2.6]], "r": 0.04, "c": "woodL"},
+   {"p": "cyl", "at": [3.4, 2.2, 2.6], "r": 0.45, "r2": 0.55, "h": 0.7, "c": "woodL"},
+   {"p": "ethgem", "at": [3.4, 3.2, 2.6], "r": 0.25},
+   {"p": "ethgem", "at": [[2.2, 2.6, 3.4], [4.6, 3.4, 1.8], [4.2, 2.2, 3.8], [3.0, 4.6, 2.0]], "r": 0.5, "anim": {"k": "bob", "period": 2, "amp": 0.35}},
+   {"p": "hourglass", "at": [-2.2, 7.6, -3.8], "h": 2.6, "r": 0.8, "top": "eth", "bottom": "gold"},
+   {"p": "entrance", "at": [-2.2, 0, -0.3], "sign": "S", "sign_gc": "gold", "mat": "cyan", "bloom": "cyan", "light": "neon:goldL"}
+  ]},
+
+  "pol": {"name": "POL Reservoir", "region": "valley", "category": "vault", "footprint": [19, 16], "parts": [
+   {"p": "blk", "at": [0, 0, -6.1], "size": [16, 4.8, 2.6], "c": "glow:water", "r": 0.4},
+   {"p": "blk", "at": [0, 0, -2.3], "size": [17, 6.2, 5.0], "c": "stoneL", "r": 0.4},
+   {"p": "blk", "at": [[-7.6, 0, 0.5], [-1.4, 0, 0.5], [6.8, 0, 0.5]], "size": [1.0, 6.0, 1.2], "c": "stone"},
+   {"p": "door", "at": [-4.3, 0, 0.25], "style": "rect"},
+   {"p": "vault", "at": [3.2, 3.0, 0.2], "r": 2.0, "d": 0.5, "spin": true},
+   {"p": "blk", "at": [[-0.4, 4.2, 0.45], [6.0, 4.2, 0.45]], "size": [0.9, 0.3, 0.9], "c": "glow:water"},
+   {"p": "blk", "at": [[-0.4, 0, 0.9], [6.0, 0, 0.9]], "size": [0.6, 4.2, 0.12], "c": "glow:waterL", "r": 0},
+   {"p": "coin", "at": [[-5, 5.0, -4], [-1, 5.0, -5.5], [5.5, 5.0, -3.5]], "r": 0.7, "anim": {"k": "bob", "period": 4, "amp": 0.15}},
+   {"p": "ethgem", "at": [[1.8, 5.6, -4], [-3.2, 5.5, -6]], "r": 0.45, "anim": {"k": "bob", "period": 4, "amp": 0.15, "phase": 0.5}},
+   {"p": "blk", "at": [[-7.6, 6.2, -2.6], [-6.0, 6.2, -2.6], [-7.6, 6.2, -4.2], [-6.0, 6.2, -4.2]], "size": [0.25, 1.4, 0.25], "c": "woodD"},
+   {"p": "hopper", "at": [-6.8, 7.4, -3.4], "r": 1.4, "h": 1.8, "c": "gold"},
+   {"p": "coin", "at": [-6.8, 9.4, -3.4], "r": 0.5},
+   {"p": "fence", "at": [0, 6.2, -0.4], "L": 16, "h": 0.9, "c": "white"},
+   {"p": "entrance", "at": [-4.3, 0, 1.15], "sign": "plus", "sign_gc": "cyan", "mat": "cyan", "bloom": "pink", "light": "neon:goldL"}
+  ]},
+
+  "feeRouter": {"name": "The Fee Mill", "region": "valley", "category": "swap", "footprint": [17, 16], "parts": [
+   {"p": "rtower", "at": [-2.4, 0, -2.6], "r": 3.4, "h": 7, "wall": "warm", "trim": "stone", "roof": "cone", "roofC": "roofT", "door": true},
+   {"p": "gear", "at": [-2.4, 5.6, 0.85], "r": 0.9, "spin": true},
+   {"p": "cyl", "at": [3.8, 0, -0.6], "r": 1.8, "h": 1.0, "c": "stone", "seg": 24},
+   {"p": "cyl", "at": [3.8, 1.0, -0.6], "r": 1.8, "h": 0.8, "c": "stoneL", "seg": 24, "anim": {"k": "spin", "period": 4}},
+   {"p": "hopper", "at": [3.8, 2.4, -0.6], "r": 1.3, "h": 1.6},
+   {"p": "blk", "at": [[2.8, 0, -5.4], [4.8, 0, -5.4], [2.8, 0, -3.6], [4.8, 0, -3.6]], "size": [0.25, 6.4, 0.25], "c": "woodD"},
+   {"p": "blk", "at": [3.8, 6.4, -4.5], "size": [2.6, 2.2, 2.4], "c": "wood"},
+   {"p": "chute", "pts": [[3.8, 6.6, -3.3], [3.8, 4.4, -1.0]], "w": 0.7, "c": "wood"},
+   {"p": "coin", "at": [3.8, 5.7, -2.4], "r": 0.35, "rot": 0, "pitch": -40},
+   {"p": "chute", "pts": [[2.6, 0.9, 0.8], [1.4, 0.7, 4.2]], "w": 0.6, "c": "wood"},
+   {"p": "chute", "pts": [[3.8, 0.9, 1.0], [3.9, 0.7, 4.4]], "w": 0.6, "c": "wood"},
+   {"p": "chute", "pts": [[5.0, 0.9, 0.8], [6.4, 0.7, 3.8]], "w": 0.6, "c": "wood"},
+   {"p": "cart", "at": [1.4, 0, 5.2], "c": "lime2"},
+   {"p": "cart", "at": [3.9, 0, 5.4], "c": "eth"},
+   {"p": "cart", "at": [6.4, 0, 4.8], "c": "gold"},
+   {"p": "entrance", "at": [-2.4, 0, 1.55], "sign": "star", "sign_gc": "gold", "mat": "wood", "bloom": "gold", "light": "neon:goldL"}
+  ]},
+
+  "staking": {"name": "Staking Temple", "region": "valley", "category": "lock", "footprint": [17, 17], "parts": [
+   {"p": "pagoda", "at": [0, 0, -2.6], "w": 7.5, "tiers_": 3, "th": 2.8, "wall": "cream", "roofC": "jade", "trim": "red"},
+   {"p": "door", "at": [0, 0, 1.15], "w": 2.0, "h": 2.6},
+   {"p": "gemp", "at": [0, 13.8, -2.6], "r": 0.8, "h": 4.4, "c": "neon:lime2", "kind": "shard", "anim": {"k": "pulse", "period": 2, "amp": 0.06}},
+   {"p": "torii", "at": [0, 0, 5.6], "w": 5.0, "h": 5.0, "c": "red"},
+   {"p": "chain", "pts": [[-2.4, 3.7, 5.7], [2.4, 3.7, 5.7]], "r": 0.3},
+   {"p": "padlock", "at": [0, 2.2, 5.85], "s": 0.6, "anim": {"k": "swing", "axis": "z", "period": 4, "amp": 5}},
+   {"p": "lamp", "at": [[-5.6, 0, 3.0], [5.6, 0, 3.0]], "h": 2.2, "light": "neon:lime2", "c": "red", "head": "box"},
+   {"p": "entrance", "at": [0.0, 0, 2.05], "lamps": false, "sign": "ring", "sign_gc": "red", "mat": "red", "bloom": "pink"}
+  ]},
+
+  "farm": {"name": "The Fields", "region": "valley", "category": "earn", "footprint": [19, 17], "parts": [
+   {"p": "hall", "at": [-2, 0, -3.5], "size": [8, 6, 7], "wall": "#e3a03a", "trim": "white", "roof": "gable", "roofC": "roofR", "door": {"style": "rect", "w": 2.8, "h": 3.6}},
+   {"p": "silo", "at": [-7.0, 0, -4.4], "r": 1.9, "h": 9.5, "c": "white", "dome_": "lime2"},
+   {"p": "crops", "at": [4.2, 0, 4.0], "rows": 3, "L": 7, "gap": 1.5, "plant": "coin"},
+   {"p": "crops", "at": [5.8, 0, -3.6], "rows": 2, "L": 4.5, "gap": 1.5, "plant": "corn"},
+   {"p": "fence", "at": [4.2, 0, 6.8], "L": 7.6, "c": "white"},
+   {"p": "entrance", "at": [-2.0, 0, 0.9], "sign": "heart", "sign_gc": "green", "mat": "woodL", "bloom": "gold", "light": "neon:goldL"}
+  ]},
+
+  "gauge": {"name": "Town Hall", "region": "valley", "category": "vote", "footprint": [18, 16], "parts": [
+   {"p": "hall", "at": [0, 0, -2], "size": [12, 6.5, 8], "wall": "#f1e8d4", "trim": "woodL", "roof": "hip", "roofC": "roofT", "roofH": 2.6, "door": true},
+   {"p": "blk", "at": [0, 6.5, -2], "size": [4.2, 7.5, 4.2], "c": "#f1e8d4"},
+   {"p": "blk", "at": [0, 13.8, -2], "size": [4.8, 0.5, 4.8], "c": "woodL"},
+   {"p": "roofpart", "at": [0, 14.3, -2], "kind": "pyramid", "w": 4.4, "d": 4.4, "h": 2.8, "c": "roofT", "over": 0.2},
+   {"p": "dial", "at": [0, 10.8, 0.12], "r": 1.7},
+   {"p": "ballot", "at": [2.8, 0, 4.4], "s": 1.1, "rot": -15},
+   {"p": "flag", "at": [0, 17.0, -2], "h": 2.5, "w": 1.4, "fh": 0.9, "c": "lime2", "wave": true},
+   {"p": "entrance", "at": [0.0, 0, 2.9], "sign": "tick", "sign_gc": "gold", "mat": "red", "bloom": "gold", "light": "neon:goldL"}
+  ]},
+
+  "bribe": {"name": "Bribe Tavern", "region": "valley", "category": "vote", "footprint": [17, 16], "parts": [
+   {"p": "hall", "at": [-1.5, 0, -2], "roll": 3, "size": [8, 6.5, 7], "wall": "#d8c3e6", "trim": "woodD", "roof": "gable", "roofC": "roofP", "door": true, "chimney": true},
+   {"p": "group", "at": [-6.4, 0, 3.0], "parts": [
+     {"p": "blk", "size": [0.3, 4.4, 0.3], "c": "woodD"},
+     {"p": "blk", "at": [0.8, 4.1, 0], "size": [1.8, 0.25, 0.25], "c": "woodD"},
+     {"p": "group", "at": [1.3, 4.0, 0], "anim": {"k": "swing", "axis": "z", "period": 4, "amp": 6}, "parts": [{"p": "mug", "at": [0, -2.4, 0], "s": 1.8}]}]},
+   {"p": "group", "at": [4.6, 0, 1.4], "rot": -60, "s": 1.3, "parts": [
+     {"p": "figure", "h": 1.9, "c": "purpleD"},
+     {"p": "dome", "at": [0, 1.32, -0.12], "r": 0.47, "h": 0.6, "c": "purpleD"},
+     {"p": "sack", "at": [0.15, 0.75, 0.55], "s": 0.55, "anim": {"k": "bob", "period": 2, "amp": 0.08}}]},
+   {"p": "ballot", "at": [6.4, 0, 4.8], "rot": -30, "s": 1.0},
+   {"p": "entrance", "at": [-1.5, 0, 2.4], "sign": "heart", "sign_gc": "pink", "mat": "woodD", "bloom": "pink", "light": "neon:goldL"}
+  ]},
+
+  "grant": {"name": "Grants Council", "region": "valley", "category": "vote", "footprint": [17, 17], "parts": [
+   {"p": "rtower", "at": [0, 0, -2], "r": 4.0, "h": 6, "wall": "cream", "trim": "woodL", "roof": "dome", "roofC": "white", "roofH": 3.4, "door": true},
+   {"p": "glyph", "at": [0, 12.2, -2], "kind": "tick", "s": 4.5, "c": "lime2", "depth": 0.9},
+   {"p": "group", "at": [-5.6, 0, 3.6], "rot": 20, "parts": [
+     {"p": "blk", "at": [[-1.5, 0, 0], [1.5, 0, 0]], "size": [0.25, 4.4, 0.25], "c": "woodD"},
+     {"p": "scroll", "at": [0, 1.0, 0.1], "w": 2.6, "h": 3.0}]},
+   {"p": "cyl", "at": [3.4, 0, 3.6], "r": 0.9, "r2": 1.1, "h": 1.0, "c": "gold"},
+   {"p": "coins", "at": [3.4, 1.0, 3.6], "n": 3, "r": 0.55},
+   {"p": "flag", "at": [[5.0, 0, 1.8], [5.9, 0, 0.0], [6.6, 0, -1.8]], "h": 2.6, "w": 1.0, "fh": 0.7, "c": "lime2"},
+   {"p": "coin", "at": [4.4, 0.4, 2.7], "r": 0.4, "rot": -55},
+   {"p": "entrance", "at": [0.0, 0, 2.75], "sign": "star", "sign_gc": "gold", "mat": "gold", "bloom": "gold", "light": "neon:goldL"}
+  ]},
+
+  "bounty": {"name": "Bounty Billboard", "region": "valley", "category": "social", "footprint": [17, 16], "parts": [
+   {"p": "hall", "at": [-3.6, 0, -0.4], "size": [5, 4, 4], "wall": "wood", "trim": "woodD", "roof": "shed", "roofC": "tin", "door": true},
+   {"p": "billboard", "at": [1.4, 0, -4.2], "w": 10, "h": 5.5, "post": 4.6, "edge": "neon:magenta", "art": "pfp", "artC": "orange"},
+   {"p": "star", "at": [5.2, 8.8, -3.5], "r": 0.9, "c": "gold"},
+   {"p": "shape", "at": [5.2, 7.4, -3.55], "pts": [[-0.5, 0.6], [-0.1, 0.6], [-0.2, -0.6], [-0.6, -0.3]], "depth": 0.1, "c": "redD"},
+   {"p": "coin", "at": [[4.2, 5.8, -3.6], [5.6, 6.0, -3.6]], "r": 0.5},
+   {"p": "megaphone", "at": [1.4, 11.6, -4.2], "rot": -25, "pitch": -15, "L": 2.6, "r": 1.0},
+   {"p": "cyl", "at": [1.4, 10.1, -4.2], "r": 0.3, "h": 1.2, "c": "iron"},
+   {"p": "group", "at": [-3.0, 4.4, -3.6], "anim": {"k": "swing", "axis": "z", "period": 4, "amp": 8}, "parts": [
+     {"p": "tube", "pts": [[0, 0, 0], [0, -0.9, 0]], "r": 0.04, "c": "woodD"},
+     {"p": "sack", "at": [0, -2.2, 0], "s": 0.9}]},
+   {"p": "ballot", "at": [4.2, 0, 3.8], "s": 1.0, "tick": "orange", "c": "gold"},
+   {"p": "entrance", "at": [-3.6, 0, 2.5], "sign": "star", "sign_gc": "pink", "mat": "pink", "bloom": "pink", "light": "neon:pink"}
+  ]},
+
+  "drop": {"name": "NFT Gallery", "region": "valley", "category": "launch", "footprint": [17, 16], "parts": [
+   {"p": "hall", "at": [0, 0, -1.5], "size": [11, 6, 8], "wall": "#eef1f8", "trim": "ink2", "roof": "flat", "win": false, "door": true},
+   {"p": "frame", "at": [-2.5, 1.9, 2.55], "w": 1.3, "h": 1.6, "art": "pfp", "artC": "pink"},
+   {"p": "frame", "at": [-4.3, 1.9, 2.55], "w": 1.3, "h": 1.6, "art": "pfp", "artC": "lime2"},
+   {"p": "frame", "at": [2.5, 1.9, 2.55], "w": 1.3, "h": 1.6, "art": "pfp", "artC": "cyan"},
+   {"p": "frame", "at": [4.3, 1.9, 2.55], "w": 1.3, "h": 1.6, "art": "curtain"},
+   {"p": "blk", "at": [0, 6.0, 2.6], "size": [11.2, 0.18, 0.18], "c": "neon:lime2", "r": 0},
+   {"p": "cyl", "at": [1.5, 6.6, -2.0], "r": 2.4, "h": 0.4, "c": "iron"},
+   {"p": "cyl", "at": [1.5, 7.0, -2.0], "r": 2.2, "h": 0.06, "c": "gold"},
+   {"p": "group", "at": [1.5, 7.0, -2.0], "anim": {"k": "bob", "period": 2, "amp": 0.25}, "parts": [
+     {"p": "rocket", "h": 5.4},
+     {"p": "frame", "at": [1.05, 2.2, 0], "rot": 90, "w": 1.1, "h": 1.3, "art": "pfp", "artC": "gold"}]},
+   {"p": "gantry", "at": [-2.5, 6.6, -3.5], "h": 6, "w": 1.6, "c": "steel", "beacon": "neon:lime2"},
+   {"p": "entrance", "at": [0.0, 0, 3.4], "sign": "star4", "sign_gc": "pink", "mat": "magenta", "bloom": "pink", "light": "neon:pink"}
+  ]},
+
+  "premium": {"name": "Premium Club", "region": "valley", "category": "time", "footprint": [16, 16], "parts": [
+   {"p": "hall", "at": [0, 0, -1.5], "size": [9.5, 6.5, 8], "wall": "ink2", "trim": "gold", "roof": "flat", "roofC": "ink", "pane": "glow:magenta", "door": {"panel": "night"}},
+   {"p": "blk", "at": [0, 6.6, 2.55], "size": [9.8, 0.18, 0.18], "c": "neon:lime2", "r": 0},
+   {"p": "blk", "at": [[-4.8, 0, 2.55], [4.8, 0, 2.55]], "size": [0.18, 6.6, 0.18], "c": "neon:lime2", "r": 0},
+   {"p": "hourglass", "at": [-3.0, 3.6, 2.9], "h": 2.2, "r": 0.6, "frame": "neon:lime2", "glass": "glass:dia", "top": "neon:lime2", "bottom": "neon:gold"},
+   {"p": "rope", "at": [[-1.9, 0, 4.6], [1.9, 0, 4.6]], "rot": 90, "L": 3.0, "n": 2},
+   {"p": "group", "at": [3.8, 0, 4.6], "rot": -20, "parts": [
+     {"p": "cyl", "r": 0.12, "h": 1.4, "c": "gold"},
+     {"p": "blk", "at": [0, 1.4, 0], "size": [1.4, 0.9, 0.12], "c": "white", "pitch": -15},
+     {"p": "coin", "at": [-0.3, 1.85, 0.12], "r": 0.25},
+     {"p": "ethgem", "at": [0.35, 1.85, 0.12], "r": 0.15}]},
+   {"p": "calendar", "at": [0, 6.9, -1.5], "w": 3.4, "h": 3.6},
+   {"p": "group", "at": [[-3.8, 6.9, -1.5], [3.8, 6.9, -1.5]], "parts": [
+     {"p": "cyl", "r": 0.5, "h": 0.6, "c": "iron"},
+     {"p": "beam", "at": [0, 0.6, 0], "L": 8, "r0": 0.4, "r1": 1.4, "pitch": -70}]},
+   {"p": "entrance", "at": [0.0, 0, 3.4], "plants": false, "sign": "star", "sign_gc": "gold", "mat": "plum", "light": "neon:goldL"}
+  ]},
+
+  "curve": {"name": "Rocket Pad", "region": "valley", "category": "launch", "footprint": [17, 17], "parts": [
+   {"p": "rocketpad", "at": [0.5, 0, -3.0], "r": 3.4, "payload": "sendy", "rocketH": 5.0, "launch": true},
+   {"p": "gantry", "at": [-3.6, 0, -5.6], "h": 12, "w": 2.4, "c": "steel", "beacon": "neon:lime2"},
+   {"p": "hall", "at": [-5.2, 0, 3.2], "size": [5, 3.8, 3.6], "wall": "#9a9ca8", "trim": "steelD", "roof": "flat", "door": true},
+   {"p": "tube", "pts": [[1.0, 0.4, 7.2], [3.0, 0.6, 6.2], [4.8, 1.2, 4.8], [6.1, 2.4, 3.0], [6.8, 4.2, 1.0], [7.1, 6.6, -1.2], [7.2, 9.6, -3.4]], "r": 0.14, "c": "gold"},
+   {"p": "tube", "pts": [[1.4, 0.4, 7.9], [3.4, 0.6, 6.9], [5.3, 1.2, 5.4], [6.7, 2.4, 3.5], [7.5, 4.2, 1.3], [7.8, 6.6, -1.0], [7.9, 9.6, -3.2]], "r": 0.14, "c": "gold"},
+   {"p": "blk", "at": [[6.4, 0, 3.2], [7.2, 0, 1.1], [7.4, 0, -1.1], [7.5, 0, -3.3]], "size": [0.3, 1.0, 0.3], "c": "steelD", "s": [1, 1, 1]},
+   {"p": "blk", "at": [7.2, 0, 1.1], "size": [0.3, 4.2, 0.3], "c": "steelD"},
+   {"p": "blk", "at": [7.4, 0, -1.1], "size": [0.3, 6.6, 0.3], "c": "steelD"},
+   {"p": "blk", "at": [7.5, 0, -3.3], "size": [0.3, 9.6, 0.3], "c": "steelD"},
+   {"p": "coin", "at": [[3.2, 1.2, 6.5], [5.1, 1.8, 5.0], [6.4, 3.0, 3.2], [7.2, 4.8, 1.2]], "r": 0.45, "rot": -50},
+   {"p": "star", "at": [7.6, 11.2, -3.3], "r": 1.0, "c": "gold"},
+   {"p": "entrance", "at": [-5.2, 0, 5.9], "lz": 1.6, "sign": "arrow", "sign_gc": "orange", "mat": "orange", "bloom": "orange", "light": "neon:orange"}
+  ]},
+
+  "ladder": {"name": "The Lighthouse", "region": "valley", "category": "lock", "footprint": [16, 16], "parts": [
+   {"p": "rock", "at": [[-4.6, 0, -4.6], [3.2, 0, -5.4]], "s": 1.6, "c": "stoneD"},
+   {"p": "lighthouse", "at": [-1, 0, -2], "r": 2.8, "h": 13},
+   {"p": "door", "at": [-1, 0, 0.78], "style": "arch", "w": 2.0, "h": 3.0},
+   {"p": "chain", "pts": [[-2.6, 0.5, 1.0], [-2.0, 3.4, 1.0]], "r": 0.25},
+   {"p": "chain", "pts": [[0.6, 0.5, 1.0], [0.0, 3.4, 1.0]], "r": 0.25},
+   {"p": "padlock", "at": [1.3, 0.9, 1.0], "s": 0.45},
+   {"p": "ladder", "at": [3.0, 0, -0.6], "rot": -50, "h": 8, "locks": 4},
+   {"p": "cyl", "at": [4.6, 0, 3.8], "r": 0.9, "r2": 1.1, "h": 1.1, "c": "gold"},
+   {"p": "coins", "at": [4.6, 1.1, 3.8], "n": 3, "r": 0.55},
+   {"p": "entrance", "at": [-1.0, 0, 1.68], "sign": "star4", "sign_gc": "gold", "mat": "cyan", "bloom": "cyan", "light": "neon:goldL"}
+  ]},
+
+
+  "nftLoan": {"name": "Valley Bank", "region": "valley", "category": "lend", "footprint": [17, 16], "parts": [
+   {"p": "hall", "at": [0, 0, -2.5], "size": [10, 6.5, 7], "wall": "#f1e8d4", "trim": "stoneL", "roof": "hip", "roofC": "roofT", "roofH": 1.8, "door": true},
+   {"p": "temple", "at": [0, 0, 1.8], "w": 10, "h": 5.0, "d": 1.6, "n": 2, "c": "stoneL", "roofC": "roofT", "ped": 1.8, "steps": 0},
+   {"p": "clock", "at": [0, 6.9, 2.9], "r": 0.7},
+   {"p": "group", "at": [5.05, 1.6, -2.4], "rot": 90, "parts": [
+     {"p": "blk", "size": [1.8, 1.4, 0.2], "c": "gold"},
+     {"p": "blk", "at": [0, 0.15, 0.1], "size": [1.4, 1.1, 0.12], "c": "glow:goldL"},
+     {"p": "blk", "at": [0, -0.1, 0.5], "size": [2.0, 0.15, 0.8], "c": "stoneL"}]},
+   {"p": "ethgem", "at": [5.8, 2.7, -2.4], "r": 0.35, "anim": "bob"},
+   {"p": "cage", "at": [-5.8, 0, 3.8], "w": 1.8, "h": 2.6, "inner": "card"},
+   {"p": "entrance", "at": [0.0, 0, 1.9], "pz": 0.9, "sign": "S", "sign_gc": "cyan", "mat": "cyan", "bloom": "cyan", "light": "neon:goldL"}
+  ]},
+
+  "uri": {"name": "Card Museum", "region": "valley", "category": "oracle", "footprint": [17, 16], "parts": [
+   {"p": "hall", "at": [0, 0, -2], "size": [11, 6, 7], "wall": "#e6e0f0", "trim": "stoneL", "roof": "flat", "roofC": "stoneL", "archWin": true, "door": true},
+   {"p": "columns", "at": [0, 0.5, 1.9], "n": 2, "w": 4.8, "h": 5.2, "c": "stoneL"},
+   {"p": "cards", "at": [0, 6.6, -2.6], "n": 5, "w": 3.4, "h": 5.0, "fan": 70},
+   {"p": "case", "at": [5.0, 0, 4.0], "inner": "card", "innerC": "eth"},
+   {"p": "lens", "at": [4.5, 2.9, 4.9], "r": 0.6, "roll": 20},
+   {"p": "entrance", "at": [0.0, 0, 2.4], "pz": 0.95, "sign": "plus", "sign_gc": "gold", "mat": "plum", "bloom": "gold", "light": "neon:goldL"}
+  ]},
+
+  "vesting": {"name": "Vesting Orchard", "region": "frontier", "category": "time", "footprint": [18, 17], "parts": [
+   {"p": "hall", "at": [-3.4, 0, -3], "size": [6.5, 3.8, 6.5], "wall": "adobe", "trim": "woodD", "roof": "flat", "roofC": "adobeD", "door": true},
+   {"p": "hourglass", "at": [-3.4, 4.4, -3], "h": 8.5, "r": 2.4, "top": "lime2", "bottom": "gold"},
+   {"p": "blk", "at": [-3.4, 3.9, 0.3], "size": [6.6, 0.15, 0.15], "c": "neon:pink", "r": 0},
+   {"p": "tree", "at": [2.4, 0, 5.0], "h": 1.6, "kind": "round", "fruit": "lime2"},
+   {"p": "tree", "at": [4.6, 0, 1.6], "h": 3.0, "kind": "round", "fruit": "lime2"},
+   {"p": "tree", "at": [5.6, 0, -3.8], "h": 5.0, "kind": "round", "fruit": "gold"},
+   {"p": "lathe", "at": [1.6, 0, 1.6], "prof": [[0.6, 0], [0.85, 0.7], [0.75, 0.7], [0.5, 0.08], [0, 0.08]], "c": "woodL"},
+   {"p": "coin", "at": [1.6, 0.8, 1.6], "r": 0.35, "pitch": -60},
+   {"p": "tree", "at": [-7.4, 0, 4.6], "kind": "cactus", "h": 2.4},
+   {"p": "entrance", "at": [-3.4, 0, 1.15], "sign": "heart", "sign_gc": "green", "light": "neon:pink", "bloom": "orange", "mat": "orange"}
+  ]},
+
+  "airdrop": {"name": "Airdrop Tower", "region": "frontier", "category": "earn", "footprint": [16, 16], "parts": [
+   {"p": "gantry", "at": [-2.2, 0, -2.6], "h": 12, "w": 3.2, "c": "tin", "beacon": "neon:cyan"},
+   {"p": "hall", "at": [-2.2, 0, -2.6], "size": [4.2, 3.8, 4.2], "wall": "adobe", "trim": "woodD", "roof": "flat", "roofC": "adobeD", "win": false, "door": true},
+   {"p": "cyl", "at": [-2.2, 12.6, -2.6], "r": 2.4, "h": 3.2, "c": "lime2", "seg": 24},
+   {"p": "dome", "at": [-2.2, 15.8, -2.6], "r": 2.4, "h": 1.2, "c": "lime2"},
+   {"p": "glyph", "at": [-2.2, 14.2, -0.15], "kind": "S", "s": 2.2, "c": "limeDark"},
+   {"p": "cyl", "at": [-2.2, 12.2, -2.6], "r": 0.9, "h": 0.4, "c": "ink"},
+   {"p": "parachute", "at": [2.2, 6.6, 0.4], "r": 1.0, "load": "coin", "phase": 0.0},
+   {"p": "parachute", "at": [4.6, 3.4, 3.4], "r": 1.0, "load": "coin", "phase": 0.33, "c": "gold"},
+   {"p": "parachute", "at": [0.4, 9.0, 3.2], "r": 1.0, "load": "coin", "phase": 0.66, "c": "pink"},
+   {"p": "cyl", "at": [4.2, 0, 4.4], "r": 2.2, "h": 0.06, "c": "lime2", "seg": 24},
+   {"p": "cyl", "at": [4.2, 0.06, 4.4], "r": 1.4, "h": 0.06, "c": "ink", "seg": 24},
+   {"p": "cyl", "at": [4.2, 0.12, 4.4], "r": 0.6, "h": 0.06, "c": "lime2", "seg": 16},
+   {"p": "group", "at": [-6.4, 0, 3.4], "rot": 30, "parts": [
+     {"p": "sign", "w": 2.4, "h": 2.0, "post": 1.0, "c": "woodL"},
+     {"p": "tube", "pts": [[-0.75, 1.45, 0.13], [-0.5, 2.0, 0.13], [0, 2.6, 0.13], [0.5, 2.0, 0.13], [0.75, 1.45, 0.13]], "r": 0.04, "c": "ink"},
+     {"p": "tube", "pts": [[-0.25, 1.45, 0.13], [-0.5, 2.0, 0.13]], "r": 0.04, "c": "ink"},
+     {"p": "tube", "pts": [[0.25, 1.45, 0.13], [0.5, 2.0, 0.13]], "r": 0.04, "c": "ink"},
+     {"p": "sph", "at": [[0, 2.6, 0.15], [-0.5, 2.0, 0.15], [0.5, 2.0, 0.15], [-0.75, 1.45, 0.15], [-0.25, 1.45, 0.15], [0.25, 1.45, 0.15], [0.75, 1.45, 0.15]], "r": 0.13, "c": "lime2", "seg": 8}]},
+   {"p": "entrance", "at": [-2.2, 0, 0.4], "sign": "arrow", "sign_gc": "cyan", "light": "neon:pink", "bloom": "orange", "mat": "orange"}
+  ]},
+
+  "lockVault": {"name": "Lock Vault", "region": "frontier", "category": "lock", "footprint": [16, 16], "parts": [
+   {"p": "padlock", "at": [0, 0, -1.5], "s": 4.4, "c": "steelD", "shackle": "steel", "r": 0.12},
+   {"p": "door", "at": [-2.4, 0, 0.75], "style": "rect", "w": 2.4, "h": 3.2, "panel": "steel"},
+   {"p": "chain", "pts": [[0.9, 0.4, 0.95], [3.0, 3.2, 0.95]], "r": 0.22},
+   {"p": "chain", "pts": [[3.0, 0.4, 1.02], [0.9, 3.2, 1.02]], "r": 0.22},
+   {"p": "padlock", "at": [1.95, 1.1, 1.2], "s": 0.35},
+   {"p": "group", "at": [0, 10.3, -1.5], "anim": {"k": "swing", "axis": "z", "period": 4, "amp": 6}, "parts": [
+     {"p": "tube", "pts": [[0, 0, 0], [0, -0.7, 0]], "r": 0.05, "c": "steel"},
+     {"p": "calendar", "at": [0, -2.5, -0.15], "w": 1.6, "h": 1.8}]},
+   {"p": "blk", "at": [0, 7.0, 0.75], "size": [8.0, 0.2, 0.2], "c": "neon:pink", "r": 0},
+   {"p": "tree", "at": [[6.4, 0, 4.4], [-6.6, 0, -5.2]], "kind": "cactus", "h": 2.2},
+   {"p": "entrance", "at": [-2.4, 0, 1.65], "sign": "x", "sign_gc": "gold", "light": "neon:pink", "bloom": "orange", "mat": "orange"}
+  ]},
+
+  "rugEscrow": {"name": "Launch Escrow", "region": "frontier", "category": "vault", "footprint": [17, 16], "parts": [
+   {"p": "blk", "at": [-1.5, 0, -2.5], "size": [7.4, 0.02, 6.4], "c": "steelD"},
+   {"p": "blk", "at": [-1.5, 0.04, -2.5], "size": [7, 7.36, 6], "c": "glass:dia", "r": 0.2, "shade": "smooth"},
+   {"p": "blk", "at": [[-5.0, 0, 0.5], [2.0, 0, 0.5], [-5.0, 0, -5.5], [2.0, 0, -5.5]], "size": [0.5, 7.6, 0.5], "c": "steelD"},
+   {"p": "blk", "at": [-1.5, 7.4, -2.5], "size": [7.4, 0.5, 6.4], "c": "steelD"},
+   {"p": "siren", "at": [-1.5, 7.9, -2.5], "r": 0.6, "c": "neon:cyan"},
+   {"p": "rocket", "at": [1.0, 0.04, -4.5], "h": 3.6, "flame": false},
+   {"p": "door", "at": [-1.5, 0, 0.55], "style": "rect", "w": 2.4, "h": 3.4, "panel": "steel"},
+   {"p": "chute", "pts": [[2.3, 3.0, -1.5], [4.8, 1.2, 1.2]], "w": 0.8, "c": "steel"},
+   {"p": "cart", "at": [5.4, 0, 2.2], "rot": -30, "c": "cyan"},
+   {"p": "coin", "at": [3.6, 2.5, -0.2], "r": 0.4, "rot": -45},
+   {"p": "group", "at": [-6.2, 0, 3.8], "rot": 25, "parts": [
+     {"p": "blk", "at": [[-1.4, 0, 0], [1.4, 0, 0]], "size": [0.2, 3.8, 0.2], "c": "woodD"},
+     {"p": "scroll", "at": [0, 0.6, 0.1], "w": 2.2, "h": 2.8, "ticks": 2}]},
+   {"p": "rug", "at": [3.0, 0, 5.4], "rot": 10},
+   {"p": "blk", "at": [-1.5, 7.95, 0.6], "size": [7.4, 0.16, 0.16], "c": "neon:cyan", "r": 0},
+   {"p": "entrance", "at": [-1.5, 0, 1.45], "sign": "tick", "sign_gc": "green", "light": "neon:pink", "bloom": "orange", "mat": "orange"}
+  ]},
+
+  "sequencer": {"name": "Sequencer Beacon", "region": "frontier", "category": "oracle", "footprint": [16, 16], "parts": [
+   {"p": "mast", "at": [-3.6, 0, -3.6], "h": 15},
+   {"p": "hall", "at": [1.8, 0, -2.0], "size": [6, 3.8, 5], "wall": "rock", "trim": "woodD", "roof": "shed", "roofC": "tin", "door": true},
+   {"p": "group", "at": [1.8, 4.6, 0.7], "parts": [
+     {"p": "blk", "at": [[-1.6, -1.0, 0], [1.6, -1.0, 0]], "size": [0.15, 1.0, 0.15], "c": "iron"},
+     {"p": "blk", "size": [3.6, 0.3, 0.3], "c": "iron"},
+     {"p": "sph", "at": [[-1.2, 0.55, 0], [0, 0.55, 0]], "r": 0.35, "c": "neon:lime2", "seg": 10},
+     {"p": "sph", "at": [1.2, 0.55, 0], "r": 0.35, "c": "neon:red", "seg": 10}]},
+   {"p": "blk", "at": [[5.6, 0, 1.6], [5.6, 0, 3.0]], "size": [0.9, 0.9, 0.9], "c": "cyan", "r": 0.15},
+   {"p": "blk", "at": [[5.6, 0, 4.4], [5.6, 0, 5.8]], "size": [0.9, 0.9, 0.9], "c": "pink", "r": 0.15},
+   {"p": "glyph", "at": [[5.6, 0.95, 1.6], [5.6, 0.95, 3.0], [5.6, 0.95, 4.4], [5.6, 0.95, 5.8]], "kind": "arrow", "s": 0.7, "c": "ink", "depth": 0.06, "plane": "top", "rot": -90},
+   {"p": "blk", "at": [1.8, 3.9, 0.55], "size": [6.0, 0.15, 0.15], "c": "neon:cyan", "r": 0},
+   {"p": "tree", "at": [-6.6, 0, 4.6], "kind": "cactus", "h": 2.0},
+   {"p": "entrance", "at": [1.8, 0, 1.4], "w": 3.6, "sign": "bolt", "sign_gc": "cyan", "light": "neon:pink", "bloom": "orange", "mat": "orange"}
+  ]},
+
+  "lending": {"name": "Credit Union", "region": "frontier", "category": "lend", "footprint": [17, 16], "parts": [
+   {"p": "hall", "at": [0, 0, -2.5], "size": [9, 6, 7], "wall": "#f1d9b0", "trim": "woodD", "roof": "flat", "roofC": "adobeD", "frontWin": false, "door": false},
+   {"p": "shape", "at": [0, 0, 1.2], "pts": [[-5.2, 0], [5.2, 0], [5.2, 7.2], [3.0, 7.2], [0, 9.4], [-3.0, 7.2], [-5.2, 7.2]], "depth": 0.4, "c": "#f1d9b0"},
+   {"p": "door", "at": [0, 0, 1.4], "style": "rect"},
+   {"p": "columns", "at": [0, 0.3, 1.75], "n": 2, "w": 4.8, "h": 5.4, "r": 0.32, "c": "white"},
+   {"p": "blk", "at": [0, 5.7, 1.6], "size": [8.6, 0.5, 0.6], "c": "white"},
+   {"p": "tube", "pts": [[-5.2, 7.3, 1.45], [-3.0, 7.3, 1.45], [0, 9.5, 1.45], [3.0, 7.3, 1.45], [5.2, 7.3, 1.45]], "r": 0.1, "c": "neon:pink"},
+   {"p": "cyl", "at": [0, 6.2, -3.4], "r": 0.25, "h": 1.6, "c": "iron"},
+   {"p": "dial", "at": [0, 8.6, -3.4], "r": 1.6, "sectors": ["red", "gold", "lime2"]},
+   {"p": "chute", "pts": [[-6.6, 4.4, 0.4], [-4.6, 2.0, 1.8]], "w": 0.7, "c": "woodL"},
+   {"p": "coin", "at": [-6.0, 4.0, 0.8], "r": 0.4, "rot": 60},
+   {"p": "chute", "pts": [[4.6, 2.0, 1.8], [6.6, 0.6, 3.6]], "w": 0.7, "c": "woodL"},
+   {"p": "ethgem", "at": [6.2, 1.4, 3.2], "r": 0.35},
+   {"p": "entrance", "at": [0.0, 0, 2.3], "pz": 0.95, "sign": "S", "sign_gc": "gold", "light": "neon:pink", "bloom": "orange", "mat": "orange"}
+  ]},
+
+  "lendVault": {"name": "Pooled Vault", "region": "frontier", "category": "lend", "footprint": [16, 16], "parts": [
+   {"p": "hall", "at": [0, 0, -2], "size": [8, 3.6, 7], "wall": "#d39868", "trim": "woodD", "roof": "none", "door": true},
+   {"p": "blk", "at": [0, 3.6, -2], "size": [8.4, 0.4, 7.4], "c": "woodD"},
+   {"p": "jar", "at": [0, 4.0, -2], "r": 3.0, "h": 6.0, "fill": "eth", "coinsN": 0},
+   {"p": "ethgem", "at": [[-0.8, 7.6, -2], [0.9, 7.4, -1.4], [0.2, 7.8, -2.9], [-1.2, 7.3, -0.9]], "r": 0.55},
+   {"p": "funnel", "at": [[-5.4, 0, 1.5], [-5.6, 0, -3.0]], "r": 0.9, "h": 1.8, "c": "tin"},
+   {"p": "tube", "pts": [[-5.4, 1.9, 1.5], [-5.4, 10.6, 1.5], [-1.6, 10.6, -1.0]], "r": 0.18, "c": "tin"},
+   {"p": "tube", "pts": [[-5.6, 1.9, -3.0], [-5.6, 10.9, -3.0], [-1.8, 10.9, -2.6]], "r": 0.18, "c": "tin"},
+   {"p": "group", "at": [4.05, 1.4, -1.0], "rot": 90, "parts": [
+     {"p": "blk", "size": [1.8, 1.4, 0.2], "c": "gold"},
+     {"p": "blk", "at": [0, 0.15, 0.1], "size": [1.4, 1.1, 0.12], "c": "glow:goldL"}]},
+   {"p": "ethgem", "at": [4.7, 2.1, -1.0], "r": 0.3},
+   {"p": "crane", "at": [6.0, 0, -5.6], "rot": -90, "h": 10, "L": 4.6, "load": "nft"},
+   {"p": "blk", "at": [0, 3.65, 1.55], "size": [8.2, 0.15, 0.15], "c": "neon:pink", "r": 0},
+   {"p": "entrance", "at": [0.0, 0, 2.4], "sign": "plus", "sign_gc": "cyan", "light": "neon:pink", "bloom": "orange", "mat": "orange"}
+  ]},
+
+
+  "restaking": {"name": "Compounding Shrine", "region": "frontier", "category": "earn", "footprint": [16, 16], "parts": [
+   {"p": "rtower", "at": [0, 0, -1.5], "r": 3.2, "h": 5.0, "wall": "adobe", "trim": "woodD", "roof": "dome", "roofC": "jade", "door": true},
+   {"p": "tor", "at": [0, 0.6, -1.5], "R": 3.45, "r": 0.08, "c": "neon:cyan", "seg": 32},
+   {"p": "group", "at": [0, 5.4, -1.5], "roll": 12, "pitch": 8, "parts": [
+     {"p": "group", "anim": {"k": "spin", "period": 8}, "parts": [
+       {"p": "tor", "R": 5.4, "r": 0.14, "c": "gold", "seg": 40},
+       {"p": "coin", "at": [[5.4, 0.6, 0], [-5.4, 0.6, 0], [0, 0.6, 5.4], [0, 0.6, -5.4], [3.82, 0.6, 3.82], [-3.82, 0.6, 3.82], [3.82, 0.6, -3.82], [-3.82, 0.6, -3.82]],
+        "rot": [90, -90, 0, 180, 45, -45, 135, -135], "r": 0.55}]}]},
+   {"p": "blk", "at": [-4.6, 0, 3.8], "size": [2.0, 1.0, 1.6], "c": "adobeD"},
+   {"p": "urn", "at": [-4.6, 1.0, 3.8], "h": 1.6, "c": "lime2"},
+   {"p": "padlock", "at": [-4.6, 1.6, 4.45], "s": 0.3},
+   {"p": "entrance", "at": [0.0, 0, 2.45], "sign": "ring", "sign_gc": "violet", "light": "neon:pink", "bloom": "orange", "mat": "orange"}
+  ]},
+
+  "harvest": {"name": "Harvest Silo", "region": "frontier", "category": "earn", "footprint": [18, 17], "parts": [
+   {"p": "silo", "at": [-3.8, 0, -3.4], "r": 2.8, "h": 11, "c": "tin", "dome_": "tin", "bands": "steelD", "ladder": false},
+   {"p": "door", "at": [-3.8, 0, -0.65], "style": "rect", "w": 2.2, "h": 3.2},
+   {"p": "conveyor", "at": [1.4, 0, -3.4], "rot": 180, "L": 6, "h": 9.5, "w": 1.0},
+   {"p": "crops", "at": [3.8, 0, 4.2], "rows": 3, "L": 6.5, "gap": 1.4, "plant": "coin"},
+   {"p": "tractor", "at": [-0.6, 0, 4.4], "rot": 90},
+   {"p": "blk", "at": [-3.8, 11.2, -0.6], "size": [5.6, 0.2, 0.2], "c": "neon:pink", "r": 0},
+   {"p": "entrance", "at": [-3.8, 0, 0.25], "w": 3.0, "sign": "star", "sign_gc": "gold", "light": "neon:pink", "bloom": "orange", "mat": "orange"}
+  ]},
+
+  "stream": {"name": "Revenue Stream", "region": "frontier", "category": "earn", "footprint": [17, 16], "parts": [
+   {"p": "tank", "at": [-4.2, 0, -3.8], "r": 2.4, "h": 3.2, "legs": 5.5, "c": "steel", "roofC": "tin"},
+   {"p": "ethgem", "at": [-4.2, 11.4, -3.8], "r": 0.6, "anim": "hover"},
+   {"p": "clock", "at": [-4.2, 7.1, -1.35], "r": 1.0},
+   {"p": "tube", "pts": [[-2.0, 6.0, -3.8], [-0.8, 6.0, -3.8], [-0.8, 5.0, -3.8]], "r": 0.25, "c": "steel"},
+   {"p": "chute", "pts": [[-0.8, 4.6, -3.8], [6.6, 3.2, -3.8]], "w": 1.2, "c": "wood"},
+   {"p": "box", "at": [2.9, 3.85, -3.8], "size": [7.6, 0.06, 0.9], "c": "glow:water", "r": 0, "roll": -10.7},
+   {"p": "ethgem", "at": [[0.8, 4.9, -3.8], [2.8, 4.6, -3.8], [4.8, 4.2, -3.8]], "r": 0.3, "anim": {"k": "bob", "period": 2, "amp": 0.12}},
+   {"p": "blk", "at": [[1.0, 0, -3.8], [3.4, 0, -3.8], [5.8, 0, -3.8]], "size": [0.3, 4.1, 0.3], "c": "woodD"},
+   {"p": "tube", "pts": [[1.6, 4.2, -3.2], [1.6, 2.3, -1.6]], "r": 0.12, "c": "steel"},
+   {"p": "tube", "pts": [[3.6, 3.9, -3.2], [3.6, 2.3, -1.6]], "r": 0.12, "c": "steel"},
+   {"p": "tube", "pts": [[5.6, 3.5, -3.2], [5.6, 2.3, -1.6]], "r": 0.12, "c": "steel"},
+   {"p": "pail", "at": [[1.6, 0, -1.4], [3.6, 0, -1.4], [5.6, 0, -1.4]], "s": 1.4},
+   {"p": "hall", "at": [-3.0, 0, 2.6], "size": [5, 3.8, 4], "wall": "adobeD", "trim": "woodD", "roof": "shed", "roofC": "tin", "door": true},
+   {"p": "blk", "at": [-3.0, 3.9, 4.65], "size": [5.0, 0.15, 0.15], "c": "neon:cyan", "r": 0},
+   {"p": "entrance", "at": [-3.0, 0, 5.5], "lz": 1.5, "sign": "arrow", "sign_gc": "cyan", "light": "neon:pink", "bloom": "orange", "mat": "orange"}
+  ]},
+
+
+  "market": {"name": "Send Marketplace", "region": "frontier", "category": "market", "footprint": [18, 17], "note": "Every market of Sendy Universe under one roof (2026-12-04): a domed hall with the Send S over its door, the Bazaar's striped tents at its sides, the auction's bell, the exchange's candle chart, NFTs in frames, a pool for the NFT pools, coins and bunting.", "parts": [
+   {"p": "hall", "at": [0, 0, -2.6], "size": [10, 6.4, 8], "wall": "#2a3320", "trim": "gold", "roof": "dome", "roofC": "lime2", "door": true},
+   {"p": "diamond", "at": [0, 12.2, -2.6], "r": 0.8, "c": "gem:eth", "anim": "spin"},
+   {"p": "glyph", "at": [0, 5.0, 1.5], "kind": "S", "s": 1.6, "c": "neon:lime2"},
+   {"p": "blk", "at": [0, 6.15, 1.45], "size": [10.2, 0.16, 0.16], "c": "neon:cyan"},
+   {"p": "frame", "at": [[-3.4, 2.2, 1.48], [3.4, 2.2, 1.48]], "w": 1.3, "h": 1.7, "art": "pfp", "artC": "orange"},
+   {"p": "frame", "at": [[-3.4, 4.3, 1.48], [3.4, 4.3, 1.48]], "w": 1.1, "h": 1.3, "art": "pfp", "artC": "eth"},
+   {"p": "tent", "at": [-6.6, 0, 3.4], "r": 2.1, "h": 4.0, "c1": "pink", "c2": "white", "n": 10},
+   {"p": "tent", "at": [6.6, 0, 3.4], "r": 2.1, "h": 4.0, "c1": "cyan", "c2": "white", "n": 10},
+   {"p": "bunting", "pts": [[-6.6, 3.9, 3.4], [-4.9, 6.2, 1.5]], "sag": 0.4, "n": 6},
+   {"p": "bunting", "pts": [[6.6, 3.9, 3.4], [4.9, 6.2, 1.5]], "sag": 0.4, "n": 6},
+   {"p": "blk", "at": [[-6.6, 0, -4.6], [-6.6, 0, -6.8]], "size": [0.3, 4.2, 0.3], "c": "woodD"},
+   {"p": "bell", "at": [-6.6, 4.0, -5.7], "r": 0.6},
+   {"p": "chart", "at": [6.4, 0, -4.6], "rot": -25, "w": 3.2, "h": 2.6, "kind": "candles", "posts": 1.2},
+   {"p": "cyl", "at": [-3.8, 0, 5.6], "r": 1.5, "h": 0.35, "c": "stoneL"},
+   {"p": "cyl", "at": [-3.8, 0.3, 5.6], "r": 1.25, "h": 0.08, "c": "glow:water"},
+   {"p": "coin", "at": [3.9, 0.6, 5.6], "r": 0.5, "anim": {"k": "bob", "period": 2, "amp": 0.25}},
+   {"p": "coinpile", "at": [5.3, 0, 5.4], "r": 0.9, "h": 0.6, "n": 6},
+   {"p": "entrance", "at": [0, 0, 1.4], "sign": "S", "sign_gc": "lime2", "light": "neon:lime2", "bloom": "pink", "mat": "orange"}
+  ]},
+
+  "aggregator": {"name": "Route Finder", "region": "frontier", "category": "swap", "footprint": [16, 16], "parts": [
+   {"p": "rtower", "at": [0, 0, -3.0], "r": 2.4, "h": 9, "wall": "adobe", "trim": "woodD", "roof": "flat", "door": true},
+   {"p": "group", "at": [0, 11.6, -3.0], "parts": [
+     {"p": "cyl", "at": [0, -2.3, 0], "r": 0.5, "h": 1.2, "c": "woodD"},
+     {"p": "cyl", "at": [0, 0, -0.15], "r": 2.2, "h": 0.3, "c": "brass", "axis": "z", "seg": 32},
+     {"p": "cyl", "at": [0, 0, 0.1], "r": 1.9, "h": 0.1, "c": "cream", "axis": "z", "seg": 32},
+     {"p": "glyph", "at": [[0, 1.55, 0.2], [0, -1.55, 0.2], [1.55, 0, 0.2], [-1.55, 0, 0.2]], "kind": "gem", "s": 0.4, "c": "ink", "depth": 0.06},
+     {"p": "group", "at": [0, 0, 0.25], "anim": {"k": "rock", "axis": "z", "period": 4, "amp": 40}, "parts": [
+       {"p": "shape", "pts": [[0, 1.7], [0.3, 0], [0, -1.7], [-0.3, 0]], "depth": 0.1, "c": "redD"}]}]},
+   {"p": "blk", "at": [-3.0, -0.02, 4.4], "size": [1.8, 0.06, 5.5], "c": "adobeD", "rot": -40, "r": 0.02, "seg": 1},
+   {"p": "blk", "at": [3.0, -0.02, 4.4], "size": [1.8, 0.06, 5.5], "c": "adobeD", "rot": 40, "r": 0.02, "seg": 1},
+   {"p": "scales", "at": [-5.4, 0, 3.0], "s": 0.55},
+   {"p": "tube", "pts": [[3.6, 0.3, 5.6], [4.8, 0.6, 4.0], [5.8, 1.6, 2.6], [6.4, 3.0, 1.6]], "r": 0.12, "c": "gold"},
+   {"p": "rocket", "at": [6.4, 3.0, 1.6], "h": 1.8, "roll": -30},
+   {"p": "signpost", "at": [1.8, 0, 5.8], "arrows": [["neon:lime2", -140], ["gold", -40]]},
+   {"p": "entrance", "at": [0.0, 0, 0.15], "sign": "arrow", "sign_gc": "green", "light": "neon:pink", "bloom": "orange", "mat": "orange"}
+  ]},
+
+
+  "feeLocker": {"name": "Fee Locker", "region": "frontier", "category": "lock", "footprint": [17, 16], "parts": [
+   {"p": "hall", "at": [-1, 0, -2.5], "size": [9, 5.5, 6], "wall": "#c9a050", "trim": "woodD", "roof": "flat", "roofC": "adobeD", "door": {"x": -2.6}, "frontWin": false},
+   {"p": "blk", "at": [1.6, 0.9, 0.5], "size": [3.8, 3.6, 0.3], "c": "steelD"},
+   {"p": "bottle", "at": [[0.6, 1.2, 0.75], [1.6, 1.2, 0.75], [2.6, 1.2, 0.75]], "h": 1.5, "r": 0.4, "liquid": "neon:lime2", "tag": false},
+   {"p": "blk", "at": [1.6, 1.1, 1.3], "size": [3.4, 3.2, 0.12], "c": "glass:dia", "r": 0, "shade": "smooth"},
+   {"p": "padlock", "at": [1.6, 0.35, 1.45], "s": 0.4},
+   {"p": "cyl", "at": [-1, 5.9, -2.5], "r": 0.2, "h": 0.8, "c": "iron"},
+   {"p": "tor", "at": [[-2.2, 7.6, -2.5], [0.2, 7.6, -2.5]], "R": 1.1, "r": 0.22, "c": "neon:lime2", "axis": "z"},
+   {"p": "chute", "pts": [[3.6, 2.4, -0.4], [7.2, 1.4, 2.4]], "w": 0.6, "c": "woodL"},
+   {"p": "mailbox", "at": [[4.2, 0, 4.8], [5.2, 0, 4.2], [6.2, 0, 3.6], [6.9, 0, 2.4], [7.3, 0, 1.0]], "rot": -60},
+   {"p": "blk", "at": [-1, 5.7, 0.55], "size": [9.2, 0.15, 0.15], "c": "neon:pink", "r": 0},
+   {"p": "entrance", "at": [-3.6, 0, 1.4], "sign": "x", "sign_gc": "cyan", "light": "neon:pink", "bloom": "orange", "mat": "orange"}
+  ]},
+
+  "crier": {"name": "Town Crier", "region": "frontier", "category": "social", "footprint": [17, 17], "parts": [
+   {"p": "rtower", "at": [0, 0, -1.5], "r": 4.0, "h": 4.0, "wall": "#e8b48c", "trim": "woodD", "roof": "none", "win": false, "door": true},
+   {"p": "cyl", "at": [0, 4.0, -1.5], "r": 4.6, "h": 0.4, "c": "woodD", "seg": 24},
+   {"p": "cyl", "at": [[3.9, 4.4, -1.5], [-3.9, 4.4, -1.5], [1.95, 4.4, 1.88], [-1.95, 4.4, 1.88], [1.95, 4.4, -4.88], [-1.95, 4.4, -4.88]], "r": 0.2, "h": 3.4, "c": "white", "seg": 8},
+   {"p": "cyl", "at": [0, 7.8, -1.5], "r": 5.0, "r2": 0.6, "h": 2.4, "c": "roofR", "seg": 12},
+   {"p": "tor", "at": [0, 5.2, -1.5], "R": 4.4, "r": 0.08, "c": "white", "seg": 32},
+   {"p": "cyl", "at": [0, 10.0, -1.5], "r": 0.4, "h": 1.0, "c": "iron"},
+   {"p": "megaphone", "at": [0, 11.6, -1.5], "pitch": -20, "L": 3.6, "r": 1.5, "c": "gold"},
+   {"p": "crate", "at": [4.8, 0, 4.4], "s": 0.9},
+   {"p": "figure", "at": [4.8, 0.9, 4.4], "h": 1.8, "c": "roofR", "arms": true, "rot": -20},
+   {"p": "group", "at": [0, 0, 0], "anim": {"k": "bob", "period": 4, "amp": 0.4}, "parts": [
+     {"p": "blk", "at": [[-3.0, 9.6, 2.5], [-1.6, 11.8, 1.0], [2.6, 10.6, 3.0], [4.2, 12.8, -0.4]], "size": [0.8, 1.0, 0.05], "c": "paper", "pitch": 15, "roll": 20, "r": 0}]},
+   {"p": "bunting", "pts": [[-3.9, 7.6, -1.5], [3.9, 7.6, -1.5]], "sag": 0.4, "n": 8},
+   {"p": "entrance", "at": [0.0, 0, 3.25], "sign": "star", "sign_gc": "gold", "light": "neon:pink", "bloom": "orange", "mat": "orange"}
+  ]},
+
+  "stats": {"name": "Stats Hall", "region": "frontier", "category": "oracle", "footprint": [17, 16], "parts": [
+   {"p": "hall", "at": [0, 0, -1.5], "size": [10, 5, 8], "wall": "#eef1f8", "trim": "ink2", "roof": "none", "door": true},
+   {"p": "barchart", "at": [0, 5.2, -1.5], "rot": 90, "n": 5, "w": 7.4, "h": 6.5, "d": 8.6, "beat": true},
+   {"p": "ethgem", "at": [-1.8, 12.7, -4.5], "r": 0.55, "anim": "hover"},
+   {"p": "coin", "at": [1.8, 12.6, -4.5], "r": 0.65, "both": true, "anim": "spin"},
+   {"p": "group", "at": [-5.4, 0, 3.8], "rot": 20, "parts": [
+     {"p": "cyl", "r": 0.12, "h": 2.0, "c": "iron"},
+     {"p": "piechart", "at": [0, 2.9, 0], "r": 1.1}]},
+   {"p": "chart", "at": [5.1, 1.2, -1.5], "rot": 90, "w": 4.6, "h": 2.6, "kind": "line"},
+   {"p": "entrance", "at": [0.0, 0, 3.4], "sign": "plus", "sign_gc": "green", "light": "neon:pink", "bloom": "orange", "mat": "orange"}
+  ]},
+
+  "idoffice": {"name": "Send ID Office", "region": "town", "category": "id", "footprint": [17, 16], "parts": [
+   {"p": "hall", "at": [0, 0, -2.0], "size": [10.5, 6, 7], "wall": "cream", "trim": "ink2", "roof": "flat", "roofC": "ink", "pane": "glow:dia", "door": true},
+   {"p": "blk", "at": [[-3, 6.3, -2.6], [3, 6.3, -2.6]], "size": [0.4, 1.0, 0.4], "c": "iron"},
+   {"p": "idcard", "at": [0, 6.9, -2.4], "w": 9.0, "h": 5.6},
+   {"p": "awning", "at": [0, 4.3, 1.55], "w": 3.6, "d": 1.6, "h": 0.5, "c1": "lime2", "c2": "lime", "n": 3},
+   {"p": "rope", "at": [[-1.7, 0, 4.2], [1.7, 0, 4.2]], "rot": 90, "L": 3.2, "n": 2},
+   {"p": "group", "at": [-4.4, 0, 3.2], "rot": 20, "parts": [
+     {"p": "blk", "size": [1.0, 1.8, 0.8], "c": "ink2"},
+     {"p": "blk", "at": [0, 1.15, 0.4], "size": [0.7, 0.45, 0.06], "c": "glow:lime2", "r": 0},
+     {"p": "blk", "at": [0, 0.7, 0.42], "size": [0.4, 0.3, 0.06], "c": "paper", "r": 0}]},
+   {"p": "wallet", "at": [5.35, 1.4, -4.6], "rot": 90, "s": 0.9, "c": "lime2"},
+   {"p": "wallet", "at": [5.35, 1.4, -3.4], "rot": 90, "s": 0.9, "c": "gold"},
+   {"p": "wallet", "at": [5.35, 1.4, -2.2], "rot": 90, "s": 0.9, "c": "eth"},
+   {"p": "wallet", "at": [5.35, 1.4, -1.0], "rot": 90, "s": 0.9, "c": "pink"},
+   {"p": "wallet", "at": [5.35, 1.4, 0.2], "rot": 90, "s": 0.9, "c": "cyan"},
+   {"p": "mailbox", "at": [4.8, 0, 3.8], "rot": -30},
+   {"p": "entrance", "at": [0.0, 0, 2.4], "sign": "tick", "mat": "lime2"}
+  ]},
+
+  "power": {"name": "Send Power Tower", "region": "town", "category": "earn", "footprint": [16, 16], "parts": [
+   {"p": "rtower", "at": [0, 0, -2], "r": 3.4, "h": 3.8, "wall": "ink2", "trim": "gold", "roof": "none", "win": false, "door": true},
+   {"p": "meter", "at": [0, 3.9, -2], "r": 1.7, "h": 11},
+   {"p": "bolt", "at": [0, 19.95, -2], "h": 3.2, "anim": {"k": "pulse", "period": 2, "amp": 0.06}},
+   {"p": "podium", "at": [-4.6, 0, 3.2], "w": 3.6, "rot": 20},
+   {"p": "calendar", "at": [4.8, 0, 3.2], "rot": -25, "w": 2.0, "h": 2.4},
+   {"p": "blk", "at": [5.6, 0, -1.2], "size": [0.3, 3.0, 0.3], "c": "iron"},
+   {"p": "chevron", "at": [5.6, 3.3, -1.05], "rot": -30, "s": 0.8},
+   {"p": "entrance", "at": [0.0, 0, 2.15], "sign": "bolt", "mat": "gold", "bloom": "gold"}
+  ]},
+
+  "wall": {"name": "The Send Wall", "region": "town", "category": "social", "footprint": [17, 16], "parts": [
+   {"p": "hall", "at": [0, 0, -2.5], "size": [9, 3.8, 4.6], "wall": "cream", "trim": "ink2", "roof": "none", "win": false, "door": true},
+   {"p": "phone", "at": [0, 4.0, -2.8], "w": 7.0, "h": 11.5},
+   {"p": "heart", "at": [4.7, 10.5, -2.2], "s": 0.9, "c": "neon:pink", "hover": true},
+   {"p": "heart", "at": [5.6, 12.8, -2.6], "s": 0.7, "c": "neon:red", "hover": true},
+   {"p": "rocket", "at": [-4.9, 11.0, -2.4], "h": 1.6, "roll": 15},
+   {"p": "group", "at": [-3.8, 0, 3.4], "rot": 15, "parts": [
+     {"p": "blk", "size": [1.2, 1.3, 0.8], "c": "ink2"},
+     {"p": "blk", "at": [0, 1.3, 0], "size": [1.5, 0.15, 1.0], "c": "ink", "pitch": -20},
+     {"p": "button", "at": [1.1, 0, 0.3], "r": 0.4, "c": "lime2"}]},
+   {"p": "figure", "at": [3.2, 0, 3.8], "h": 1.7, "c": "pink", "rot": -160},
+   {"p": "figure", "at": [4.5, 0, 3.0], "h": 1.6, "c": "cyan", "rot": -150},
+   {"p": "entrance", "at": [0.0, 0, 0.7], "sign": "heart", "sign_gc": "pink", "mat": "pink"}
+  ]},
+
+  "plaza": {"name": "Frens Plaza", "region": "town", "category": "social", "footprint": [18, 18], "parts": [
+   {"p": "cyl", "at": [0, -0.11, -0.5], "r": 7.6, "h": 0.12, "c": "stoneL", "seg": 40},
+   {"p": "tor", "at": [0, -0.005, -0.5], "R": 7.6, "r": 0.03, "c": "neon:lime2", "seg": 40},
+   {"p": "door", "at": [0, 0, 7.0], "style": "gate", "w": 3.0, "h": 4.4},
+   {"p": "fountain", "at": [0, 0, -1.2], "r": 3.4, "tiers": 2, "statue": "none"},
+   {"p": "figure", "at": [0, 4.45, -1.2], "h": 2.6, "c": "lime2", "arms": true},
+   {"p": "cyl", "at": [0.95, 7.1, -0.85], "r": 0.55, "h": 0.2, "c": "gold", "axis": "z"},
+   {"p": "glyph", "at": [0.95, 7.1, -0.62], "kind": "plus", "s": 0.7, "c": "limeDark", "depth": 0.08},
+   {"p": "lamp", "at": [[-6.2, 0, -5.2], [6.2, 0, -5.2], [-7.0, 0, 1.8], [7.0, 0, 1.8]], "h": 4.6, "light": "neon:gold", "c": "ink2"},
+   {"p": "festoon", "pts": [[-6.2, 4.9, -5.2], [6.2, 4.9, -5.2]], "n": 10},
+   {"p": "festoon", "pts": [[-7.0, 4.9, 1.8], [-6.2, 4.9, -5.2]], "n": 6},
+   {"p": "festoon", "pts": [[7.0, 4.9, 1.8], [6.2, 4.9, -5.2]], "n": 6},
+   {"p": "bench", "at": [[-4.4, 0, 3.0], [4.4, 0, 3.0]], "rot": [132, -132]},
+   {"p": "figure", "at": [-4.6, 0.45, 3.2], "h": 1.4, "c": "pink", "rot": 132},
+   {"p": "figure", "at": [4.6, 0.45, 3.2], "h": 1.4, "c": "cyan", "rot": -132},
+   {"p": "group", "at": [-6.2, 0, -1.6], "rot": 70, "parts": [
+     {"p": "sign", "w": 2.6, "h": 1.8, "post": 1.2, "c": "ink2"},
+     {"p": "star", "at": [[-0.8, 2.1, 0.12], [0, 2.1, 0.12], [0.8, 2.1, 0.12]], "r": 0.3, "c": "gold", "depth": 0.1}]},
+   {"p": "cyl", "at": [5.8, 0, -2.4], "r": 0.7, "h": 1.4, "c": "ink2"},
+   {"p": "coin", "at": [5.8, 2.2, -2.4], "r": 0.6, "both": true, "anim": "spin"},
+   {"p": "glyph", "at": [6.6, 3.1, -2.2], "kind": "arrow", "s": 1.4, "c": "neon:lime2", "roll": 60},
+   {"p": "entrance", "at": [0.0, 0, 7.9], "lamps": false, "doormat": false, "pw": 2.4, "pz": 0.2, "bloom": "gold"}
+  ]},
+
+  "halls": {"name": "Community Halls", "region": "town", "category": "social", "footprint": [18, 16], "parts": [
+   {"p": "hall", "at": [-5.4, 0, -2.5], "size": [4.8, 6, 7], "wall": "cream", "trim": "ink2", "roof": "gableZ", "roofC": "lime2"},
+   {"p": "hall", "at": [0, 0, -2.5], "size": [4.8, 6.6, 7], "wall": "cream", "trim": "ink2", "roof": "gableZ", "roofC": "eth", "door": true},
+   {"p": "hall", "at": [5.4, 0, -2.5], "size": [4.8, 6, 7], "wall": "cream", "trim": "ink2", "roof": "gableZ", "roofC": "pink"},
+   {"p": "banner", "at": [-5.4, 0, 2.6], "h": 4.2, "w": 1.4, "L": 2.2, "c": "ink2", "glyph": "S", "gc": "lime2", "pole": "iron"},
+   {"p": "banner", "at": [-2.7, 0, 2.6], "h": 4.2, "w": 1.4, "L": 2.2, "c": "ink2", "glyph": "gem", "gc": "eth", "pole": "iron"},
+   {"p": "banner", "at": [5.4, 0, 2.6], "h": 4.2, "w": 1.4, "L": 2.2, "c": "ink2", "glyph": "circle", "gc": "greenL", "pole": "iron"},
+   {"p": "sph", "at": [[-7.2, 6.3, 1.2], [-5.6, 6.3, 1.2], [-4.0, 6.3, 1.2], [-1.6, 6.9, 1.2], [0, 6.9, 1.2], [1.6, 6.9, 1.2], [4.0, 6.3, 1.2]], "r": 0.22, "c": "neon:lime2", "seg": 10},
+   {"p": "sph", "at": [[5.6, 6.3, 1.2], [7.2, 6.3, 1.2], [6.4, 6.3, 1.2]], "r": 0.22, "c": "stoneD", "seg": 10},
+   {"p": "entrance", "at": [0.0, 0, 1.9], "mat": "eth", "bloom": "cyan"}
+  ]},
+
+  "squads": {"name": "Squad HQ", "region": "town", "category": "social", "footprint": [17, 16], "dressBay": 1.1, "parts": [
+   {"p": "hall", "at": [0.6, 0, -2.5], "size": [9, 6, 7], "wall": "#ece7d6", "trim": "ink2", "roof": "gableZ", "roofC": "lime2", "door": true},
+   {"p": "rtower", "at": [-5.2, 0, 0.2], "r": 1.9, "h": 9, "wall": "gold", "trim": "ink2", "roof": "cone", "roofC": "ink"},
+   {"p": "flag", "at": [-5.2, 11.4, 0.2], "h": 3.2, "w": 2.2, "fh": 1.4, "c": "lime2", "glyph": "S", "gc": "limeDark", "wave": true},
+   {"p": "shield", "at": [0.6, 7.6, 1.25], "s": 1.1, "c": "lime2"},
+   {"p": "chart", "at": [5.15, 1.4, -2.5], "rot": 90, "w": 4.0, "h": 2.6, "kind": "bars"},
+   {"p": "fence", "at": [6.0, 0, 3.6], "rot": -90, "L": 3.6, "c": "ink2", "rail": "lime2"},
+   {"p": "padlock", "at": [6.15, 0.5, 3.6], "rot": 90, "s": 0.35},
+   {"p": "figure", "at": [[-2.6, 0, 4.4], [-3.6, 0, 3.4], [3.0, 0, 4.8]], "h": 1.7, "c": "lime2", "arms": true},
+   {"p": "entrance", "at": [0.6, 0, 1.9], "w": 3.6, "lz": 1.8, "mat": "lime2"}
+  ]},
+
+  "forum": {"name": "The Forum", "region": "town", "category": "vote", "footprint": [18, 18], "parts": [
+   {"p": "tiers", "at": [0, 0, 0.5], "R": 4.4, "n": 4, "rise": 0.7, "run": 1.15, "arc": 180, "c": "stoneL", "crowd": 0.45},
+   {"p": "colonnade", "at": [0, 2.8, 0.5], "R": 9.3, "arc": 150, "n": 9, "h": 3.4, "c": "cream"},
+   {"p": "cyl", "at": [0, 0, 0.5], "r": 3.6, "h": 0.6, "c": "stone", "seg": 24},
+   {"p": "blk", "at": [0, 0.6, 0.2], "size": [1.4, 1.3, 1.0], "c": "woodD"},
+   {"p": "urn", "at": [-2.2, 0.6, 0.5], "h": 1.6, "c": "lime2", "dots": 1},
+   {"p": "urn", "at": [2.2, 0.6, 0.5], "h": 1.6, "c": "gold", "rim": "lime2", "dots": 2},
+   {"p": "door", "at": [0, 0, 6.4], "style": "gate", "w": 3.0, "h": 4.2},
+   {"p": "banner", "at": [-4.4, 0, 2.2], "h": 8.2, "w": 1.6, "L": 3.0, "c": "lime2", "glyph": "ballot1", "gc": "ink", "pole": "ink2"},
+   {"p": "banner", "at": [4.4, 0, 2.2], "h": 8.2, "w": 1.6, "L": 3.0, "c": "gold", "glyph": "ballot2", "gc": "ink", "pole": "ink2"},
+   {"p": "entrance", "at": [0.0, 0, 7.3], "lamps": false, "doormat": false, "pw": 2.4, "pz": 0.0}
+  ]},
+
+  "trading": {"name": "The Trading Desk", "region": "town", "category": "oracle", "footprint": [17, 16], "parts": [
+   {"p": "hall", "at": [0, 0, -2.5], "size": [11, 6, 7], "wall": "ink2", "trim": "lime2", "roof": "flat", "roofC": "ink", "door": true},
+   {"p": "hall", "at": [0, 6.2, -4.1], "size": [7.4, 3.2, 3.4], "wall": "#eef1f8", "trim": "ink2", "roof": "flat", "roofC": "ink", "door": false},
+   {"p": "chart", "at": [0, 6.15, 0.4], "w": 7.6, "h": 3.8, "kind": "candles", "n": 9},
+   {"p": "group", "at": [-6.2, 0, 3.4], "rot": 12, "parts": [
+     {"p": "cyl", "r": 0.2, "h": 2.6, "c": "iron"},
+     {"p": "dial", "at": [0, 3.7, 0], "r": 1.4, "sectors": ["red", "gold", "lime2"]}]},
+   {"p": "group", "at": [6.2, 0, 3.3], "rot": -12, "parts": [
+     {"p": "cyl", "r": 1.15, "h": 0.5, "c": "ink"},
+     {"p": "sph", "at": [-0.5, 1.3, 0], "r": 0.85, "c": "lime2"},
+     {"p": "sph", "at": [0.65, 1.0, 0.2], "r": 0.55, "c": "pink"}]},
+   {"p": "shape", "at": [0, 11.4, -3.6], "pts": [[-1.9, 0.7], [2.2, 0], [-1.9, -0.7], [-1.2, 0]], "depth": 0.14, "c": "white", "anim": "hover"},
+   {"p": "ethgem", "at": [4.4, 8.6, -4.6], "r": 0.75, "anim": "hover"},
+   {"p": "coin", "at": [-4.5, 8.5, -4.6], "r": 0.85, "both": true, "anim": "spin"},
+   {"p": "entrance", "at": [0.0, 0, 1.9], "sign": "arrow", "sign_gc": "green", "mat": "green", "bloom": "cyan"}
+  ]},
+
+  "calls": {"name": "Calls Exchange", "region": "town", "category": "oracle", "footprint": [17, 16], "parts": [
+   {"p": "hall", "at": [0, 0, -2.5], "size": [10, 6, 7], "wall": "cream", "trim": "ink2", "roof": "flat", "roofC": "ink", "door": true},
+   {"p": "columns", "at": [0, 0.3, 1.7], "n": 2, "w": 4.8, "h": 4.4, "r": 0.36, "c": "cream"},
+   {"p": "columns", "at": [0, 0.3, 1.7], "n": 2, "w": 8.8, "h": 4.4, "r": 0.36, "c": "cream"},
+   {"p": "blk", "at": [0, 4.7, 1.6], "size": [10.4, 1.2, 1.4], "c": "cream"},
+   {"p": "blk", "at": [0, 4.95, 2.32], "size": [9.6, 0.7, 0.1], "c": "glow:lime2", "r": 0},
+   {"p": "shape", "at": [0, 5.9, 1.6], "pts": [[-5.4, 0], [5.4, 0], [0, 1.4]], "depth": 1.4, "c": "cream"},
+   {"p": "chart", "at": [-0.6, 6.6, -3.0], "w": 7.0, "h": 4.2, "kind": "candles", "n": 7},
+   {"p": "blk", "at": [[4.0, 6.6, -2.8], [5.2, 6.6, -2.8]], "size": [0.15, 5.0, 0.15], "c": "gold", "r": 0},
+   {"p": "blk", "at": [[4.6, 7.8, -2.8], [4.6, 9.2, -2.8], [4.6, 10.6, -2.8]], "size": [1.2, 0.25, 0.3], "c": "gold"},
+   {"p": "sph", "at": [[4.6, 8.3, -2.65], [4.35, 9.7, -2.65], [4.85, 9.7, -2.65], [4.2, 11.1, -2.65], [4.6, 11.1, -2.65], [5.0, 11.1, -2.65]], "r": 0.14, "c": "neon:gold", "seg": 8},
+   {"p": "glyph", "at": [2.6, 9.9, -2.55], "kind": "arrow", "s": 1.8, "c": "neon:lime2", "roll": 40},
+   {"p": "group", "at": [-5.8, 0, 3.6], "parts": [
+     {"p": "blk", "at": [[-0.9, 0, 0], [0.9, 0, 0]], "size": [0.25, 3.2, 0.25], "c": "gold"},
+     {"p": "blk", "at": [0, 3.1, 0], "size": [2.1, 0.25, 0.3], "c": "gold"},
+     {"p": "bell", "at": [0, 3.0, 0], "r": 0.6}]},
+   {"p": "button", "at": [4.8, 0, 4.6], "r": 1.0, "c": "lime2"},
+   {"p": "entrance", "at": [0.0, 0, 1.9], "pz": 0.95, "sign": "arrow", "sign_gc": "green", "mat": "green"}
+  ]},
+
+  "memes": {"name": "Meme Market", "region": "town", "category": "swap", "footprint": [18, 16], "parts": [
+   {"p": "hall", "at": [0, 0, -2.5], "size": [6, 5, 6], "wall": "#d9935a", "trim": "ink2", "roof": "flat", "roofC": "ink", "door": true},
+   {"p": "jar", "at": [0, 5.6, -2.5], "r": 2.2, "h": 4.2, "fill": "lime2", "coinsN": 5},
+   {"p": "group", "at": [[-6.2, 0, -0.6], [6.2, 0, -0.6]], "parts": [
+     {"p": "blk", "size": [4.6, 1.2, 2.2], "c": "woodL"},
+     {"p": "blk", "at": [[-2.1, 0, -0.9], [2.1, 0, -0.9]], "size": [0.2, 3.7, 0.2], "c": "iron"},
+     {"p": "jar", "at": [[-1.3, 1.2, 0.3], [0, 1.2, 0.3], [1.3, 1.2, 0.3]], "r": 0.4, "h": 0.9, "coinsN": 1, "fill": "gold"}]},
+   {"p": "awning", "at": [-6.2, 3.7, -1.5], "w": 4.8, "d": 2.2, "h": 0.6, "c1": "lime2", "c2": "white", "n": 6},
+   {"p": "awning", "at": [6.2, 3.7, -1.5], "w": 4.8, "d": 2.2, "h": 0.6, "c1": "pink", "c2": "white", "n": 6},
+   {"p": "faucet", "at": [3.6, 0, 4.2], "rot": -20},
+   {"p": "group", "at": [-4.2, 0, 4.4], "parts": [
+     {"p": "cyl", "r": 0.12, "h": 3.4, "c": "iron"},
+     {"p": "group", "at": [0, 3.9, 0], "anim": {"k": "spin", "period": 8}, "parts": [
+       {"p": "cyl", "at": [0, 0, -0.1], "r": 0.9, "h": 0.2, "c": "ink2", "axis": "z"},
+       {"p": "glyph", "at": [0, 0.25, 0.12], "kind": "arrow", "s": 1.2, "c": "lime2"},
+       {"p": "glyph", "at": [0, -0.25, 0.12], "kind": "arrow", "s": 1.2, "c": "pink", "roll": 180}]}]},
+   {"p": "entrance", "at": [0.0, 0, 1.4], "sign": "star", "sign_gc": "lime2", "mat": "cyan", "bloom": "lime2"}
+  ]},
+
+  "rocket": {"name": "Rocket Launch Tower", "region": "town", "category": "games", "footprint": [17, 17], "parts": [
+   {"p": "cyl", "at": [-1.0, 0, -2.5], "r": 4.6, "h": 3.6, "c": "ink2", "seg": 32},
+   {"p": "tor", "at": [-1.0, 3.65, -2.5], "R": 4.3, "r": 0.14, "c": "neon:orange", "seg": 32},
+   {"p": "chevron", "at": [[-1.0, 1.0, 2.15], [3.6, 1.0, -2.5], [-5.6, 1.0, -2.5]], "rot": [0, 90, -90], "s": 0.5, "n": 2, "c": "neon:orange", "depth": 0.1},
+   {"p": "door", "at": [-1.0, 0, 2.05], "style": "rect", "w": 2.2, "h": 2.9},
+   {"p": "gantry", "at": [-4.6, 3.6, -4.6], "h": 14, "w": 2.4, "c": "orange", "beacon": "neon:red"},
+   {"p": "rocket", "at": [-0.6, 3.6, -2.5], "h": 10.5},
+   {"p": "chart", "at": [5.0, 0, -0.2], "rot": -25, "w": 5.2, "h": 3.6, "kind": "curve", "posts": 2.4},
+   {"p": "blk", "at": [[4.0, 2.55, 0.45], [4.6, 2.55, 0.18], [5.2, 2.55, -0.09]], "size": [0.4, 0.1, 0.1], "c": "neon:gold", "rot": -25, "r": 0},
+   {"p": "button", "at": [4.6, 0, 4.6], "r": 1.1, "c": "gold"},
+   {"p": "entrance", "at": [-1.0, 0, 2.95], "sign": "star4", "sign_gc": "orange", "mat": "orange", "light": "neon:orange"}
+  ]},
+
+  "arcade": {"name": "Send Arcade", "region": "town", "category": "games", "footprint": [16, 16], "parts": [
+   {"p": "slot", "at": [0, 0, -1.5], "w": 8.5, "h": 12, "d": 5, "door": {"style": "rect", "w": 2.2, "h": 3.0}},
+   {"p": "cyl", "at": [5.6, 0, 3.6], "r": 0.5, "h": 1.0, "c": "red"},
+   {"p": "figure", "at": [5.6, 1.0, 3.6], "h": 1.5, "c": "cyan", "rot": -90},
+   {"p": "entrance", "at": [0.0, 0, 1.9], "sign": "star", "sign_gc": "gold", "mat": "magenta", "bloom": "gold", "light": "neon:pink"}
+  ]},
+
+  "ghosts": {"name": "Ghost Gallery", "region": "town", "category": "games", "footprint": [17, 16], "parts": [
+   {"p": "hall", "at": [0, 0, -2.5], "roll": 2, "size": [9, 6.5, 7], "wall": "#7d68a8", "trim": "purpleD", "roof": "mansard", "roofC": "purpleD", "roofH": 3.0, "pane": "glow:lime2", "archWin": true, "door": true},
+   {"p": "rtower", "at": [-4.6, 0, -4.8], "roll": 6, "r": 1.8, "h": 10, "wall": "#7d68a8", "trim": "purpleD", "roof": "cone", "roofC": "purpleD", "pane": "glow:lime2"},
+   {"p": "ghost", "at": [-5.8, 12.9, -4.8], "s": 0.6, "bob": false},
+   {"p": "case", "at": [4.8, 0, 3.8], "inner": "ghost", "w": 1.6, "h": 2.0},
+   {"p": "ghost", "at": [2.6, 10.0, -1.4], "s": 1.0, "phase": 0.0},
+   {"p": "ghost", "at": [-1.8, 10.8, -3.6], "s": 0.8, "phase": 0.5},
+   {"p": "ghost", "at": [5.6, 7.6, -4.0], "s": 0.7, "phase": 0.25},
+   {"p": "lamp", "at": [[-3.0, 0, 3.6]], "h": 3.0, "light": "neon:lime2", "c": "purpleD"},
+   {"p": "entrance", "at": [0.0, 0, 1.9], "w": 4.0, "mat": "violet", "bloom": "violet", "light": "neon:violet", "leaf": "inkG", "sign": "ring", "sign_gc": "violet"}
+  ]},
+
+  "lodge": {"name": "Moderators' Lodge", "region": "town", "category": "vote", "footprint": [17, 16], "parts": [
+   {"p": "hall", "at": [0.6, 0, -2.5], "size": [8.5, 5.5, 7], "wall": "#c98a52", "trim": "woodD", "roof": "gableZ", "roofC": "green", "door": true},
+   {"p": "blk", "at": [-5.4, 0, -4.0], "size": [2.6, 10, 2.6], "c": "woodL"},
+   {"p": "blk", "at": [-5.4, 10, -4.0], "size": [3.0, 0.3, 3.0], "c": "woodD"},
+   {"p": "blk", "at": [[-6.7, 10.3, -2.7], [-4.1, 10.3, -2.7], [-6.7, 10.3, -5.3], [-4.1, 10.3, -5.3]], "size": [0.25, 1.9, 0.25], "c": "woodD"},
+   {"p": "sph", "at": [-5.4, 11.1, -4.0], "r": 0.6, "c": "neon:lime2", "seg": 12},
+   {"p": "roofpart", "at": [-5.4, 12.2, -4.0], "kind": "pyramid", "w": 3.0, "d": 3.0, "h": 1.8, "c": "green", "over": 0.2},
+   {"p": "beam", "at": [-5.4, 11.1, -4.0], "L": 9, "r0": 0.4, "r1": 2.0, "pitch": 10},
+   {"p": "star", "at": [0.6, 7.1, 1.3], "r": 0.8, "c": "gold", "n": 6},
+   {"p": "group", "at": [5.4, 0, 2.6], "rot": -25, "parts": [
+     {"p": "sign", "w": 2.6, "h": 1.4, "post": 1.4, "c": "ink2"},
+     {"p": "glyph", "at": [[-0.8, 2.1, 0.12], [0, 2.1, 0.12]], "kind": "x", "s": 0.6, "c": "red"},
+     {"p": "cyl", "at": [0.8, 2.1, 0.1], "r": 0.28, "h": 0.06, "c": "stoneD", "axis": "z"}]},
+   {"p": "gavel", "at": [-3.2, 0, 4.4], "s": 1.6, "rot": 30},
+   {"p": "entrance", "at": [0.6, 0, 1.9], "sign": "tick", "sign_gc": "gold", "mat": "wood", "bloom": "gold"}
+  ]},
+
+  "kiosk": {"name": "SendRH.com Kiosk", "region": "town", "category": "oracle", "footprint": [16, 16], "parts": [
+   {"p": "rtower", "at": [-1.5, 0, -1.5], "r": 2.8, "h": 4.4, "wall": "ink2", "trim": "lime2", "roof": "dome", "roofC": "lime2", "roofH": 2.4, "win": false, "door": true},
+   {"p": "infoI", "at": [-1.5, 7.2, -1.5], "h": 2.0},
+   {"p": "screen", "at": [0.92, 1.2, -0.1], "rot": 60, "w": 1.4, "h": 1.8, "glow": "glow:cyan"},
+   {"p": "screen", "at": [-3.92, 1.2, -0.1], "rot": -60, "w": 1.4, "h": 1.8, "glow": "glow:gold"},
+   {"p": "screen", "at": [0.92, 1.2, -2.9], "rot": 120, "w": 1.4, "h": 1.8, "glow": "glow:pink"},
+   {"p": "screen", "at": [-3.92, 1.2, -2.9], "rot": -120, "w": 1.4, "h": 1.8, "glow": "glow:lime2"},
+   {"p": "blk", "at": [4.4, 0, -2.0], "size": [0.4, 7.6, 0.4], "c": "iron"},
+   {"p": "shape", "at": [6.0, 6.5, -2.0], "pts": [[-2.4, -0.5], [1.2, -0.5], [1.2, -0.9], [2.4, 0], [1.2, 0.9], [1.2, 0.5], [-2.4, 0.5]], "depth": 0.4, "c": "lime2"},
+   {"p": "chevron", "at": [[4.4, 6.5, -1.75], [5.4, 6.5, -1.75]], "roll": -90, "s": 0.35, "n": 1, "c": "neon:limeDark", "depth": 0.06},
+   {"p": "rocket", "at": [6.0, 7.1, -2.0], "h": 1.6, "roll": -90},
+   {"p": "blk", "at": [4.4, 4.2, -1.75], "size": [3.0, 1.0, 0.3], "c": "gold"},
+   {"p": "entrance", "at": [-1.5, 0, 2.05], "sign": "plus", "sign_gc": "cyan", "mat": "cyan"}
+  ]},
+
+  "season": {"name": "Season Hall", "region": "town", "category": "earn", "footprint": [20, 20], "parts": [
+   {"p": "cyl", "at": [0, 0, -1], "r": 6.2, "h": 4.2, "c": "ink2", "seg": 40},
+   {"p": "tor", "at": [0, 4.25, -1], "R": 6.05, "r": 0.16, "c": "neon:gold", "seg": 40},
+   {"p": "tor", "at": [0, 0.5, -1], "R": 6.25, "r": 0.1, "c": "neon:lime2", "seg": 40},
+   {"p": "door", "at": [0, 0, 5.15], "style": "arch", "w": 2.8, "h": 3.6},
+   {"p": "cyl", "at": [0, 4.2, -1], "r": 4.6, "h": 5.0, "c": "cream", "seg": 32},
+   {"p": "blk", "at": [[4.6, 4.4, -1], [-4.6, 4.4, -1], [0, 4.4, 3.6], [0, 4.4, -5.6]], "rot": [90, 90, 0, 0], "size": [0.18, 4.6, 0.18], "c": "neon:lime2", "r": 0},
+   {"p": "cyl", "at": [0, 9.0, -1], "r": 4.8, "h": 0.4, "c": "gold", "seg": 32},
+   {"p": "cyl", "at": [0, 9.4, -1], "r": 3.4, "h": 4.2, "c": "ink2", "seg": 32},
+   {"p": "cyl", "at": [0, 13.4, -1], "r": 3.7, "h": 0.45, "c": "gold", "seg": 32},
+   {"p": "passtrack", "at": [0, 0, -1], "r0": 5.7, "r1": 4.4, "y0": 4.9, "y1": 13.0, "a0": 200, "turns": 1.15},
+   {"p": "trophy", "at": [0, 13.85, -1], "h": 8.0},
+   {"p": "group", "at": [6.4, 0, 6.2], "rot": -40, "parts": [
+     {"p": "podium", "w": 3.6, "figures": false},
+     {"p": "crown", "at": [0, 1.4, 0], "r": 0.45, "h": 0.35, "points": 5, "c": "gold", "cap": "roofR"},
+     {"p": "crown", "at": [-1.2, 0.95, 0], "r": 0.4, "h": 0.3, "points": 5, "c": "stoneL", "cap": "roofB"},
+     {"p": "crown", "at": [1.2, 0.6, 0], "r": 0.4, "h": 0.3, "points": 5, "c": "copper", "cap": "green"}]},
+   {"p": "lamp", "at": [[-6.6, 0, 6.6], [-8.2, 0, -1.0], [8.2, 0, -1.0], [-6.0, 0, -7.6], [6.0, 0, -7.6]], "h": 3.8, "light": "neon:gold", "c": "ink2"},
+   {"p": "entrance", "at": [0.0, 0, 6.05], "lz": 2.4, "mat": "gold", "bloom": "gold", "sign": "star", "sign_gc": "gold"}
+  ]},
+  "sendling": {"name": "The Hatchery", "region": "sendlings", "category": "mint", "footprint": [16, 16], "parts": [
+   {"p": "blk", "at": [0, 0, -1.5], "size": [8.6, 5.6, 7.4], "c": "#ff8fc8", "r": 0.3},
+   {"p": "blk", "at": [0, 5.5, -1.5], "size": [7.8, 0.12, 6.6], "c": "#2a1d40", "r": 0.0},
+   {"p": "blk", "at": [0, 3.6, -1.5], "size": [8.72, 0.9, 7.52], "c": "lime2", "r": 0.05},
+   {"p": "blk", "at": [1.8, 0, 2.24], "size": [1.3, 5.62, 0.08], "c": "lime2", "r": 0.0},
+   {"p": "blk", "at": [4.34, 0, -1.5], "size": [0.08, 5.62, 1.3], "c": "lime2", "r": 0.0},
+   {"p": "door", "at": [-2.2, 0, 2.2], "style": "arch", "w": 2.0, "h": 3.0},
+   {"p": "group", "at": [0, 5.3, -5.15], "pitch": -16, "parts": [
+     {"p": "blk", "size": [8.9, 5.0, 0.5], "c": "#ff8fc8", "r": 0.2},
+     {"p": "blk", "at": [1.8, 0, 0.26], "size": [1.3, 5.0, 0.06], "c": "lime2", "r": 0.0},
+     {"p": "tor", "at": [[1.15, 5.35, 0], [2.45, 5.35, 0]], "R": 0.62, "r": 0.2, "c": "lime2", "axis": "z", "seg": 16},
+     {"p": "sph", "at": [1.8, 5.2, 0], "r": 0.32, "c": "limeD", "seg": 10}]},
+   {"p": "group", "at": [0.4, 5.6, -1.5], "anim": {"k": "bob", "amp": 0.3, "period": 2}, "parts": [
+     {"p": "tube", "pts": [[0.7, 0.0, 0.0], [0.57, 0.05, 0.41], [0.22, 0.1, 0.67], [-0.22, 0.16, 0.67], [-0.57, 0.21, 0.41], [-0.7, 0.26, 0.0], [-0.57, 0.31, -0.41], [-0.22, 0.36, -0.67], [0.22, 0.42, -0.67], [0.57, 0.47, -0.41], [0.7, 0.52, -0.0], [0.57, 0.57, 0.41], [0.22, 0.62, 0.67], [-0.22, 0.68, 0.67], [-0.57, 0.73, 0.41], [-0.7, 0.78, 0.0], [-0.57, 0.83, -0.41], [-0.22, 0.88, -0.67], [0.22, 0.94, -0.67], [0.57, 0.99, -0.41], [0.7, 1.04, -0.0], [0.57, 1.09, 0.41], [0.22, 1.14, 0.67], [-0.22, 1.2, 0.67], [-0.57, 1.25, 0.41], [-0.7, 1.3, 0.0], [-0.57, 1.35, -0.41], [-0.22, 1.4, -0.67], [0.22, 1.46, -0.67], [0.57, 1.51, -0.41], [0.7, 1.56, -0.0], [0.57, 1.61, 0.41], [0.22, 1.66, 0.67], [-0.22, 1.72, 0.67], [-0.57, 1.77, 0.41], [-0.7, 1.82, 0.0], [-0.57, 1.87, -0.41], [-0.22, 1.92, -0.67], [0.22, 1.98, -0.67], [0.57, 2.03, -0.41], [0.7, 2.08, -0.0], [0.57, 2.13, 0.41], [0.22, 2.18, 0.67], [-0.22, 2.24, 0.67], [-0.57, 2.29, 0.41], [-0.7, 2.34, 0.0], [-0.57, 2.39, -0.41], [-0.22, 2.44, -0.67], [0.22, 2.5, -0.67], [0.57, 2.55, -0.41], [0.7, 2.6, -0.0]], "r": 0.09, "c": "steel", "seg": 6},
+     {"p": "sendling", "at": [0, 2.55, 0], "h": 3.0, "c": "#9b6bff", "pose": "vee"}]},
+   {"p": "heart", "at": [3.0, 10.4, -1.2], "s": 0.9, "c": "neon:pink", "hover": true},
+   {"p": "blk", "at": [6.3, 0, 1.4], "size": [1.9, 1.1, 4.0], "c": "#7d6fae", "r": 0.12},
+   {"p": "sph", "at": [[5.85, 1.45, -0.1], [6.75, 1.45, 1.4]], "r": 0.3, "c": "#9b6bff", "sc": [1, 1.3, 1], "seg": 12},
+   {"p": "sph", "at": [[5.85, 1.45, 0.65], [6.75, 1.45, 2.15]], "r": 0.3, "c": "#6fe0a8", "sc": [1, 1.3, 1], "seg": 12},
+   {"p": "sph", "at": [[5.85, 1.45, 1.4], [6.75, 1.45, -0.1]], "r": 0.3, "c": "#6cc8ff", "sc": [1, 1.3, 1], "seg": 12},
+   {"p": "sph", "at": [[5.85, 1.45, 2.15], [6.75, 1.45, 0.65]], "r": 0.3, "c": "#ffc23a", "sc": [1, 1.3, 1], "seg": 12},
+   {"p": "sph", "at": [[5.85, 1.45, 2.9], [6.75, 1.45, 2.9]], "r": 0.3, "c": "#ff8fc8", "sc": [1, 1.3, 1], "seg": 12},
+   {"p": "blk", "at": [5.9, 0, -4.6], "size": [2.4, 2.1, 2.4], "c": "#6cc8ff", "r": 0.15},
+   {"p": "blk", "at": [5.9, 0, -4.6], "size": [2.46, 2.12, 0.5], "c": "pink", "r": 0.0},
+   {"p": "blk", "at": [5.9, 2.1, -4.6], "size": [1.6, 1.5, 1.6], "c": "#ffc23a", "r": 0.12},
+   {"p": "blk", "at": [5.9, 2.1, -4.6], "size": [0.4, 1.52, 1.64], "c": "lime2", "r": 0.0},
+   {"p": "coinpile", "at": [3.9, 0, 5.4], "r": 1.0, "h": 0.55, "n": 6, "coinR": 0.32},
+   {"p": "lamp", "at": [[-6.4, 0, 5.8], [-6.4, 0, -5.8]], "h": 3.2, "light": "neon:violet", "c": "ink2"},
+   {"p": "entrance", "at": [-2.2, 0, 3.1], "sign": "heart", "sign_gc": "pink", "light": "neon:violet", "bloom": "pink", "mat": "violet"}
+  ]},
+  "wardrobe": {"name": "The Fitting Room", "region": "sendlings", "category": "market", "footprint": [16, 16], "parts": [
+   {"p": "hall", "at": [0, 0, -2], "size": [9.4, 3.6, 7], "wall": "cream", "trim": "#7d6fae", "roof": "none", "pane": "glow:goldL", "door": true},
+   {"p": "awning", "at": [0, 3.3, 1.5], "w": 9.6, "d": 1.3, "h": 0.5, "c1": "#6fe0a8", "c2": "white", "n": 9},
+   {"p": "blk", "at": [0, 3.8, -2.4], "size": [7.2, 7.6, 5.0], "c": "#6fe0a8", "r": 0.25},
+   {"p": "blk", "at": [-1.8, 4.2, 0.12], "size": [3.3, 6.8, 0.1], "c": "#2a1d40", "r": 0.0},
+   {"p": "cyl", "at": [-3.35, 10.2, 0.2], "r": 0.07, "h": 3.1, "c": "gold", "axis": "x", "seg": 8},
+   {"p": "blk", "at": [-2.9, 7.4, 0.28], "size": [0.62, 2.8, 0.22], "c": "#ff8fc8", "r": 0.12},
+   {"p": "blk", "at": [-2.1, 8.3, 0.28], "size": [0.62, 1.9, 0.22], "c": "#6cc8ff", "r": 0.12},
+   {"p": "blk", "at": [-1.3, 7.1, 0.28], "size": [0.62, 3.1, 0.22], "c": "#ffc23a", "r": 0.12},
+   {"p": "blk", "at": [-0.5, 8.1, 0.28], "size": [0.62, 2.1, 0.22], "c": "#9b6bff", "r": 0.12},
+   {"p": "blk", "at": [-3.62, 4.2, 1.75], "size": [0.24, 6.8, 3.3], "c": "#6fe0a8", "r": 0.1},
+   {"p": "sph", "at": [-3.48, 7.6, 1.75], "r": 1.0, "c": "glass:diaL", "sc": [0.08, 2.3, 1.1], "seg": 16},
+   {"p": "blk", "at": [1.8, 4.2, 0.12], "size": [3.4, 6.8, 0.12], "c": "#8ff0c0", "r": 0.05},
+   {"p": "sph", "at": [1.8, 7.6, 0.2], "r": 1.0, "c": "gold", "sc": [1.15, 2.2, 0.08], "seg": 18},
+   {"p": "sph", "at": [1.8, 7.6, 0.25], "r": 1.0, "c": "glass:diaL", "sc": [0.98, 2.02, 0.08], "seg": 18},
+   {"p": "sph", "at": [0.35, 7.4, 0.3], "r": 0.16, "c": "gold", "seg": 8},
+   {"p": "blk", "at": [[3.62, 4.6, -2.4], [3.62, 6.4, -2.4], [3.62, 8.2, -2.4]], "size": [0.1, 1.4, 4.0], "c": "#8ff0c0", "r": 0.04},
+   {"p": "sph", "at": [[3.72, 5.3, -2.4], [3.72, 7.1, -2.4], [3.72, 8.9, -2.4]], "r": 0.16, "c": "gold", "seg": 8},
+   {"p": "blk", "at": [0, 11.4, -2.4], "size": [8.0, 0.6, 5.8], "c": "cream", "r": 0.15},
+   {"p": "group", "at": [0, 12.0, -2.4], "anim": {"k": "bob", "amp": 0.15, "period": 4}, "parts": [
+     {"p": "cyl", "r": 3.3, "h": 0.3, "c": "#9b6bff", "seg": 28},
+     {"p": "cyl", "at": [0, 0.3, 0], "r": 2.05, "h": 3.4, "c": "#9b6bff", "seg": 24},
+     {"p": "cyl", "at": [0, 0.3, 0], "r": 2.1, "h": 0.7, "c": "lime2", "seg": 24}]},
+   {"p": "tag", "at": [3.9, 10.4, 0.7], "s": 0.7, "c": "lime2"},
+   {"p": "cyl", "at": [5.3, 0, 4.4], "r": 0.7, "h": 0.2, "c": "ink2", "seg": 16},
+   {"p": "cyl", "at": [5.3, 0.2, 4.4], "r": 0.1, "h": 1.0, "c": "ink2", "seg": 8},
+   {"p": "sendling", "at": [5.3, 1.2, 4.4], "h": 2.0, "c": "#c9c3d8"},
+   {"p": "cyl", "at": [5.3, 3.15, 4.4], "r": 0.42, "r2": 0.0, "h": 1.1, "c": "pink", "seg": 14},
+   {"p": "sph", "at": [5.3, 4.3, 4.4], "r": 0.17, "c": "lime2", "seg": 8},
+   {"p": "entrance", "at": [0.0, 0, 2.4], "sign": "star", "sign_gc": "pink", "light": "neon:violet", "bloom": "pink", "mat": "violet"}
+  ]},
+  "workshop": {"name": "Toy Workshop", "region": "sendlings", "category": "craft", "footprint": [17, 16], "parts": [
+   {"p": "hall", "at": [0, 0, -2], "size": [10, 5, 7], "wall": "#6cc8ff", "trim": "cream", "roof": "none", "pane": "glow:goldL", "door": true},
+   {"p": "shape", "at": [-5.0, 5.2, -2], "pts": [[0, 0], [3.33, 2.2], [3.33, 0]], "depth": 7.2, "c": "#ffc23a"},
+   {"p": "blk", "at": [-1.73, 5.25, -2], "size": [0.08, 2.0, 6.7], "c": "glow:goldL", "r": 0.0},
+   {"p": "shape", "at": [-1.67, 5.2, -2], "pts": [[0, 0], [3.33, 2.2], [3.33, 0]], "depth": 7.2, "c": "#ffc23a"},
+   {"p": "blk", "at": [1.61, 5.25, -2], "size": [0.08, 2.0, 6.7], "c": "glow:goldL", "r": 0.0},
+   {"p": "shape", "at": [1.67, 5.2, -2], "pts": [[0, 0], [3.33, 2.2], [3.33, 0]], "depth": 7.2, "c": "#ffc23a"},
+   {"p": "blk", "at": [4.94, 5.25, -2], "size": [0.08, 2.0, 6.7], "c": "glow:goldL", "r": 0.0},
+   {"p": "chimney", "at": [-4.0, 5.2, -4.6], "h": 3.2, "c": "#b8604e", "smoke": true},
+   {"p": "gear", "at": [3.3, 3.0, 1.65], "r": 0.85, "t": 0.25, "teeth": 10, "c": "brass", "spin": true, "axis": "z"},
+   {"p": "cyl", "at": [-0.2, 7.3, -2], "r": 1.3, "h": 0.25, "c": "steel", "seg": 20},
+   {"p": "tube", "pts": [[0.75, 7.55, -2.0], [0.57, 7.61, -1.44], [0.09, 7.67, -1.1], [-0.49, 7.72, -1.1], [-0.97, 7.78, -1.44], [-1.15, 7.84, -2.0], [-0.97, 7.9, -2.56], [-0.49, 7.96, -2.9], [0.09, 8.01, -2.9], [0.57, 8.07, -2.56], [0.75, 8.13, -2.0], [0.57, 8.19, -1.44], [0.09, 8.25, -1.1], [-0.49, 8.3, -1.1], [-0.97, 8.36, -1.44], [-1.15, 8.42, -2.0], [-0.97, 8.48, -2.56], [-0.49, 8.54, -2.9], [0.09, 8.59, -2.9], [0.57, 8.65, -2.56], [0.75, 8.71, -2.0], [0.57, 8.77, -1.44], [0.09, 8.83, -1.1], [-0.49, 8.88, -1.1], [-0.97, 8.94, -1.44], [-1.15, 9.0, -2.0], [-0.97, 9.06, -2.56], [-0.49, 9.12, -2.9], [0.09, 9.17, -2.9], [0.57, 9.23, -2.56], [0.75, 9.29, -2.0], [0.57, 9.35, -1.44], [0.09, 9.41, -1.1], [-0.49, 9.46, -1.1], [-0.97, 9.52, -1.44], [-1.15, 9.58, -2.0], [-0.97, 9.64, -2.56], [-0.49, 9.7, -2.9], [0.09, 9.75, -2.9], [0.57, 9.81, -2.56], [0.75, 9.87, -2.0], [0.57, 9.93, -1.44], [0.09, 9.99, -1.1], [-0.49, 10.04, -1.1], [-0.97, 10.1, -1.44], [-1.15, 10.16, -2.0], [-0.97, 10.22, -2.56], [-0.49, 10.28, -2.9], [0.09, 10.33, -2.9], [0.57, 10.39, -2.56], [0.75, 10.45, -2.0]], "r": 0.13, "c": "steel", "seg": 6},
+   {"p": "cyl", "at": [-0.2, 10.45, -2], "r": 1.3, "h": 0.25, "c": "steel", "seg": 20},
+   {"p": "group", "at": [-0.2, 10.7, -2], "anim": {"k": "rock", "amp": 6, "period": 4}, "parts": [
+     {"p": "sph", "at": [0, 1.25, 0], "r": 1.25, "c": "cream", "seg": 20},
+     {"p": "dome", "at": [0, 1.25, 0], "r": 1.28, "c": "#ff8fc8", "seg": 20},
+     {"p": "tor", "at": [0, 1.25, 0], "R": 1.27, "r": 0.07, "c": "ink2", "seg": 24}]},
+   {"p": "blk", "at": [6.4, 0, -1.2], "size": [1.9, 2.2, 1.9], "c": "#b69cff", "r": 0.18},
+   {"p": "glyph", "at": [6.4, 1.1, -0.24], "kind": "ring", "s": 1.1, "c": "white"},
+   {"p": "chute", "pts": [[6.1, 2.2, -1.2], [5.15, 3.4, -1.2]], "w": 0.7, "c": "steel"},
+   {"p": "sph", "at": [5.8, 2.9, -1.2], "r": 0.34, "c": "#ff9a3c", "seg": 12},
+   {"p": "blk", "at": [4.6, 0, 4.4], "size": [3.0, 1.1, 1.4], "c": "woodL", "r": 0.1},
+   {"p": "sendling", "at": [3.95, 1.1, 4.4], "h": 1.1, "c": "#e8e4f0"},
+   {"p": "hammer", "at": [5.3, 2.6, 4.4], "L": 1.2, "swing": true, "head": "steel", "handle": "woodL"},
+   {"p": "lamp", "at": [[-6.6, 0, 5.4]], "h": 3.2, "light": "neon:violet", "c": "ink2"},
+   {"p": "entrance", "at": [0.0, 0, 2.4], "sign": "bolt", "sign_gc": "gold", "light": "neon:violet", "bloom": "pink", "mat": "violet"}
+  ]},
+  "prizeDraw": {"name": "Prize Booth", "region": "sendlings", "category": "games", "footprint": [16, 16], "parts": [
+   {"p": "blk", "at": [0, 0, -4.1], "size": [9.2, 5.2, 0.6], "c": "#6f86ff", "r": 0.15},
+   {"p": "blk", "at": [[-3.0, 0, 0.4], [3.0, 0, 0.4]], "size": [3.2, 2.0, 2.6], "c": "cream", "r": 0.15},
+   {"p": "blk", "at": [[-4.15, 0, 1.72], [-3.35, 0, 1.72], [-2.55, 0, 1.72], [-1.75, 0, 1.72], [1.75, 0, 1.72], [2.55, 0, 1.72], [3.35, 0, 1.72], [4.15, 0, 1.72]], "size": [0.4, 2.0, 0.06], "c": "#ff8fc8", "r": 0.0},
+   {"p": "blk", "at": [[-3.0, 2.0, 0.4], [3.0, 2.0, 0.4]], "size": [3.4, 0.18, 2.8], "c": "gold", "r": 0.05},
+   {"p": "door", "at": [0, 0, 1.0], "style": "rect", "w": 1.8, "h": 2.6},
+   {"p": "blk", "at": [[-4.4, 0, 1.6], [4.4, 0, 1.6], [-4.4, 0, -3.8], [4.4, 0, -3.8]], "size": [0.26, 5.2, 0.26], "c": "ink2", "r": 0.05},
+   {"p": "roofpart", "at": [0, 5.2, -1.1], "kind": "hip", "w": 9.0, "d": 5.6, "h": 1.5, "c": "#ff8fc8"},
+   {"p": "awning", "at": [0, 5.15, 1.85], "w": 9.4, "d": 0.9, "h": 0.4, "c1": "#ff8fc8", "c2": "white", "n": 9},
+   {"p": "blk", "at": [[-1.9, 6.4, -1.1], [1.9, 6.4, -1.1]], "size": [0.28, 3.1, 0.28], "c": "gold", "r": 0.06},
+   {"p": "group", "at": [0, 9.5, -1.1], "anim": {"k": "spin", "axis": "x", "period": 4}, "parts": [
+     {"p": "cyl", "at": [-1.5, 0, 0], "r": 2.0, "h": 3.0, "c": "glass:violet", "seg": 6, "axis": "x", "bev": 0.0},
+     {"p": "tor", "at": [[-1.5, 0, 0], [1.5, 0, 0]], "R": 2.0, "r": 0.13, "c": "gold", "axis": "x", "seg": 6, "sseg": 6},
+     {"p": "blk", "at": [-0.9, 0.5, 0.4], "size": [0.7, 0.4, 0.08], "c": "pink", "r": 0.0, "rot": 0},
+     {"p": "blk", "at": [0.2, -0.6, 0.9], "size": [0.7, 0.4, 0.08], "c": "white", "r": 0.0, "rot": 30},
+     {"p": "blk", "at": [0.8, 0.7, -0.6], "size": [0.7, 0.4, 0.08], "c": "lime2", "r": 0.0, "rot": 60},
+     {"p": "blk", "at": [-0.5, -0.4, -0.9], "size": [0.7, 0.4, 0.08], "c": "pink", "r": 0.0, "rot": 90},
+     {"p": "blk", "at": [1.0, 0.1, 0.3], "size": [0.7, 0.4, 0.08], "c": "gold", "r": 0.0, "rot": 120},
+     {"p": "blk", "at": [-1.0, -0.8, 0.2], "size": [0.7, 0.4, 0.08], "c": "white", "r": 0.0, "rot": 150}]},
+   {"p": "cyl", "at": [1.9, 9.5, -1.1], "r": 0.1, "h": 0.9, "c": "steel", "axis": "x", "seg": 8},
+   {"p": "sph", "at": [2.85, 9.5, -0.5], "r": 0.26, "c": "red", "seg": 10},
+   {"p": "blk", "at": [-3.6, 2.18, 0.3], "size": [1.1, 1.0, 1.1], "c": "#9b6bff", "r": 0.1},
+   {"p": "blk", "at": [-3.6, 2.18, 0.3], "size": [0.3, 1.02, 1.14], "c": "lime2", "r": 0.0},
+   {"p": "blk", "at": [-2.3, 2.18, 0.6], "size": [0.9, 0.8, 0.9], "c": "#6fe0a8", "r": 0.1},
+   {"p": "coinpile", "at": [3.0, 2.18, 0.4], "r": 0.9, "h": 0.45, "n": 5, "coinR": 0.28},
+   {"p": "group", "at": [5.6, 3.2, 3.6], "anim": {"k": "hover", "amp": 0.3}, "parts": [
+     {"p": "blk", "size": [1.0, 0.55, 0.1], "c": "#ff8fc8", "r": 0.04, "rot": 20}]},
+   {"p": "lamp", "at": [[-6.4, 0, 5.6], [6.4, 0, 5.6]], "h": 3.2, "light": "neon:pink", "c": "ink2"},
+   {"p": "entrance", "at": [0.0, 0, 1.9], "pz": 1.2, "sign": "star4", "sign_gc": "gold", "light": "neon:violet", "bloom": "pink", "mat": "violet"}
+  ]},
+  "rally": {"name": "Rally Stadium", "region": "sendlings", "category": "earn", "footprint": [20, 18], "parts": [
+   {"p": "cyl", "at": [0, 0, 0], "r": 5.6, "h": 0.25, "c": "#7d6fae", "seg": 40},
+   {"p": "cyl", "at": [0, 0.01, 0], "r": 3.8, "h": 0.3, "c": "greenL", "seg": 32},
+   {"p": "tor", "at": [0, 0.27, 0], "R": 4.4, "r": 0.05, "c": "white", "seg": 40, "sseg": 4},
+   {"p": "tor", "at": [0, 0.27, 0], "R": 5.0, "r": 0.05, "c": "white", "seg": 40, "sseg": 4},
+   {"p": "blk", "at": [0, 0.26, 4.7], "size": [0.32, 0.04, 1.8], "c": "white", "r": 0.0},
+   {"p": "group", "at": [0, 0.27, 0], "anim": {"k": "spin", "period": 8}, "parts": [
+     {"p": "sendling", "at": [4.65, 0, 0.0], "rot": 0, "h": 1.3, "c": "#ff8fc8"},
+     {"p": "sendling", "at": [-2.32, 0, 4.03], "rot": -120, "h": 1.3, "c": "#6fe0a8"},
+     {"p": "sendling", "at": [-2.33, 0, -4.03], "rot": -240, "h": 1.3, "c": "#ffc23a"}]},
+   {"p": "tiers", "at": [0, 0, 0], "R": 6.0, "n": 3, "rise": 0.8, "run": 0.9, "arc": 170, "c": "#6f86ff", "crowd": 0.26},
+   {"p": "blk", "at": [[-2.7, 0, -8.5], [2.7, 0, -8.5]], "size": [0.3, 5.4, 0.3], "c": "ink2", "r": 0.05},
+   {"p": "blk", "at": [0, 5.2, -8.5], "size": [6.8, 3.6, 0.4], "c": "ink2", "r": 0.12},
+   {"p": "blk", "at": [-2.0, 5.6, -8.25], "size": [1.1, 2.4, 0.12], "c": "neon:gold", "r": 0.04},
+   {"p": "blk", "at": [0, 5.6, -8.25], "size": [1.1, 1.6, 0.12], "c": "neon:pink", "r": 0.04},
+   {"p": "blk", "at": [2.0, 5.6, -8.25], "size": [1.1, 2.0, 0.12], "c": "neon:lime2", "r": 0.04},
+   {"p": "star", "at": [-2.0, 8.4, -8.2], "r": 0.42, "c": "gold", "depth": 0.2},
+   {"p": "heart", "at": [0, 8.4, -8.2], "s": 0.75, "c": "pink", "depth": 0.2},
+   {"p": "star", "at": [2.0, 8.4, -8.2], "r": 0.42, "c": "lime2", "depth": 0.2},
+   {"p": "door", "at": [0, 0, 7.0], "style": "gate", "w": 3.0, "h": 3.8},
+   {"p": "podium", "at": [6.9, 0, 4.6], "rot": -30, "w": 3.0, "figures": false},
+   {"p": "sendling", "at": [6.9, 1.4, 4.6], "rot": -30, "h": 1.5, "c": "#6cc8ff", "pose": "vee"},
+   {"p": "coinpile", "at": [7.6, 0, 1.6], "r": 0.9, "h": 0.5, "n": 5, "coinR": 0.28},
+   {"p": "flag", "at": [-6.8, 0, 4.4], "h": 5.0, "w": 1.8, "fh": 1.1, "c": "ink2", "glyph": "star", "gc": "white", "wave": true},
+   {"p": "entrance", "at": [0.0, 0, 7.9], "lamps": false, "doormat": false, "pw": 2.6, "pz": 0.0, "bloom": "pink"}
+  ]},
+  "rental": {"name": "Buddy Board", "region": "sendlings", "category": "lend", "footprint": [16, 16], "parts": [
+   {"p": "hall", "at": [-1.6, 0, -2.6], "size": [7, 4.2, 6], "wall": "cream", "trim": "#7d6fae", "roof": "gable", "roofC": "#b69cff", "door": true},
+   {"p": "blk", "at": [-1.6, 6.0, -2.6], "size": [0.16, 2.2, 0.16], "c": "ink2", "r": 0.0},
+   {"p": "cyl", "at": [-1.6, 8.9, -2.75], "r": 1.15, "h": 0.12, "c": "ink2", "axis": "z", "seg": 24},
+   {"p": "piechart", "at": [-1.6, 8.9, -2.6], "r": 1.0, "cols": ["gold", "lime2", "pink", "cream"]},
+   {"p": "blk", "at": [[2.0, 0, 2.3], [7.0, 0, 2.3]], "size": [0.3, 2.4, 0.3], "c": "woodD", "r": 0.05},
+   {"p": "blk", "at": [4.5, 2.2, 2.3], "size": [6.0, 5.0, 0.36], "c": "#c99a62", "r": 0.1},
+   {"p": "blk", "at": [4.5, 7.2, 2.3], "size": [6.4, 0.4, 0.6], "c": "#b69cff", "r": 0.1},
+   {"p": "blk", "at": [[2.6, 2.8, 2.5], [4.5, 2.7, 2.5], [6.4, 2.85, 2.5], [2.6, 4.9, 2.5], [4.5, 4.95, 2.5], [6.4, 4.85, 2.5]], "size": [1.3, 1.7, 0.06], "c": "white", "r": 0.0},
+   {"p": "cyl", "at": [[2.6, 3.55, 2.55], [6.4, 5.6, 2.55]], "r": 0.38, "h": 0.06, "c": "#ff8fc8", "axis": "z", "seg": 14},
+   {"p": "cyl", "at": [[4.5, 3.45, 2.55], [2.6, 5.65, 2.55]], "r": 0.38, "h": 0.06, "c": "#6fe0a8", "axis": "z", "seg": 14},
+   {"p": "cyl", "at": [[6.4, 3.6, 2.55], [4.5, 5.7, 2.55]], "r": 0.38, "h": 0.06, "c": "#ffc23a", "axis": "z", "seg": 14},
+   {"p": "sph", "at": [[2.6, 4.45, 2.58], [4.5, 4.35, 2.58], [6.4, 4.5, 2.58], [2.6, 6.55, 2.58], [4.5, 6.6, 2.58], [6.4, 6.5, 2.58]], "r": 0.12, "c": "gold", "seg": 8},
+   {"p": "hourglass", "at": [6.6, 0, -4.0], "h": 1.8, "r": 0.6},
+   {"p": "sendling", "at": [-5.6, 0, 4.4], "rot": 30, "h": 2.0, "c": "#ff8fc8", "pose": "vee"},
+   {"p": "group", "at": [-6.6, 0, 1.8], "anim": {"k": "bob", "amp": 0.25, "period": 2}, "parts": [
+     {"p": "sendling", "rot": 40, "h": 1.8, "c": "#6fe0a8"}]},
+   {"p": "lamp", "at": [[6.6, 0, 6.0]], "h": 3.2, "light": "neon:violet", "c": "ink2"},
+   {"p": "entrance", "at": [-1.6, 0, 1.3], "sign": "heart", "sign_gc": "cyan", "light": "neon:violet", "bloom": "pink", "mat": "violet"}
+  ]}
+ },
+
+ "props": {
+  "sendBlock": {"parts": [
+   {"p": "blk", "size": [1.2, 1.2, 1.2], "c": "lime", "r": 0.16, "seg": 3},
+   {"p": "group", "at": [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], "rot": [0, 90, 180, 270], "parts": [
+     {"p": "glyph", "at": [0, 0.6, 0.61], "kind": "S", "s": 0.72, "c": "limeDark", "depth": 0.06},
+     {"p": "sph", "at": [[-0.44, 1.04, 0.6], [0.44, 1.04, 0.6], [-0.44, 0.16, 0.6], [0.44, 0.16, 0.6]], "r": 0.06, "c": "limeDark", "seg": 8}]}
+  ]},
+  "shard": {"parts": [
+   {"p": "group", "at": [0, 0.42, 0], "anim": {"k": "hover", "amp": 0.06}, "parts": [
+     {"p": "gemp", "r": 0.14, "h": 0.72, "c": "gem:dia", "kind": "shard"},
+     {"p": "gemp", "at": [0.1, -0.14, 0.04], "r": 0.07, "h": 0.32, "c": "gem:diaL", "kind": "shard", "roll": -25}]}
+  ]},
+  "star": {"parts": [
+   {"p": "shape", "at": [0, 0.6, 0], "pts": [[0.0, 0.55], [0.13, 0.18], [0.52, 0.17], [0.21, -0.07], [0.32, -0.45], [0.0, -0.22], [-0.32, -0.45], [-0.21, -0.07], [-0.52, 0.17], [-0.13, 0.18]], "depth": 0.42, "c": "gold", "bev": 0.09},
+   {"p": "sph", "at": [[-0.12, 0.66, 0.2], [0.12, 0.66, 0.2]], "r": 0.085, "c": "eyeWhite", "sc": [1, 1.3, 0.5], "seg": 10},
+   {"p": "sph", "at": [[-0.12, 0.645, 0.245], [0.12, 0.645, 0.245]], "r": 0.045, "c": "pupil", "sc": [1, 1.15, 0.5], "seg": 8},
+   {"p": "sph", "at": [[-0.14, 0.69, 0.265], [0.1, 0.69, 0.265]], "r": 0.016, "c": "neon:white", "seg": 6},
+   {"p": "sph", "at": [0, 0.52, 0.22], "r": 0.05, "c": "pupil", "sc": [1.4, 0.6, 0.4], "seg": 8},
+   {"p": "sph", "at": [[-0.22, 0.55, 0.2], [0.22, 0.55, 0.2]], "r": 0.04, "c": "blush", "sc": [1.2, 0.7, 0.4], "seg": 6}
+  ]},
+  "saveCrystal": {"parts": [
+   {"p": "lathe", "prof": [[0.8, 0], [0.85, 0.15], [0.55, 0.3], [0.42, 0.9], [0.68, 1.05], [0.7, 1.15], [0, 1.15]], "c": "ink2"},
+   {"p": "tor", "at": [0, 1.12, 0], "R": 0.62, "r": 0.05, "c": "neon:lime2"},
+   {"p": "tor", "at": [0, 0.1, 0], "R": 0.83, "r": 0.04, "c": "neon:lime2"},
+   {"p": "group", "at": [0, 2.15, 0], "anim": {"k": "hover", "amp": 0.15}, "parts": [
+     {"p": "gemp", "r": 0.36, "h": 1.5, "c": "gem:dia", "kind": "shard"}]}
+  ]},
+  "warpRing": {"parts": [
+   {"p": "cyl", "r": 1.6, "h": 0.3, "c": "ink2", "seg": 32},
+   {"p": "tor", "at": [0, 0.32, 0], "R": 1.45, "r": 0.06, "c": "neon:cyan", "seg": 32},
+   {"p": "blk", "at": [[-2.0, 0.3, 0], [2.0, 0.3, 0]], "size": [0.4, 2.2, 0.5], "c": "ink2"},
+   {"p": "tor", "at": [0, 2.6, 0], "R": 1.95, "r": 0.22, "c": "neon:cyan", "axis": "z", "seg": 40},
+   {"p": "tor", "at": [0, 2.6, 0], "R": 1.55, "r": 0.1, "c": "neon:magenta", "axis": "z", "seg": 32, "anim": {"k": "spin", "axis": "z", "period": 4}},
+   {"p": "sph", "at": [[0, 4.55, 0], [0, 0.65, 0]], "r": 0.16, "c": "neon:lime2", "seg": 8}
+  ]},
+  "neonPalm": {"parts": [
+   {"p": "tree", "kind": "palm", "h": 5.6, "c": "teal", "trunk": "woodD"},
+   {"p": "tor", "at": [[0, 1.0, 0], [0, 3.0, 0]], "R": 0.33, "r": 0.06, "c": "neon:magenta"},
+   {"p": "tor", "at": [[0, 2.0, 0], [0, 4.0, 0]], "R": 0.3, "r": 0.06, "c": "neon:cyan"},
+   {"p": "sph", "at": [[0.25, 4.6, 0.1], [-0.2, 4.55, 0.18], [0.0, 4.5, -0.25]], "r": 0.22, "c": "neon:magenta", "seg": 8}
+  ]},
+  "crystalTree": {"parts": [
+   {"p": "cyl", "r": 0.3, "r2": 0.16, "h": 2.2, "c": "obsid", "seg": 8},
+   {"p": "crystals", "at": [0, 2.0, 0], "n": 4, "h": 2.2, "c": "gem:dia", "spread": 0.55},
+   {"p": "crystals", "at": [0.6, 0, 0.3], "n": 2, "h": 0.7, "c": "gem:diaL", "spread": 0.2}
+  ]},
+  "dataPillar": {"parts": [
+   {"p": "blk", "size": [1.6, 0.3, 1.6], "c": "ink2"},
+   {"p": "box", "at": [0, 2.75, 0], "size": [1.3, 5.0, 1.3], "c": "ink", "r": 0.08},
+   {"p": "box", "at": [0, 2.75, 0], "size": [1.36, 4.6, 1.36], "c": "neon:rain", "r": 0, "uv": true},
+   {"p": "blk", "at": [0, 5.05, 0], "size": [1.5, 0.35, 1.5], "c": "ink2"},
+   {"p": "blk", "at": [[-0.69, 0.3, -0.69], [0.69, 0.3, -0.69], [-0.69, 0.3, 0.69], [0.69, 0.3, 0.69]], "size": [0.08, 4.8, 0.08], "c": "neon:lime2", "r": 0}
+  ]},
+  "signpost": {"parts": [
+   {"p": "signpost", "h": 3.0, "arrows": [["lime2", 20], ["gold", -160]], "post": "ink2"}
+  ]},
+  "lamp": {"parts": [
+   {"p": "lamp", "h": 3.4, "light": "neon:lime2", "c": "ink2"}
+  ]},
+  "bench": {"parts": [
+   {"p": "bench", "w": 2.4, "c": "woodL", "leg": "ink2"}
+  ]},
+  "bush": {"parts": [
+   {"p": "sph", "at": [[0, 0.55, 0], [0.5, 0.42, 0.2], [-0.45, 0.4, -0.1]], "r": 0.6, "c": "greenL", "seg": 14},
+   {"p": "sph", "at": [[0.2, 0.95, 0.35], [-0.3, 0.75, 0.45]], "r": 0.12, "c": "neon:pink", "seg": 8}
+  ]},
+  "rock": {"parts": [
+   {"p": "rock", "s": 1.0, "c": "stoneD"}
+  ]},
+  "fence": {"parts": [
+   {"p": "fence", "L": 3.0, "h": 1.0, "c": "ink2", "rail": "lime2", "n": 3}
+  ]},
+  "bridge": {"parts": [
+   {"p": "blk", "at": [0, -0.5, 0], "size": [4, 0.5, 8], "c": "ink2"},
+   {"p": "blk", "at": [[-2.0, -0.28, 0], [2.0, -0.28, 0]], "size": [0.08, 0.08, 8], "c": "neon:lime2", "r": 0},
+   {"p": "tor", "at": [[-1.7, -4.4, 0], [1.7, -4.4, 0]], "R": 3.85, "r": 0.2, "c": "gold", "axis": "x", "arc": 180, "a0": 90, "seg": 24},
+   {"p": "blk", "at": [[-1.85, 0, -3.6], [-1.85, 0, -1.2], [-1.85, 0, 1.2], [-1.85, 0, 3.6], [1.85, 0, -3.6], [1.85, 0, -1.2], [1.85, 0, 1.2], [1.85, 0, 3.6]], "size": [0.2, 1.0, 0.2], "c": "gold"},
+   {"p": "blk", "at": [[-1.85, 0.95, 0], [1.85, 0.95, 0]], "size": [0.16, 0.12, 8], "c": "neon:lime2", "r": 0}
+  ]},
+  "tallGrass": {"parts": [
+   {"p": "cyl", "at": [0, 0, 0], "r": 0.09, "r2": 0, "h": 1.1, "c": "green", "seg": 6, "bev": 0},
+   {"p": "cyl", "at": [0.22, 0, 0.1], "r": 0.08, "r2": 0, "h": 0.9, "c": "greenL", "seg": 6, "bev": 0, "roll": -14},
+   {"p": "cyl", "at": [-0.2, 0, 0.16], "r": 0.08, "r2": 0, "h": 0.95, "c": "green", "seg": 6, "bev": 0, "roll": 12, "pitch": 8},
+   {"p": "cyl", "at": [0.08, 0, -0.22], "r": 0.08, "r2": 0, "h": 0.85, "c": "greenL", "seg": 6, "bev": 0, "pitch": -14},
+   {"p": "cyl", "at": [-0.22, 0, -0.14], "r": 0.07, "r2": 0, "h": 0.8, "c": "green", "seg": 6, "bev": 0, "roll": 16, "pitch": -8},
+   {"p": "cyl", "at": [0.26, 0, -0.12], "r": 0.07, "r2": 0, "h": 0.75, "c": "green", "seg": 6, "bev": 0, "roll": -18, "pitch": -10},
+   {"p": "cyl", "at": [0.04, 0, 0.26], "r": 0.06, "r2": 0, "h": 1.05, "c": "neon:lime2", "seg": 6, "bev": 0, "pitch": 12},
+   {"p": "cyl", "at": [-0.08, 0, -0.04], "r": 0.05, "r2": 0, "h": 1.25, "c": "neon:lime2", "seg": 6, "bev": 0, "roll": 6}
+  ]},
+  "captureCube": {"parts": [
+   {"p": "blk", "size": [0.5, 0.5, 0.5], "c": "neon:lime", "r": 0.07, "seg": 2},
+   {"p": "group", "at": [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], "rot": [0, 90, 180, 270], "parts": [
+     {"p": "box", "at": [[0, 0.39, 0.25], [0.07, 0.39, 0.25], [-0.07, 0.32, 0.25], [0, 0.25, 0.25], [0.07, 0.18, 0.25], [-0.07, 0.11, 0.25], [0, 0.11, 0.25]],
+      "size": [0.068, 0.068, 0.03], "c": "limeDark", "r": 0}]},
+   {"p": "group", "at": [0, 0.5, 0], "pitch": -90, "parts": [
+     {"p": "box", "at": [[0, 0.14, 0], [0.07, 0.14, 0], [-0.07, 0.07, 0], [0, 0, 0], [0.07, -0.07, 0], [-0.07, -0.14, 0], [0, -0.14, 0]],
+      "size": [0.068, 0.068, 0.03], "c": "limeDark", "r": 0}]}
+  ]}
+ }
+}

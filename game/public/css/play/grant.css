@@ -1,0 +1,58 @@
+/* The Grants Council's play layer: parchment scrolls, a wax seal, the treasury chest. */
+.scene[data-loc="grant"] .play-grid > * { min-width: 0; }
+.pl-grant-k { font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-mute); font-size: max(var(--text-floor), 0.72rem); }
+.pl-grant-text { width: 100%; resize: vertical; min-height: 4.2em; line-height: 1.45; }
+.pl-grant-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; align-items: end; }
+.pl-grant-ms { display: grid; grid-template-columns: 2rem minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1fr) auto; gap: 0.5rem; align-items: end; }
+.pl-grant-ms > button { justify-self: start; margin-bottom: 0.1rem; }
+.pl-grant-ms-n { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--gold); color: var(--on-gold); font-weight: 400; font-size: max(var(--text-floor), 1rem); margin-bottom: 0.45rem; }
+.pl-grant-empty { display: grid; justify-items: center; gap: 0.3rem; text-align: center; color: var(--text-dim); padding: 0.6rem; }
+.pl-grant-empty span { font-size: max(var(--text-floor), 2.6rem); }
+
+/* the chest */
+.pl-grant-chest { width: min(100%, 260px); margin: 0 auto; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.5)); }
+.pl-grant-chest-lid { height: 34px; border-radius: 60px 60px 6px 6px; background: linear-gradient(180deg, #a86b2f, #6e4219); border: 3px solid #e0a64a; border-bottom-width: 2px; }
+.pl-grant-chest-body { display: grid; justify-items: center; gap: 0.1rem; padding: 0.7rem 0.6rem 0.8rem; border-radius: 0 0 10px 10px; background: repeating-linear-gradient(90deg, #7a4a1e 0 26px, #6a3f18 26px 30px); border: 3px solid #e0a64a; border-top: 0; }
+.pl-grant-chest-body b { font-weight: 400; font-size: max(var(--text-floor), 1.35rem); color: #ffe9b3; text-shadow: 0 0 10px rgba(255, 179, 64, 0.6); }
+.pl-grant-chest-body small { font-weight: 800; color: #ffe9b3; font-size: max(var(--text-floor), 0.8rem); }
+
+/* the scrolls */
+.pl-grant-scrolls { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr)); align-items: start; }
+.pl-grant-scroll { position: relative; display: grid; align-content: start; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.5)); }
+.pl-grant-scroll-rod { height: 16px; margin: 0 -6px; border-radius: 10px; background: linear-gradient(180deg, #8a5a2b, #4a2c10); box-shadow: inset 0 2px 0 rgba(255, 220, 160, 0.35); }
+.pl-grant-scroll-body {
+  display: grid; gap: 0.5rem; padding: 0.9rem 1rem 1rem; color: #2b1d0e; border-radius: 0 0 10px 10px;
+  background: radial-gradient(120% 90% at 50% 0%, #fbf1d6, #ead6a6 70%, #dcc28a); border: 1px solid #c9a96a; border-top: 0;
+}
+.pl-grant-scroll.st-2 .pl-grant-scroll-body, .pl-grant-scroll.st-4 .pl-grant-scroll-body, .pl-grant-scroll.st-5 .pl-grant-scroll-body { filter: grayscale(0.55); }
+.pl-grant-scroll-title { font-weight: 400; font-size: max(var(--text-floor), 1.35rem); color: #5a3510; }
+.pl-grant-desc { font-style: italic; line-height: 1.45; font-size: max(var(--text-floor), 0.95rem); }
+.pl-grant-who { font-weight: 800; font-size: max(var(--text-floor), 0.85rem); color: #5a3d1c; }
+.pl-grant-seal { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.7rem; border-radius: 999px; font-weight: 900; font-size: max(var(--text-floor), 0.8rem); color: #fff6e0; background: radial-gradient(circle at 35% 30%, #c0392b, #7d1d14); box-shadow: 0 2px 0 #4d0f0a; }
+.pl-grant-seal.st-1, .pl-grant-seal.st-3 { background: radial-gradient(circle at 35% 30%, #4f8a10, #2d5206); box-shadow: 0 2px 0 #1b3204; }
+.pl-grant-seal.st-0 { background: radial-gradient(circle at 35% 30%, #d98a14, #8a4f06); box-shadow: 0 2px 0 #5a3304; }
+.pl-grant-seal.st-4 { background: #6b6152; box-shadow: 0 2px 0 #3d372e; }
+.pl-grant-tally { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.5rem; align-items: center; font-weight: 900; font-size: max(var(--text-floor), 0.85rem); }
+.pl-grant-for { color: #2d6a06; }
+.pl-grant-against { color: #8f1f15; }
+.pl-grant-bar { height: 14px; border-radius: 999px; background: #c0392b; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4); }
+.pl-grant-bar i { display: block; height: 100%; background: linear-gradient(90deg, #3d7a0c, #79b51f); transition: width 0.7s var(--ease-out); }
+.pl-grant-pill { display: inline-flex; padding: 0.2rem 0.65rem; border-radius: 999px; font-weight: 800; font-size: max(var(--text-floor), 0.78rem); background: rgba(90, 53, 16, 0.12); border: 1.5px solid rgba(90, 53, 16, 0.35); color: #5a3510; }
+.pl-grant-pill.ok { background: rgba(61, 122, 12, 0.15); border-color: rgba(61, 122, 12, 0.5); color: #2d5206; }
+.pl-grant-ms-list { list-style: none; display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.pl-grant-ms-list li { padding: 0.15rem 0.55rem; border-radius: 6px; background: rgba(90, 53, 16, 0.1); font-weight: 800; font-size: max(var(--text-floor), 0.8rem); }
+.pl-grant-ms-list li.paid { background: rgba(61, 122, 12, 0.18); color: #2d5206; }
+.pl-grant-ms-list small { font-weight: 700; opacity: 0.75; font-size: max(var(--text-floor), 0.72rem); }
+.pl-grant-me { font-weight: 700; color: #5a3d1c; font-size: max(var(--text-floor), 0.8rem); }
+.pl-grant-me:empty { display: none; }
+.pl-grant-motions > summary { cursor: pointer; font-weight: 800; color: #5a3d1c; font-size: max(var(--text-floor), 0.85rem); }
+.pl-grant-motions[open] > summary { margin-bottom: 0.5rem; }
+
+@media (max-width: 720px) {
+  .pl-grant-two { grid-template-columns: 1fr; }
+  .pl-grant-ms { grid-template-columns: 2rem minmax(0, 1fr) minmax(0, 1fr); }
+  .pl-grant-ms > :nth-child(4) { grid-column: 2 / 3; }
+}
+
+/* phones: a long status or countdown chip wraps instead of widening the page */
+.scene[data-loc="grant"] .scene-body .chip { white-space: normal; max-width: 100%; }

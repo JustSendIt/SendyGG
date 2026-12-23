@@ -1,0 +1,102 @@
+/* The sea (js/meta/ocean.js): the air meter, the underwater tint, the sea life's speech bubbles.
+   House rules: every font-size is max(var(--text-floor), …); nothing here takes a pointer but the dolphins' button and question. */
+.meta-breath { position: absolute; right: var(--g-r, 14px); bottom: calc(var(--g-b, 12px) + var(--low-h, 100px) + var(--g, 12px)); z-index: 3; pointer-events: none; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.65rem 0.25rem 0.45rem; border-radius: var(--r-pill, 999px); border: 2px solid color-mix(in srgb, var(--meta-cyan, var(--neon-cyan, #45e5ff)) 70%, transparent); background: rgba(6, 14, 32, 0.88); color: var(--text, #f2f6ec); font-weight: 800; font-size: max(var(--text-floor), 0.86rem); box-shadow: 0 0 0 2px rgba(4, 6, 4, 0.7), 0 0 14px rgba(0, 229, 255, 0.28); pointer-events: none; white-space: nowrap; }
+.meta-breath[hidden] { display: none; }
+.meta-breath i { font-style: normal; font-size: max(var(--text-floor), 1.05rem); line-height: 1; }
+.meta-breath b { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.05em; text-transform: uppercase; color: var(--meta-cyan, var(--neon-cyan, #45e5ff)); font-size: max(var(--text-floor), 0.86rem); }
+.meta-breath-bar { position: relative; width: 74px; height: 9px; border-radius: 9px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.meta-breath-bar > span { position: absolute; inset: 0; transform-origin: left center; border-radius: 9px; background: linear-gradient(90deg, var(--neon-cyan, #45e5ff), #c8fbff); }
+.meta-breath small { min-width: 2.6em; text-align: right; color: #bfeaf5; font-variant-numeric: tabular-nums; font-size: max(var(--text-floor), 0.8rem); }
+.meta-breath[data-state="low"] { border-color: #ff5d5d; box-shadow: 0 0 0 2px rgba(4, 6, 4, 0.7), 0 0 20px rgba(255, 59, 59, 0.6); animation: meta-breath-low 0.9s ease-in-out infinite; }
+.meta-breath[data-state="low"] b, .meta-breath[data-state="low"] small { color: #ffb4a8; }
+.meta-breath[data-state="low"] .meta-breath-bar > span { background: linear-gradient(90deg, #e8322e, var(--red, #ff5d5d)); }
+.meta-breath[data-state="out"] { border-color: var(--meta-gold, #ffb340); }
+.meta-breath[data-state="out"] b, .meta-breath[data-state="out"] small { color: var(--meta-gold, #ffb340); }
+.meta-breath[data-state="out"] .meta-breath-bar > span { background: var(--meta-gold, #ffb340); }
+@keyframes meta-breath-low { 50% { transform: scale(1.06); } }
+
+/* under the water: a cool vignette (the shafts and caustics are the 3D world's); short of air it closes in, red */
+.meta-under { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; background: radial-gradient(ellipse at 50% 42%, rgba(0, 40, 70, 0) 50%, rgba(0, 30, 60, 0.42) 100%); }
+.meta-under.is-on { opacity: 1; }
+.meta-under.is-low { opacity: 1; background: radial-gradient(ellipse at 50% 45%, rgba(110, 0, 0, 0) 34%, rgba(110, 0, 0, 0.5) 100%); animation: meta-under-low 1s ease-in-out infinite; }
+.meta-under.is-still.is-low { animation: none; }
+@keyframes meta-under-low { 50% { opacity: 0.7; } }
+.meta-layer.is-photo .meta-breath, .meta-layer.is-photo .meta-dolphin-btn, .meta-layer.is-photo .meta-torch-btn, .meta-layer.is-photo .meta-dolphin-ask { display: none; }
+/* deep down, the tank: a lime rim */
+.meta-breath[data-tank="1"] { border-color: color-mix(in srgb, var(--meta-lime, var(--green-bright, #c6f000)) 75%, transparent); box-shadow: 0 0 0 2px rgba(4, 6, 4, 0.7), 0 0 14px rgba(158, 232, 31, 0.3); }
+.meta-breath[data-tank="1"] b { color: var(--meta-lime, var(--green-bright, #c6f000)); }
+.meta-breath[data-tank="1"] .meta-breath-bar > span { background: linear-gradient(90deg, var(--green-bright, #c6f000), #e4ffb0); }
+
+/* the dolphins (sea/hud.js): a button over the air meter, and their question in the middle */
+.meta-dolphin-btn { position: absolute; right: var(--g-r, 14px); bottom: calc(var(--g-b, 12px) + var(--low-h, 100px) + var(--g, 12px) + 46px); z-index: 3; min-height: 40px; padding: 0.3rem 0.8rem; border-radius: var(--r-pill, 999px); border: 2px solid color-mix(in srgb, var(--meta-cyan, var(--neon-cyan, #45e5ff)) 70%, transparent); background: rgba(6, 14, 32, 0.9); color: var(--text, #f2f6ec); font-weight: 800; font-size: max(var(--text-floor), 0.86rem); box-shadow: 0 0 0 2px rgba(4, 6, 4, 0.7), 0 0 14px rgba(0, 229, 255, 0.28); cursor: pointer; pointer-events: auto; white-space: nowrap; }
+.meta-dolphin-btn[hidden] { display: none; }
+.meta-dolphin-btn:hover, .meta-dolphin-btn:focus-visible { border-color: var(--meta-cyan, var(--neon-cyan, #45e5ff)); background: rgba(10, 30, 60, 0.95); }
+.meta-dolphin-btn[data-state="helping"] { border-color: var(--meta-lime, var(--green-bright, #c6f000)); box-shadow: 0 0 0 2px rgba(4, 6, 4, 0.7), 0 0 16px rgba(158, 232, 31, 0.4); }
+.meta-dolphin-ask { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--g-b, 12px) + var(--low-h, 100px) + var(--g, 12px)); z-index: 4; width: min(26rem, calc(100% - 32px)); box-sizing: border-box; padding: 0.75rem 0.9rem; border-radius: 18px; border: 2px solid var(--meta-cyan, var(--neon-cyan, #45e5ff)); background: rgba(6, 14, 32, 0.94); color: var(--text, #f2f6ec); box-shadow: 0 0 0 3px rgba(4, 6, 4, 0.7), 0 0 26px rgba(0, 229, 255, 0.35); pointer-events: auto; animation: meta-dolphin-in 0.3s ease-out; }
+.meta-dolphin-ask[hidden] { display: none; }
+.meta-dolphin-ask p { margin: 0 0 0.6rem; line-height: 1.4; font-size: max(var(--text-floor), 0.95rem); }
+.meta-dolphin-ask b { color: var(--meta-cyan, var(--neon-cyan, #45e5ff)); }
+.meta-dolphin-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.meta-dolphin-row .btn { min-height: 40px; flex: 1 1 9rem; }
+.meta-dolphin-row kbd { margin-left: 0.35rem; padding: 0 0.3rem; border-radius: 5px; background: rgba(255, 255, 255, 0.16); font-size: max(var(--text-floor), 0.72rem); }
+@media (pointer: coarse) { .meta-dolphin-row kbd { display: none; } }
+/* a phone on its side: no room over the cluster (the minimap's there), so 🐬 and 🔦 stand left of it, over the air meter */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 460px) {
+  .meta-layer > .meta-dolphin-btn { right: calc(var(--g-r, 12px) + var(--low-w, 120px) + var(--g, 8px)); bottom: calc(var(--g-b, 12px) + 52px + 2 * var(--g, 8px) + 34px); }
+  .meta-layer > .meta-torch-btn { right: calc(var(--g-r, 12px) + var(--low-w, 120px) + var(--g, 8px)); bottom: calc(var(--g-b, 12px) + 52px + 3 * var(--g, 8px) + 34px + 40px); }
+}
+/* an upright phone up to 430 px: Sendy's box has the middle while it shows (meta.css), and 🐬 and 🔦 step back for it */
+@media (max-width: 430px) {
+  .meta-layer > :is(.meta-dolphin-btn, .meta-torch-btn) { transition: visibility 0s linear 0.16s; } /* (back once it's gone) */
+  .meta-layer:has(> .fun-say.on) > :is(.meta-dolphin-btn, .meta-torch-btn) { visibility: hidden; transition-delay: 0s; }
+}
+@keyframes meta-dolphin-in { from { opacity: 0; transform: translate(-50%, 12px); } }
+.meta-sea-dolphins { align-items: center; gap: 0.6rem; }
+.meta-sea-toggle { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--text, var(--text, #f2f6ec)); font-size: max(var(--text-floor), 0.88rem); cursor: pointer; }
+
+/* the sea life's own lines (a school's gm, a clam's HODL) */
+.meta-sea-gm, .meta-sea-clam { background: var(--ctl-2-fill, #f4f6f0); color: #08202c; border: 2px solid var(--meta-cyan, var(--neon-cyan, #45e5ff)); }
+
+/* the Menu's 🌊 The Sea */
+.meta-sea-lede { margin: 0 0 0.6rem; color: var(--text, var(--text, #f2f6ec)); line-height: 1.45; font-size: max(var(--text-floor), 0.95rem); }
+.meta-sea-h { margin: 1rem 0 0.4rem; font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.03em; color: var(--meta-cyan, var(--neon-cyan, #45e5ff)); font-size: max(var(--text-floor), 1.05rem); }
+.meta-sea-h small { font-family: var(--font-body, inherit); color: var(--text-dim); letter-spacing: 0; font-size: max(var(--text-floor), 0.78rem); }
+.meta-sea-keys { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; font-size: max(var(--text-floor), 0.9rem); }
+.meta-sea-keys kbd { display: inline-block; min-width: 2.2em; padding: 0.05rem 0.45rem; border-radius: 7px; background: rgba(0, 229, 255, 0.14); border: 1px solid rgba(0, 229, 255, 0.5); color: #dffbff; font-weight: 800; text-align: center; font-size: max(var(--text-floor), 0.82rem); }
+.meta-sea-folk { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 0.5rem; }
+.meta-sea-folk li { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.5rem 0.4rem 0.4rem; border-radius: var(--r-3, 14px); background: linear-gradient(180deg, rgba(0, 60, 90, 0.55), rgba(6, 10, 30, 0.75)); border: 1px solid rgba(0, 229, 255, 0.4); }
+.meta-sea-face { flex: 0 0 56px; height: 56px; border-radius: 14px; overflow: hidden; display: grid; place-items: center; background: radial-gradient(circle at 50% 38%, #1c6f8c, #0b3550 60%, #041628); border: 2px solid rgba(0, 229, 255, 0.55); }
+.meta-sea-face img { width: 100%; height: 100%; object-fit: contain; }
+.meta-sea-txt { flex: 1; min-width: 0; display: grid; line-height: 1.2; }
+.meta-sea-txt b { font-family: var(--font-disp); font-weight: 400; color: var(--meta-cyan, var(--neon-cyan, #45e5ff)); letter-spacing: 0.03em; font-size: max(var(--text-floor), 1rem); }
+.meta-sea-txt small { color: var(--text-dim); font-size: max(var(--text-floor), 0.75rem); }
+.meta-sea-folk .btn { flex: 0 0 auto; min-height: 40px; }
+.meta-sea-life { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 0.3rem; font-size: max(var(--text-floor), 0.88rem); line-height: 1.35; }
+.meta-sea-life b { color: #dffbff; }
+.meta-sea-small { margin-top: 0.8rem; font-size: max(var(--text-floor), 0.78rem); }
+
+/* phones and touch (meta.css's region tokens): right over the cluster, stepping up over the prompt when it shows */
+@media (max-width: 760px), (pointer: coarse) {
+  .meta-breath { bottom: var(--band-b); padding: 0.2rem 0.55rem 0.2rem 0.4rem; }
+  .meta-layer:has(> .meta-prompt.on) > .meta-breath { bottom: calc(var(--band-b) + var(--prompt-h) + 6px); }
+  .meta-breath b { display: none; }
+  .meta-breath-bar { width: 56px; }
+}
+html.motion-off .meta-breath, html.motion-off .meta-under, html.motion-off .meta-dolphin-ask { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .meta-breath, .meta-under, .meta-dolphin-ask { animation: none; }
+}
+
+/* the Sunken Treasure (sea/treasure.js): the reveal card and the treasure map */
+.sunken-reveal { display: grid; justify-items: center; gap: 0.4rem; text-align: center; }
+.sunken-reveal img { border-radius: 18px; background: radial-gradient(circle, rgba(255, 211, 90, 0.35), rgba(255, 211, 90, 0) 70%); }
+.sunken-list { margin: 0.4rem 0 0.6rem; padding-left: 1.4rem; display: grid; gap: 0.3rem; font-size: max(var(--text-floor), 0.9rem); }
+.sunken-list li.done { color: var(--meta-lime, var(--green-bright, #c6f000)); }
+.sunken-pieces { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.sunken-piece { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.5rem 0.2rem 0.2rem; border-radius: 12px; background: rgba(255, 211, 90, 0.08); border: 1px solid rgba(255, 211, 90, 0.35); }
+.sunken-piece small { font-size: max(var(--text-floor), 0.78rem); }
+
+/* the dive light (sea/torch.js): a button over the dolphins' */
+.meta-torch-btn { position: absolute; right: var(--g-r, 14px); bottom: calc(var(--g-b, 12px) + var(--low-h, 100px) + var(--g, 12px) + 92px); z-index: 3; min-height: 40px; padding: 0.3rem 0.8rem; border-radius: var(--r-pill, 999px); border: 2px solid color-mix(in srgb, #fff1d6 55%, transparent); background: rgba(6, 14, 32, 0.9); color: #fff8ea; font-weight: 800; font-size: max(var(--text-floor), 0.86rem); box-shadow: 0 0 0 2px rgba(4, 6, 4, 0.7); cursor: pointer; pointer-events: auto; white-space: nowrap; }
+.meta-torch-btn[hidden] { display: none; }
+.meta-torch-btn[data-on="1"] { border-color: #ffe7a8; background: rgba(60, 48, 20, 0.92); box-shadow: 0 0 0 2px rgba(4, 6, 4, 0.7), 0 0 18px rgba(255, 231, 168, 0.55); }

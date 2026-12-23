@@ -1,0 +1,106 @@
+/* Send Surfing's page (/surfing: js/surfing/main.js) beside golf.css's panels and buttons and sports.css's selects.
+   House rules: every font-size is max(var(--text-floor), …); control labels are near-black on a light fill. */
+#surfing { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#surfing canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+#ui { position: fixed; inset: 0; pointer-events: none; -webkit-user-select: none; user-select: none; }
+#ui > * { pointer-events: auto; }
+/* the heat's overlays never take a tap (they lie over the stick and the buttons) */
+#ui > .sf-hud, #ui > .sf-count, #ui > .sf-toast, #ui > .sf-loading, #ui > .sf-pops, #ui > .sf-fade, #ui > .sf-ring { pointer-events: none; }
+.sf-screen { position: absolute; inset: 0; pointer-events: none; }
+.sf-screen > * { pointer-events: auto; }
+.sf-lobby { background: linear-gradient(180deg, rgba(20, 23, 15, 0.22), rgba(5, 6, 4, 0.55)); }
+.sf-sel { min-height: 44px; }
+.sf-spots { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 6px; }
+.sf-spot { display: grid; justify-items: center; gap: 2px; min-height: 76px; padding: 6px 4px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06); color: var(--snow); font: inherit; font-size: max(var(--text-floor), 0.8rem); cursor: pointer; }
+.sf-spot[aria-checked="true"] { border-color: var(--lime); background: rgba(198, 240, 0, 0.16); }
+.sf-spot-emoji { font-size: max(var(--text-floor), 1.5rem); line-height: 1; }
+.sf-spot small { color: var(--dim); font-size: max(var(--text-floor), 0.72rem); }
+.sf-colours { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.sf-colour { width: 44px; height: 44px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.35); cursor: pointer; }
+.sf-colour[aria-pressed="true"] { border-color: var(--lime); box-shadow: 0 0 0 2px var(--ink); }
+.sf-dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 6px; border: 2px solid var(--ink); }
+.sf-results { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.sf-results li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 6px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); font-size: max(var(--text-floor), 0.9rem); }
+.sf-results li.me { outline: 2px solid var(--lime); }
+.sf-results small { grid-column: 1 / -1; color: var(--dim); font-size: max(var(--text-floor), 0.75rem); }
+/* the heat */
+.sf-hud { position: absolute; inset: 0; pointer-events: none; }
+.sf-top { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 14px; align-items: baseline; padding: 6px 14px; white-space: nowrap; }
+.sf-place { font-family: var(--font-disp, "Luckiest Guy", system-ui, sans-serif); color: var(--lime); font-size: max(var(--text-floor), 1.5rem); text-shadow: 0 2px 0 var(--ink); }
+.sf-total, .sf-clock { font-weight: 800; font-size: max(var(--text-floor), 1rem); font-variant-numeric: tabular-nums; }
+.sf-clock.low { color: var(--gold); }
+.sf-standings { position: absolute; left: max(10px, env(safe-area-inset-left)); top: 64px; margin: 0; padding: 6px; list-style: none; display: grid; gap: 2px; width: min(230px, 46vw); background: var(--panel); border-radius: 12px; border: 2px solid rgba(198, 240, 0, 0.35); }
+.sf-standings li { display: grid; grid-template-columns: 1.4em minmax(0, 1fr) auto; gap: 6px; align-items: baseline; padding: 2px 6px; border-radius: 8px; font-size: max(var(--text-floor), 0.8rem); }
+.sf-standings li b { min-width: 0; overflow-wrap: anywhere; } /* (a long name wraps: nothing is cut off) */
+.sf-standings .bot { font-style: normal; }
+.sf-standings li.me { background: rgba(198, 240, 0, 0.22); }
+.sf-standings small { font-variant-numeric: tabular-nums; color: var(--dim); font-size: max(var(--text-floor), 0.75rem); }
+/* the wave you're on: its score as it grows, the tube's clock, a word of help */
+.sf-wave { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: grid; justify-items: center; gap: 0; text-align: center; text-shadow: 0 2px 0 var(--ink), 0 0 12px rgba(5, 6, 4, 0.7); }
+.sf-wave b { font-family: var(--font-disp, "Luckiest Guy", system-ui, sans-serif); font-weight: 400; font-size: max(var(--text-floor), 2.6rem); line-height: 1; color: var(--snow); font-variant-numeric: tabular-nums; }
+.sf-wave[data-hot="1"] b { color: var(--lime); }
+.sf-wave[data-hot="2"] b { color: var(--gold); }
+.sf-wave span { font-weight: 800; color: var(--snow); font-size: max(var(--text-floor), 0.9rem); }
+.sf-wave .sf-tube { color: var(--cyan); font-size: max(var(--text-floor), 1.3rem); font-variant-numeric: tabular-nums; }
+/* the moves as you land them */
+.sf-pops { position: absolute; left: 50%; top: 21%; transform: translateX(-50%); display: grid; justify-items: center; gap: 6px; }
+.sf-pop { font-family: var(--font-disp, "Luckiest Guy", system-ui, sans-serif); font-size: max(var(--text-floor), 1.5rem); color: var(--snow); text-shadow: 0 3px 0 var(--ink), 0 0 14px rgba(5, 6, 4, 0.55); white-space: nowrap; animation: sf-pop 1.5s ease-out both; }
+.sf-pop i { font-style: normal; color: var(--lime); margin-left: 8px; }
+.sf-pop.big { font-size: max(var(--text-floor), 2.1rem); color: var(--lime); }
+.sf-pop.big i { color: var(--gold); }
+.sf-pop.bad { color: var(--gold); }
+@keyframes sf-pop { 0% { opacity: 0; transform: translateY(16px) scale(0.6); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
+/* the pop-up: a ring closing on another; press as they meet */
+.sf-ring { position: absolute; left: 50%; top: 40%; width: 108px; height: 108px; transform: translate(-50%, -50%); display: grid; place-items: center; }
+.sf-ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 5px solid var(--lime); box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 2px var(--ink); }
+.sf-ring i { position: absolute; inset: 0; border-radius: 50%; border: 4px solid var(--snow); transform: scale(var(--k, 2.4)); opacity: 0.95; }
+.sf-ring b { font-family: var(--font-disp, "Luckiest Guy", system-ui, sans-serif); font-weight: 400; color: var(--snow); font-size: max(var(--text-floor), 1.1rem); text-shadow: 0 2px 0 var(--ink); text-align: center; line-height: 1.05; }
+.sf-ring.now b { color: var(--lime); }
+.sf-count { position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%); font-family: var(--font-disp, "Luckiest Guy", system-ui, sans-serif); font-size: max(var(--text-floor), clamp(3rem, 14vw, 7rem)); color: var(--lime); text-shadow: 0 5px 0 var(--ink); pointer-events: none; }
+.sf-fade { position: absolute; inset: 0; background: #06131a; opacity: 0; transition: opacity 0.22s; }
+.sf-fade.on { opacity: 1; transition: opacity 0.12s; }
+.sf-loading { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); padding: 8px 16px; font-weight: 800; font-size: max(var(--text-floor), 0.9rem); }
+.sf-tools { position: absolute; right: max(10px, env(safe-area-inset-right)); top: 64px; display: grid; gap: 6px; }
+.sf-keys { position: absolute; left: 50%; bottom: max(8px, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 6px 12px; border-radius: 999px; background: rgba(12, 14, 9, 0.6); white-space: nowrap; }
+.sf-hud.keys .sf-wave { bottom: max(56px, calc(env(safe-area-inset-bottom) + 50px)); }
+.sf-watch { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 10px; align-items: center; width: max-content; max-width: calc(100vw - 24px); padding: 8px 12px; font-size: max(var(--text-floor), 0.9rem); }
+/* touch: the left half is the stick (it stands where your thumb lands), the right thumb has two buttons */
+.sf-stickpad { position: absolute; left: 0; bottom: 0; width: 56%; height: 66%; touch-action: none; }
+.sf-stick { position: absolute; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; border: 3px solid rgba(244, 246, 240, 0.6); background: rgba(5, 6, 4, 0.22); opacity: 0.55; pointer-events: none; }
+.sf-stick.on { opacity: 1; }
+.sf-stick i { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(244, 246, 240, 0.92); border: 3px solid var(--ink); }
+.sf-stick span { position: absolute; left: 50%; transform: translateX(-50%); color: var(--snow); font-weight: 800; font-size: max(var(--text-floor), 0.72rem); text-shadow: 0 1px 0 var(--ink), 0 0 6px var(--ink); }
+.sf-stick span:first-of-type { top: -22px; }
+.sf-stick span:last-of-type { bottom: -22px; }
+.sf-btns { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: flex-end; gap: 12px; }
+.sf-btn { width: 78px; height: 78px; border-radius: 50%; border: 3px solid var(--ink); background: rgba(244, 246, 240, 0.9); color: var(--ink); font: inherit; font-weight: 900; font-size: max(var(--text-floor), 0.95rem); touch-action: none; -webkit-tap-highlight-color: transparent; }
+.sf-btn.jump { width: 104px; height: 104px; background: rgba(198, 240, 0, 0.94); font-size: max(var(--text-floor), 1.15rem); }
+.sf-btn.on { background: #ffffff; transform: scale(0.95); }
+.sf-btn.jump.on { background: #e6ff66; }
+.sf-btn.lip { box-shadow: 0 0 0 5px rgba(255, 179, 64, 0.95), 0 0 24px rgba(255, 179, 64, 0.8); }
+@media (max-width: 640px) {
+  .sf-standings { top: 58px; width: min(190px, calc(100vw - 144px)); }
+  .sf-standings li:nth-child(n + 5):not(.me) { display: none; } /* (a phone: the first four, and you) */
+  .sf-tools { top: 58px; }
+  /* the place, score and clock sit at the right on a phone, clear of the Menu and sound buttons at the left */
+  .sf-top { gap: 8px; padding: 4px 10px; left: auto; right: max(10px, env(safe-area-inset-right)); transform: none; }
+  .sf-place { font-size: max(var(--text-floor), 1.2rem); }
+  .sf-keys { display: none; }
+  .sf-hud .sf-wave, .sf-hud.keys .sf-wave { bottom: auto; top: 118px; left: auto; right: 14px; transform: none; justify-items: end; text-align: right; max-width: 45vw; margin-top: 56px; }
+  .sf-wave b { font-size: max(var(--text-floor), 2rem); }
+  .sf-pops { top: 34%; }
+  .sf-pop { font-size: max(var(--text-floor), 1.25rem); }
+  .sf-pop.big { font-size: max(var(--text-floor), 1.6rem); }
+}
+@media (max-width: 640px), (max-height: 480px) { .sf-standings .bot { display: none; } } /* (a name on one line) */
+/* a phone on its side: the standings give the wave its room */
+@media (max-height: 480px) {
+  .sf-standings { top: 56px; }
+  .sf-standings li:not(:first-child):not(.me):not(.near) { display: none; } /* (the leader, and you: the stick is right under them) */
+  .sf-tools { top: 56px; }
+  .sf-btn { width: 66px; height: 66px; }
+  .sf-btn.jump { width: 88px; height: 88px; }
+  .sf-pops { top: 16%; }
+}
+@media (prefers-reduced-motion: reduce) { .sf-pop { animation: none; } .sf-fade { transition: none; } }
+html.ui-off .sf-hud, html.ui-off .sf-tools, html.ui-off .sf-keys, html.ui-off .sf-pops { display: none; }

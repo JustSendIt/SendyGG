@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sendy celebrates: dev bench</title>
+  <link rel="icon" href="/img/logo-128.png">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <style>
+    :root { --text-floor: clamp(14px, calc(14px + (100vw - 375px) * 0.0034), 17px); }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; padding: 20px 16px 60px; color: #f2f6ec; font-family: "Rubik", system-ui, sans-serif; font-size: max(var(--text-floor), 1rem); line-height: 1.5; background: linear-gradient(#7fc4ee 0 55%, #5aa63a 55% 100%); }
+    main { max-width: 900px; margin: 0 auto; display: grid; gap: 14px; padding: 16px; border-radius: 18px; background: rgba(6, 9, 5, 0.86); }
+    h1 { margin: 0; font-family: "Luckiest Guy", "Rubik", cursive; font-weight: 400; color: #c6f000; font-size: max(var(--text-floor), 1.8rem); }
+    h2 { margin: 6px 0 0; font-size: max(var(--text-floor), 1.05rem); }
+    p { margin: 0; color: #d5dbe6; font-size: max(var(--text-floor), 0.95rem); }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { min-height: 44px; padding: 0.3rem 0.9rem; border-radius: 999px; border: 2px solid #0b0f16; background: #ffffff; color: #0b0f16; font: inherit; font-weight: 800; font-size: max(var(--text-floor), 0.9rem); cursor: pointer; }
+    button.big { background: #c6f000; }
+    label { display: inline-flex; gap: 8px; align-items: center; font-size: max(var(--text-floor), 0.95rem); }
+    #log { min-height: 3.2em; margin: 0; padding: 8px 10px; border-radius: 10px; background: #0b0f16; color: #d5dbe6; font: max(var(--text-floor), 0.85rem) ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Sendy celebrates</h1>
+  <p>The shared celebration kit (<code>/js/engine/celebrate.js</code>): <code>celebrate({ kind, title, sub, tier })</code>. A small pop never takes input; a cut scene is skipped by any key, click or tap. Press a kind again for its next routine.</p>
+  <label><input type="checkbox" id="still"> Reduced motion (the game's own switch)</label>
+  <h2>Cut scenes (tier "big")</h2>
+  <div class="btns" id="big"></div>
+  <h2>Small pops (tier "small")</h2>
+  <div class="btns" id="small"></div>
+  <h2>The queue</h2>
+  <div class="btns">
+    <button id="q1" type="button">A goal, then the win</button>
+    <button id="q2" type="button">Five small pops at once</button>
+    <button id="q3" type="button">A small pop, then a cut scene</button>
+    <button id="q4" type="button">Every routine in turn</button>
+  </div>
+  <pre id="log" role="status" aria-live="polite">Nothing yet.</pre>
+</main>
+<script type="module">
+  import { KINDS, ROUTINES, celebrate, warmCelebrate } from "/js/engine/celebrate.js";
+  const log = document.getElementById("log");
+  const say = (what, r) => (log.textContent = `${what}: ${JSON.stringify(r)}\n${log.textContent}`.split("\n").slice(0, 6).join("\n"));
+  const go = (req) => celebrate(req).then((r) => say(`${req.tier ?? "(own tier)"} ${req.kind}`, r));
+  for (const [kind, spec] of Object.entries(KINDS)) {
+    const b = Object.assign(document.createElement("button"), { type: "button", textContent: `${spec.emoji} ${kind}`, className: spec.tier });
+    b.onclick = () => go({ kind, sub: spec.tier === "big" ? "@sendy sent it" : "", place: 1 + Math.floor(Math.random() * 3) });
+    document.getElementById(spec.tier).append(b);
+  }
+  document.getElementById("still").onchange = (e) => document.documentElement.classList.toggle("motion-off", e.target.checked);
+  document.getElementById("q1").onclick = () => (go({ kind: "goal", title: "Goal!", sub: "@sendy from 20 m" }), go({ kind: "win", title: "You win 3 – 1", sub: "Full time" }));
+  document.getElementById("q2").onclick = () => ["point", "save", "basket", "combo", "find"].forEach((kind, i) => setTimeout(() => go({ kind }), i * 150));
+  document.getElementById("q3").onclick = () => (go({ kind: "birdie" }), setTimeout(() => go({ kind: "ace", sub: "Hole 4, 132 m" }), 300));
+  document.getElementById("q4").onclick = async () => {
+    for (const name of Object.keys(ROUTINES)) {
+      const kind = Object.keys(KINDS).find((k) => KINDS[k].routines[0] === name) ?? "win";
+      await go({ kind, tier: "big", title: name, sub: "routine" });
+    }
+  };
+  warmCelebrate();
+  window.celebrate = celebrate;
+</script>
+</body>
+</html>

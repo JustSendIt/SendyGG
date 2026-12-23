@@ -1,0 +1,494 @@
+{
+ "version": 1,
+ "about": "The sky over Sendy's Universe (UNIVERSE.md \u00a74 'The sky and space'), shared by the 3D client (js/meta/space.js, rings.js) and the server (game/meta/rings.mjs). y is up, metres. `bounds` are the islands' bounds (layout.bounds, measured); the airspace past them widens with height: `reach.margin` m up to y `reach.from`, then `reach.slope` m more per metre of height (player.js TUNE holds the same numbers; a test checks). `space` is where the shared space instance and the black sky begin. Stars are collected once ever per Send ID (the stars table, `sky:<id>`); rings are the server's race (one at a time, the first valid pass wins). Launch pads (`pads`): stand on one for `dwell` s and it blasts you straight up to y `top`; the server sees you stand there and only then lets the fast climb through (game/meta/pads.mjs). Clouds (`clouds`, js/meta/cloudsky.js, game/meta/clouds.mjs): `layers` of fluffy clouds drift as one round `box` (each layer at its own height, speed and heading), placed from `seed` and the UTC clock so every player and the server see the same sky; they fade out over `fade` m to the box's edge and part `clear` m round every pad's column. Fall onto one and it bounces you (`bounce`: m/s up, at least `min`, at most `max`; `keep` of the fall's speed, `pump` more with jump held, `pound` more after a ground-pound); the server lets that fast climb through only right above a cloud.",
+ "bounds": [-227, -216, 251, 208],
+ "ceiling": 1400,
+ "space": 250,
+ "reach": {
+  "from": 100,
+  "slope": 5,
+  "margin": 60,
+  "max": 2600
+ },
+ "moon": {
+  "p": [
+   -218,
+   800,
+   -1132
+  ],
+  "r": 140,
+  "walk": 0.8,
+  "gravity": 0.35,
+  "name": "the Send Moon",
+  "orbit": { "c": [12, -4], "dayMs": 86400000, "lon": -75 },
+  "hollow": { "inner": 128, "floor": -56, "door": { "w": 10, "h": 11 }, "porch": { "w": 16, "d": 14 }, "name": "the Holo Moon" }
+ },
+ "rings": {
+  "r": 6,
+  "tube": 0.7,
+  "xp": 10,
+  "ttl": 240,
+  "gap": 150,
+  "zones": [
+   {
+    "id": "islands",
+    "kind": "box",
+    "w": 4,
+    "x": [
+     -200,
+     225
+    ],
+    "z": [
+     -205,
+     180
+    ],
+    "y": [
+     40,
+     100
+    ]
+   },
+   {
+    "id": "sky",
+    "kind": "box",
+    "w": 3,
+    "x": [
+     -400,
+     420
+    ],
+    "z": [
+     -420,
+     400
+    ],
+    "y": [
+     130,
+     260
+    ]
+   },
+   {
+    "id": "space",
+    "kind": "cyl",
+    "w": 2,
+    "c": [
+     12,
+     -5
+    ],
+    "r": 820,
+    "y": [
+     300,
+     950
+    ]
+   },
+   {
+    "id": "moon",
+    "kind": "shell",
+    "w": 1,
+    "c": [
+     -218,
+     800,
+     -1132
+    ],
+    "r": [
+     170,
+     210
+    ],
+    "up": -0.3,
+    "on": "moon"
+   }
+  ]
+ },
+ "stars": {
+  "xp": 5,
+  "reach": 3.2,
+  "ride": ["moon"],
+  "groups": {
+   "dipper": "the Send Dipper",
+   "rocket": "Sendy's Rocket",
+   "diamond": "the Diamond",
+   "crown": "the Crown",
+   "lime": "the Lime Wedge",
+   "moon": "the Moon's Crown"
+  },
+  "list": [
+   {
+    "id": "dipper1",
+    "group": "dipper",
+    "p": [
+     432,
+     420,
+     -265
+    ]
+   },
+   {
+    "id": "dipper2",
+    "group": "dipper",
+    "p": [
+     472,
+     426,
+     -283
+    ]
+   },
+   {
+    "id": "dipper3",
+    "group": "dipper",
+    "p": [
+     510,
+     434,
+     -275
+    ]
+   },
+   {
+    "id": "dipper4",
+    "group": "dipper",
+    "p": [
+     536,
+     446,
+     -243
+    ]
+   },
+   {
+    "id": "dipper5",
+    "group": "dipper",
+    "p": [
+     582,
+     454,
+     -235
+    ]
+   },
+   {
+    "id": "rocket1",
+    "group": "rocket",
+    "p": [
+     -368,
+     560,
+     325
+    ]
+   },
+   {
+    "id": "rocket2",
+    "group": "rocket",
+    "p": [
+     -368,
+     605,
+     325
+    ]
+   },
+   {
+    "id": "rocket3",
+    "group": "rocket",
+    "p": [
+     -368,
+     650,
+     325
+    ]
+   },
+   {
+    "id": "rocket4",
+    "group": "rocket",
+    "p": [
+     -396,
+     578,
+     331
+    ]
+   },
+   {
+    "id": "rocket5",
+    "group": "rocket",
+    "p": [
+     -340,
+     578,
+     319
+    ]
+   },
+   {
+    "id": "diamond1",
+    "group": "diamond",
+    "p": [
+     132,
+     820,
+     515
+    ]
+   },
+   {
+    "id": "diamond2",
+    "group": "diamond",
+    "p": [
+     90,
+     782,
+     525
+    ]
+   },
+   {
+    "id": "diamond3",
+    "group": "diamond",
+    "p": [
+     174,
+     782,
+     505
+    ]
+   },
+   {
+    "id": "diamond4",
+    "group": "diamond",
+    "p": [
+     132,
+     730,
+     515
+    ]
+   },
+   {
+    "id": "diamond5",
+    "group": "diamond",
+    "p": [
+     132,
+     782,
+     515
+    ]
+   },
+   {
+    "id": "crown1",
+    "group": "crown",
+    "p": [
+     -608,
+     900,
+     -385
+    ]
+   },
+   {
+    "id": "crown2",
+    "group": "crown",
+    "p": [
+     -578,
+     934,
+     -377
+    ]
+   },
+   {
+    "id": "crown3",
+    "group": "crown",
+    "p": [
+     -548,
+     908,
+     -385
+    ]
+   },
+   {
+    "id": "crown4",
+    "group": "crown",
+    "p": [
+     -518,
+     934,
+     -393
+    ]
+   },
+   {
+    "id": "crown5",
+    "group": "crown",
+    "p": [
+     -488,
+     900,
+     -385
+    ]
+   },
+   {
+    "id": "lime1",
+    "group": "lime",
+    "p": [
+     652,
+     1080,
+     155
+    ]
+   },
+   {
+    "id": "lime2",
+    "group": "lime",
+    "p": [
+     702,
+     1110,
+     175
+    ]
+   },
+   {
+    "id": "lime3",
+    "group": "lime",
+    "p": [
+     632,
+     1126,
+     195
+    ]
+   },
+   {
+    "id": "lime4",
+    "group": "lime",
+    "p": [
+     682,
+     1150,
+     125
+    ]
+   },
+   {
+    "id": "lime5",
+    "group": "lime",
+    "p": [
+     612,
+     1090,
+     115
+    ]
+   },
+   {
+    "id": "moon1",
+    "group": "moon",
+    "p": [
+     -218,
+     980,
+     -1132
+    ]
+   },
+   {
+    "id": "moon2",
+    "group": "moon",
+    "p": [
+     -264,
+     966,
+     -1102
+    ]
+   },
+   {
+    "id": "moon3",
+    "group": "moon",
+    "p": [
+     -172,
+     966,
+     -1162
+    ]
+   },
+   {
+    "id": "moon4",
+    "group": "moon",
+    "p": [
+     -248,
+     970,
+     -1182
+    ]
+   },
+   {
+    "id": "moon5",
+    "group": "moon",
+    "p": [
+     -188,
+     970,
+     -1082
+    ]
+   }
+  ]
+ },
+ "pads": {
+  "r": 3.2,
+  "y": 0.35,
+  "dwell": 3,
+  "top": 720,
+  "list": [
+   {
+    "id": "town",
+    "name": "Send Town's launch pad",
+    "p": [
+     -12,
+     0.35,
+     -0.5
+    ]
+   },
+   {
+    "id": "valley",
+    "name": "Send Valley's launch pad",
+    "p": [
+     212.25,
+     0.35,
+     4.66
+    ]
+   },
+   {
+    "id": "kingdom",
+    "name": "the Kingdom's launch pad",
+    "p": [
+     -113.46,
+     0.35,
+     52.38
+    ]
+   }
+  ]
+ },
+ "clouds": {
+  "seed": 1103,
+  "box": [
+   -640,
+   -640,
+   680,
+   620
+  ],
+  "fade": 140,
+  "clear": 14,
+  "layers": [
+   {
+    "id": "low",
+    "n": 20,
+    "y": [
+     52,
+     80
+    ],
+    "w": [
+     24,
+     44
+    ],
+    "h": [
+     0.42,
+     0.58
+    ],
+    "speed": 2.6,
+    "heading": 0.3
+   },
+   {
+    "id": "mid",
+    "n": 16,
+    "y": [
+     112,
+     145
+    ],
+    "w": [
+     34,
+     62
+    ],
+    "h": [
+     0.38,
+     0.54
+    ],
+    "speed": 3.6,
+    "heading": 0.12
+   },
+   {
+    "id": "high",
+    "n": 12,
+    "y": [
+     168,
+     195
+    ],
+    "w": [
+     46,
+     84
+    ],
+    "h": [
+     0.3,
+     0.44
+    ],
+    "speed": 4.8,
+    "heading": -0.1
+   }
+  ],
+  "bounce": {
+   "min": 7,
+   "max": 44,
+   "keep": 0.85,
+   "pump": 5,
+   "pound": 8,
+   "edge": 0.25
+  }
+ }
+}

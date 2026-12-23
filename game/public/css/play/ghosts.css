@@ -1,0 +1,31 @@
+/* The Ghost Gallery (js/game/play/ghosts.js). Every class is .pl-ghosts-*. */
+.pl-ghosts-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0.5rem; }
+.pl-ghosts-next { padding: 0.7rem 0.9rem; border-radius: var(--r-2); border: 1.5px dashed color-mix(in srgb, var(--diamond) 45%, var(--ink-5)); background: var(--d-tint); }
+.pl-ghosts-next p { margin: 0.3rem 0 0; }
+.pl-ghosts-status { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.82rem); min-height: 1.2em; }
+.pl-ghosts-filters { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.pl-ghosts-filters .chip.btnlike { min-height: 44px; }
+.pl-ghosts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 0.35rem; }
+.pl-ghosts-tile {
+  position: relative; display: grid; justify-items: center; align-content: center; gap: 0.05rem; min-height: 58px; padding: 0.3rem 0.2rem;
+  border-radius: var(--r-2); border: 1.5px solid var(--ink-4); background: var(--ink-2); color: var(--text-mute); cursor: pointer;
+  transition: transform var(--dur-1) ease, border-color var(--dur-1) ease;
+}
+.pl-ghosts-tile small { font-weight: 800; font-size: max(var(--text-floor), 0.7rem); }
+.pl-ghosts-icon { font-size: max(var(--text-floor), 1.35rem); line-height: 1.1; filter: grayscale(0.85) opacity(0.55); }
+.pl-ghosts-tile.got { border-color: color-mix(in srgb, var(--diamond) 55%, var(--ink-4)); background: var(--d-tint); color: var(--text); }
+.pl-ghosts-tile.got .pl-ghosts-icon { filter: drop-shadow(0 0 8px rgba(200, 230, 255, 0.6)); }
+.pl-ghosts-tile.spotted { border-color: var(--o-edge); background: var(--o-tint); color: var(--gold); }
+.pl-ghosts-tile.spotted .pl-ghosts-icon { filter: none; }
+.pl-ghosts-tile.on { border-color: var(--green-bright); box-shadow: 0 0 0 2px var(--g-veil); }
+.pl-ghosts-tile:hover { transform: translateY(-2px); border-color: var(--green); }
+.pl-ghosts-dot { position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); }
+.pl-ghosts-card { display: grid; gap: 0.5rem; padding: 0.8rem 0.9rem; border-radius: var(--r-2); border: 1.5px solid var(--ink-4); background: var(--ink-2); }
+.pl-ghosts-card p { margin: 0; }
+.pl-ghosts-card-head { display: flex; align-items: center; gap: 0.6rem; }
+.pl-ghosts-big { font-size: max(var(--text-floor), 2rem); line-height: 1; }
+.pl-ghosts-steps { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.4rem; font-size: max(var(--text-floor), 0.9rem); }
+.pl-ghosts-owner summary { cursor: pointer; font-weight: 800; color: var(--gold); min-height: 44px; display: flex; align-items: center; }
+.pl-ghosts-owner { grid-column: 1 / -1; }
+@media (prefers-reduced-motion: reduce) { .pl-ghosts-tile { transition: none; } .pl-ghosts-tile:hover { transform: none; } }
+html.motion-off .pl-ghosts-tile:hover { transform: none; }

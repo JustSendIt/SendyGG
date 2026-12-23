@@ -1,0 +1,22 @@
+/* What every Realm page shares: the guest chip and the way back to Sendy's Universe. */
+.realm-guest {
+  position: fixed; z-index: 40; left: 50%; bottom: max(10px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  max-width: calc(100% - 32px); padding: 6px 14px; border-radius: 999px; text-align: center; text-decoration: none;
+  font: 600 max(var(--text-floor, 14px), 0.82rem)/1.3 var(--font-body, 'Rubik', system-ui, sans-serif); color: var(--text, #f2f6ec);
+  background: var(--glass-lo, rgba(12, 14, 9, 0.86)); border: 2px solid var(--ink-5, #3a4032); box-shadow: 0 0 0 2px var(--g-edge, rgba(168, 206, 0, 0.33));
+}
+.realm-guest:hover { color: var(--green-bright, #c6f000); }
+.realm-home {
+  display: inline-block; padding: 7px 14px; border-radius: 999px; text-decoration: none; white-space: nowrap;
+  font: 400 max(var(--text-floor, 14px), 0.95rem)/1.1 var(--font-disp, 'Luckiest Guy', 'Rubik', cursive); letter-spacing: 0.04em; color: var(--on-green, #020301);
+  /* the brand's green ledge button (css/brand.css) */
+  background: linear-gradient(180deg, var(--green-bright, #c6f000), var(--green-dark, #7e9a00)); border: 1px solid var(--green-bright, #c6f000); box-shadow: 0 3px 0 var(--green-dark, #7e9a00);
+}
+.realm-home:hover { filter: brightness(1.08); }
+#landing .realm-home { margin-top: 14px; }
+#landing .mark { display: block; }
+
+/* the hero maker: the look is your Sendling (lib/hub3d.js) */
+.look-note { margin: 0; max-width: 36ch; font-size: max(var(--text-floor, 14px), 0.85rem); line-height: 1.35; color: var(--dim, var(--text-dim, #b6beac)); }
+/* (a player who asked for less motion: nothing slides, spins or pulses on the Realm's pages either) */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

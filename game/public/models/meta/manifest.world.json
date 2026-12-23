@@ -1,0 +1,2108 @@
+{
+ "version": 1,
+ "landmarks": {
+  "forge": {
+   "file": "place-forge.glb",
+   "footprint": [
+    18,
+    18
+   ],
+   "height": 15.45,
+   "door": [
+    0.0,
+    4.75
+   ],
+   "emblem": [
+    0.0,
+    5.36,
+    4.35
+   ],
+   "card": "img/meta/places/forge.png",
+   "region": "forge",
+   "category": "craft",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "lab": {
+   "file": "place-lab.glb",
+   "footprint": [
+    16,
+    16
+   ],
+   "height": 14.08,
+   "door": [
+    0.0,
+    4.15
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    3.75
+   ],
+   "card": "img/meta/places/lab.png",
+   "region": "forge",
+   "category": "mint",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "crown": {
+   "file": "place-crown.glb",
+   "footprint": [
+    17,
+    17
+   ],
+   "height": 16.0,
+   "door": [
+    0.0,
+    3.9
+   ],
+   "emblem": [
+    0.0,
+    5.76,
+    3.5
+   ],
+   "card": "img/meta/places/crown.png",
+   "region": "forge",
+   "category": "vote",
+   "doorway": [
+    3.0,
+    3.8
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "ledger": {
+   "file": "place-ledger.glb",
+   "footprint": [
+    16,
+    16
+   ],
+   "height": 15.43,
+   "door": [
+    0.0,
+    3.9
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    3.5
+   ],
+   "card": "img/meta/places/ledger.png",
+   "region": "forge",
+   "category": "vault",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "watchtower": {
+   "file": "place-watchtower.glb",
+   "footprint": [
+    15,
+    15
+   ],
+   "height": 19.24,
+   "door": [
+    0.0,
+    2.35
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    1.95
+   ],
+   "card": "img/meta/places/watchtower.png",
+   "region": "forge",
+   "category": "oracle",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "chronicle": {
+   "file": "place-chronicle.glb",
+   "footprint": [
+    15,
+    15
+   ],
+   "height": 22.78,
+   "door": [
+    0.0,
+    3.2
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    2.8
+   ],
+   "card": "img/meta/places/chronicle.png",
+   "region": "forge",
+   "category": "time",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "codex": {
+   "file": "place-codex.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 14.39,
+   "door": [
+    0.0,
+    3.9
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    3.5
+   ],
+   "card": "img/meta/places/codex.png",
+   "region": "forge",
+   "category": "oracle",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "hero": {
+   "file": "place-hero.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 16.12,
+   "door": [
+    0.0,
+    4.1
+   ],
+   "emblem": [
+    0.0,
+    7.66,
+    3.7
+   ],
+   "card": "img/meta/places/hero.png",
+   "region": "kingdom",
+   "category": "mint",
+   "doorway": [
+    3.0,
+    4.6
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "heroDrop": {
+   "file": "place-heroDrop.glb",
+   "footprint": [
+    17,
+    17
+   ],
+   "height": 14.01,
+   "door": [
+    -4.2,
+    -0.45
+   ],
+   "emblem": [
+    -4.2,
+    5.26,
+    -0.85
+   ],
+   "card": "img/meta/places/heroDrop.png",
+   "region": "kingdom",
+   "category": "mint",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "train": {
+   "file": "place-train.glb",
+   "footprint": [
+    18,
+    17
+   ],
+   "height": 8.23,
+   "door": [
+    -3.6,
+    1.9
+   ],
+   "emblem": [
+    -3.6,
+    4.76,
+    1.5
+   ],
+   "card": "img/meta/places/train.png",
+   "region": "kingdom",
+   "category": "battle",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "quest": {
+   "file": "place-quest.glb",
+   "footprint": [
+    18,
+    16
+   ],
+   "height": 13.75,
+   "door": [
+    0.0,
+    1.65
+   ],
+   "emblem": [
+    0.0,
+    6.16,
+    1.25
+   ],
+   "card": "img/meta/places/quest.png",
+   "region": "kingdom",
+   "category": "earn",
+   "doorway": [
+    3.0,
+    4.2
+   ],
+   "clips": [
+    "DoorOpen"
+   ]
+  },
+  "monster": {
+   "file": "place-monster.glb",
+   "footprint": [
+    18,
+    17
+   ],
+   "height": 10.84,
+   "door": [
+    0.0,
+    6.1
+   ],
+   "emblem": [
+    0.0,
+    5.86,
+    5.7
+   ],
+   "card": "img/meta/places/monster.png",
+   "region": "kingdom",
+   "category": "battle",
+   "doorway": [
+    3.0,
+    3.9
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "arena": {
+   "file": "place-arena.glb",
+   "footprint": [
+    20,
+    20
+   ],
+   "height": 8.79,
+   "door": [
+    0.0,
+    9.2
+   ],
+   "emblem": [
+    0.0,
+    5.76,
+    8.8
+   ],
+   "card": "img/meta/places/arena.png",
+   "region": "kingdom",
+   "category": "battle",
+   "doorway": [
+    3.0,
+    3.8
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "treasure": {
+   "file": "place-treasure.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 12.57,
+   "door": [
+    0.0,
+    2.75
+   ],
+   "emblem": [
+    0.0,
+    6.46,
+    2.35
+   ],
+   "card": "img/meta/places/treasure.png",
+   "region": "kingdom",
+   "category": "vault",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "equip": {
+   "file": "place-equip.glb",
+   "footprint": [
+    16,
+    16
+   ],
+   "height": 13.76,
+   "door": [
+    0.0,
+    3.4
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    3.0
+   ],
+   "card": "img/meta/places/equip.png",
+   "region": "kingdom",
+   "category": "battle",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "shop": {
+   "file": "place-shop.glb",
+   "footprint": [
+    16,
+    16
+   ],
+   "height": 14.66,
+   "door": [
+    0.0,
+    3.15
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    2.75
+   ],
+   "card": "img/meta/places/shop.png",
+   "region": "kingdom",
+   "category": "market",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "DoorOpen"
+   ]
+  },
+  "craft": {
+   "file": "place-craft.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 14.18,
+   "door": [
+    -1.0,
+    2.4
+   ],
+   "emblem": [
+    -1.0,
+    5.26,
+    2.0
+   ],
+   "card": "img/meta/places/craft.png",
+   "region": "kingdom",
+   "category": "craft",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "treasureDrop": {
+   "file": "place-treasureDrop.glb",
+   "footprint": [
+    16,
+    16
+   ],
+   "height": 14.26,
+   "door": [
+    -3.5,
+    -0.35
+   ],
+   "emblem": [
+    -3.5,
+    5.26,
+    -0.75
+   ],
+   "card": "img/meta/places/treasureDrop.png",
+   "region": "kingdom",
+   "category": "earn",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "amm": {
+   "file": "place-amm.glb",
+   "footprint": [
+    18,
+    16
+   ],
+   "height": 13.46,
+   "door": [
+    0.4,
+    1.4
+   ],
+   "emblem": [
+    0.4,
+    5.26,
+    1.0
+   ],
+   "card": "img/meta/places/amm.png",
+   "region": "valley",
+   "category": "swap",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "twap": {
+   "file": "place-twap.glb",
+   "footprint": [
+    15,
+    15
+   ],
+   "height": 16.2,
+   "door": [
+    -1.5,
+    1.75
+   ],
+   "emblem": [
+    -1.5,
+    5.26,
+    1.35
+   ],
+   "card": "img/meta/places/twap.png",
+   "region": "valley",
+   "category": "oracle",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "referral": {
+   "file": "place-referral.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 16.45,
+   "door": [
+    -1.0,
+    2.4
+   ],
+   "emblem": [
+    -1.0,
+    5.26,
+    2.0
+   ],
+   "card": "img/meta/places/referral.png",
+   "region": "valley",
+   "category": "social",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "DoorOpen"
+   ]
+  },
+  "revenue": {
+   "file": "place-revenue.glb",
+   "footprint": [
+    16,
+    16
+   ],
+   "height": 10.23,
+   "door": [
+    -2.2,
+    -0.3
+   ],
+   "emblem": [
+    -2.2,
+    5.26,
+    -0.7
+   ],
+   "card": "img/meta/places/revenue.png",
+   "region": "valley",
+   "category": "earn",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "pol": {
+   "file": "place-pol.glb",
+   "footprint": [
+    19,
+    16
+   ],
+   "height": 9.93,
+   "door": [
+    -4.3,
+    1.15
+   ],
+   "emblem": [
+    -4.3,
+    5.26,
+    0.75
+   ],
+   "card": "img/meta/places/pol.png",
+   "region": "valley",
+   "category": "vault",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "feeRouter": {
+   "file": "place-feeRouter.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 13.7,
+   "door": [
+    -2.4,
+    1.55
+   ],
+   "emblem": [
+    -2.4,
+    5.26,
+    1.15
+   ],
+   "card": "img/meta/places/feeRouter.png",
+   "region": "valley",
+   "category": "swap",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "staking": {
+   "file": "place-staking.glb",
+   "footprint": [
+    17,
+    17
+   ],
+   "height": 16.04,
+   "door": [
+    0.0,
+    2.05
+   ],
+   "emblem": [
+    0.0,
+    4.56,
+    1.65
+   ],
+   "card": "img/meta/places/staking.png",
+   "region": "valley",
+   "category": "lock",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "farm": {
+   "file": "place-farm.glb",
+   "footprint": [
+    19,
+    17
+   ],
+   "height": 11.49,
+   "door": [
+    -2.0,
+    0.9
+   ],
+   "emblem": [
+    -2.0,
+    5.56,
+    0.5
+   ],
+   "card": "img/meta/places/farm.png",
+   "region": "valley",
+   "category": "earn",
+   "doorway": [
+    3.0,
+    3.6
+   ],
+   "clips": [
+    "DoorOpen"
+   ]
+  },
+  "gauge": {
+   "file": "place-gauge.glb",
+   "footprint": [
+    18,
+    16
+   ],
+   "height": 19.81,
+   "door": [
+    0.0,
+    2.9
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    2.5
+   ],
+   "card": "img/meta/places/gauge.png",
+   "region": "valley",
+   "category": "vote",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "bribe": {
+   "file": "place-bribe.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 13.73,
+   "door": [
+    -1.5,
+    2.4
+   ],
+   "emblem": [
+    -1.75,
+    5.25,
+    2.0
+   ],
+   "card": "img/meta/places/bribe.png",
+   "region": "valley",
+   "category": "vote",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "grant": {
+   "file": "place-grant.glb",
+   "footprint": [
+    17,
+    17
+   ],
+   "height": 17.49,
+   "door": [
+    0.0,
+    2.75
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    2.35
+   ],
+   "card": "img/meta/places/grant.png",
+   "region": "valley",
+   "category": "vote",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "DoorOpen"
+   ]
+  },
+  "bounty": {
+   "file": "place-bounty.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 15.81,
+   "door": [
+    -3.6,
+    2.5
+   ],
+   "emblem": [
+    -3.6,
+    5.26,
+    2.1
+   ],
+   "card": "img/meta/places/bounty.png",
+   "region": "valley",
+   "category": "social",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "drop": {
+   "file": "place-drop.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 15.61,
+   "door": [
+    0.0,
+    3.4
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    3.0
+   ],
+   "card": "img/meta/places/drop.png",
+   "region": "valley",
+   "category": "launch",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "premium": {
+   "file": "place-premium.glb",
+   "footprint": [
+    16,
+    16
+   ],
+   "height": 15.53,
+   "door": [
+    0.0,
+    3.4
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    3.0
+   ],
+   "card": "img/meta/places/premium.png",
+   "region": "valley",
+   "category": "time",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "curve": {
+   "file": "place-curve.glb",
+   "footprint": [
+    17,
+    17
+   ],
+   "height": 15.01,
+   "door": [
+    -5.2,
+    5.9
+   ],
+   "emblem": [
+    -5.2,
+    5.26,
+    5.5
+   ],
+   "card": "img/meta/places/curve.png",
+   "region": "valley",
+   "category": "launch",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "ladder": {
+   "file": "place-ladder.glb",
+   "footprint": [
+    16,
+    16
+   ],
+   "height": 20.06,
+   "door": [
+    -1.0,
+    1.68
+   ],
+   "emblem": [
+    -1.0,
+    4.96,
+    1.28
+   ],
+   "card": "img/meta/places/ladder.png",
+   "region": "valley",
+   "category": "lock",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "nftLoan": {
+   "file": "place-nftLoan.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 8.64,
+   "door": [
+    0.0,
+    1.9
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    1.5
+   ],
+   "card": "img/meta/places/nftLoan.png",
+   "region": "valley",
+   "category": "lend",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "uri": {
+   "file": "place-uri.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 12.08,
+   "door": [
+    0.0,
+    2.4
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    2.0
+   ],
+   "card": "img/meta/places/uri.png",
+   "region": "valley",
+   "category": "oracle",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "DoorOpen"
+   ]
+  },
+  "vesting": {
+   "file": "place-vesting.glb",
+   "footprint": [
+    18,
+    17
+   ],
+   "height": 15.54,
+   "door": [
+    -3.4,
+    1.15
+   ],
+   "emblem": [
+    -3.4,
+    5.26,
+    0.75
+   ],
+   "card": "img/meta/places/vesting.png",
+   "region": "frontier",
+   "category": "time",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "DoorOpen"
+   ]
+  },
+  "airdrop": {
+   "file": "place-airdrop.glb",
+   "footprint": [
+    16,
+    16
+   ],
+   "height": 17.03,
+   "door": [
+    -2.2,
+    0.4
+   ],
+   "emblem": [
+    -2.2,
+    5.26,
+    -0.0
+   ],
+   "card": "img/meta/places/airdrop.png",
+   "region": "frontier",
+   "category": "earn",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "lockVault": {
+   "file": "place-lockVault.glb",
+   "footprint": [
+    16,
+    16
+   ],
+   "height": 14.37,
+   "door": [
+    -2.4,
+    1.65
+   ],
+   "emblem": [
+    -2.4,
+    5.16,
+    1.25
+   ],
+   "card": "img/meta/places/lockVault.png",
+   "region": "frontier",
+   "category": "lock",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "rugEscrow": {
+   "file": "place-rugEscrow.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 11.19,
+   "door": [
+    -1.5,
+    1.45
+   ],
+   "emblem": [
+    -1.5,
+    5.36,
+    1.05
+   ],
+   "card": "img/meta/places/rugEscrow.png",
+   "region": "frontier",
+   "category": "vault",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "DoorOpen"
+   ]
+  },
+  "sequencer": {
+   "file": "place-sequencer.glb",
+   "footprint": [
+    16,
+    16
+   ],
+   "height": 16.09,
+   "door": [
+    1.8,
+    1.4
+   ],
+   "emblem": [
+    1.8,
+    5.26,
+    1.0
+   ],
+   "card": "img/meta/places/sequencer.png",
+   "region": "frontier",
+   "category": "oracle",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "lending": {
+   "file": "place-lending.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 10.43,
+   "door": [
+    0.0,
+    2.3
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    1.9
+   ],
+   "card": "img/meta/places/lending.png",
+   "region": "frontier",
+   "category": "lend",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "lendVault": {
+   "file": "place-lendVault.glb",
+   "footprint": [
+    16,
+    16
+   ],
+   "height": 11.11,
+   "door": [
+    0.0,
+    2.4
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    2.0
+   ],
+   "card": "img/meta/places/lendVault.png",
+   "region": "frontier",
+   "category": "lend",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "restaking": {
+   "file": "place-restaking.glb",
+   "footprint": [
+    16,
+    16
+   ],
+   "height": 9.29,
+   "door": [
+    0.0,
+    2.45
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    2.05
+   ],
+   "card": "img/meta/places/restaking.png",
+   "region": "frontier",
+   "category": "earn",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "harvest": {
+   "file": "place-harvest.glb",
+   "footprint": [
+    18,
+    17
+   ],
+   "height": 13.8,
+   "door": [
+    -3.8,
+    0.25
+   ],
+   "emblem": [
+    -3.8,
+    5.16,
+    -0.15
+   ],
+   "card": "img/meta/places/harvest.png",
+   "region": "frontier",
+   "category": "earn",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "stream": {
+   "file": "place-stream.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 12.35,
+   "door": [
+    -3.0,
+    5.5
+   ],
+   "emblem": [
+    -3.0,
+    5.26,
+    5.1
+   ],
+   "card": "img/meta/places/stream.png",
+   "region": "frontier",
+   "category": "earn",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "market": {
+   "file": "place-market.glb",
+   "footprint": [
+    18,
+    17
+   ],
+   "height": 12.74,
+   "door": [
+    0.0,
+    2.3
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    1.9
+   ],
+   "card": "img/meta/places/market.png",
+   "region": "frontier",
+   "category": "market",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "aggregator": {
+   "file": "place-aggregator.glb",
+   "footprint": [
+    16,
+    16
+   ],
+   "height": 13.83,
+   "door": [
+    0.0,
+    0.15
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    -0.25
+   ],
+   "card": "img/meta/places/aggregator.png",
+   "region": "frontier",
+   "category": "swap",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "feeLocker": {
+   "file": "place-feeLocker.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 9.29,
+   "door": [
+    -3.6,
+    1.4
+   ],
+   "emblem": [
+    -3.6,
+    5.26,
+    1.0
+   ],
+   "card": "img/meta/places/feeLocker.png",
+   "region": "frontier",
+   "category": "lock",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "DoorOpen"
+   ]
+  },
+  "crier": {
+   "file": "place-crier.glb",
+   "footprint": [
+    17,
+    17
+   ],
+   "height": 16.57,
+   "door": [
+    0.0,
+    3.25
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    2.85
+   ],
+   "card": "img/meta/places/crier.png",
+   "region": "frontier",
+   "category": "social",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "stats": {
+   "file": "place-stats.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 13.57,
+   "door": [
+    0.0,
+    3.4
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    3.0
+   ],
+   "card": "img/meta/places/stats.png",
+   "region": "frontier",
+   "category": "oracle",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "idoffice": {
+   "file": "place-idoffice.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 12.53,
+   "door": [
+    0.0,
+    2.4
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    2.0
+   ],
+   "card": "img/meta/places/idoffice.png",
+   "region": "town",
+   "category": "id",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "DoorOpen"
+   ]
+  },
+  "power": {
+   "file": "place-power.glb",
+   "footprint": [
+    16,
+    16
+   ],
+   "height": 21.55,
+   "door": [
+    0.0,
+    2.15
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    1.75
+   ],
+   "card": "img/meta/places/power.png",
+   "region": "town",
+   "category": "earn",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "wall": {
+   "file": "place-wall.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 15.56,
+   "door": [
+    0.0,
+    0.7
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    0.3
+   ],
+   "card": "img/meta/places/wall.png",
+   "region": "town",
+   "category": "social",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "plaza": {
+   "file": "place-plaza.glb",
+   "footprint": [
+    18,
+    18
+   ],
+   "height": 7.68,
+   "door": [
+    0.0,
+    7.9
+   ],
+   "emblem": [
+    0.0,
+    6.36,
+    7.5
+   ],
+   "card": "img/meta/places/plaza.png",
+   "region": "town",
+   "category": "social",
+   "doorway": [
+    3.0,
+    4.4
+   ],
+   "clips": [
+    "Idle"
+   ]
+  },
+  "halls": {
+   "file": "place-halls.glb",
+   "footprint": [
+    18,
+    16
+   ],
+   "height": 11.99,
+   "door": [
+    0.0,
+    1.9
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    1.5
+   ],
+   "card": "img/meta/places/halls.png",
+   "region": "town",
+   "category": "social",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "DoorOpen"
+   ]
+  },
+  "squads": {
+   "file": "place-squads.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 14.91,
+   "door": [
+    0.6,
+    1.9
+   ],
+   "emblem": [
+    0.6,
+    5.26,
+    1.5
+   ],
+   "card": "img/meta/places/squads.png",
+   "region": "town",
+   "category": "social",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "forum": {
+   "file": "place-forum.glb",
+   "footprint": [
+    18,
+    18
+   ],
+   "height": 10.09,
+   "door": [
+    0.0,
+    7.3
+   ],
+   "emblem": [
+    0.0,
+    6.16,
+    6.9
+   ],
+   "card": "img/meta/places/forum.png",
+   "region": "town",
+   "category": "vote",
+   "doorway": [
+    3.0,
+    4.2
+   ]
+  },
+  "trading": {
+   "file": "place-trading.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 12.54,
+   "door": [
+    0.0,
+    1.9
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    1.5
+   ],
+   "card": "img/meta/places/trading.png",
+   "region": "town",
+   "category": "oracle",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "calls": {
+   "file": "place-calls.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 11.63,
+   "door": [
+    0.0,
+    1.9
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    1.5
+   ],
+   "card": "img/meta/places/calls.png",
+   "region": "town",
+   "category": "oracle",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "memes": {
+   "file": "place-memes.glb",
+   "footprint": [
+    18,
+    16
+   ],
+   "height": 12.68,
+   "door": [
+    0.0,
+    1.4
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    1.0
+   ],
+   "card": "img/meta/places/memes.png",
+   "region": "town",
+   "category": "swap",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "rocket": {
+   "file": "place-rocket.glb",
+   "footprint": [
+    17,
+    17
+   ],
+   "height": 18.87,
+   "door": [
+    -1.0,
+    2.95
+   ],
+   "emblem": [
+    -1.0,
+    4.86,
+    2.55
+   ],
+   "card": "img/meta/places/rocket.png",
+   "region": "town",
+   "category": "games",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "DoorOpen"
+   ]
+  },
+  "arcade": {
+   "file": "place-arcade.glb",
+   "footprint": [
+    16,
+    16
+   ],
+   "height": 14.86,
+   "door": [
+    0.0,
+    1.9
+   ],
+   "emblem": [
+    0.0,
+    4.96,
+    1.5
+   ],
+   "card": "img/meta/places/arcade.png",
+   "region": "town",
+   "category": "games",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "ghosts": {
+   "file": "place-ghosts.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 14.1,
+   "door": [
+    0.0,
+    1.9
+   ],
+   "emblem": [
+    -0.17,
+    5.26,
+    1.5
+   ],
+   "card": "img/meta/places/ghosts.png",
+   "region": "town",
+   "category": "games",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "lodge": {
+   "file": "place-lodge.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 17.41,
+   "door": [
+    0.6,
+    1.9
+   ],
+   "emblem": [
+    0.6,
+    5.26,
+    1.5
+   ],
+   "card": "img/meta/places/lodge.png",
+   "region": "town",
+   "category": "vote",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "kiosk": {
+   "file": "place-kiosk.glb",
+   "footprint": [
+    16,
+    16
+   ],
+   "height": 9.46,
+   "door": [
+    -1.5,
+    2.05
+   ],
+   "emblem": [
+    -1.5,
+    5.26,
+    1.65
+   ],
+   "card": "img/meta/places/kiosk.png",
+   "region": "town",
+   "category": "oracle",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "DoorOpen"
+   ]
+  },
+  "season": {
+   "file": "place-season.glb",
+   "footprint": [
+    20,
+    20
+   ],
+   "height": 21.4,
+   "door": [
+    0.0,
+    6.05
+   ],
+   "emblem": [
+    0.0,
+    5.56,
+    5.65
+   ],
+   "card": "img/meta/places/season.png",
+   "region": "town",
+   "category": "earn",
+   "doorway": [
+    3.0,
+    3.6
+   ],
+   "clips": [
+    "DoorOpen"
+   ]
+  },
+  "sendling": {
+   "file": "place-sendling.glb",
+   "footprint": [
+    16,
+    16
+   ],
+   "height": 11.26,
+   "door": [
+    -2.2,
+    3.1
+   ],
+   "emblem": [
+    -2.2,
+    4.96,
+    2.7
+   ],
+   "card": "img/meta/places/sendling.png",
+   "region": "sendlings",
+   "category": "mint",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "wardrobe": {
+   "file": "place-wardrobe.glb",
+   "footprint": [
+    16,
+    16
+   ],
+   "height": 15.74,
+   "door": [
+    0.0,
+    2.4
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    2.0
+   ],
+   "card": "img/meta/places/wardrobe.png",
+   "region": "sendlings",
+   "category": "market",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "workshop": {
+   "file": "place-workshop.glb",
+   "footprint": [
+    17,
+    16
+   ],
+   "height": 15.25,
+   "door": [
+    0.0,
+    2.4
+   ],
+   "emblem": [
+    0.0,
+    5.26,
+    2.0
+   ],
+   "card": "img/meta/places/workshop.png",
+   "region": "sendlings",
+   "category": "craft",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "prizeDraw": {
+   "file": "place-prizeDraw.glb",
+   "footprint": [
+    16,
+    16
+   ],
+   "height": 11.66,
+   "door": [
+    0.0,
+    1.9
+   ],
+   "emblem": [
+    0.0,
+    4.56,
+    1.5
+   ],
+   "card": "img/meta/places/prizeDraw.png",
+   "region": "sendlings",
+   "category": "games",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  },
+  "rally": {
+   "file": "place-rally.glb",
+   "footprint": [
+    20,
+    18
+   ],
+   "height": 8.83,
+   "door": [
+    0.0,
+    7.9
+   ],
+   "emblem": [
+    0.0,
+    5.76,
+    7.5
+   ],
+   "card": "img/meta/places/rally.png",
+   "region": "sendlings",
+   "category": "earn",
+   "doorway": [
+    3.0,
+    3.8
+   ],
+   "clips": [
+    "Idle"
+   ]
+  },
+  "rental": {
+   "file": "place-rental.glb",
+   "footprint": [
+    16,
+    16
+   ],
+   "height": 10.08,
+   "door": [
+    -1.6,
+    1.3
+   ],
+   "emblem": [
+    -1.6,
+    5.26,
+    0.9
+   ],
+   "card": "img/meta/places/rental.png",
+   "region": "sendlings",
+   "category": "lend",
+   "doorway": [
+    3.0,
+    3.5
+   ],
+   "clips": [
+    "Idle",
+    "DoorOpen"
+   ]
+  }
+ },
+ "props": {
+  "sendBlock": {
+   "file": "prop-sendBlock.glb",
+   "height": 1.2
+  },
+  "shard": {
+   "file": "prop-shard.glb",
+   "height": 0.78,
+   "clips": [
+    "Idle"
+   ]
+  },
+  "star": {
+   "file": "prop-star.glb",
+   "height": 1.07
+  },
+  "saveCrystal": {
+   "file": "prop-saveCrystal.glb",
+   "height": 2.91,
+   "clips": [
+    "Idle"
+   ]
+  },
+  "warpRing": {
+   "file": "prop-warpRing.glb",
+   "height": 4.77,
+   "clips": [
+    "Idle"
+   ]
+  },
+  "neonPalm": {
+   "file": "prop-neonPalm.glb",
+   "height": 5.21
+  },
+  "crystalTree": {
+   "file": "prop-crystalTree.glb",
+   "height": 4.02
+  },
+  "dataPillar": {
+   "file": "prop-dataPillar.glb",
+   "height": 5.4
+  },
+  "signpost": {
+   "file": "prop-signpost.glb",
+   "height": 3.0
+  },
+  "lamp": {
+   "file": "prop-lamp.glb",
+   "height": 3.97
+  },
+  "bench": {
+   "file": "prop-bench.glb",
+   "height": 1.22
+  },
+  "bush": {
+   "file": "prop-bush.glb",
+   "height": 1.15
+  },
+  "rock": {
+   "file": "prop-rock.glb",
+   "height": 0.88
+  },
+  "fence": {
+   "file": "prop-fence.glb",
+   "height": 1.0
+  },
+  "bridge": {
+   "file": "prop-bridge.glb",
+   "height": 1.07
+  },
+  "tallGrass": {
+   "file": "prop-tallGrass.glb",
+   "height": 1.24
+  },
+  "captureCube": {
+   "file": "prop-captureCube.glb",
+   "height": 0.51
+  }
+ }
+}

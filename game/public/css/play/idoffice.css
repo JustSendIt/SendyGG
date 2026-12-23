@@ -1,0 +1,122 @@
+/* The Send ID Office's play layer, and the account components the other Send Town places share
+   (the SendRH bar, ticket and profile cards, the folded desks). */
+
+/* bare <small> in the four account places keeps the text floor (the browser's own "smaller" falls under it);
+   :where() keeps this at element specificity, so every class rule below still sets its own size */
+:where(.scene[data-loc="idoffice"], .scene[data-loc="power"], .scene[data-loc="lodge"], .scene[data-loc="kiosk"]) small { font-size: max(var(--text-floor), 0.85em); }
+
+/* --- the SendRH bar: who you are and how your moves travel --- */
+.pl-idoffice-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; padding: 0.75rem 1rem; margin-bottom: 1rem; border-radius: var(--r-3); background: linear-gradient(90deg, var(--g-wash), transparent 70%), var(--glass-lo); border: 1px solid var(--g-edge); }
+.pl-idoffice-bar-face { font-size: max(var(--text-floor), 1.8rem); line-height: 1; }
+.pl-idoffice-bar-t { display: grid; gap: 0.1rem; flex: 1 1 240px; min-width: 0; }
+.pl-idoffice-bar-t b { font-size: max(var(--text-floor), 1rem); overflow-wrap: anywhere; }
+.pl-idoffice-bar-t small { font-size: max(var(--text-floor), 0.82rem); }
+.pl-idoffice-bar .verb { min-height: 44px; padding: 0.45rem 1rem; font-size: max(var(--text-floor), 0.92rem); }
+.pl-idoffice-need { display: grid; gap: 0.5rem; justify-items: start; }
+
+/* --- fields --- */
+.pl-idoffice-check { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 700; font-size: max(var(--text-floor), 0.9rem); color: var(--text); cursor: pointer; min-height: 44px; }
+.pl-idoffice-check input { width: 20px; height: 20px; accent-color: var(--green-bright); }
+.pl-idoffice-hcheck { min-height: 1.4em; font-weight: 700; font-size: max(var(--text-floor), 0.82rem); }
+.pl-idoffice-count { justify-self: end; font-size: max(var(--text-floor), 0.78rem); }
+.pl-idoffice-cols { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); align-items: start; }
+.pl-idoffice-pending { opacity: 0.6; filter: saturate(0.6); transition: opacity var(--dur-2) ease; }
+
+/* --- the front desk --- */
+.pl-idoffice-idline { display: flex; align-items: center; gap: 0.8rem; }
+.pl-idoffice-idline > div { display: grid; min-width: 0; }
+.pl-idoffice-idline b { font-size: max(var(--text-floor), 1.1rem); overflow-wrap: anywhere; }
+.pl-idoffice-idnum { font-size: max(var(--text-floor), 2.2rem); color: var(--green-bright); line-height: 1; }
+
+/* --- the ticket --- */
+.pl-idoffice-ticket { position: relative; display: grid; grid-template-columns: 104px minmax(0, 1fr); border-radius: var(--r-3); overflow: hidden; background: linear-gradient(135deg, #f8ffd8, #e9f7a8 55%, #d9ef7a); color: var(--ink-1); box-shadow: var(--shadow-2); }
+.pl-idoffice-ticket.is-shared { box-shadow: var(--shadow-2), 0 0 0 2px var(--green-bright), 0 0 24px var(--glow-g); }
+.pl-idoffice-ticket.is-blank { background: repeating-linear-gradient(135deg, var(--ink-3) 0 12px, var(--ink-2) 12px 24px); color: var(--text); }
+.pl-idoffice-tstub { display: grid; place-content: center; justify-items: center; gap: 0.1rem; padding: 0.8rem 0.4rem; background: var(--ink-1); color: var(--green-bright); border-right: 3px dashed color-mix(in srgb, var(--ink-1) 40%, #e9f7a8); }
+.pl-idoffice-tstub small { font-weight: 900; letter-spacing: 0.06em; white-space: nowrap; font-size: max(var(--text-floor), 0.7rem); color: var(--text-dim); }
+.pl-idoffice-tstub b { font-size: max(var(--text-floor), 1.9rem); line-height: 1; }
+.pl-idoffice-tstar { font-size: max(var(--text-floor), 1.4rem); }
+.pl-idoffice-tbody { display: grid; gap: 0.5rem; padding: 0.8rem 1rem; min-width: 0; }
+.pl-idoffice-thead { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+.pl-idoffice-thead > div { display: grid; min-width: 0; }
+.pl-idoffice-thead small { color: #4a5a1a; font-weight: 700; font-size: max(var(--text-floor), 0.78rem); }
+.pl-idoffice-ticket.is-blank .pl-idoffice-thead small { color: var(--text-dim); }
+.pl-idoffice-tav { font-size: max(var(--text-floor), 2rem); width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; background: var(--ink-1); flex: 0 0 auto; }
+.pl-idoffice-thandle { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.3rem); overflow-wrap: anywhere; line-height: 1.1; }
+.pl-idoffice-tfacts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.15rem 0.7rem; font-size: max(var(--text-floor), 0.85rem); }
+.pl-idoffice-tfacts dt { font-weight: 900; color: #4a5a1a; }
+.pl-idoffice-tfacts dd { font-weight: 700; overflow-wrap: anywhere; }
+.pl-idoffice-other:empty { display: none; }
+
+/* --- the profile card (photo booth, directory) --- */
+.pl-idoffice-booth { display: grid; gap: 1rem; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); align-items: start; }
+.pl-idoffice-pcard { --wall-bg: var(--ink-2); --wall-accent: var(--green-bright); position: relative; display: grid; gap: 0.35rem; justify-items: center; text-align: center; padding: 0 0.9rem 0.9rem; border-radius: var(--r-3); overflow: hidden; background: var(--wall-bg); border: 1px solid color-mix(in srgb, var(--wall-accent) 35%, transparent); }
+.pl-idoffice-pbanner { justify-self: stretch; height: 64px; margin: 0 -0.9rem; background: linear-gradient(120deg, color-mix(in srgb, var(--wall-accent) 55%, transparent), color-mix(in srgb, var(--wall-accent) 12%, transparent)), var(--ink-3); }
+.pl-idoffice-pav { width: 72px; height: 72px; margin-top: -40px; display: grid; place-items: center; border-radius: 50%; font-size: max(var(--text-floor), 2.4rem); background: var(--ink-1); border: 3px solid var(--wall-accent); box-shadow: var(--shadow-1); }
+.pl-idoffice-pav.has-pic { overflow: hidden; }
+.pl-idoffice-pav.has-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pl-idoffice-boothside { min-width: 0; }
+.pl-idoffice-picfield { display: grid; gap: 0.4rem; min-width: 0; }
+.pl-idoffice-picfield > b { font-size: max(var(--text-floor), 0.9rem); }
+.pl-idoffice-picfield .btn { width: 100%; justify-content: center; white-space: normal; }
+.pl-idoffice-picfield .btn[hidden] { display: none; }
+.pl-idoffice-picnote { font-size: max(var(--text-floor), 0.8rem); min-width: 0; }
+.pl-idoffice-picnote .chip { white-space: normal; text-align: left; }
+.pl-idoffice-pname { color: var(--wall-accent); font-size: max(var(--text-floor), 1.1rem); overflow-wrap: anywhere; }
+.pl-idoffice-pbio { color: var(--text); font-size: max(var(--text-floor), 0.9rem); overflow-wrap: anywhere; white-space: pre-wrap; }
+.pl-idoffice-pcard .row { justify-content: center; }
+.pl-idoffice-pcard.is-member { justify-items: start; text-align: left; }
+.pl-idoffice-pcard.is-member .pl-idoffice-pav { margin-left: 0.2rem; }
+.pl-idoffice-pcard.is-member .row { justify-content: flex-start; }
+
+/* --- the paint shop --- */
+.pl-idoffice-wall { --wall-bg: #0c0e09; --wall-accent: #c6f000; padding: 0.9rem; border-radius: var(--r-3); background: var(--wall-bg); border: 1px solid var(--ink-5); transition: background var(--dur-3) ease; }
+.pl-idoffice-wallcard { display: grid; gap: 0.4rem; justify-items: start; padding: 0.8rem; border-radius: var(--r-2); background: #14170f; }
+.pl-idoffice-wallname { color: var(--wall-accent); font-size: max(var(--text-floor), 1rem); }
+.pl-idoffice-wallcard p { color: #f2f6ec; font-size: max(var(--text-floor), 0.9rem); }
+.pl-idoffice-wallbtn { padding: 0.25rem 0.8rem; border-radius: 999px; border: 2px solid var(--wall-accent); color: var(--wall-accent); font-weight: 800; font-size: max(var(--text-floor), 0.82rem); }
+.pl-idoffice-verdict { display: flex; flex-wrap: wrap; gap: 0.4rem; min-height: 2rem; }
+.pl-idoffice-verdict .chip { white-space: normal; }
+.pl-idoffice-colour { max-width: 100%; } /* (js/colorpick.js: the wheel opens under its swatch) */
+
+/* --- the key rack --- */
+.pl-idoffice-keys { display: grid; gap: 0.5rem; }
+.pl-idoffice-key { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.7rem; padding: 0.6rem 0.8rem; border-radius: var(--r-2); background: var(--ink-2); border: 1px solid var(--ink-5); }
+.pl-idoffice-key.is-primary { border-color: var(--o-edge); background: linear-gradient(90deg, var(--o-tint), transparent 60%), var(--ink-2); }
+.pl-idoffice-keyicon { font-size: max(var(--text-floor), 1.5rem); }
+.pl-idoffice-keyt { display: grid; flex: 1 1 160px; min-width: 0; }
+.pl-idoffice-keyt b { overflow-wrap: anywhere; }
+.pl-idoffice-key .verb, .pl-idoffice-codes .chip, .pl-idoffice-slip + .verb { min-height: 44px; padding: 0.35rem 0.9rem; font-size: max(var(--text-floor), 0.88rem); }
+.pl-idoffice-offer { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.7rem 0.9rem; border-radius: var(--r-2); border: 1.5px solid var(--g-lit); background: var(--g-tint); }
+.pl-idoffice-slip { display: grid; gap: 0.4rem; }
+.pl-idoffice-slip textarea, .pl-idoffice-cols textarea { width: 100%; min-height: 3.2em; font-size: max(var(--text-floor), 0.8rem); }
+
+/* --- the code press --- */
+.pl-idoffice-codes { display: grid; gap: 0.4rem; }
+.pl-idoffice-code { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; padding: 0.45rem 0.7rem; border-radius: var(--r-1); background: var(--ink-2); border: 1px dashed var(--g-edge); }
+.pl-idoffice-code .mono { color: var(--green-bright); overflow-wrap: anywhere; font-size: max(var(--text-floor), 0.82rem); }
+.pl-idoffice-code small { flex: 1 1 160px; font-size: max(var(--text-floor), 0.78rem); }
+.pl-idoffice-code.is-used { opacity: 0.7; border-style: solid; border-color: var(--ink-5); }
+.pl-idoffice-code.is-used .mono { color: var(--text-dim); text-decoration: line-through; }
+.pl-idoffice-relaylist .row { gap: 0.3rem; }
+
+/* --- folded desks (owner's desk, email accounts) --- */
+.pl-idoffice-fold { margin-top: 1rem; border-radius: var(--r-3); border: 1.5px dashed var(--o-edge); background: linear-gradient(180deg, var(--o-tint), transparent 70%), var(--glass-lo); }
+.pl-idoffice-fold > summary { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: baseline; padding: 0.8rem 1rem; min-height: 48px; cursor: pointer; list-style: none; }
+.pl-idoffice-fold > summary::-webkit-details-marker { display: none; }
+.pl-idoffice-fold > summary::before { content: "▸"; color: var(--gold); font-weight: 900; }
+.pl-idoffice-fold[open] > summary::before { content: "▾"; }
+.pl-idoffice-fold-t { font-weight: 400; color: var(--gold); font-size: max(var(--text-floor), 1.2rem); }
+.pl-idoffice-fold > summary small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.85rem); }
+.pl-idoffice-fold > .play-grid { padding: 0 0.8rem 0.8rem; }
+/* a folded desk never carries the place's one big action (the email panel brings its own big submit) */
+.pl-idoffice-fold .verb-big { min-height: 48px; padding: 0.55rem 1.2rem; font-size: max(var(--text-floor), 1rem); }
+
+@media (max-width: 640px) {
+  .pl-idoffice-booth { grid-template-columns: minmax(0, 1fr); }
+  .pl-idoffice-ticket { grid-template-columns: 76px minmax(0, 1fr); }
+  .pl-idoffice-tstub b { font-size: max(var(--text-floor), 1.5rem); }
+  .pl-idoffice-tbody { padding: 0.7rem; }
+}
+@media (prefers-reduced-motion: reduce) { .pl-idoffice-wall, .pl-idoffice-pending { transition: none; } }
+html.motion-off .pl-idoffice-wall, html.motion-off .pl-idoffice-pending { transition: none; }

@@ -1,0 +1,33 @@
+WEBVTT
+
+1
+00:00:02.183 --> 00:00:04.974
+Every function the diamond has is one of its faces.
+
+2
+00:00:06.203 --> 00:00:10.254
+Call the diamond, and its fallback looks up which facet serves that function.
+
+3
+00:00:10.294 --> 00:00:14.445
+Then it runs that facet's code inside the diamond, on the diamond's own storage.
+
+4
+00:00:14.485 --> 00:00:18.899
+So one diamond holds over a thousand functions, while every facet stays small.
+
+5
+00:00:18.939 --> 00:00:21.705
+The hallmarks tell you which standards it speaks.
+
+6
+00:00:21.745 --> 00:00:26.027
+And call a function nobody serves? The void answers: FunctionNotFound.
+
+7
+00:00:26.067 --> 00:00:31.101
+Whoever wears the crown can change the diamond. On the testnet, that's the account that deployed it.
+
+8
+00:00:31.141 --> 00:00:34.731
+Rugger tries a raid now and then. The contracts always say no.

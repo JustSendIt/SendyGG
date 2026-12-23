@@ -1,0 +1,241 @@
+/* Send Golf (/golf, js/golf/*.js): the lobby (bag, caddy, group, the leaderboard), the hole card, the wind and the
+   distances, the club and the shot's shape, the three-click swing meter, the caddy's word, the scorecard, the map.
+   House rules: every font-size is max(var(--text-floor), …); control labels are near-black on a light fill; the page
+   fits a phone (390 px) and its safe areas. */
+/* The brand's base (css/brand.css, the same tokens as css/game.css and sendrh.com): green-black ink, the white secondary,
+   lime for the one main action. These pages' own short names point at the brand's tokens (each with the brand's value
+   behind it, should brand.css not load). --dim and --mute are the quieter text (the brand's dim tone: it holds 6.9:1 on
+   a see-through panel over snow); --focus is the white ring. */
+:root { --text-floor: clamp(14px, calc(14px + (100vw - 375px) * 0.0034), 17px); --ink: #050604; --lime: var(--green-bright, #c6f000); --cyan: var(--neon-cyan, #45e5ff); --gold: #ffb340; --snow: var(--text, #f2f6ec); --panel: var(--glass-lo, rgba(12, 14, 9, 0.86)); --dim: var(--text-dim, #b6beac); --mute: var(--text-dim, #b6beac); --focus: #f2f6ec; --focus-halo: rgba(5, 3, 14, 0.92); --g: max(12px, env(safe-area-inset-left)); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+/* the keyboard's ring: the app's white one with its dark halo, on every control of these pages */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo); }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #8fc7e8; color: var(--snow); font-family: var(--font-body, "Rubik", system-ui, sans-serif); -webkit-user-select: none; user-select: none; }
+#golf { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#golf canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+#ui { position: fixed; inset: 0; pointer-events: none; }
+#ui > * { pointer-events: auto; }
+.gf-panel { background: var(--panel); border: 2px solid rgba(198, 240, 0, 0.5); border-radius: 16px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3); }
+/* The brand's buttons (sendrh.com's, as css/game.css draws them): a white pill with a green edge for every ordinary action,
+   the green ledge button for the one main action, the matrix tile over both, near-black labels, olive when it can't be
+   pressed (never see-through: the label keeps its contrast). */
+.gf-btn { position: relative; isolation: isolate; min-height: 44px; padding: 0.35rem 1rem; border-radius: var(--r-pill, 999px); border: 2px solid var(--ctl-2-edge, #7e9a00); background: var(--ctl-2-fill, #f4f6f0); color: var(--ctl-ink, #020301); font: inherit; font-weight: 800; font-size: max(var(--text-floor), 0.92rem); cursor: pointer; transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease, background-color 120ms ease; }
+.gf-btn::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background-image: linear-gradient(var(--mx-line, rgba(2, 3, 1, 0.26)) 1px, transparent 1px), linear-gradient(90deg, var(--mx-line, rgba(2, 3, 1, 0.26)) 1px, transparent 1px); background-size: var(--mx-size, 7px) var(--mx-size, 7px); opacity: 0.16; }
+a.gf-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.gf-btn:hover:not(:disabled) { border-color: var(--green, #a8ce00); background: var(--ctl-2-fill-hi, #ffffff); }
+.gf-btn:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
+.gf-btn.primary { border: 1px solid var(--green-bright, #c6f000); background: linear-gradient(180deg, var(--green-bright, #c6f000), var(--green-dark, #7e9a00)); color: var(--on-green, #020301); box-shadow: 0 4px 0 var(--green-dark, #7e9a00), 0 8px 20px var(--glow-g, rgba(168, 206, 0, 0.55)); }
+.gf-btn.primary::before { opacity: 0.42; }
+.gf-btn.primary:hover:not(:disabled) { border-color: var(--green-bright, #c6f000); background: linear-gradient(180deg, var(--green-bright, #c6f000), var(--green, #a8ce00)); transform: translateY(-1px); }
+.gf-btn.primary:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 var(--green-dark, #7e9a00); }
+.gf-btn:disabled { background: var(--ctl-fill-dis, #6c8305); color: var(--ctl-ink, #020301); border-color: transparent; box-shadow: none; cursor: not-allowed; }
+.gf-btn:disabled::before { opacity: 0.3; }
+@media (prefers-reduced-motion: reduce) { .gf-btn { transition: none; } .gf-btn:hover:not(:disabled), .gf-btn:active:not(:disabled) { transform: none; } }
+.gf-btn.sm { min-height: 44px; padding: 0.1rem 0.7rem; font-size: max(var(--text-floor), 0.8rem); }
+.gf-btn.sm.primary { box-shadow: 0 3px 0 var(--green-dark, #7e9a00); } /* (a picked tab or a small main action: the ledge, no glow) */
+.gf-title { font-family: var(--font-disp, "Luckiest Guy", system-ui, sans-serif); letter-spacing: 0.4px; color: var(--lime); text-shadow: 0 3px 0 var(--ink); margin: 0; }
+.gf-dim { color: var(--dim); font-size: max(var(--text-floor), 0.84rem); line-height: 1.4; margin: 0; }
+
+/* ===== the lobby ===== */
+.gf-lobby { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: linear-gradient(180deg, rgba(20, 23, 15, 0.55), rgba(5, 6, 4, 0.75)); overflow: hidden; }
+.gf-lobby-card { width: min(760px, 100%); max-height: calc(100% - 8px); overflow: auto; padding: 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+/* the page Menu's ☰ (pagemenu.css: 44 px, fixed top left) and the sound button beside it (108 px of the corner) sit where a wide card's corner
+   is, until the window is 1300 px (the 1080 px card and 108 each side): up to there the lobby starts under them, so they
+   are never over the card's title */
+@media (max-width: 1300px) { .gf-lobby { padding-top: calc(max(10px, env(safe-area-inset-top)) + 52px); } }
+.gf-lobby-card h1 { font-size: max(var(--text-floor), clamp(2rem, 6vw, 3rem)); }
+/* ===== one layout for a lobby, a ready room and an over card (js/engine/lobbycard.js) =====
+   A head, panes side by side and a foot, as tall as the screen at most. Neither the page nor the card scrolls: a pane
+   with a long list scrolls inside itself, and the foot (Ready, Tee off, Race now) stays in view. A phone shows one
+   pane at a time under a segmented control. */
+.gf-lobby-card.gf-card { width: min(1080px, 100%); max-height: 100%; overflow: hidden; display: flex; flex-direction: column; gap: 10px; }
+.gf-card[data-panes="1"] { width: min(760px, 100%); }
+.gf-card:is([data-panes="3"], [data-panes="4"]) { width: min(1240px, 100%); }
+.gf-lobby-card.gf-card h1 { font-size: max(var(--text-floor), clamp(1.6rem, 3.2vw, 2.4rem)); }
+.gf-locked { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.8rem; border-radius: 999px; border: 2px solid rgba(244, 246, 240, 0.4); font-weight: 800; font-size: max(var(--text-floor), 0.9rem); white-space: nowrap; }
+.gf-lock-at { display: contents; }
+.gf-card:focus-visible { outline: none; } /* (focused by the page when it opens, so the next Tab is its first control) */
+.gf-card-head { flex: none; display: grid; gap: 4px; }
+.gf-card-tabs { flex: none; display: none; gap: 6px; }
+.gf-card-tab { flex: 1 1 0; min-width: 0; padding-inline: 0.4rem; line-height: 1.15; overflow-wrap: anywhere; } /* (a long label wraps: never cut, never shrunk) */
+.gf-card-tab[aria-pressed="true"] { background: var(--lime); }
+.gf-card-body { flex: 1 1 auto; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px; }
+.gf-pane { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; display: grid; gap: 10px; align-content: start; }
+.gf-pane.wide { grid-column: span 2; }
+.gf-card-foot { flex: none; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.gf-card-foot > .gf-dim { flex: 1 1 220px; }
+.gf-fold > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; font-size: max(var(--text-floor), 0.9rem); }
+.gf-fold > p { margin-top: 4px; }
+@media (max-width: 900px) {
+  .gf-lobby-card.gf-card { padding: 12px; gap: 8px; }
+  .gf-card:not([data-panes="1"]) { height: 100%; } /* (a sheet as tall as the screen: the foot keeps its place from tab to tab) */
+  .gf-card-tabs { display: flex; }
+  .gf-card-body { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
+  .gf-card .gf-pane { display: none; }
+  .gf-card .gf-pane.on { display: grid; }
+  .gf-pane.wide { grid-column: auto; }
+}
+.gf-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.gf-box { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(5, 6, 4, 0.45); }
+.gf-box h2 { margin: 0; font-size: max(var(--text-floor), 1rem); }
+.gf-caddies { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+.gf-caddy { display: grid; justify-items: center; gap: 2px; padding: 6px 4px; border-radius: 10px; border: 2px solid transparent; background: rgba(255, 255, 255, 0.06); color: var(--snow); font: inherit; font-size: max(var(--text-floor), 0.76rem); cursor: pointer; min-height: 44px; }
+.gf-caddy img { width: 48px; height: 48px; object-fit: contain; }
+.gf-caddy[aria-pressed="true"] { border-color: var(--lime); background: rgba(198, 240, 0, 0.16); }
+.gf-bag { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; }
+.gf-club { min-height: 44px; border-radius: 10px; border: 2px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.06); color: var(--snow); font: inherit; font-weight: 700; font-size: max(var(--text-floor), 0.8rem); cursor: pointer; }
+.gf-club[aria-pressed="true"] { background: var(--snow); color: var(--ink); border-color: var(--lime); }
+.gf-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.gf-input { min-height: 44px; width: 7.5rem; padding: 0.2rem 0.6rem; border-radius: 10px; border: 2px solid rgba(198, 240, 0, 0.5); background: rgba(5, 6, 4, 0.6); color: var(--snow); font: inherit; font-size: max(var(--text-floor), 1rem); text-transform: uppercase; letter-spacing: 0.2em; }
+.gf-board { margin: 0; padding-left: 1.4rem; display: grid; gap: 2px; font-size: max(var(--text-floor), 0.84rem); }
+.gf-board li::marker { color: var(--gold); font-weight: 800; }
+
+/* ===== the hole card (top left) and the wind (top right) ===== */
+.gf-hole { position: absolute; left: var(--g); top: max(12px, env(safe-area-inset-top)); padding: 8px 12px; display: grid; gap: 2px; max-width: min(360px, calc(100vw - 2 * var(--g) - 150px)); }
+.gf-hole b { font-family: var(--font-disp, "Luckiest Guy", system-ui, sans-serif); font-weight: 400; font-size: max(var(--text-floor), 1.15rem); color: var(--lime); }
+.gf-hole span { font-size: max(var(--text-floor), 0.8rem); color: var(--snow); }
+.gf-wind { position: absolute; right: var(--g); top: max(12px, env(safe-area-inset-top)); padding: 8px 10px; display: grid; justify-items: center; gap: 2px; min-width: 120px; }
+.gf-wind i { display: block; width: 44px; height: 44px; font-style: normal; font-size: max(var(--text-floor), 34px); line-height: 44px; text-align: center; color: var(--cyan); transition: transform 0.3s ease; }
+.gf-wind span { font-size: max(var(--text-floor), 0.8rem); font-variant-numeric: tabular-nums; }
+.gf-dist { position: absolute; right: var(--g); top: calc(max(12px, env(safe-area-inset-top)) + 96px); padding: 6px 10px; font-size: max(var(--text-floor), 0.82rem); text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ===== the caddy's word ===== */
+.gf-caddy-say { position: absolute; left: var(--g); top: calc(max(12px, env(safe-area-inset-top)) + 72px); max-width: min(420px, calc(100vw - 2 * var(--g))); padding: 8px 12px; display: flex; gap: 10px; align-items: center; }
+.gf-caddy-say img { width: 46px; height: 46px; object-fit: contain; flex: none; }
+.gf-caddy-say p { margin: 0; font-size: max(var(--text-floor), 0.86rem); line-height: 1.35; }
+.gf-caddy-say b { color: var(--lime); }
+
+/* ===== the club, the shot, the meter, the swing button ===== */
+.gf-bar { position: absolute; left: var(--g); right: var(--g); bottom: max(12px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: end; }
+.gf-left { display: grid; gap: 6px; }
+.gf-clubpick { display: flex; align-items: center; gap: 6px; padding: 6px; }
+.gf-clubpick b { min-width: 7.5rem; text-align: center; font-size: max(var(--text-floor), 0.95rem); }
+.gf-clubpick small { display: block; font-weight: 400; font-size: max(var(--text-floor), 0.72rem); color: var(--dim); }
+.gf-shot { display: flex; gap: 6px; flex-wrap: wrap; }
+.gf-meter { position: relative; height: 34px; border-radius: 999px; background: rgba(244, 246, 240, 0.92); border: 3px solid var(--ink); overflow: hidden; align-self: center; }
+.gf-meter .fill { position: absolute; left: 12%; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, var(--lime), var(--gold)); }
+.gf-meter .zone { position: absolute; left: calc(12% - 2.5%); width: 5%; top: 0; bottom: 0; background: rgba(244, 246, 240, 0.55); }
+.gf-meter .full { position: absolute; left: calc(12% + 80%); width: 3px; top: 0; bottom: 0; background: var(--ink); }
+.gf-meter .cur { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: var(--ink); left: 12%; }
+.gf-meter .mark { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--snow); }
+.gf-meter-label { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink); font-weight: 800; font-size: max(var(--text-floor), 0.78rem); pointer-events: none; }
+.gf-right { display: grid; gap: 6px; justify-items: end; }
+.gf-aim { display: flex; gap: 6px; }
+.gf-swing { width: 92px; height: 92px; border-radius: 50%; border: 4px solid var(--ink); background: var(--lime); color: var(--ink); font-family: var(--font-disp, "Luckiest Guy", system-ui, sans-serif); font-size: max(var(--text-floor), 1.15rem); cursor: pointer; box-shadow: 0 5px 0 var(--ink); touch-action: manipulation; }
+.gf-swing:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+.gf-swing:disabled { opacity: 0.45; }
+.gf-tools { position: absolute; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%); display: flex; gap: 6px; }
+
+/* ===== news, the scorecard, the map ===== */
+.gf-news { position: absolute; left: 50%; top: 26%; transform: translate(-50%, -50%); padding: 10px 18px; text-align: center; font-family: var(--font-disp, "Luckiest Guy", system-ui, sans-serif); font-size: max(var(--text-floor), clamp(1.6rem, 6vw, 3rem)); color: var(--snow); text-shadow: 0 0 18px rgba(255, 255, 255, 0.5), 0 4px 0 var(--ink); pointer-events: none; opacity: 0; transition: opacity 0.25s ease; white-space: nowrap; }
+.gf-news.on { opacity: 1; }
+#ui > .gf-news { pointer-events: none; } /* (words over the course: taps go through to the tools under them, #ui > * would take them) */
+/* one toast for golf and racing (racing.css keeps only what differs): under the top bar, never taking a tap */
+.gf-toast, .rc-toast { position: absolute; left: 50%; top: calc(max(12px, env(safe-area-inset-top)) + 64px); transform: translateX(-50%); padding: 8px 14px; max-width: min(92vw, 520px); font-weight: 800; font-size: max(var(--text-floor), 0.9rem); text-align: center; pointer-events: none; }
+.gf-modal { position: absolute; inset: 0; display: grid; place-items: center; padding: 14px; background: rgba(5, 6, 4, 0.55); }
+.gf-modal-card { width: min(880px, 100%); max-height: calc(100% - 10px); overflow: auto; padding: 14px; display: grid; gap: 10px; }
+.gf-card { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: max(var(--text-floor), 0.8rem); }
+.gf-card th, .gf-card td { padding: 4px 5px; text-align: center; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+.gf-card td.under { color: #9ee8ff; font-weight: 800; } .gf-card td.over { color: #ffb340; }
+.gf-map { width: min(520px, 100%); aspect-ratio: 1 / 1.2; border-radius: 12px; background: #1b3d22; }
+.gf-scroll { overflow-x: auto; }
+.gf-seg { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(5, 6, 4, 0.5); }
+.gf-seg [aria-pressed="true"] { background: var(--lime); color: #101a06; }
+.gf-partybox { border: 2px solid rgba(198, 240, 0, 0.45); }
+.gf-invite { border: 2px solid var(--lime); background: rgba(198, 240, 0, 0.12); }
+.gf-code { width: 10.4rem; /* (room for a six-letter code at this size, its widest letters too) */ text-align: center; font-size: max(var(--text-floor), 1.35rem); }
+.gf-err { color: #ff8a7a; font-weight: 700; }
+.gf-err:empty { display: none; }
+.gf-code-big { font-family: var(--font-disp, "Luckiest Guy", system-ui, sans-serif); font-size: max(var(--text-floor), 2.6rem); letter-spacing: 0.22em; line-height: 1; color: var(--lime); }
+.gf-room { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.gf-room li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 10px; border-radius: 12px; background: rgba(5, 6, 4, 0.45); }
+/* (the name breaks between words, never letter by letter: in a narrow team column the state goes under it) */
+.gf-room-name { flex: 1 1 8em; min-width: 0; font-weight: 700; overflow-wrap: break-word; }
+.gf-room-state { flex: 0 1 auto; margin-left: auto; font-size: max(var(--text-floor), 0.85rem); color: var(--dim); }
+.gf-room-state.ok { color: var(--lime); font-weight: 700; }
+.gf-sendling { display: inline-flex; flex: none; }
+.gf-mate { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: max(var(--text-floor), 0.9rem); }
+.gf-mate i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.gf-mate em { font-style: normal; color: var(--lime); }
+@media (max-width: 640px) {
+  .gf-cols { grid-template-columns: minmax(0, 1fr); }
+  .gf-bar { grid-template-columns: 1fr auto; grid-template-areas: "meter meter" "left right"; }
+  .gf-meter { grid-area: meter; }
+  .gf-left { grid-area: left; }
+  .gf-right { grid-area: right; }
+  .gf-swing { width: 78px; height: 78px; }
+  .gf-shot .gf-btn { padding-inline: 7px; } /* (two rows, not three) */
+  .gf-caddy-say { top: auto; bottom: calc(244px + env(safe-area-inset-bottom)); } /* (over the meter, never under it) */
+  .gf-hole { max-width: calc(100vw - 2 * var(--g) - 136px); }
+  .gf-tools { top: calc(max(12px, env(safe-area-inset-top)) + 182px); left: auto; right: var(--g); transform: none; }
+  .gf-caddies { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .gf-caddy { min-width: 0; overflow-wrap: anywhere; }
+  .gf-caddy img { width: 38px; height: 38px; }
+}
+/* less motion asked for: none of the page's own (the same rule as the main app's, css/game.css; the sport and racing pages load this sheet) */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ===== the easy meter's marks, the how-to card ===== */
+.gf-meter .over { position: absolute; left: 92%; width: 8%; top: 0; bottom: 0; background: repeating-linear-gradient(45deg, rgba(244, 246, 240, 0.4) 0 6px, rgba(244, 246, 240, 0.15) 6px 12px); }
+.gf-meter .fill.hot { background: linear-gradient(90deg, var(--lime), var(--snow)); }
+.gf-meter .notch { position: absolute; top: -3px; bottom: -3px; width: 4px; margin-left: -2px; background: var(--cyan); box-shadow: 0 0 0 1px var(--ink); }
+.gf-meter .notch::after { content: "🧢"; position: absolute; top: -1.3em; left: 50%; transform: translateX(-50%); font-size: max(var(--text-floor), 0.8rem); }
+.gf-meter .notch.tap { background: var(--gold); }
+.gf-meter .notch.tap::after { content: "📍"; }
+.gf-meter { overflow: visible; margin-top: 1.1rem; }
+.gf-meter .zone { display: none; }
+#ui .pro .gf-meter .zone, .gf-meter.pro .zone { display: block; }
+.gf-steps { display: grid; gap: 10px; }
+.gf-step { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: start; }
+.gf-step > b { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--lime); color: var(--ink); font-family: var(--font-disp, "Luckiest Guy", system-ui, sans-serif); font-size: max(var(--text-floor), 1.2rem); }
+.gf-step strong { font-size: max(var(--text-floor), 1rem); }
+/* the 🙈 (or U): the course, the meter, aim and SWING left (js/engine/hideui.js; the 👁 in the corner brings the rest back) */
+html.ui-off :is(.gf-hole, .gf-wind, .gf-dist, .gf-caddy-say, .gf-tools, .gf-left) { display: none !important; }
+/* watching the party's swing (golf/watch.js): whose it is and how far, and ⏭ back to your ball; above the meter */
+.gf-watch { position: absolute; left: 50%; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 96px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 2 * var(--g)); box-sizing: border-box; padding: 6px 6px 6px 14px; border-radius: 999px; background: rgba(12, 14, 9, 0.85); color: var(--snow); font-size: max(var(--text-floor), 0.95rem); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35); }
+.gf-watch[hidden] { display: none; }
+.gf-watch > span { min-width: 0; overflow-wrap: anywhere; } /* (a long name wraps: nothing is cut off) */
+.gf-watch .gf-btn { flex: none; }
+html.ui-off .gf-watch { display: none !important; }
+@media (max-width: 640px) {
+  .gf-watch { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 150px); border-radius: 16px; flex-wrap: wrap; justify-content: center; padding: 8px 10px; }
+  .gf-watch > span { white-space: normal; text-align: center; }
+  html.gf-watching .gf-caddy-say { display: none; } /* (the caption has that spot while you watch) */
+}
+
+/* ===== aiming and the swipe (js/golf/main.js frameTags, ui.js Swipe) ===== */
+/* the 🎯 tag over where your swing lands and the ⛳ tag over the pin: the same size near or far, under the HUD's panels;
+   taps go through them to the course. Off screen the pin's tag waits at the edge with an arrow pointing the way. */
+#ui > .gf-tag { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
+.gf-tag-in { position: relative; display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; transform: translate(-50%, calc(-100% - 10px)); padding: 0.2rem 0.65rem 0.2rem 0.4rem; border-radius: 999px; background: rgba(10, 12, 8, 0.82); border: 2px solid var(--lime); color: var(--snow); font-weight: 800; font-size: max(var(--text-floor), 0.86rem); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
+.gf-tag-in::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 0; height: 0; transform: translateX(-50%); border: 8px solid transparent; border-bottom: 0; border-top-color: var(--lime); }
+.gf-tag-in small { color: var(--dim); font-weight: 700; font-size: max(var(--text-floor), 0.78rem); }
+.gf-tag-i { font-size: max(var(--text-floor), 1rem); line-height: 1; }
+.gf-pin-tag .gf-tag-in { border-color: var(--snow); box-shadow: 0 0 0 3px rgba(198, 240, 0, 0.35), 0 0 18px rgba(198, 240, 0, 0.55); }
+.gf-pin-tag .gf-tag-in::after { border-top-color: var(--snow); }
+.gf-aim-tag[data-lie="warn"] .gf-tag-in { border-color: var(--gold); }
+.gf-aim-tag[data-lie="warn"] .gf-tag-in::after { border-top-color: var(--gold); }
+.gf-aim-tag[data-lie="bad"] .gf-tag-in { border-color: var(--red, #ff5d5d); }
+.gf-aim-tag[data-lie="bad"] .gf-tag-in::after { border-top-color: var(--red, #ff5d5d); }
+.gf-tag-arrow { display: none; position: absolute; left: 0; top: 0; width: 0; height: 0; border: 11px solid transparent; border-right: 0; border-left: 16px solid var(--snow); filter: drop-shadow(0 0 4px rgba(198, 240, 0, 0.9)); }
+.gf-tag.under .gf-tag-in { transform: translate(-50%, 10px); }
+.gf-tag.under .gf-tag-in::after { bottom: auto; top: -9px; border: 8px solid transparent; border-top: 0; border-bottom-color: var(--lime); }
+.gf-pin-tag.under .gf-tag-in::after { border-bottom-color: var(--snow); }
+.gf-aim-tag.under[data-lie="warn"] .gf-tag-in::after { border-bottom-color: var(--gold); }
+.gf-aim-tag.under[data-lie="bad"] .gf-tag-in::after { border-bottom-color: var(--red, #ff5d5d); }
+.gf-tag.edge .gf-tag-in { transform: translate(-50%, -50%); }
+.gf-tag.edge .gf-tag-in::after { display: none; }
+.gf-tag.edge .gf-tag-arrow { display: block; }
+/* the swipe's guide where you pressed: the ball line, how far back is full, your stroke */
+#ui > .gf-guide { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.gf-guide line, .gf-guide polyline { stroke-linecap: round; fill: none; }
+.gf-guide .track { stroke: rgba(244, 246, 240, 0.35); stroke-width: 10; }
+.gf-guide .full { stroke: var(--snow); stroke-width: 4; }
+.gf-guide .ball { stroke: var(--lime); stroke-width: 5; filter: drop-shadow(0 0 4px rgba(10, 12, 8, 0.8)); }
+.gf-guide .trail { stroke: var(--snow); stroke-width: 6; opacity: 0.85; filter: drop-shadow(0 0 3px rgba(10, 12, 8, 0.8)); }
+.gf-guide .dot { fill: var(--lime); stroke: var(--ink); stroke-width: 3; }
+.gf-guide .say { fill: var(--snow); font-weight: 800; font-size: max(var(--text-floor), 1rem); paint-order: stroke; stroke: var(--ink); stroke-width: 4px; }
+.gf-guide.done.pure .trail, .gf-guide.done.pure .dot { stroke: var(--lime); }
+.gf-guide.done.off .trail { stroke: var(--red, #ff5d5d); }
+.gf-guide.done .dot { display: none; }

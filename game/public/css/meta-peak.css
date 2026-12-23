@@ -1,0 +1,96 @@
+/* The Send Spire (js/meta/peak/hud.js): the climbing panel, the altimeter and canopy panel, the pops, the controls
+   line, the touch buttons, and the Menu's sheet. Panels sit where the other readouts do (over the bottom right). */
+:root { --pk-ink: var(--ink-3, #14170f); --pk-lime: var(--green-bright, #c6f000); --pk-white: var(--ctl-2-fill, #f4f6f0); --pk-cyan: var(--neon-cyan, #45e5ff); --pk-gold: var(--gold, #ffb340); --pk-red: var(--red, #ff5d5d); }
+
+.pk-panel { position: absolute; right: var(--g-r, 14px); bottom: calc(var(--g-b, 12px) + var(--low-h, 100px) + var(--g, 12px)); z-index: 3; pointer-events: none; display: none; gap: 0.25rem; min-width: 12rem; max-width: min(78vw, 17rem); padding: 0.45rem 0.75rem 0.55rem; border-radius: 16px; background: rgba(6, 9, 5, 0.86); border: 2px solid var(--pk-lime); color: var(--text, #f2f6ec); font-variant-numeric: tabular-nums; font-size: max(var(--text-floor), 0.82rem); }
+.pk-panel.on { display: grid; }
+.pk-route { font-weight: 900; font-size: max(var(--text-floor), 0.98rem); color: var(--pk-lime); }
+.pk-info { opacity: 0.85; }
+.pk-bar { display: grid; grid-template-columns: 4.4rem 1fr; align-items: center; gap: 0.4rem; }
+.pk-bar span { font-weight: 700; font-size: max(var(--text-floor), 0.76rem); opacity: 0.85; }
+.pk-bar b { display: block; height: 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.pk-bar i { display: block; height: 100%; width: 0; background: var(--pk-lime); transition: width 0.08s linear; }
+.pk-bar.pump i { background: linear-gradient(90deg, var(--pk-gold), var(--pk-red)); }
+.pk-bar.chalk i { background: var(--ctl-2-fill, #f4f6f0); }
+.pk-bar.stam i { background: var(--pk-cyan); }
+.pk-bar.tog i { background: var(--pk-white); }
+.pk-bar.warn span { color: var(--pk-red); }
+.pk-dyno { display: none; grid-template-columns: 4.4rem 1fr; align-items: center; gap: 0.4rem; }
+.pk-dyno.on { display: grid; }
+.pk-dyno span { font-weight: 800; color: var(--pk-gold); font-size: max(var(--text-floor), 0.76rem); }
+.pk-dyno b { position: relative; display: block; height: 9px; border-radius: 5px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.pk-dfill { display: block; height: 100%; width: 0; background: var(--pk-gold); }
+.pk-sweet { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: var(--pk-lime); box-shadow: 0 0 6px var(--pk-lime); }
+.pk-air { border-color: var(--pk-cyan); min-width: 11rem; }
+.pk-air.late { border-color: var(--pk-red); }
+.pk-alt { font-family: var(--font-disp, inherit); font-size: max(var(--text-floor), 2.1rem); line-height: 1; }
+.pk-call { min-height: 1.2em; font-weight: 900; color: var(--pk-gold); letter-spacing: 0.04em; }
+.pk-call.late { color: var(--pk-red); animation: pk-blink 0.35s steps(2) infinite; }
+@keyframes pk-blink { 50% { opacity: 0.35; } }
+.pk-toggles { display: grid; gap: 0.2rem; }
+.pk-arrow { justify-self: center; font-size: max(var(--text-floor), 1.3rem); color: var(--pk-lime); transition: transform 0.1s linear; }
+.pk-pop { position: absolute; left: 50%; top: 34%; z-index: 6; transform: translateX(-50%); pointer-events: none; max-width: min(92vw, 560px); padding: 0.45rem 0.95rem; border-radius: 14px; background: rgba(6, 9, 5, 0.9); border: 1.5px solid var(--pk-lime); color: var(--text, #f2f6ec); text-align: center; font-weight: 800; font-size: max(var(--text-floor), 0.95rem); opacity: 0; transition: opacity 0.25s ease; }
+.pk-pop.on { opacity: 1; }
+.pk-pop.bad { border-color: var(--pk-red); }
+.pk-pop.gold { border-color: var(--pk-gold); }
+.pk-hint { position: absolute; left: 50%; bottom: calc(var(--g-b, 12px) + var(--low-h, 100px) + 0.2rem); z-index: 3; transform: translateX(-50%); pointer-events: none; display: none; max-width: min(94vw, 640px); padding: 0.2rem 0.75rem; border-radius: var(--r-pill, 999px); background: rgba(6, 9, 5, 0.75); color: #f4f6f0; text-align: center; font-size: max(var(--text-floor), 0.74rem); }
+.pk-hint.on { display: block; }
+.pk-touch { position: absolute; right: var(--g-r, 14px); bottom: calc(var(--g-b, 12px) + var(--low-h, 100px) + 15.5rem); z-index: 4; display: none; flex-direction: column; gap: 0.45rem; }
+.pk-touch.on { display: flex; }
+.pk-tbtn { width: 3.1rem; height: 3.1rem; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.35); background: rgba(6, 9, 5, 0.7); color: #fff; font-size: max(var(--text-floor), 1.35rem); touch-action: none; }
+.pk-tbtn.on { border-color: var(--pk-cyan); background: rgba(0, 229, 255, 0.25); }
+/* on the wall, in the air off it and under a canopy nitro does nothing (peak/index.js has you first): ⚡ steps aside */
+.meta-layer:has(> .pk-panel.on) :is(.meta-nitro, .meta-nitro-gauge) { display: none; }
+/* phones: the panel goes up under the Chat button on the left (the sky's there; the climber and the thumbs' buttons
+   aren't), smaller; the controls line gives way to the touch buttons */
+@media (max-width: 700px) {
+  .pk-panel { left: var(--g-l, 12px); right: auto; top: calc(var(--g, 12px) + var(--top-off, 0px) + 7.6rem); bottom: auto; min-width: 0; width: min(52vw, 13rem); gap: 0.15rem; padding: 0.3rem 0.5rem 0.4rem; font-size: max(var(--text-floor), 0.74rem); }
+  .pk-route { font-size: max(var(--text-floor), 0.84rem); }
+  .pk-bar, .pk-dyno { grid-template-columns: 3.3rem 1fr; gap: 0.3rem; }
+  .pk-bar span, .pk-dyno span { font-size: max(var(--text-floor), 0.68rem); }
+  .pk-bar b { height: 5px; }
+  .pk-alt { font-size: max(var(--text-floor), 1.5rem); }
+  .pk-hint { display: none !important; }
+  /* the wall's buttons take the column under the minimap (its chips step back while you climb), clear of the cluster */
+  .pk-touch { top: calc(var(--g, 8px) + var(--top-off, 0px) + var(--map, 128px) + 6px); bottom: auto; }
+  .meta-layer:has(> .pk-touch.on) > .fun-hud { visibility: hidden; }
+}
+/* a phone on its side: the panel under the Chat button as upright, no controls line, and the wall's buttons a row just
+   left of the cluster, over the bottom row (the Go card's; it stands down while you climb: Go ▶ is in the top bar) */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 460px) {
+  .pk-panel { left: var(--g-l, 12px); right: auto; top: calc(var(--g, 8px) + 4rem); bottom: auto; min-width: 0; width: min(36vw, 13rem); gap: 0.1rem; padding: 0.3rem 0.5rem 0.35rem; font-size: max(var(--text-floor), 0.72rem); }
+  .pk-route { font-size: max(var(--text-floor), 0.82rem); }
+  .pk-bar, .pk-dyno { grid-template-columns: 3.3rem 1fr; gap: 0.3rem; }
+  .pk-bar span, .pk-dyno span { font-size: max(var(--text-floor), 0.66rem); }
+  .pk-bar b { height: 5px; }
+  .pk-alt { font-size: max(var(--text-floor), 1.4rem); }
+  .pk-hint { display: none !important; }
+  .pk-touch { right: calc(var(--g-r, 12px) + var(--low-w, 120px) + var(--g, 8px)); bottom: var(--g-b, 12px); flex-direction: row; }
+  .meta-layer:has(> .pk-touch.on) > :is(.meta-go, .meta-hint) { visibility: hidden; }
+}
+
+/* ===== the sheet ===== */
+.pk-sheet { display: grid; gap: 0.7rem; }
+.pk-intro { margin: 0; opacity: 0.85; }
+.pk-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.pk-tab { min-height: 44px; padding: 0.35rem 0.8rem; border-radius: var(--r-pill, 999px); border: 1.5px solid rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.05); color: inherit; font: inherit; font-weight: 800; font-size: max(var(--text-floor), 0.88rem); cursor: pointer; }
+.pk-tab[aria-selected="true"] { background: var(--pk-lime); color: var(--pk-ink); border-color: var(--pk-lime); }
+.pk-routes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 0.7rem; }
+.pk-routecard { display: grid; gap: 0.35rem; align-content: start; padding: 0.7rem; border-radius: 14px; background: rgba(255, 255, 255, 0.04); border: 1.5px solid rgba(158, 232, 31, 0.5); }
+.pk-routecard h4 { margin: 0; font-size: max(var(--text-floor), 1.02rem); }
+.pk-routecard p { margin: 0; font-size: max(var(--text-floor), 0.86rem); }
+.pk-grade { padding: 0.05rem 0.4rem; border-radius: 8px; background: var(--pk-lime); color: var(--pk-ink); font-weight: 900; font-size: max(var(--text-floor), 0.8rem); }
+.pk-dim { opacity: 0.72; }
+.pk-opts { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
+.pk-check { display: flex; align-items: center; gap: 0.35rem; font-size: max(var(--text-floor), 0.88rem); }
+.pk-btn { justify-self: start; min-height: 44px; padding: 0.4rem 0.9rem; border-radius: var(--r-pill, 999px); border: 0; background: var(--pk-lime); color: var(--pk-ink); font: inherit; font-weight: 900; cursor: pointer; }
+.pk-btn.big { padding: 0.55rem 1.1rem; font-size: max(var(--text-floor), 1rem); }
+.pk-btn[aria-pressed="false"] { background: rgba(255, 255, 255, 0.1); color: inherit; }
+.pk-suits { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.pk-board { margin: 0; padding-left: 1.4rem; display: grid; gap: 0.2rem; }
+.pk-board li { display: grid; grid-template-columns: 1fr auto auto; gap: 0.6rem; font-variant-numeric: tabular-nums; }
+.pk-board b { color: var(--pk-lime); }
+.pk-how { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 0.9rem; margin: 0; }
+.pk-how dt { font-weight: 900; color: var(--pk-lime); }
+.pk-how dd { margin: 0; }
+@media (max-width: 520px) { .pk-how { grid-template-columns: 1fr; } .pk-how dd { margin-bottom: 0.4rem; } }

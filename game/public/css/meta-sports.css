@@ -1,0 +1,11 @@
+/* Sendy's Universe, Send Sports (js/meta/sports/index.js): the Menu's sheet of every sport's page, and the name plates
+   over the players (js/meta/sports/view.js). The games themselves are on their own pages (css/sports.css).
+   House rules hold: every font-size is max(var(--text-floor), …); control labels are near-black on a light fill. */
+
+.sp-sheet { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(4, 6, 4, 0.55); }
+.sp-sheet-card { width: min(720px, 100%); max-height: calc(100% - 16px); overflow: auto; display: grid; gap: 0.7rem; padding: 1rem 1.1rem; border-radius: 18px; background: rgba(12, 14, 9, 0.96); border: 2px solid rgba(198, 240, 0, 0.55); color: #f4f6f0; }
+.sp-sheet-card p { margin: 0; color: var(--text-dim, #b6beac); font-size: max(var(--text-floor), 0.9rem); line-height: 1.4; }
+.sp-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font-size: max(var(--text-floor), 1.1rem); }
+.sp-sheet-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 0.5rem; }
+.sp-sheet-list a { min-height: 44px; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: max(var(--text-floor), 0.95rem); }
+.sport-plate { font-weight: 800; }

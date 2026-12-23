@@ -1,0 +1,523 @@
+/* The first Sendling, opened like a present (js/meta/sendlings/present.js), and the launch pad (launch.js).
+   Both sit over the world, its HUD and the page's confetti (#fx-canvas, 300: the present draws its own sparks, .fs-sparks)
+   and under the title. House rules: every font-size is max(var(--text-floor), …); fits a phone (390 px) and its safe
+   areas; motion stops with reduced motion or html.motion-off. Send's green, black and white; no pink. */
+
+/* --- the present ------------------------------------------------------------------------------------------------ */
+.fs-present { position: fixed; inset: 0; z-index: 425; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 0.6rem; padding: max(56px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); color: var(--ctl-2-fill); opacity: 0; transition: opacity 0.4s ease; overflow-y: auto; overflow-x: hidden; }
+.fs-present.in { opacity: 1; }
+.fs-present.out { opacity: 0; pointer-events: none; }
+.fs-sky { position: fixed; inset: 0; z-index: -1; background: radial-gradient(ellipse at 50% 38%, #2b3d10 0%, var(--ink-3, #14170f) 58%, #070806 100%); }
+.fs-sky::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 20% 22%, rgba(198, 240, 0, 0.16) 0 2px, transparent 3px) 0 0 / 90px 90px, radial-gradient(circle at 70% 60%, rgba(244, 246, 240, 0.12) 0 1.5px, transparent 2.5px) 0 0 / 120px 120px; animation: fs-twinkle 6s linear infinite; }
+@keyframes fs-twinkle { to { background-position: 0 90px, 0 -120px; } }
+.fs-skip { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); min-height: 44px; font-size: max(var(--text-floor), 0.95rem); }
+/* the "camera": everything on the stage, so one punch moves it all */
+.fs-cam { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; width: 100%; transform-origin: 50% 40%; }
+.fs-cam.punch { animation: fs-punch 0.62s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes fs-punch { 0% { transform: none; } 14% { transform: scale(1.09) translateY(-6px) rotate(-0.7deg); } 34% { transform: scale(0.985) rotate(0.5deg); } 58% { transform: scale(1.015); } 100% { transform: none; } }
+.fs-flash { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 40%, #fff 0 28%, rgba(244, 246, 240, 0.85) 55%, rgba(198, 240, 0, 0.35) 100%); opacity: 0; }
+.fs-flash.on { animation: fs-flash 0.55s ease-out both; }
+@keyframes fs-flash { 0% { opacity: 0; } 10% { opacity: 0.92; } 100% { opacity: 0; } }
+.fs-sparks { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.fs-stage { flex: 0 0 auto; display: grid; place-items: center; width: 100%; }
+.fs-caption { flex: 0 0 auto; display: grid; justify-items: center; gap: 0.5rem; text-align: center; max-width: 640px; width: 100%; }
+.fs-title { margin: 0; font-size: max(var(--text-floor), clamp(1.6rem, 5vw, 2.6rem)); color: var(--green-bright); text-shadow: 0 3px 0 var(--ink-3, #14170f); }
+.fs-text { margin: 0; font-size: max(var(--text-floor), 1.05rem); line-height: 1.45; max-width: 36em; }
+.fs-status { margin: 0; min-height: 1.4em; font-size: max(var(--text-floor), 0.9rem); opacity: 0.8; text-align: center; }
+.fs-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; margin-top: 0.3rem; }
+.fs-row .btn { min-height: 48px; }
+
+/* the box: a body, a lid with a bow, a gift tag; it bounces in; one tap and it rattles as a light builds inside
+   (.charge), then the lid bursts off (.burst) */
+.fs-box { --s: min(62vw, 46vh, 300px); position: relative; width: var(--s); height: var(--s); border: 0; padding: 0; background: none; cursor: pointer; animation: fs-drop 0.9s cubic-bezier(0.3, 1.5, 0.5, 1) both, fs-bob 2.4s 0.9s ease-in-out infinite; -webkit-tap-highlight-color: transparent; }
+.fs-box:focus-visible { outline: 3px solid var(--focus, #f2f6ec); outline-offset: 8px; border-radius: 12px; }
+.fs-box[aria-disabled="true"] { cursor: default; }
+@keyframes fs-drop { from { transform: translateY(-120vh) rotate(-12deg); } to { transform: none; } }
+@keyframes fs-bob { 50% { transform: translateY(-8px); } }
+.fs-glow { position: absolute; left: 50%; top: 38%; width: 130%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff 0 10%, rgba(244, 246, 240, 0.6) 28%, rgba(198, 240, 0, 0.28) 50%, transparent 70%); opacity: 0; transform: translate(-50%, -50%) scale(0.3); pointer-events: none; }
+.fs-shadow { position: absolute; left: 10%; right: 10%; bottom: -6%; height: 9%; border-radius: 50%; background: rgba(0, 0, 0, 0.45); filter: blur(6px); }
+.fs-body { position: absolute; left: 8%; right: 8%; top: 34%; bottom: 0; border-radius: 6% 6% 8% 8%; background: linear-gradient(90deg, rgba(0, 0, 0, 0.18), transparent 30%, transparent 70%, rgba(0, 0, 0, 0.22)), repeating-linear-gradient(45deg, var(--green-bright, #c6f000) 0 18px, var(--green, #a8ce00) 18px 36px); box-shadow: inset 0 -10px 0 rgba(0, 0, 0, 0.18); }
+.fs-seam { position: absolute; left: 9%; right: 9%; top: 35%; height: 3.5%; border-radius: 4px; background: #fff; box-shadow: 0 0 10px 3px rgba(255, 255, 255, 0.85), 0 0 28px 10px rgba(198, 240, 0, 0.5); opacity: 0; transform: scaleY(0.3); }
+.fs-lid { position: absolute; left: 3%; right: 3%; top: 22%; height: 16%; border-radius: 8px; background: linear-gradient(#b4f53a, var(--green, #a8ce00)); box-shadow: 0 6px 0 rgba(0, 0, 0, 0.18); transform-origin: 30% 100%; }
+.fs-ribbon-v { position: absolute; left: 50%; top: 0; bottom: 0; width: 13%; transform: translateX(-50%); background: linear-gradient(90deg, #e9ece4, var(--ctl-2-fill) 40%, var(--text-dim, #b6beac)); }
+.fs-ribbon-h { position: absolute; left: 0; right: 0; top: 44%; height: 12%; background: linear-gradient(#e9ece4, var(--ctl-2-fill) 40%, var(--text-dim, #b6beac)); transition: transform 0.25s ease, opacity 0.25s; }
+.fs-bow { position: absolute; left: 50%; bottom: 82%; width: 46%; height: 70%; transform: translateX(-50%); }
+.fs-bow i { position: absolute; bottom: 0; width: 50%; height: 100%; border: 0.9em solid var(--ctl-2-fill); border-radius: 50% 50% 10% 50%; box-shadow: inset 0 0 0 2px var(--text-dim, #b6beac); }
+.fs-bow i:first-child { left: 0; transform: rotate(-28deg); transform-origin: 100% 100%; }
+.fs-bow i:nth-child(2) { right: 0; transform: rotate(28deg) scaleX(-1); transform-origin: 0% 100%; }
+.fs-bow b { position: absolute; left: 50%; bottom: -6%; width: 26%; height: 30%; transform: translateX(-50%); border-radius: 30%; background: var(--ctl-2-fill); box-shadow: inset 0 -3px 0 var(--text-dim, #b6beac); }
+.fs-tag { position: absolute; right: -6%; top: 46%; display: grid; gap: 1px; padding: 0.35rem 0.6rem 0.4rem; border-radius: 4px 12px 12px 4px; background: var(--ctl-2-fill); color: var(--ink-3, #14170f); transform: rotate(9deg); transform-origin: 0 50%; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35); text-align: left; max-width: 58%; }
+.fs-tag small { font-size: max(var(--text-floor), 0.7rem); opacity: 0.7; }
+.fs-tag b { font-size: max(var(--text-floor), 0.95rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-hint { margin-top: 0.8rem; font-size: max(var(--text-floor), 1rem); font-weight: 700; color: var(--ctl-2-fill); animation: fs-nudge 1.6s 1.1s ease-in-out infinite both; }
+@keyframes fs-nudge { 0%, 100% { transform: none; opacity: 0.6; } 50% { transform: translateY(-5px); opacity: 1; } }
+.fs-box[aria-disabled="true"] + .fs-hint { visibility: hidden; }
+/* the charge: shaking harder and harder, the lid jumping on its seam, light pouring out of it, a squash at the end */
+.fs-box.charge { animation: fs-charge 0.95s cubic-bezier(0.5, 0, 0.9, 0.6) forwards; }
+@keyframes fs-charge { 0% { transform: none; } 8% { transform: rotate(-2deg); } 16% { transform: rotate(2.5deg); } 25% { transform: rotate(-3.5deg) scale(1.02); } 34% { transform: rotate(4deg) scale(1.03); } 43% { transform: rotate(-5deg) translateY(-2px) scale(1.04); } 52% { transform: rotate(6deg) translateY(-4px) scale(1.05); } 61% { transform: rotate(-7deg) translateY(-6px) scale(1.06); } 69% { transform: rotate(7deg) translateY(-8px) scale(1.08); } 77% { transform: rotate(-8deg) translateY(-10px) scale(1.1); } 85% { transform: rotate(6deg) translateY(-12px) scale(1.12); } 92% { transform: rotate(-3deg) translateY(-6px) scale(1.16, 1.06); } 100% { transform: translateY(4px) scale(1.2, 0.9); } }
+.fs-box.charge .fs-glow { animation: fs-glow-build 0.95s ease-in forwards; }
+@keyframes fs-glow-build { from { opacity: 0; transform: translate(-50%, -50%) scale(0.3); } to { opacity: 1; transform: translate(-50%, -50%) scale(1.15); } }
+.fs-box.charge .fs-seam { animation: fs-seam 0.95s ease-in forwards; }
+@keyframes fs-seam { 0% { opacity: 0; transform: scaleY(0.3); } 40% { opacity: 0.6; } 100% { opacity: 1; transform: scaleY(1.8); } }
+.fs-box.charge .fs-lid { animation: fs-lid-rattle 0.95s linear forwards; }
+@keyframes fs-lid-rattle { 0% { transform: none; } 18% { transform: translateY(-12%) rotate(-1deg); } 28% { transform: none; } 44% { transform: translateY(-25%) rotate(1.5deg); } 54% { transform: translateY(-6%); } 70% { transform: translateY(-45%) rotate(-2deg); } 80% { transform: translateY(-18%); } 100% { transform: translateY(-60%) rotate(2deg); } }
+.fs-box.charge .fs-body { animation: fs-brighten 0.95s ease-in forwards; }
+@keyframes fs-brighten { to { filter: brightness(1.45) saturate(1.2); } }
+.fs-box.charge .fs-tag { animation: fs-tag-flap 0.95s linear forwards; }
+@keyframes fs-tag-flap { 30% { transform: rotate(16deg); } 50% { transform: rotate(3deg); } 70% { transform: rotate(20deg); } 100% { transform: rotate(-6deg); } }
+/* the burst: the lid flies off spinning, the ribbon snaps, the tag flies, the light blows out, the box drops away */
+.fs-box.burst { animation: fs-burst-box 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+@keyframes fs-burst-box { 0% { transform: translateY(4px) scale(1.2, 0.9); } 18% { transform: translateY(-6px) scale(0.92, 1.12); } 45% { transform: translateY(6%) scale(0.9); opacity: 1; } 100% { transform: translateY(22%) scale(0.6); opacity: 0; } }
+.fs-box.burst .fs-lid { animation: fs-lid-fly 0.7s cubic-bezier(0.15, 0.9, 0.35, 1) forwards; }
+@keyframes fs-lid-fly { from { transform: translateY(-60%); } to { transform: translate(-25%, -420%) rotate(-56deg) scale(1.15); opacity: 0; } }
+.fs-box.burst .fs-ribbon-h { transform: scaleX(0); opacity: 0; }
+.fs-box.burst .fs-tag { animation: fs-tag-fly 0.6s ease-in forwards; }
+@keyframes fs-tag-fly { to { transform: translate(60%, -40%) rotate(40deg); opacity: 0; } }
+.fs-box.burst .fs-glow { animation: fs-glow-pop 0.7s ease-out forwards; }
+@keyframes fs-glow-pop { from { opacity: 1; transform: translate(-50%, -50%) scale(1.15); } to { opacity: 0; transform: translate(-50%, -50%) scale(3.2); } }
+.fs-box.burst .fs-seam { opacity: 0; transition: opacity 0.2s; }
+/* the light rays: a fixed layer behind the stage, centred on what's shown (--rx, --ry: present.js), never scrolling it */
+.fs-raysbg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.45s ease; }
+.fs-raysbg.on { opacity: 1; }
+.fs-rays { position: absolute; left: var(--rx, 50%); top: var(--ry, 40%); width: 140vmax; height: 140vmax; margin: -70vmax 0 0 -70vmax; background: repeating-conic-gradient(rgba(198, 240, 0, 0.22) 0 8deg, transparent 8deg 22deg); border-radius: 50%; -webkit-mask: radial-gradient(circle, #000 0 18%, transparent 55%); mask: radial-gradient(circle, #000 0 18%, transparent 55%); animation: fs-spin 14s linear infinite; }
+@keyframes fs-spin { to { transform: rotate(1turn); } }
+
+/* the picking: the big mystery shape, the ten, the bar and its steps (side by side on a wide screen) */
+.fs-load { display: grid; justify-items: center; gap: 0.5rem; width: 100%; animation: fs-rise 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+@keyframes fs-rise { from { transform: translateY(24px) scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }
+.fs-spot { --rim: var(--ctl-2-fill); position: relative; display: grid; place-items: center; width: min(200px, 46vw); aspect-ratio: 13 / 15; }
+.fs-spot::before { content: ""; position: absolute; inset: 6% 4%; border-radius: 50%; background: radial-gradient(circle, rgba(244, 246, 240, 0.24), transparent 65%); animation: fs-breathe 1.4s ease-in-out infinite; }
+@keyframes fs-breathe { 50% { transform: scale(1.08); opacity: 0.7; } }
+.fs-spot > .fs-sil { position: relative; width: 70%; height: auto; overflow: visible; filter: drop-shadow(0 0 9px var(--rim)) drop-shadow(0 0 2px var(--rim)); transition: filter 0.12s; animation: fs-float 2.2s ease-in-out infinite; }
+@keyframes fs-float { 50% { transform: translateY(-6px); } }
+.fs-spot.is-turn::before { display: none; }
+.fs-spot .fs-turn { width: 100%; }
+.fs-spot-name { min-height: 1.3em; font-size: max(var(--text-floor), 0.9rem); font-weight: 700; color: var(--ctl-2-fill); opacity: 0.9; }
+/* the outline: dark with a light rim and a "?" until its look lands, then its tint pack's colours, and eyes */
+.fs-sil-body, .fs-sil-limb { fill: var(--p, #0d130b); stroke: var(--edge, rgba(244, 246, 240, 0.75)); stroke-width: 2.2; transition: fill 0.35s; }
+.fs-sil-tip { fill: var(--a, transparent); transition: fill 0.35s; }
+.fs-sil-belly { fill: var(--s, transparent); opacity: 0.85; transition: fill 0.35s; }
+.fs-sil-eyes { fill: var(--ctl-2-fill); opacity: 0; transition: opacity 0.3s 0.1s; }
+.fs-sil-pupil { fill: #101a06; }
+.fs-sil-q { font-family: var(--font-disp, 'Luckiest Guy', system-ui, sans-serif); fill: var(--ctl-2-fill); text-anchor: middle; }
+.fs-cand { position: relative; transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s, transform 0.15s; }
+.fs-cand[aria-disabled="true"] { cursor: default; }
+.fs-cand .fs-thumb { position: relative; }
+.fs-cand .fs-sil { width: 76%; height: auto; overflow: visible; transition: opacity 0.35s; }
+.fs-cand.lit { border-color: var(--ctl-2-fill); background-color: rgba(244, 246, 240, 0.16); box-shadow: 0 0 0 3px rgba(244, 246, 240, 0.35), 0 0 18px rgba(198, 240, 0, 0.45); transform: translateY(-3px); }
+.fs-cand.landed { --edge: rgba(5, 6, 4, 0.55); animation: fs-land 0.42s cubic-bezier(0.3, 1.7, 0.5, 1) both; }
+@keyframes fs-land { 0% { transform: scale(0.8) rotate(-6deg); } 60% { transform: scale(1.1) rotate(3deg); } 100% { transform: none; } }
+.fs-cand.landed .fs-sil-eyes { opacity: 1; }
+.fs-cand.landed .fs-sil-q { opacity: 0; }
+.fs-cand.built .fs-sil { opacity: 0; }
+.fs-cand .fs-real { position: absolute; inset: 0; width: 100%; height: 100%; animation: fs-fade 0.4s ease both; }
+@keyframes fs-fade { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
+.fs-cand.landed::after { content: ""; position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--rar, transparent); box-shadow: 0 0 6px var(--rar, transparent); }
+.fs-cand.rar-rare { --rar: var(--neon-cyan, #45e5ff); }
+.fs-cand.rar-epic { --rar: var(--neon-violet, #a45cff); }
+.fs-cand.rar-legendary { --rar: var(--gold); }
+.fs-cand.gone { animation: fs-gone 0.35s ease forwards; }
+@keyframes fs-gone { to { transform: scale(0.4); opacity: 0; } }
+.fs-cand.picked { border-color: var(--green-bright); box-shadow: 0 0 0 3px rgba(198, 240, 0, 0.45), 0 0 26px rgba(244, 246, 240, 0.5); }
+.fs-meter { position: relative; width: min(420px, 100%); height: 16px; margin-top: 0.2rem; border-radius: 999px; background: rgba(244, 246, 240, 0.08); border: 2px solid rgba(244, 246, 240, 0.6); overflow: hidden; }
+.fs-meter-fill { position: absolute; inset: 0 auto 0 0; width: var(--pct, 0%); background: linear-gradient(90deg, var(--green, #a8ce00), var(--green-bright) 70%, var(--ctl-2-fill)); box-shadow: 0 0 14px rgba(198, 240, 0, 0.55); transition: width 0.45s cubic-bezier(0.3, 0.9, 0.4, 1); }
+.fs-meter-fill::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(-45deg, rgba(5, 6, 4, 0.16) 0 8px, transparent 8px 16px); background-size: 22.6px 22.6px; animation: fs-stripes 0.8s linear infinite; }
+@keyframes fs-stripes { to { background-position: 22.6px 0; } }
+.fs-meter.bad { border-color: var(--gold); }
+.fs-meter.bad .fs-meter-fill { background: linear-gradient(90deg, #6b5a1a, var(--gold)); }
+.fs-meter.bad .fs-meter-fill::after { animation: none; }
+.fs-meter-text { margin: 0; font-size: max(var(--text-floor), 1rem); font-weight: 700; color: var(--ctl-2-fill); }
+.fs-meter-note { margin: 0; min-height: 1.35em; font-size: max(var(--text-floor), 0.85rem); color: var(--ctl-2-fill); opacity: 0.8; }
+.fs-meter-note.slow { color: #ffd23a; opacity: 1; }
+.fs-meter-note.bad { color: var(--gold); opacity: 1; }
+.fs-steps { list-style: none; margin: 0.2rem 0 0; padding: 0; display: grid; gap: 0.15rem; width: min(420px, 100%); text-align: left; }
+.fs-step { display: flex; align-items: center; gap: 0.5rem; opacity: 0.45; transition: opacity 0.2s; }
+.fs-step-mark { display: grid; place-items: center; flex: 0 0 1.7em; height: 1.7em; border-radius: 50%; border: 2px solid rgba(244, 246, 240, 0.35); font-size: max(var(--text-floor), 0.85rem); line-height: 1; }
+.fs-step-label { font-size: max(var(--text-floor), 0.92rem); font-weight: 700; }
+.fs-step.done { opacity: 0.85; }
+.fs-step.done .fs-step-mark { border-color: var(--green-bright); background: var(--green-bright); color: #050604; }
+.fs-step.now { opacity: 1; }
+.fs-step.now .fs-step-mark { border-color: var(--ctl-2-fill); animation: fs-throb 0.9s ease-in-out infinite; }
+@keyframes fs-throb { 50% { transform: scale(1.18); box-shadow: 0 0 10px rgba(244, 246, 240, 0.6); } }
+.fs-step.bad .fs-step-mark { border-color: var(--gold); color: var(--gold); animation: none; }
+.fs-cand .fs-lv { position: absolute; top: 5px; left: 5px; padding: 0 0.32rem; border-radius: 6px; background: rgba(5, 6, 4, 0.82); color: var(--ctl-2-fill); font-size: max(var(--text-floor), 0.66rem); font-weight: 800; line-height: 1.55; }
+/* the new Sendling's stats on the reveal (statcard.js): the rarity roll, its level, base Shine, Frenship, the 13 skills */
+.fs-stats { display: grid; gap: 0.55rem; width: min(540px, 100%); padding: 0.8rem 0.9rem 0.9rem; border-radius: 18px; background: rgba(8, 11, 7, 0.88); border: 2px solid rgba(244, 246, 240, 0.6); text-align: left; animation: fs-peek 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+.fs-roll { display: grid; gap: 0.45rem; }
+.fs-roll-head { display: flex; align-items: center; gap: 0.55rem; }
+.fs-roll-lv { font-family: var(--font-disp, 'Luckiest Guy', system-ui, sans-serif); font-size: max(var(--text-floor), 1.15rem); line-height: 1; color: var(--ctl-2-fill); }
+.fs-roll-num { min-width: 1.5em; font-family: var(--font-disp, 'Luckiest Guy', system-ui, sans-serif); font-weight: 400; font-size: max(var(--text-floor), 2.9rem); line-height: 1; color: var(--green-bright); text-align: center; text-shadow: 0 3px 0 var(--ink-3, #14170f); font-variant-numeric: tabular-nums; }
+.fs-roll.landed .fs-roll-num { animation: fs-roll-pop 0.5s cubic-bezier(0.3, 1.8, 0.5, 1); }
+@keyframes fs-roll-pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.35); } 100% { transform: none; } }
+.fs-roll.big .fs-roll-num { color: var(--ctl-2-fill); text-shadow: 0 3px 0 var(--ink-3, #14170f), 0 0 18px rgba(198, 240, 0, 0.85); }
+.fs-roll-side { display: grid; gap: 1px; min-width: 0; }
+.fs-roll-side small { font-size: max(var(--text-floor), 0.78rem); color: var(--ctl-2-fill); opacity: 0.75; }
+.fs-roll-word { font-size: max(var(--text-floor), 1rem); font-weight: 800; color: var(--ctl-2-fill); }
+.fs-roll.landed .fs-roll-word { color: var(--green-bright); }
+.fs-pips { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.fs-pip { display: grid; place-items: center; height: 26px; border-radius: 8px; border: 1.5px solid rgba(244, 246, 240, 0.3); background-color: rgba(244, 246, 240, 0.05); color: var(--ctl-2-fill); font-style: normal; font-weight: 800; font-size: max(var(--text-floor), 0.75rem); transition: background-color 0.12s, transform 0.12s; }
+.fs-pip.lit { background-color: var(--ctl-2-fill); color: #050604; border-color: var(--ctl-2-fill); transform: translateY(-3px); box-shadow: 0 0 12px rgba(244, 246, 240, 0.7); }
+.fs-pip.on { background-color: var(--green-bright); color: #050604; border-color: var(--green-bright); }
+.fs-roll.landed .fs-pip.on { animation: fs-pip-fill 0.35s calc(var(--i, 0) * 45ms) ease both; }
+@keyframes fs-pip-fill { from { transform: scale(0.5); opacity: 0.3; } to { transform: none; opacity: 1; } }
+.fs-facts { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.fs-fact { flex: 1 1 10rem; display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "i n v" "i e e"; align-items: baseline; column-gap: 0.45rem; padding: 0.35rem 0.55rem; border-radius: 12px; background-color: rgba(244, 246, 240, 0.06); border: 1.5px solid rgba(244, 246, 240, 0.2); }
+.fs-fact i { grid-area: i; align-self: center; font-style: normal; font-size: max(var(--text-floor), 1.2rem); }
+.fs-fact small { grid-area: n; font-size: max(var(--text-floor), 0.78rem); font-weight: 700; color: var(--ctl-2-fill); }
+.fs-fact b { grid-area: v; font-size: max(var(--text-floor), 1.15rem); color: var(--ctl-2-fill); font-variant-numeric: tabular-nums; }
+.fs-fact em { grid-area: e; font-style: normal; font-size: max(var(--text-floor), 0.75rem); color: var(--ctl-2-fill); opacity: 0.75; }
+.fs-fact em.fs-rar { opacity: 1; font-weight: 800; color: var(--text-dim, #b6beac); }
+.fs-fact em.fs-rar.rar-rare { color: var(--neon-cyan, #45e5ff); }
+.fs-fact em.fs-rar.rar-epic { color: var(--neon-violet, #a45cff); }
+.fs-fact em.fs-rar.rar-legendary { color: var(--gold); }
+/* its element and the gear it shows: a row of its own, edged in the element's colour */
+.fs-fact.fs-element { flex-basis: 100%; grid-template-columns: auto 1fr auto; grid-template-areas: "i n e" "i v v"; border-left: 4px solid var(--el, var(--ctl-2-fill)); }
+.fs-fact.fs-element b { font-size: max(var(--text-floor), 1rem); }
+.fs-fact.fs-element em { justify-self: end; }
+.fs-stats-sub { margin: 0.1rem 0 0; font-size: max(var(--text-floor), 0.85rem); color: var(--ctl-2-fill); }
+.fs-stats .sl-skills { grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); }
+.fs-stats:not(.shown) .sl-skill { opacity: 0.18; } /* (the grid in place, faint, while the level rolls) */
+.fs-stats.shown .sl-skill { animation: fs-peek 0.4s var(--d, 0ms) cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+@media (min-width: 900px) {
+  .fs-cam:is([data-stage="load"], [data-stage="settle"], [data-stage="pick"], [data-stage="adopting"], [data-stage="reveal"]) { display: grid; grid-template-columns: auto minmax(300px, 420px); align-items: center; column-gap: 2.5rem; width: auto; max-width: 100%; }
+  .fs-cam[data-stage="reveal"] { grid-template-columns: auto minmax(320px, 540px); }
+  .fs-cam:is([data-stage="load"], [data-stage="settle"], [data-stage="pick"], [data-stage="adopting"], [data-stage="reveal"]) > .fs-status { grid-column: 1 / -1; }
+}
+
+/* the ten: the turntable over a grid of thumbnails */
+.fs-reveal { position: relative; display: grid; justify-items: center; gap: 0.6rem; width: 100%; }
+.fs-turn { width: min(260px, 60vw); }
+.fs-turn .meta-turn-canvas, .lp-turn .meta-turn-canvas { height: auto; aspect-ratio: 13 / 15; } /* (the turntable is 340 px tall by default: here it goes with its width) */
+.fs-turn.hop { animation: fs-hop 0.9s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+@keyframes fs-hop { from { transform: translateY(40%) scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
+.fs-choices { display: grid; grid-template-columns: repeat(5, minmax(0, 96px)); gap: 0.45rem; justify-content: center; width: 100%; }
+.fs-choice { display: grid; justify-items: center; gap: 2px; min-height: 44px; padding: 0.3rem 0.2rem 0.35rem; border-radius: 14px; border: 2px solid rgba(244, 246, 240, 0.16); background-color: rgba(244, 246, 240, 0.07); color: inherit; cursor: pointer; animation: fs-peek 0.5s var(--d, 0ms) cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+@keyframes fs-peek { from { transform: translateY(30px) scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.fs-choice[aria-selected="true"] { border-color: var(--green-bright); background-color: rgba(198, 240, 0, 0.18); box-shadow: 0 0 0 3px rgba(198, 240, 0, 0.35); }
+.fs-choice:focus-visible { outline: 3px solid var(--focus, #f2f6ec); outline-offset: 2px; }
+.fs-choice small { font-size: max(var(--text-floor), 0.7rem); opacity: 0.85; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-thumb { display: grid; place-items: center; width: 100%; aspect-ratio: 96 / 112; }
+.fs-thumb canvas { width: 100%; height: auto; }
+
+/* the cards: what it is, how you play, what it needs */
+.fs-card { display: grid; justify-items: center; gap: 0.45rem; padding: 1rem 1.2rem; border-radius: 20px; background: rgba(17, 20, 16, 0.82); border: 2px solid rgba(198, 240, 0, 0.4); max-width: 560px; animation: fs-peek 0.4s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+.fs-card-ico { font-size: max(var(--text-floor), 2.6rem); line-height: 1; }
+.fs-card-title { margin: 0; font-size: max(var(--text-floor), 1.35rem); color: var(--green-bright); }
+.fs-dots { display: flex; gap: 6px; }
+.fs-dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(244, 246, 240, 0.3); }
+.fs-dots i.on { background: var(--green-bright); }
+
+@media (max-width: 560px) {
+  .fs-choices { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.3rem; }
+  .fs-choice small { display: none; }
+  .fs-tag { right: -2%; }
+  .fs-spot { width: min(170px, 42vw); }
+  /* the steps as a row of marks: the line over them names the one running */
+  .fs-steps { display: flex; justify-content: center; gap: 0.45rem; width: auto; }
+  .fs-step-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* the reveal with its stats: a smaller turntable; the line above the stats goes (they say it) */
+  .fs-cam[data-stage="reveal"] .fs-turn { width: min(130px, 36vw); }
+  .fs-cam[data-stage="reveal"] .meta-turn-hint { display: none; }
+  .fs-caption:has(.fs-stats) > .fs-text { display: none; }
+  .fs-stats { gap: 0.35rem; padding: 0.55rem 0.65rem 0.65rem; }
+  .fs-roll-num { font-size: max(var(--text-floor), 2.1rem); }
+  .fs-pip { height: 22px; }
+  /* each fact one line, the full width; every skill one line (icon, name, value), two a row: nothing cut or wrapped */
+  .fs-facts { flex-direction: column; gap: 0.3rem; }
+  .fs-fact { flex: 0 0 auto; grid-template-columns: auto auto auto 1fr; grid-template-areas: "i n v e"; align-items: center; padding: 0.2rem 0.55rem; }
+  .fs-fact.fs-element { flex: 0 0 auto; grid-template-columns: auto 1fr auto; grid-template-areas: "i n e" "i v v"; } /* (a column here: no full-width basis) */
+  .fs-fact em { justify-self: end; white-space: nowrap; }
+  .fs-stats .sl-skills { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.22rem; }
+  .fs-stats .sl-skill { grid-template-columns: auto 1fr auto; grid-template-areas: "i n b"; align-items: center; padding: 0.08rem 0.45rem; }
+}
+@media (max-height: 700px) { .fs-turn { width: min(170px, 40vw); } .fs-spot { width: min(150px, 36vw); } }
+@media (max-height: 700px) and (max-width: 899px) { .fs-choices { grid-template-columns: repeat(10, minmax(0, 76px)); } }
+@media (prefers-reduced-motion: reduce) { .fs-present *, .fs-sky::after, .fs-cam { animation: none !important; transition: none !important; } }
+html.motion-off .fs-present *, html.motion-off .fs-sky::after, html.motion-off .fs-cam { animation: none !important; transition: none !important; }
+
+/* --- the launch pad ----------------------------------------------------------------------------------------------- */
+.lp { position: fixed; inset: 0; z-index: 425; display: grid; place-items: center; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: rgba(5, 7, 4, 0.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: 0; transition: opacity 0.25s ease; }
+.lp.in { opacity: 1; }
+.lp-card { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: min(1280px, 100%); height: min(100%, 920px); overflow: hidden; padding: 0.8rem 1rem 0; border-radius: 22px; background: linear-gradient(180deg, #171c13, var(--ink-2, #0c0e09)); border: 2px solid rgba(198, 240, 0, 0.45); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55); color: var(--ctl-2-fill); }
+.lp-x { position: absolute; top: 0.6rem; right: 0.6rem; width: 44px; height: 44px; border-radius: 12px; border: 0; background: rgba(244, 246, 240, 0.08); color: inherit; font-size: max(var(--text-floor), 1.15rem); cursor: pointer; }
+.lp-x:hover { background: rgba(244, 246, 240, 0.18); }
+.lp-sound { position: absolute; top: 0.6rem; right: calc(0.6rem + 52px); width: 44px; height: 44px; border-radius: 12px; border: 0; background: rgba(244, 246, 240, 0.08); color: inherit; }
+.lp-sound:hover, .lp-sound[aria-expanded="true"] { background: rgba(244, 246, 240, 0.18); }
+.lp-head { display: flex; align-items: center; gap: 0.7rem; padding-right: 104px; }
+.lp-head img { border-radius: 10px; }
+.lp-head h2 { margin: 0; font-size: max(var(--text-floor), 1.5rem); color: var(--green-bright); }
+.lp-sub { margin: 0.1rem 0 0; font-size: max(var(--text-floor), 0.9rem); opacity: 0.85; }
+@media (min-width: 900px) and (min-height: 561px) {
+  .lp-head > div { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.9rem; }
+  .lp-load, .lp-status { flex: 1 1 12rem; }
+}
+.lp-cols { display: grid; grid-template-columns: minmax(180px, 210px) minmax(0, 0.72fr) minmax(0, 1.3fr); gap: 0.75rem; min-height: 0; margin-top: 0.5rem; }
+.lp-colA, .lp-colB, .lp-colC { display: flex; flex-direction: column; gap: 0.55rem; min-width: 0; min-height: 0; }
+.lp-panel { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.lp-colA > .lp-panel, .lp-colB > .lp-panel, .lp-colC > .lp-panel { flex: 1 1 auto; }
+.lp-colC > .lp-panel > .lp-sec { min-height: 100%; }
+/* the tabs: 📊 Stats and 👕 Dress here (a phone has 🌍 Worlds and 🪐 Yours too) */
+.lp-tabs { display: flex; gap: 0.4rem; }
+.lp-tab { flex: 1 1 0; display: grid; align-content: center; gap: 1px; min-width: 0; min-height: 44px; padding: 0.3rem 0.6rem; border-radius: 12px; border: 2px solid rgba(244, 246, 240, 0.16); background: rgba(244, 246, 240, 0.06); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.lp-tab b { font-size: max(var(--text-floor), 0.95rem); white-space: nowrap; }
+.lp-inline .lp-fold-sum > :nth-child(2) { display: none; } /* (its six emotes: in the tab itself) */
+.lp-tab:hover { border-color: rgba(198, 240, 0, 0.7); }
+.lp-tab:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.lp-tab[aria-selected="true"] { border-color: var(--green-bright); background: rgba(198, 240, 0, 0.16); }
+@media (min-width: 900px) and (min-height: 561px) {
+  .lp-tab[data-tab="worlds"], .lp-tab[data-tab="own"] { display: none; }
+  .lp-colB > .lp-panel { display: none; }
+  .lp:is([data-tab="stats"], [data-tab="worlds"], [data-tab="own"]) .lp-colB > [data-panel="stats"], .lp[data-tab="dress"] .lp-colB > [data-panel="dress"] { display: block; }
+}
+.lp-stage { display: grid; justify-items: center; gap: 0.3rem; align-content: start; min-width: 0; }
+/* the worlds (at the side, and your own under your Sendling) */
+.lp-worlds { display: grid; gap: 0.3rem; }
+.lp-worldpick { display: flex; align-items: center; gap: 0.5rem; min-width: 0; min-height: 48px; padding: 0.25rem 0.55rem; border-radius: 14px; border: 2px solid rgba(244, 246, 240, 0.16); background: rgba(244, 246, 240, 0.06); color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.lp-worldpick:hover, .lp-worldpick:focus-visible { border-color: rgba(198, 240, 0, 0.7); }
+.lp-worldpick.on { border-color: var(--green-bright); background: rgba(198, 240, 0, 0.16); }
+.lp-worldico { flex: 0 0 auto; font-size: max(var(--text-floor), 1.35rem); line-height: 1; }
+.lp-worldtxt { display: grid; gap: 1px; min-width: 0; }
+/* (a world's name and line wrap rather than cut off: the tiles have the room below them) */
+.lp-worldtxt b { font-size: max(var(--text-floor), 0.9rem); line-height: 1.2; overflow-wrap: break-word; }
+.lp-worldtxt small { font-size: max(var(--text-floor), 0.74rem); line-height: 1.2; opacity: 0.78; overflow-wrap: break-word; }
+.lp-worldpick.on small { color: var(--green-bright); opacity: 1; }
+/* a world that isn't open yet (the Sendlands for anyone but @send, the owner 2026-12-15): greyed, "Coming soon" over it,
+   and nothing to press (a div, no tab stop, no click) */
+.lp-worldpick.lp-soon { position: relative; cursor: not-allowed; filter: grayscale(1); opacity: 0.55; }
+.lp-worldpick.lp-soon:hover { border-color: rgba(244, 246, 240, 0.16); }
+.lp-soonbadge { position: absolute; top: 0.4rem; right: 0.4rem; z-index: 1; padding: 0.15rem 0.5rem; border-radius: 999px; background: #f4f6f0; color: #14170f; font-weight: 800; font-size: max(var(--text-floor), 0.72rem); line-height: 1.3; letter-spacing: 0.02em; }
+/* every world at the side, two or three across; under your Sendling the worlds of your own, and the way to build one */
+.lp-colC .lp-worlds { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 0.5rem; }
+/* (a world's card on the right: its picture over its name; a world with none, its icon on the card's own green) */
+.lp-colC .lp-worlds .lp-worldpick { flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden; }
+.lp-colC .lp-worlds .lp-worldpic, .lp-colC .lp-worlds .lp-worldico { width: 100%; height: auto; aspect-ratio: 5 / 2; object-fit: cover; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, #2b3d10, var(--ink-3, #14170f) 75%); }
+.lp-colC .lp-worlds .lp-worldico { font-size: max(var(--text-floor), 2.2rem); }
+.lp-colC .lp-worlds .lp-worldtxt { padding: 0.4rem 0.6rem 0.5rem; }
+/* a guest: no Sendling, so no stats and nothing to dress; their emotes are there */
+.lp.guest .lp-tab[data-tab="stats"], .lp.guest .lp-dress { display: none; }
+.lp.guest .lp-emote-h { margin-top: 0; }
+@media (min-width: 900px) and (min-height: 561px) {
+  .lp.guest .lp-tabs, .lp.guest:is([data-tab="stats"], [data-tab="worlds"], [data-tab="own"]) .lp-colB > [data-panel="stats"] { display: none; }
+  .lp.guest .lp-colB > [data-panel="dress"] { display: block; }
+}
+.lp-own-none { grid-column: 1 / -1; margin: 0; font-size: max(var(--text-floor), 0.85rem); }
+/* 📊 Stats (above Dress): the chips, the four traits, the thirteen skills, the chain's facts */
+.lp-statsfull { display: grid; gap: 0.55rem; }
+.lp-facts { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.lp-traits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.35rem; }
+.lp-traits > span { display: grid; justify-items: center; padding: 0.3rem; border-radius: 10px; background: rgba(244, 246, 240, 0.06); }
+.lp-traits b { font-size: max(var(--text-floor), 1.1rem); }
+.lp-traits small { font-size: max(var(--text-floor), 0.76rem); opacity: 0.8; }
+.lp-meta { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.8rem; margin: 0; font-size: max(var(--text-floor), 0.88rem); }
+.lp-meta dt { opacity: 0.75; }
+.lp-meta dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+/* the sports inside 🌍 Worlds: one list, its Sports under the worlds */
+.lp-sports-h { margin: 0.35rem 0 0.25rem; font-size: max(var(--text-floor), 0.95rem); }
+/* 🌍 Worlds in two: Sendy Worlds, then Community Worlds (with the World Kit and the way to add your own) */
+.lp-worlds-h { margin: 0.35rem 0 0.25rem; font-size: max(var(--text-floor), 0.95rem); }
+/* every way to play, all in view: the Sendy Worlds, the sports, the Community Worlds (launch.js wGroup) */
+.lp-wgroup + .lp-wgroup { margin-top: 0.55rem; }
+/* (the three Sendy Worlds side by side, a picture and a name each, so the sports are in view under them) */
+.lp-colC [data-wgroup="sendy"] .lp-worlds { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
+.lp-colC [data-wgroup="sendy"] .lp-worldtxt { padding: 0.35rem 0.45rem 0.4rem; }
+.lp-sport.on { outline: 3px solid var(--ctl-2-fill, #f4f6f0); outline-offset: -3px; }
+@container (max-width: 1100px) { .lp-colC [data-wgroup="sendy"] .lp-worldtxt small { display: none; } }
+.lp-worlds-h:first-of-type { margin-top: 0.2rem; }
+a.lp-worldpick { text-decoration: none; }
+.lp-addworld { width: 100%; margin-top: 0.3rem; border-style: dashed; border-color: rgba(198, 240, 0, 0.55); }
+/* (.lp first: invites.js styles .lp-joinparty as a grid in a sheet of its own, added later) */
+.lp .lp-joinparty { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; margin-top: 0.35rem; }
+.lp .lp-joinparty > small { font-size: max(var(--text-floor), 0.85rem); opacity: 0.85; }
+.lp .lp-joinparty > .inv-joinbox { flex: 1 1 14rem; min-width: 0; }
+.lp .inv-joinbox .inv-say:empty { display: none; } /* (its line only once it has something to say) */
+@media (min-width: 900px) and (min-height: 561px) { .lp-addworld .lp-worldtxt small { display: none; } .lp-addworld { min-height: 44px; } }
+.lp-addworld .lp-worldico { display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: rgba(198, 240, 0, 0.16); color: var(--green-bright); }
+/* "Add your own community world": a step at a time, over the pad */
+.lp-guide { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: rgba(5, 7, 4, 0.7); }
+.lp-guide-card { position: relative; display: grid; gap: 0.7rem; width: min(540px, 100%); max-height: 100%; overflow-y: auto; padding: 1rem 1.1rem; border-radius: 20px; background: linear-gradient(180deg, #171c13, var(--ink-2, #0c0e09)); border: 2px solid rgba(198, 240, 0, 0.45); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55); color: var(--ctl-2-fill); }
+.lp-guide-card h3 { margin: 0; padding-right: 48px; font-size: max(var(--text-floor), 1.1rem); }
+.lp-guide-dots { display: flex; gap: 6px; }
+.lp-guide-dots i { width: 22px; height: 6px; border-radius: 3px; background: rgba(244, 246, 240, 0.22); }
+.lp-guide-dots i.on { background: var(--green-bright); }
+.lp-guide-step { display: grid; gap: 0.55rem; min-height: 9rem; }
+.lp-guide-step h4 { margin: 0; font-size: max(var(--text-floor), 1rem); }
+.lp-guide-step p { margin: 0; font-size: max(var(--text-floor), 0.92rem); line-height: 1.45; }
+.lp-guide-you { padding: 0.45rem 0.6rem; border-radius: 10px; background: rgba(244, 246, 240, 0.07); }
+.lp-guide-you b { color: rgba(244, 246, 240, 0.7); }
+.lp-guide-you.ok b { color: var(--green-bright); }
+.lp-guide-form { display: grid; gap: 0.3rem; }
+.lp-guide-name { min-height: 44px; padding: 0 0.7rem; border-radius: 12px; border: 2px solid rgba(244, 246, 240, 0.25); background: var(--ink-2, #0c0e09); color: var(--ctl-2-fill); font: inherit; font-size: max(var(--text-floor), 1rem); }
+.lp-guide-name:focus-visible { border-color: var(--green-bright); }
+.lp-guide-addr { font-size: max(var(--text-floor), 0.82rem); opacity: 0.8; overflow-wrap: anywhere; }
+.lp-guide-left { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.25rem; font-size: max(var(--text-floor), 0.92rem); }
+.lp-guide-go { justify-self: start; }
+.lp-guide .kit-verify { display: grid; gap: 0.6rem; justify-items: start; } /* (js/kit/verify.js: one line, one button) */
+.lp-guide .kit-verify p { margin: 0; font-size: max(var(--text-floor), 1rem); line-height: 1.45; }
+.lp-guide .kit-verify small { font-size: max(var(--text-floor), 0.88rem); line-height: 1.4; opacity: 0.85; }
+.lp-guide-out:empty { display: none; }
+.lp-guide-out { margin: 0; font-size: max(var(--text-floor), 0.88rem); }
+.lp-guide-nav { display: flex; justify-content: space-between; gap: 0.5rem; }
+/* the short stats under its name: the column's whole width (the stage centres its items) */
+.lp-who .lp-stats { justify-self: stretch; width: 100%; }
+/* Dress and Emotes fold away: the summary is the section's head, a chevron at its end */
+.lp-fold-sum:empty { display: none; }
+.lp-fold-sum { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; font-size: max(var(--text-floor), 0.85rem); opacity: 0.8; } /* (the live emotes wrap to a second row, never "…") */
+.lp-turn { width: min(100%, 190px, 24vh); }
+.lp-who { display: grid; justify-items: center; gap: 1px; text-align: center; }
+.lp-who b { font-size: max(var(--text-floor), 1.15rem); }
+.lp-who small { font-size: max(var(--text-floor), 0.85rem); }
+.lp-sec { display: grid; align-content: start; gap: 0.4rem; padding: 0.6rem 0.7rem; border-radius: 16px; background: rgba(244, 246, 240, 0.05); border: 1px solid rgba(244, 246, 240, 0.1); min-width: 0; }
+.lp-sec h3 { margin: 0; font-size: max(var(--text-floor), 1.05rem); }
+.lp-sec h4 { margin: 0.3rem 0 0; font-size: max(var(--text-floor), 0.95rem); opacity: 0.9; }
+.lp-mine { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.2rem; scroll-snap-type: x proximity; }
+.lp-mine > p { margin: 0; font-size: max(var(--text-floor), 0.95rem); }
+/* (no Sendling yet: its line and the button share the row when there's room, else the button goes under the line, at
+   its own width, never squeezed into a tall egg beside it) */
+.lp-mine:has(> p) { flex-wrap: wrap; align-items: center; overflow-x: visible; }
+.lp-mine:has(> p) > p { flex: 1 1 13rem; }
+.lp-mine:has(> p) > .btn { flex: 1 1 auto; min-height: 44px; padding: 0.45rem 0.8rem; font-size: max(var(--text-floor), 0.95rem); line-height: 1.1; }
+.lp-pick { flex: 0 0 auto; display: grid; justify-items: center; gap: 1px; width: 96px; min-height: 44px; padding: 0.3rem; border-radius: 14px; border: 2px solid rgba(244, 246, 240, 0.14); background: rgba(244, 246, 240, 0.06); color: inherit; cursor: pointer; scroll-snap-align: start; }
+.lp-pick.on { border-color: var(--green-bright); background: rgba(198, 240, 0, 0.16); }
+.lp-pick b { font-size: max(var(--text-floor), 0.82rem); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-pick small { white-space: nowrap; font-size: max(var(--text-floor), 0.72rem); opacity: 0.8; }
+.lp-thumb { display: grid; place-items: center; width: 72px; height: 84px; }
+.lp-thumb canvas { width: 72px; height: 84px; }
+.lp-dress { display: grid; gap: 0.45rem; }
+.lp-wardrobe { justify-self: start; min-height: 44px; }
+/* the wardrobe right in the pad (sendlings/wardrobe-view.js): its slots wrap to the side column */
+.lp-dress .sl-slots { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+.lp-dress .sl-list .sl-items { max-height: 320px; overflow-y: auto; }
+/* emotes: every one you have, live ones lit, the locked ones dim */
+.lp-emotes { display: grid; gap: 0.45rem; }
+.lp-emote-n { margin: 0; font-size: max(var(--text-floor), 0.85rem); opacity: 0.8; }
+/* the emotes with the wardrobe: its six emote slots under the Dress fold's pieces */
+.lp-dressall { display: grid; gap: 0.5rem; }
+.lp-emote-h { margin: 0.6rem 0 0; font-size: max(var(--text-floor), 1rem); }
+.lp-emote:disabled { opacity: 0.55; cursor: default; }
+.lp-emote-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 0.4rem; }
+.lp-emote { display: grid; justify-items: center; gap: 1px; min-height: 64px; padding: 0.35rem 0.3rem; border-radius: 14px; border: 2px solid rgba(244, 246, 240, 0.16); background: rgba(244, 246, 240, 0.05); color: inherit; font: inherit; cursor: pointer; }
+.lp-emote i { font-style: normal; font-size: max(var(--text-floor), 1.4rem); line-height: 1.1; }
+.lp-emote b { font-size: max(var(--text-floor), 0.82rem); }
+.lp-emote small { font-size: max(var(--text-floor), 0.72rem); opacity: 0.75; }
+.lp-emote.on { border-color: var(--green-bright); background: rgba(198, 240, 0, 0.16); }
+.lp-emote.on small { color: var(--green-bright); opacity: 1; }
+.lp-emote:focus-visible { outline: 3px solid var(--focus, #f2f6ec); outline-offset: 2px; }
+.lp-emote.locked { cursor: default; opacity: 0.45; border-style: dashed; }
+.lp-foot { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; align-items: center; margin: 0.6rem -1rem 0; padding: 0.6rem 1rem max(0.8rem, env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(13, 16, 11, 0.92), var(--ink-2, #0c0e09) 45%); border-top: 1px solid rgba(198, 240, 0, 0.28); }
+.lp-play { min-height: 52px; font-size: max(var(--text-floor), 1.1rem); }
+.lp-warp-l { display: flex; align-items: center; gap: 0.45rem; }
+.lp-warp-l small { white-space: nowrap; font-size: max(var(--text-floor), 0.78rem); opacity: 0.75; }
+.lp-warp { min-height: 44px; max-width: 16rem; padding: 0 0.5rem; border-radius: 10px; border: 1px solid rgba(244, 246, 240, 0.3); background: var(--ink-3, #14170f); color: inherit; font: inherit; font-size: max(var(--text-floor), 0.9rem); }
+/* (the twelve sports: each its icon over its name, every name whole) */
+.lp-sports { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 0.3rem; }
+.lp-sport { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-width: 0; min-height: 54px; padding: 0.15rem 0; border-radius: 14px; text-decoration: none; color: inherit; font-size: max(var(--text-floor), 0.8rem); line-height: 1.15; letter-spacing: -0.03em; }
+.lp-sport span { font-size: max(var(--text-floor), 1.2rem); }
+.lp-sport b { white-space: nowrap; }
+/* the loader: what's loading behind the pad (meta/loading.js's progress), then ✓ ready */
+.lp-load { flex: 1 1 100%; display: grid; gap: 3px; }
+.lp-load[hidden] { display: none; }
+.lp-load-bar { display: block; height: 6px; border-radius: 999px; background: rgba(244, 246, 240, 0.14); overflow: hidden; }
+.lp-load-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--ctl-2-fill), var(--green-bright)); transition: width 0.3s ease; }
+.lp-load small { font-size: max(var(--text-floor), 0.8rem); opacity: 0.8; }
+.lp-load.ready small { color: var(--green-bright); opacity: 1; }
+.lp-status:empty { display: none; }
+.lp-status { flex: 1 1 100%; margin: 0; min-height: 1.3em; font-size: max(var(--text-floor), 0.88rem); opacity: 0.85; }
+@media (max-width: 899px), (max-height: 560px) {
+  /* a phone: your Sendling and Play as on top, the rest as tabs under them, the way in at the foot */
+  .lp { place-items: stretch; padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
+  .lp-card { height: 100%; padding: 0.55rem 0.65rem 0; border-radius: 18px; }
+  .lp-head { gap: 0.5rem; min-height: 44px; }
+  .lp-head img { width: 30px; height: 30px; }
+  .lp-head h2 { font-size: max(var(--text-floor), 1.25rem); }
+  .lp-sub { display: none; }
+  .lp-cols { grid-template-columns: clamp(124px, 24vw, 200px) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "stage playas" "tabs tabs" "panel panel"; gap: 0.5rem; margin-top: 0.4rem; }
+  .lp-colA, .lp-colB, .lp-colC { display: contents; }
+  .lp-stage { grid-area: stage; }
+  .lp-playas { grid-area: playas; align-self: start; padding: 0.45rem 0.5rem; }
+  .lp-tabs { grid-area: tabs; gap: 0.3rem; }
+  .lp-tab { justify-items: center; padding: 0.2rem 0.25rem; text-align: center; }
+  .lp-tab b { font-size: max(var(--text-floor), 0.8rem); }
+  .lp-tab small { display: none; }
+  .lp-panel { grid-area: panel; display: none; }
+  .lp:is([data-tab="stats"]) [data-panel="stats"], .lp[data-tab="dress"] [data-panel="dress"], .lp[data-tab="worlds"] [data-panel="worlds"], .lp[data-tab="own"] [data-panel="own"] { display: block; }
+  .lp-colC > .lp-panel > .lp-sec { min-height: 0; }
+  .lp-panel > .lp-go > h3 { display: none; } /* (its tab says it) */
+  .lp-turn { width: 100%; max-width: 200px; }
+  .lp-who b { font-size: max(var(--text-floor), 0.95rem); }
+  .lp-who small { font-size: max(var(--text-floor), 0.75rem); }
+  .lp-pick { width: 70px; padding: 0.2rem; }
+  .lp-thumb, .lp-thumb canvas { width: 52px; height: 60px; }
+  .lp-colC .lp-worlds { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0.4rem; }
+  .lp-colC .lp-worlds .lp-worldpick { flex-direction: row; align-items: center; }
+  .lp-colC .lp-worlds .lp-worldpic, .lp-colC .lp-worlds .lp-worldico { flex: 0 0 104px; width: 104px; align-self: stretch; min-height: 60px; }
+  .lp-colC .lp-worlds .lp-worldico { font-size: max(var(--text-floor), 1.5rem); }
+  /* (Play, the one main action, has the foot's whole width on one line; where to warp in sits under it) */
+  .lp-foot { flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.5rem -0.65rem 0; padding: 0.5rem 0.65rem max(0.6rem, env(safe-area-inset-bottom)); }
+  .lp-play { flex: 1 1 100%; min-height: 50px; white-space: nowrap; }
+  .lp-warp-l { flex: 1 1 100%; min-width: 0; display: flex; align-items: center; gap: 0.5rem; }
+  .lp-warp { flex: 1 1 auto; min-width: 0; max-width: none; width: auto; } /* (the rest of its row: "📍 Where I left off" whole) */
+  .lp-traits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+html.motion-off .lp, html.motion-off .lp-load-bar i { transition: none; }
+/* on sendy.gg/ itself (engine/home.js, .home-pad): the pad is part of the page, filling its side; nothing to close, so
+   🔊 takes the corner. Its columns follow the room it has (narrower than the screen: Sendmas is beside it) */
+.lp.lp-inline { position: absolute; inset: 0; z-index: auto; place-items: stretch; padding: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.lp-inline .lp-card { width: 100%; height: 100%; grid-template-columns: minmax(0, 1fr); container-type: inline-size; background: linear-gradient(180deg, rgba(23, 28, 19, 0.96), rgba(13, 16, 11, 0.97)); box-shadow: 0 0 34px rgba(198, 240, 0, 0.12), 0 14px 40px rgba(0, 0, 0, 0.5); }
+.lp-inline .lp-sound { right: 0.6rem; }
+.lp-inline .lp-head { padding-right: 56px; }
+@media (max-width: 899px), (max-height: 560px) {
+  .lp-colC [data-wgroup="sendy"] .lp-worlds .lp-worldpick { flex-direction: column; align-items: stretch; }
+  .lp-colC [data-wgroup="sendy"] .lp-worlds .lp-worldpic { flex: 0 0 auto; width: 100%; min-height: 0; aspect-ratio: 2 / 1; }
+  .lp-colC [data-wgroup="sendy"] .lp-worldtxt b { font-size: max(var(--text-floor), 0.8rem); }
+}
+@media (max-width: 560px) {
+  .lp-who-hint { display: none; }
+  .lp-sports { grid-template-columns: repeat(4, minmax(0, 1fr)); } /* (four across: the letters are smaller here) */
+  .lp-sport { letter-spacing: -0.04em; }
+}
+/* (a phone: the top row small, so the worlds and the sports show without scrolling) */
+@media (max-width: 560px) {
+  .lp-inline .lp-cols { grid-template-columns: 92px minmax(0, 1fr); }
+  .lp-inline .lp-who, .lp-inline .lp-turn .meta-turn-hint, .lp.guest .lp-playas p.dim { display: none; }
+}
+/* (the foot's right end is Sendy's and Support's, js/support/ over it: css/support.css) */
+.lp-inline .lp-foot { padding-right: 204px; }
+.lp-inline .lp-warp { max-width: 12.5rem; }
+@media (max-width: 640px) {
+  .lp-inline .lp-foot { padding-right: 0.65rem; }
+  .lp-inline .lp-warp-l { min-height: 60px; padding-right: 112px; }
+  .lp-inline .lp-warp { max-width: none; }
+  .lp-inline .lp-warp-l small { display: none; } /* (its list says it: "📍 Where I left off") */
+}
+/* (a tablet held upright: your Sendling down the left, everything else beside it) */
+@media (min-width: 641px) and (max-width: 899px) and (min-height: 561px) {
+  .lp-inline .lp-cols { grid-template-areas: "stage playas" "stage tabs" "stage panel"; }
+  .lp-inline .lp-stage { align-self: start; }
+}
+@media (min-width: 641px) and (max-width: 899px) {
+  .lp-inline .lp-foot { flex-wrap: nowrap; }
+  .lp-inline .lp-play { flex: 1 1 auto; }
+  .lp-inline .lp-warp-l { flex: 0 1 220px; }
+  .lp-inline .lp-warp-l small { display: none; }
+}
+@media (min-width: 900px) and (min-height: 561px) {
+  @container (max-width: 1100px) {
+    .lp-cols { grid-template-columns: minmax(170px, 196px) minmax(0, 0.8fr) minmax(0, 1.35fr); gap: 0.6rem; }
+    .lp-colC .lp-worlds { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+    .lp-sub { display: none; }
+  }
+}
+/* a phone on its side, or any short window: who you play as beside the tabs, each scrolling in its own place; Sendy and
+   Support sit under the Sendmas column (css/support.css), so the foot is the pad's own */
+@media (max-height: 560px) and (min-width: 561px) {
+  .lp-inline .lp-card { padding-top: 0.35rem; grid-template-columns: minmax(0, 1fr); }
+  .lp-inline .lp-head { min-height: 44px; }
+  .lp-inline .lp-sound { top: 0.35rem; }
+  .lp-inline .lp-cols { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "playas tabs" "playas panel"; margin-top: 0.2rem; }
+  .lp-inline .lp-stage { display: none; }
+  .lp-inline .lp-playas { align-self: stretch; min-height: 0; overflow-y: auto; }
+  .lp-inline .lp-foot { flex-wrap: nowrap; margin-top: 0.35rem; padding: 0.4rem 0.65rem 0.5rem; }
+  .lp-inline .lp-play { flex: 1 1 auto; min-height: 46px; padding-block: 0.3rem; font-size: max(var(--text-floor), 0.98rem); }
+  .lp-inline .lp-warp-l { flex: 0 1 190px; min-width: 96px; min-height: 0; padding-right: 0; }
+  .lp-inline .lp-warp-l small { display: none; }
+}

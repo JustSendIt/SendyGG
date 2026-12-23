@@ -1,0 +1,56 @@
+/* The Wardrobe's play layer: the shop, your items, the mirror's eight slots, outfit sets, saved looks and loans. */
+
+/* tier tints: common .. cosmic */
+.pl-wardrobe-card { --rar: #c9cfc0; }
+.pl-wardrobe-card.r-uncommon { --rar: #7ee08a; }
+.pl-wardrobe-card.r-rare { --rar: var(--diamond); }
+.pl-wardrobe-card.r-epic { --rar: #b98cff; }
+.pl-wardrobe-card.r-legendary { --rar: var(--gold); }
+.pl-wardrobe-card.r-cosmic { --rar: #f4f6f0; }
+.chip.pl-wardrobe-t1 { border-color: #7ee08a; }
+.chip.pl-wardrobe-t2 { border-color: var(--diamond); }
+.chip.pl-wardrobe-t3 { border-color: #b98cff; }
+.chip.pl-wardrobe-t4 { border-color: var(--gold); }
+.chip.pl-wardrobe-t5 { border-color: #f4f6f0; }
+
+/* cards: the shop and your items */
+.pl-wardrobe-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr)); gap: 0.5rem; }
+.pl-wardrobe-card { display: grid; justify-items: center; align-content: start; gap: 0.25rem; padding: 0.5rem 0.4rem; border-radius: var(--r-1); background: linear-gradient(180deg, color-mix(in srgb, var(--rar) 18%, var(--ink-3)), var(--ink-3)); border: 2px solid color-mix(in srgb, var(--rar) 55%, transparent); text-align: center; min-width: 0; }
+.pl-wardrobe-card b { font-size: max(var(--text-floor), 0.85rem); line-height: 1.15; overflow-wrap: anywhere; }
+.pl-wardrobe-card small { color: var(--text-dim); font-weight: 700; font-size: max(var(--text-floor), 0.72rem); }
+.pl-wardrobe-card .row { justify-content: center; flex-wrap: wrap; gap: 0.3rem; }
+.pl-wardrobe-card .verb { min-height: 44px; padding: 0.25rem 0.7rem; }
+.pl-wardrobe-ico { display: grid; place-items: center; width: 44px; height: 44px; font-size: max(var(--text-floor), 1.9rem); line-height: 1; }
+
+/* the mirror */
+.pl-wardrobe-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 0.6rem; }
+.pl-wardrobe-slot { display: grid; gap: 0.3rem; padding: 0.5rem; border-radius: var(--r-1); background: var(--ink-3); border: 1px solid var(--ink-5); min-width: 0; }
+.pl-wardrobe-slot p { margin: 0; font-weight: 700; font-size: max(var(--text-floor), 0.85rem); overflow-wrap: anywhere; }
+.pl-wardrobe-slothead { display: flex; gap: 0.4rem; align-items: center; font-size: max(var(--text-floor), 0.9rem); text-transform: capitalize; }
+.pl-wardrobe-slot select { width: 100%; }
+
+/* sets, looks, loans */
+.pl-wardrobe-sets, .pl-wardrobe-look, .pl-wardrobe-loan { display: grid; gap: 0.35rem; }
+.pl-wardrobe-set, .pl-wardrobe-look, .pl-wardrobe-loan { padding: 0.45rem 0.55rem; border-radius: var(--r-1); background: var(--ink-3); border: 1px solid var(--ink-5); min-width: 0; }
+.pl-wardrobe-set.is-worn { border-color: var(--gold); box-shadow: 0 0 14px color-mix(in srgb, var(--gold) 35%, transparent); }
+.pl-wardrobe-set .row, .pl-wardrobe-look .row, .pl-wardrobe-loan .row { flex-wrap: wrap; gap: 0.3rem; }
+.pl-wardrobe-set small, .pl-wardrobe-look small, .pl-wardrobe-loan small { font-size: max(var(--text-floor), 0.75rem); overflow-wrap: anywhere; }
+.pl-wardrobe-loan.is-ended { opacity: 0.6; }
+.pl-wardrobe-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: 0.4rem; }
+
+/* the archive and the owner's desk */
+.pl-wardrobe-out { max-height: 260px; overflow: auto; font-size: max(var(--text-floor), 0.75rem); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0.4rem 0 0; }
+.pl-wardrobe-ta { width: 100%; font-family: var(--mono, monospace); font-size: max(var(--text-floor), 0.78rem); }
+
+/* the Sendling being dressed */
+.pl-wardrobe-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 0.6rem; padding: 0.45rem 0.6rem; border-radius: var(--r-1); background: var(--ink-3); border: 1px solid var(--ink-5); }
+.pl-wardrobe-bar b { font-size: max(var(--text-floor), 0.95rem); }
+.pl-wardrobe-bar input { width: 7rem; }
+
+/* the Loom's slot picker: the sixteen slots as checkboxes (the six spare ones quieter) */
+.pl-loom-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 112px), 1fr)); gap: 0.35rem; margin: 0.4rem 0; }
+.pl-loom-slot { display: flex; align-items: center; gap: 0.3rem; min-height: 44px; padding: 0.2rem 0.45rem; border-radius: var(--r-1); background: var(--ink-3); border: 1px solid var(--ink-5); cursor: pointer; }
+.pl-loom-slot small { font-weight: 700; font-size: max(var(--text-floor), 0.8rem); }
+.pl-loom-slot.is-spare { opacity: 0.75; }
+.pl-loom-slot:has(input:checked) { border-color: var(--lime, #c6f000); }
+.pl-wardrobe-loom { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }

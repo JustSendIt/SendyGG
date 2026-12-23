@@ -1,0 +1,49 @@
+/* The Revenue Stream's play layer: a river whose ripples run faster as more ETH flows, your catch counting up, the sluice. */
+.scene[data-loc="stream"] .play-grid > * { min-width: 0; }
+.pl-stream-k { font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-mute); font-size: max(var(--text-floor), 0.72rem); }
+.pl-stream-chat:empty { display: none; }
+
+/* the river */
+.pl-stream-scene { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1rem; align-items: center; padding: 0.8rem; border-radius: var(--r-3);
+  background: linear-gradient(180deg, #16301f 0%, #1c3a28 40%, #23452e 100%); border: 1px solid rgba(159, 224, 255, 0.22); }
+.pl-stream-river { --speed: 3s; position: relative; height: 170px; border-radius: 40% 60% 50% 45% / 30% 30% 30% 30%; overflow: hidden;
+  background: linear-gradient(180deg, #5c4a2f 0 10%, transparent 10% 90%, #5c4a2f 90%); }
+.pl-stream-water { position: absolute; left: 0; right: 0; top: 10%; bottom: 10%; background: linear-gradient(180deg, #2a7fd6, #1e5fa8 60%, #18498a); }
+.pl-stream-ripples { position: absolute; left: -120px; right: -120px; top: 14%; bottom: 14%; opacity: 0.55;
+  background: repeating-linear-gradient(100deg, transparent 0 34px, rgba(255, 255, 255, 0.55) 36px 38px, transparent 40px 70px), repeating-linear-gradient(80deg, transparent 0 50px, rgba(159, 224, 255, 0.45) 52px 53px, transparent 55px 90px); }
+.pl-stream-river.is-flowing .pl-stream-ripples { animation: pl-stream-flow var(--speed) linear infinite; }
+.pl-stream-river.is-still .pl-stream-water { filter: saturate(0.5) brightness(0.8); }
+.pl-stream-boat { --share: 0; position: absolute; top: 40%; left: calc(6% + 0.6% * var(--share)); font-size: max(var(--text-floor), 2rem); filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.5)); }
+.pl-stream-river.is-flowing .pl-stream-boat { animation: pl-stream-bob 2.2s ease-in-out infinite; }
+.pl-stream-riverwrap { display: grid; gap: 0.4rem; justify-items: start; min-width: 0; }
+.pl-stream-riverwrap .pl-stream-river { width: 100%; }
+.pl-stream-gauge { padding: 0.15rem 0.5rem; border-radius: 999px; background: rgba(0, 0, 0, 0.55); color: #fff; font-weight: 800; font-size: max(var(--text-floor), 0.78rem); }
+.pl-stream-tally { display: grid; gap: 0.05rem; }
+.pl-stream-tally b { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 2rem); color: #9fe0ff; line-height: 1.05; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.pl-stream-tally small:last-child { color: var(--text-dim); font-weight: 800; font-size: max(var(--text-floor), 0.8rem); }
+.pl-stream-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); gap: 0.45rem; }
+.pl-stream-stats .stat { padding: 0.4rem 0.55rem; }
+.pl-stream-stats .stat-icon { display: none; }
+.pl-stream-stats .stat-value { font-size: max(var(--text-floor), 1.05rem); }
+
+/* the sluice */
+.pl-stream-gate { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 0.8rem; align-items: center; }
+.pl-stream-tank { position: relative; height: 110px; border-radius: 10px; border: 3px solid #8a6a3a; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
+.pl-stream-tank i { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(0deg, #1e5fa8, #9fe0ff); transition: height 0.8s var(--ease-out); }
+.pl-stream-tank b { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-weight: 900; font-size: max(var(--text-floor), 0.72rem); color: #fff; text-shadow: 0 1px 3px #000; overflow-wrap: anywhere; }
+
+/* the riverfolk */
+.pl-stream-folk { display: grid; gap: 0.3rem; }
+.pl-stream-person { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 0.5rem; align-items: center; padding: 0.3rem 0.6rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--hair); opacity: 0.75; }
+.pl-stream-person.on { opacity: 1; border-color: rgba(159, 224, 255, 0.5); }
+.pl-stream-person span:first-child { font-size: max(var(--text-floor), 1.25rem); }
+.pl-stream-person small { text-align: right; }
+
+@keyframes pl-stream-flow { from { transform: translateX(0); } to { transform: translateX(70px); } }
+@keyframes pl-stream-bob { 0%, 100% { translate: 0 0; rotate: -3deg; } 50% { translate: 0 -5px; rotate: 3deg; } }
+@media (prefers-reduced-motion: reduce) { .pl-stream-river.is-flowing .pl-stream-ripples, .pl-stream-river.is-flowing .pl-stream-boat { animation: none; } }
+html.motion-off .pl-stream-river.is-flowing .pl-stream-ripples, html.motion-off .pl-stream-river.is-flowing .pl-stream-boat { animation: none; }
+@media (max-width: 700px) { .pl-stream-scene { grid-template-columns: minmax(0, 1fr); } .pl-stream-river { height: 140px; } }
+
+/* chips wrap on phones: "Opens with 1 ETH fresh (… so far)" pushed the page to 445px at 390 */
+.scene[data-loc="stream"] .scene-body .chip { white-space: normal; max-width: 100%; }

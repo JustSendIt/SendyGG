@@ -1,0 +1,16 @@
+/* Sendlings' play layer: the Toy Box, your Sendlings, one Sendling's card, XP, the streak, drops and the rules. */
+
+.pl-sl-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.4rem 0.9rem; align-items: center; }
+.pl-sl-head b { font-size: max(var(--text-floor), 1.3rem); color: var(--gold); overflow-wrap: anywhere; }
+.pl-sl-face { width: 64px; height: 64px; border-radius: 20px; display: grid; place-content: center; font-size: max(var(--text-floor), 2.2rem); background: radial-gradient(circle at 35% 28%, #f4ffd0, var(--green-bright) 60%, #3d6b00); border: 3px solid #e4ff9a; box-shadow: 0 0 18px color-mix(in srgb, var(--green-bright) 40%, transparent); }
+.pl-sl-traits { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0.4rem; }
+.pl-sl-tints { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.pl-sl-sendoff summary { cursor: pointer; font-weight: 800; color: var(--text-dim); }
+.pl-sl-sendoff[open] summary { color: var(--text); }
+.pl-sl-next { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+/* the Owner's desk name tools' answer (U26): a result line that wraps at any width, never a floating sentence */
+.pl-sl-name-out p { margin: 0.35rem 0 0; overflow-wrap: anywhere; color: var(--text); }
+/* the simple card (engine/front.js): an opened box's ten in two rows, so the one button under them stays in sight */
+.is-front .pl-sl-ten { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.35rem; }
+.is-front .pl-sl-ten .loot { padding: 0.3rem 0.15rem; }
+.is-front .stack:has(> .pl-sl-ten) > .pl-sl-head { display: none; }

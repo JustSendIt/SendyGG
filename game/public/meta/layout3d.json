@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "about": "The 3D world's layout (owned by the client, js/meta/layout.js). A place's landmark centre in metres is x = (pos.x - origin.x) * scale + offset.x, z = (pos.y - origin.y) * scale + offset.z, from the 2D map's art layout (art/layout.js MAP.locations) or LOCATIONS[id].pos; a region's own scale overrides the default. Send Town is the hub at the centre; the Launchpad (spawn and warp rings) is in its plaza. y is up, the ground of every island is y = 0, and -z is north (where the sun sets). places.<id> overrides one place: pos (2D map units), region, face (degrees).",
+  "scale": 0.1,
+  "minSpacing": 24,
+  "regions": {
+    "town": { "origin": [3580, 1395], "offset": [0, 0] },
+    "forge": { "origin": [1500, 665], "offset": [0, -152], "scale": 0.13 },
+    "kingdom": { "origin": [757.5, 1015], "offset": [-142, 0] },
+    "valley": { "origin": [2355, 1052.5], "offset": [154, -18], "scale": 0.13 },
+    "frontier": { "origin": [1517.5, 2355], "offset": [0, 146.5] },
+    "sendlings": { "origin": [3580, 240], "offset": [120, -162], "scale": 0.11, "note": "Sendling Isle: north-east of Send Town between Forge Peak and Send Valley, eight places in two streets of four and the Day Care at their east end, bridged to all three (layout.js BRIDGES)" }
+  },
+  "launchpad": { "region": "town", "at": [3580, 1030], "radius": 11 },
+  "places": {
+    "season": { "pos": [3580, 1520], "note": "Season Hall (UNIVERSE.md §5), used once LOCATIONS has it: in Send Town between Frens Plaza and the arcade, facing the Launchpad" },
+    "trading": {"pos": [4080, 950], "note": "The Trading Desk (2026-12-10): on Send Town's north-east ground, where the island already was, so no bridge or building moved"}
+  }
+}

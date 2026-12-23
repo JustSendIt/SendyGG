@@ -1,0 +1,5 @@
+/* Squad HQ's play layer (cards and facts reuse halls.css, the social kit wall.css). */
+.pl-squads-name { font-size: max(var(--text-floor), 1.35rem); color: var(--green-bright); overflow-wrap: anywhere; }
+.pl-squads-bio { margin: 0; font-size: max(var(--text-floor), 0.98rem); line-height: 1.5; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.pl-squads-settings:empty { display: none; }
+.pl-squads-settings .pl-wall-desk { display: grid; gap: 0.5rem; }

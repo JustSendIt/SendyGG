@@ -1,0 +1,191 @@
+/* The Send Wall's play layer, and the social kit Frens Plaza, Community Halls,
+   Squad HQ and The Forum share (feed, post cards, composer, profiles).
+   House rules: every font-size is max(var(--text-floor), …); motion respects
+   prefers-reduced-motion and html.motion-off. */
+
+/* --- who you are ------------------------------------------------------------------------- */
+.pl-wall-me { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; padding: 0.6rem 0.8rem; border-radius: var(--r-3); background: var(--glass-well); border: 1px solid var(--hair); }
+.pl-wall-me-ava { font-size: max(var(--text-floor), 1.6rem); }
+.pl-wall-me-text { display: grid; gap: 0.1rem; flex: 1 1 14rem; min-width: 0; }
+.pl-wall-me-text b { font-size: max(var(--text-floor), 1rem); }
+.pl-wall-me-text small { font-size: max(var(--text-floor), 0.8rem); }
+
+/* --- avatars ----------------------------------------------------------------------------- */
+.pl-wall-ava {
+  --ava-hue: 90;
+  flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; display: inline-grid; place-items: center;
+  font-size: max(var(--text-floor), 1.35rem); font-weight: 900; line-height: 1; color: var(--ink-1);
+  background: hsl(var(--ava-hue) 70% 62%); border: 2px solid var(--g-edge); box-shadow: 0 0 0 3px var(--ink-2);
+}
+.pl-wall-ava-sm { width: 32px; height: 32px; font-size: max(var(--text-floor), 1rem); }
+.pl-wall-ava-lg { width: 72px; height: 72px; font-size: max(var(--text-floor), 2.2rem); }
+.pl-wall-ava-btn { background: none; border: 0; padding: 0; cursor: pointer; border-radius: 50%; align-self: start; }
+.pl-wall-ava-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* a profile picture (once the owner approved it) fills the round frame */
+.pl-wall-ava.has-pic { background: var(--ink-2); overflow: hidden; padding: 0; }
+.pl-wall-ava.has-pic img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+
+/* --- the composer ------------------------------------------------------------------------ */
+.pl-wall-composer { display: grid; gap: 0.5rem; padding: 0.8rem; border-radius: var(--r-3); background: var(--glass-lo); border: 1px solid var(--g-edge); }
+.pl-wall-compose-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.7rem; align-items: start; }
+.pl-wall-input {
+  width: 100%; resize: vertical; min-height: 2.8em; padding: 0.6rem 0.75rem; border-radius: var(--r-2);
+  font: inherit; font-size: max(var(--text-floor), 1rem); line-height: 1.45;
+}
+.pl-wall-compose-input { min-height: 4.6em; }
+.pl-wall-compose-foot { gap: 0.6rem; }
+.pl-wall-compose-chips { gap: 0.35rem; }
+.pl-wall-count { font-size: max(var(--text-floor), 0.8rem); font-variant-numeric: tabular-nums; }
+.pl-wall-count.bad { color: var(--red); font-weight: 800; }
+.pl-wall-locked { margin: 0; }
+/* the composer's picture: a thumbnail with its ✕ */
+.pl-wall-compose-pic { position: relative; display: grid; gap: 0.3rem; justify-items: start; padding-left: calc(44px + 0.7rem); }
+.pl-wall-compose-pic[hidden] { display: none; }
+.pl-wall-compose-pic img { max-width: min(100%, 320px); max-height: 220px; border-radius: var(--r-2); border: 1px solid var(--g-edge); object-fit: contain; background: var(--ink-1); }
+.pl-wall-pic-x { position: absolute; top: 0.3rem; left: calc(44px + 0.7rem + 0.3rem); min-width: 44px; min-height: 44px; border-radius: 50%; border: 1px solid var(--hair); background: var(--ink-1); color: var(--text); font-size: max(var(--text-floor), 1rem); cursor: pointer; }
+.pl-wall-pic-x:hover, .pl-wall-pic-x:focus-visible { border-color: var(--red); color: var(--red); }
+.pl-wall-picbtn { min-height: 44px; }
+
+/* --- a post's picture ------------------------------------------------------------------- */
+.pl-wall-pic { margin: 0.15rem 0 0; display: grid; gap: 0.3rem; justify-items: start; }
+.pl-wall-pic-btn { background: none; border: 0; padding: 0; cursor: zoom-in; border-radius: var(--r-2); max-width: 100%; }
+.pl-wall-pic-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.pl-wall-pic-img { display: block; max-width: 100%; height: auto; max-height: min(55vh, 420px); width: auto; border-radius: var(--r-2); border: 1px solid var(--hair); background: var(--ink-1); object-fit: contain; }
+.pl-wall-pic-note { font-size: max(var(--text-floor), 0.8rem); color: var(--gold); }
+.pl-wall-pic-wait { margin: 0.1rem 0 0; padding: 0.55rem 0.7rem; border-radius: var(--r-2); border: 1px dashed var(--hair); font-size: max(var(--text-floor), 0.88rem); }
+.pl-wall-pic-full { display: grid; place-items: center; }
+.pl-wall-pic-full img { max-width: 100%; max-height: 78vh; border-radius: var(--r-2); object-fit: contain; }
+
+/* --- tabs, the new-posts pill, the list ---------------------------------------------------- */
+.pl-wall-feed { display: grid; gap: 0.7rem; }
+.pl-wall-tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; padding-bottom: 0.2rem; }
+.pl-wall-tab { flex: 0 0 auto; }
+.pl-wall-newpill { justify-self: center; background: var(--green-bright); border-color: var(--green-bright); box-shadow: 0 0 14px var(--glow-g); }
+.pl-wall-list { display: grid; gap: 0; border-radius: var(--r-3); border: 1px solid var(--hair); overflow: hidden; background: var(--glass-well); }
+.pl-wall-list:empty { display: none; }
+.pl-wall-more-btn { justify-self: center; }
+.pl-wall-note { font-size: max(var(--text-floor), 0.78rem); }
+.pl-wall-empty { display: grid; gap: 0.4rem; justify-items: start; padding: 1.1rem 1rem; }
+.pl-wall-empty b { font-size: max(var(--text-floor), 1.05rem); }
+.pl-wall-empty p { margin: 0; font-size: max(var(--text-floor), 0.9rem); }
+
+/* --- a post ------------------------------------------------------------------------------ */
+.pl-wall-post { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.75rem; padding: 0.85rem 0.9rem; border-bottom: 1px solid var(--hair); background: transparent; transition: background var(--dur-2) ease; }
+.pl-wall-post:last-child { border-bottom: 0; }
+.pl-wall-post:hover { background: var(--g-wash); }
+.pl-wall-post.is-pending { opacity: 0.72; background: var(--o-tint); }
+.pl-wall-post.is-new { animation: pl-wall-in 900ms var(--ease-out); }
+@keyframes pl-wall-in { from { background: var(--g-veil); } to { background: transparent; } }
+.pl-wall-main { display: grid; gap: 0.35rem; min-width: 0; }
+.pl-wall-head { display: flex; align-items: baseline; gap: 0.4rem; flex-wrap: wrap; min-width: 0; }
+.pl-wall-head small { font-size: max(var(--text-floor), 0.8rem); }
+.pl-wall-name { display: inline-flex; align-items: baseline; gap: 0.35rem; background: none; border: 0; padding: 0; color: var(--text); cursor: pointer; font: inherit; min-width: 0; }
+.pl-wall-name b { font-size: max(var(--text-floor), 0.98rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14rem; }
+.pl-wall-name:hover b, .pl-wall-name:focus-visible b { text-decoration: underline; }
+.pl-wall-when::before { content: "· "; }
+.pl-wall-space { font-size: max(var(--text-floor), 0.72rem); }
+.pl-wall-text { margin: 0; font-size: max(var(--text-floor), 1rem); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pl-wall-ticker { min-height: 30px; padding: 0.05rem 0.55rem; margin: 0 0.1rem; vertical-align: baseline; font-size: max(var(--text-floor), 0.85rem); }
+.pl-wall-mentions { gap: 0.35rem; }
+.pl-wall-pending { font-size: max(var(--text-floor), 0.8rem); }
+
+/* the action bar: replies, fire, rocket, votes, more */
+.pl-wall-acts { display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; margin-top: 0.1rem; }
+.pl-wall-act {
+  display: inline-flex; align-items: center; gap: 0.25rem; min-height: 44px; min-width: 44px; padding: 0.2rem 0.65rem;
+  border-radius: 999px; border: 1.5px solid var(--ink-5); background: var(--ink-2); color: var(--text-dim);
+  font: inherit; font-size: max(var(--text-floor), 0.9rem); font-weight: 800; cursor: pointer;
+  transition: transform var(--dur-1) ease, background var(--dur-2) ease, border-color var(--dur-2) ease;
+}
+.pl-wall-act b { font-variant-numeric: tabular-nums; color: var(--text); }
+.pl-wall-act:hover { border-color: var(--g-lit); color: var(--text); }
+.pl-wall-act:active { transform: scale(0.94); }
+.pl-wall-act:disabled { opacity: 0.45; cursor: not-allowed; }
+.pl-wall-act.is-fire[aria-pressed="true"] { background: var(--o-tint); border-color: var(--gold); color: var(--gold); }
+.pl-wall-act.is-rocket[aria-pressed="true"] { background: var(--g-tint); border-color: var(--green-bright); color: var(--green-bright); }
+.pl-wall-act.is-reply[aria-pressed="true"] { background: var(--d-tint); border-color: var(--diamond); color: var(--diamond); }
+.pl-wall-vote { display: inline-flex; align-items: center; gap: 0.15rem; padding: 0 0.15rem; border-radius: 999px; border: 1.5px solid var(--ink-5); background: var(--ink-2); }
+.pl-wall-vote .pl-wall-act { border: 0; background: transparent; min-width: 40px; padding: 0.2rem 0.4rem; }
+.pl-wall-act.is-up[aria-pressed="true"] { color: var(--green-bright); }
+.pl-wall-act.is-down[aria-pressed="true"] { color: var(--red); }
+.pl-wall-score { min-width: 1.6em; text-align: center; font-variant-numeric: tabular-nums; font-size: max(var(--text-floor), 0.95rem); }
+
+/* the ⋯ menu */
+.pl-wall-more { position: relative; margin-left: auto; }
+.pl-wall-more > summary { list-style: none; cursor: pointer; min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; border-radius: 999px; color: var(--text-dim); font-weight: 900; font-size: max(var(--text-floor), 1.1rem); }
+.pl-wall-more > summary::-webkit-details-marker { display: none; }
+.pl-wall-more > summary:hover { background: var(--ink-3); color: var(--text); }
+.pl-wall-more-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; display: grid; gap: 0.4rem; padding: 0.6rem; min-width: 14rem; border-radius: var(--r-2); background: var(--ink-2); border: 1px solid var(--g-edge); box-shadow: var(--shadow-2); }
+.pl-wall-hide { gap: 0.4rem; flex-wrap: nowrap; }
+.pl-wall-hide select { min-height: 44px; font-size: max(var(--text-floor), 0.85rem); }
+
+/* replies */
+.pl-wall-thread { display: grid; gap: 0.5rem; padding: 0.6rem 0 0.2rem; border-top: 1px dashed var(--ink-4); margin-top: 0.3rem; }
+.pl-wall-replies { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+.pl-wall-reply { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.55rem; }
+.pl-wall-reply.is-pending { opacity: 0.7; }
+.pl-wall-reply .pl-wall-text { font-size: max(var(--text-floor), 0.94rem); }
+.pl-wall-reply-box { display: grid; gap: 0.4rem; }
+.pl-wall-empty-li { font-size: max(var(--text-floor), 0.88rem); }
+
+/* loading: shaped like the posts it waits for */
+.pl-wall-post.is-skeleton i { display: block; height: 0.8rem; border-radius: 6px; background: var(--ink-4); width: 80%; animation: pl-wall-shimmer 1.2s ease-in-out infinite; }
+.pl-wall-post.is-skeleton i.short { width: 45%; }
+.pl-wall-post.is-skeleton .pl-wall-ava { background: var(--ink-4); border-color: var(--ink-5); }
+@keyframes pl-wall-shimmer { 50% { opacity: 0.45; } }
+
+/* --- profiles ---------------------------------------------------------------------------- */
+.pl-wall-profile { display: grid; gap: 0.6rem; padding: 0.9rem; border-radius: var(--r-3); background: var(--glass-lo); border: 1px solid var(--g-edge); }
+.pl-wall-profile-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.8rem; align-items: center; }
+.pl-wall-profile-names { display: grid; gap: 0.1rem; min-width: 0; }
+.pl-wall-profile-name { font-size: max(var(--text-floor), 1.2rem); overflow-wrap: anywhere; }
+.pl-wall-profile-names small { font-size: max(var(--text-floor), 0.82rem); }
+.pl-wall-profile.is-compact .pl-wall-ava-lg { width: 52px; height: 52px; font-size: max(var(--text-floor), 1.6rem); }
+.pl-wall-counts { display: flex; gap: 0.9rem; flex-wrap: wrap; font-size: max(var(--text-floor), 0.9rem); }
+.pl-wall-counts b { font-variant-numeric: tabular-nums; }
+.pl-wall-follow.is-on { background: var(--ink-2); color: var(--text); border: 2px solid var(--g-lit); box-shadow: none; }
+.pl-wall-follow.is-on:hover { border-color: var(--red); color: var(--red); }
+.pl-wall-profile-btns { display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+.pl-wall-alert { min-height: 44px; white-space: nowrap; }
+.pl-wall-alert.is-on { background: var(--ink-2); color: var(--gold); border: 2px solid var(--gold); box-shadow: none; }
+.pl-wall-sheet { max-height: min(70vh, 720px); overflow-y: auto; }
+.pl-wall-sub { font-family: var(--font-disp); font-weight: 400; color: var(--green-bright); font-size: max(var(--text-floor), 1.05rem); margin: 0.4rem 0 0; letter-spacing: 0.02em; }
+.pl-wall-pins { gap: 0.35rem; }
+
+/* --- side stations ----------------------------------------------------------------------- */
+.pl-wall-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.pl-wall-cast { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.pl-wall-desk { border: 1px dashed var(--o-edge); border-radius: var(--r-2); padding: 0.6rem 0.8rem; background: var(--o-tint); }
+.pl-wall-desk > summary { cursor: pointer; font-weight: 800; color: var(--gold); font-size: max(var(--text-floor), 0.95rem); min-height: 44px; display: flex; align-items: center; }
+.pl-wall-desk > p { font-size: max(var(--text-floor), 0.85rem); margin: 0.3rem 0 0.5rem; }
+
+@media (max-width: 640px) {
+  .pl-wall-post { gap: 0.55rem; padding: 0.75rem 0.6rem; }
+  .pl-wall-ava { width: 38px; height: 38px; font-size: max(var(--text-floor), 1.15rem); }
+  .pl-wall-ava-lg { width: 56px; height: 56px; }
+  .pl-wall-act { padding: 0.2rem 0.45rem; min-width: 38px; gap: 0.2rem; }
+  .pl-wall-acts { gap: 0.25rem; }
+  .pl-wall-vote .pl-wall-act { min-width: 34px; padding: 0.2rem 0.3rem; }
+  .pl-wall-name b { max-width: 9rem; }
+  .pl-wall-profile-top { grid-template-columns: auto minmax(0, 1fr); }
+  .pl-wall-profile-top .pl-wall-profile-btns { grid-column: 1 / -1; justify-content: flex-start; }
+  .pl-wall-compose-pic { padding-left: 0; }
+  .pl-wall-pic-x { left: 0.3rem; }
+  .pl-wall-more-menu { right: -0.4rem; min-width: min(16rem, 80vw); }
+  .pl-wall-compose-row { grid-template-columns: minmax(0, 1fr); }
+  .pl-wall-compose-row > .pl-wall-compose-ava { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-wall-post.is-new, .pl-wall-post.is-skeleton i { animation: none; }
+  .pl-wall-act, .pl-wall-post { transition: none; }
+}
+html.motion-off .pl-wall-post.is-new, html.motion-off .pl-wall-post.is-skeleton i { animation: none; }
+html.motion-off .pl-wall-act, html.motion-off .pl-wall-post { transition: none; }
+
+/* every <small> in the five social places (and the profile sheet) keeps to the text floor */
+:where(.scene[data-loc="wall"], .scene[data-loc="plaza"], .scene[data-loc="halls"], .scene[data-loc="squads"], .scene[data-loc="forum"], .pl-wall-sheet) small { font-size: max(var(--text-floor), 0.82rem); }
+.pl-wall-wrap { white-space: normal; }
+.pl-wall-loading { font-size: max(var(--text-floor), 0.88rem); animation: pl-wall-shimmer 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .pl-wall-loading { animation: none; } }
+html.motion-off .pl-wall-loading { animation: none; }
+.pl-wall-sendrh:empty { display: none; }

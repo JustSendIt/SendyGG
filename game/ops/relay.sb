@@ -1,0 +1,30 @@
+;; The relay's sandbox (macOS sandbox-exec): game/ops/relay.mjs, sendy.gg's front door on 127.0.0.1:4800. It may read
+;; the runtime and its own folder (the relay and the file that names the live server's port), listen on its one port
+;; and connect to the two live servers' ports on this machine. Nothing else: no writes, no internet, no other files.
+;;
+;; Parameters (all absolute real paths): NODE_BIN, NODE_PREFIX (node's install folder), RELAY_DIR (~/sendy-relay),
+;; PORT (the one TCP port it listens on), SLOT_A and SLOT_B (the two live servers' ports, the only ones it connects to).
+(version 1)
+(deny default)
+(import "system.sb")
+
+(define NODE_BIN (param "NODE_BIN"))
+(define NODE_PREFIX (param "NODE_PREFIX"))
+(define RELAY_DIR (param "RELAY_DIR"))
+(define PORT (param "PORT"))
+(define SLOT_A (param "SLOT_A"))
+(define SLOT_B (param "SLOT_B"))
+
+(allow process-exec (literal NODE_BIN))
+(allow process-info* (target self))
+(allow signal (target self))
+
+(allow file-read* (subpath NODE_PREFIX) (subpath RELAY_DIR))
+(allow file-read-metadata (path-ancestors NODE_PREFIX) (path-ancestors RELAY_DIR))
+(allow file-write-data (literal "/dev/null"))
+
+(allow network-bind network-inbound (local tcp (string-append "localhost:" PORT)))
+(allow network-outbound (remote tcp (string-append "localhost:" SLOT_A)) (remote tcp (string-append "localhost:" SLOT_B)))
+(allow system-socket (socket-domain AF_INET) (socket-domain AF_INET6))
+
+(deny file-write* (subpath NODE_PREFIX) (subpath RELAY_DIR))

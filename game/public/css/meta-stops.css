@@ -1,0 +1,47 @@
+/* A ride's "Where to?" card (js/meta/stop-card.js): every stop it reaches, one picked, then Ride. The portal card's look
+   and place (css/meta-portal.css): in the HUD's middle band; on a phone, under the minimap, clear of the chips beside it
+   and the touch cluster below. Green and white; pink stays an accent. */
+.stop-card { position: absolute; z-index: 30; left: var(--mid-l); right: var(--mid-r); top: calc(var(--g) + 64px); margin-inline: auto; width: min(430px, 100%); max-height: calc(100cqh - var(--g) - 64px - var(--band-b)); overflow: hidden; display: flex; flex-direction: column; pointer-events: auto; border-radius: var(--r-3, 18px); background: rgba(8, 12, 6, 0.95); border: 1.5px solid rgba(255, 255, 255, 0.55); box-shadow: 0 10px 34px rgba(0, 0, 0, 0.55), 0 0 22px rgba(198, 240, 0, 0.18); color: var(--text, #f2f6ec); animation: stop-card-in 0.18s var(--ease-out, ease-out); }
+.stop-card[hidden] { display: none; }
+@keyframes stop-card-in { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) { .stop-card { animation: none; } }
+.stop-card-head { flex: 0 0 auto; padding: 0.7rem 0.9rem 0.35rem; }
+.stop-card-kicker { margin: 0; font-weight: 800; font-size: max(var(--text-floor), 0.74rem); letter-spacing: 0.08em; text-transform: uppercase; color: var(--meta-lime, #c6f000); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stop-card-title { margin: 0.1rem 0 0; font-size: max(var(--text-floor), 1.25rem); line-height: 1.15; color: #ffffff; }
+/* the stops: the list scrolls when there's little room, the head and the buttons always show */
+.stop-card-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 0.1rem 0.5rem; list-style: none; display: grid; gap: 0.3rem; }
+.stop-card-stop { width: 100%; min-height: 48px; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 0.55rem; padding: 0.4rem 0.55rem; border-radius: 12px; border: 1.5px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.05); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.stop-card-stop:hover { border-color: rgba(255, 255, 255, 0.5); background: rgba(255, 255, 255, 0.09); }
+.stop-card-stop:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
+/* the one picked: a green edge and a soft green wash, its name white */
+.stop-card li.on .stop-card-stop { border-color: var(--meta-lime, #c6f000); background: rgba(198, 240, 0, 0.13); box-shadow: inset 4px 0 0 var(--meta-lime, #c6f000); }
+.stop-card-mark { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: color-mix(in srgb, var(--k, #c6f000) 26%, var(--ink-2, #0c0e09)); border: 2px solid var(--k, #c6f000); font-size: max(var(--text-floor), 1rem); }
+.stop-card-name { display: grid; min-width: 0; }
+.stop-card-name b { font-size: max(var(--text-floor), 0.98rem); color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* (one line of what's there: its trails and lifts first; all of it on hover and read out) */
+.stop-card-name small { font-size: max(var(--text-floor), 0.8rem); line-height: 1.3; color: #e9e6da; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stop-card-time { font-size: max(var(--text-floor), 0.78rem); font-weight: 800; color: #e9e6da; white-space: nowrap; }
+.stop-card-acts { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.55rem 0.9rem 0.8rem; }
+.stop-card-acts .btn { flex: 1 1 auto; min-height: 44px; justify-content: center; }
+.stop-card-go { flex: 2 1 0; }
+.stop-card-go-to { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 14em; }
+/* the keys as solid keycaps, white on ink (as the portal card's), on the rows and the buttons alike */
+.stop-card kbd { display: inline-grid; place-items: center; min-width: 1.9em; padding: 0.05rem 0.4rem; border-radius: 6px; border: 2px solid var(--ink-3, #14170f); background: var(--ink-3, #14170f); color: #ffffff; font: inherit; font-weight: 900; font-size: max(var(--text-floor), 0.78rem); line-height: 1.3; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+.stop-card-acts kbd { margin-left: 0.4rem; }
+.stop-card-stop kbd { border-color: rgba(255, 255, 255, 0.7); }
+/* a phone: under the minimap, as wide as the room left of the chips, down to the touch buttons; a tap on a stop rides
+   there (no keys to show) */
+@media (max-width: 760px), (pointer: coarse) {
+  .stop-card { left: var(--g-l); right: calc(var(--g-r) + 72px); top: calc(var(--map) + 2 * var(--g)); width: auto; margin-inline: 0; max-height: calc(100cqh - var(--map) - 3 * var(--g) - var(--band-b)); }
+  .stop-card-head { padding: 0.45rem 0.6rem 0.25rem; }
+  .stop-card-kicker { font-size: max(var(--text-floor), 0.68rem); }
+  .stop-card-title { font-size: max(var(--text-floor), 1rem); }
+  .stop-card-list { padding: 0.1rem 0.35rem; gap: 0.25rem; }
+  .stop-card-stop { min-height: 44px; padding: 0.3rem 0.45rem; gap: 0.45rem; grid-template-columns: auto 1fr auto; }
+  .stop-card-mark { width: 1.7rem; height: 1.7rem; font-size: max(var(--text-floor), 0.85rem); }
+  .stop-card-name b { font-size: max(var(--text-floor), 0.88rem); }
+  .stop-card-name small { font-size: max(var(--text-floor), 0.74rem); }
+  .stop-card-time { font-size: max(var(--text-floor), 0.72rem); }
+  .stop-card-acts { flex-wrap: nowrap; padding: 0.4rem 0.6rem 0.5rem; }
+  .stop-card-go-to, .stop-card kbd { display: none; }
+}

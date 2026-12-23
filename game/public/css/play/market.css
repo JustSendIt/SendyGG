@@ -1,0 +1,194 @@
+/* The Send Marketplace (play/market.js): a marketplace's layout in Sendy's colours. A header with the search and the
+   tabs, the collections strip, filters beside a grid of item cards, an item sheet with its picture beside every way to
+   buy it, and the tables of the Profile and Activity. Controls are near-black on light green (the house rule); every
+   font size is max(var(--text-floor), …). */
+.mk { --mk-card: var(--glass-lo); --mk-edge: var(--glass-edge); display: grid; gap: 1rem; color: var(--text); font-family: var(--font-body); }
+.mk-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "brand search fee" "tabs tabs tabs"; align-items: center; gap: 0.7rem 1rem; padding: 0.9rem 1rem; border-radius: var(--r-3); background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--market) 14%, transparent), transparent 60%), var(--glass-hi); border: 1.5px solid var(--mk-edge); box-shadow: var(--shadow-1); }
+.mk-brand { grid-area: brand; display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+.mk-logo { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; font-size: max(var(--text-floor), 1.7rem); background: radial-gradient(circle at 35% 30%, var(--green-bright), var(--green-dark)); box-shadow: 0 0 18px var(--glow-g); }
+.mk-title { margin: 0; font-size: max(var(--text-floor), 1.7rem); line-height: 1.05; color: var(--green-bright); letter-spacing: 0.02em; }
+.mk-tag { display: block; color: var(--text-dim); font-size: max(var(--text-floor), 0.85rem); }
+.mk-search { grid-area: search; width: 100%; min-width: 0; padding: 0.7rem 1rem; border-radius: var(--r-pill); border: 1.5px solid var(--edge-ctl); background: var(--glass-well); color: var(--text); font: inherit; font-size: max(var(--text-floor), 1rem); }
+.mk-search:focus-visible, .mk-input:focus-visible, .mk-select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-color: var(--green); }
+.mk-fee { grid-area: fee; padding: 0.35rem 0.8rem; border-radius: var(--r-pill); font-family: var(--font-disp); font-size: max(var(--text-floor), 1rem); letter-spacing: 0.03em; color: var(--ink-1); background: var(--gold); white-space: nowrap; }
+.mk-tabs { grid-area: tabs; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.mk-tab { padding: 0.5rem 1rem; border-radius: var(--r-pill); border: 1.5px solid var(--edge-ctl); background: transparent; color: var(--text); font: inherit; font-weight: 700; font-size: max(var(--text-floor), 0.95rem); cursor: pointer; }
+.mk-tab[aria-selected="true"] { background: var(--ctl-fill); color: var(--ctl-ink); border-color: var(--ctl-fill); }
+.mk-tab:hover { border-color: var(--edge-ctl-lit); }
+.mk-body { display: grid; gap: 1rem; min-width: 0; }
+/* in a building's frame (engine.css): the page's name is in the header above, so here it is only the search, the fee
+   and the tabs, and they stay put while the lists scroll under them */
+.scene-body > .mk .mk-brand { display: none; }
+.scene-body > .mk > .mk-head { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "search fee" "tabs tabs"; padding: 0.6rem 0.8rem; gap: 0.5rem 0.8rem; }
+@media (min-height: 521px) {
+  .scene > .scene-body:has(> .mk) { display: flex; flex-direction: column; overflow: hidden; }
+  .scene-body > .mk { flex: 1 1 0; min-height: 0; grid-template-rows: auto minmax(0, 1fr); gap: 0.7rem; }
+  /* (rows as tall as what they hold: in a too-short panel an auto row shrinks to its minimum, and the collections strip,
+     a sideways scroller, has none, so it was cut to a 9 px sliver of tile tops) */
+  .scene-body > .mk > .mk-body { overflow-y: auto; overscroll-behavior: contain; align-content: start; grid-auto-rows: max-content; padding: 4px; margin: -4px; }
+}
+/* a short screen (a laptop, a phone): the collections are one row of slim tiles (icon, name and floor side by side), so
+   the first things for sale stand whole above the fold */
+@media (max-height: 900px) {
+  .scene-body > .mk .mk-colls { grid-auto-columns: minmax(200px, 1fr); }
+  .scene-body > .mk .mk-coll { grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: "icon name name" "icon stat floor"; align-items: center; column-gap: 0.6rem; padding: 0.45rem 0.8rem; min-height: 44px; }
+  .scene-body > .mk .mk-coll-icon { grid-area: icon; }
+  .scene-body > .mk .mk-coll-name { grid-area: name; font-size: max(var(--text-floor), 0.98rem); }
+  .scene-body > .mk .mk-coll-stat { grid-area: stat; }
+  .scene-body > .mk .mk-coll-floor { grid-area: floor; }
+  .scene-body > .mk .mk-art { aspect-ratio: 16 / 10; }
+}
+/* a short screen (a laptop, a phone): a card's picture stands beside its words, so the first cards for sale stand
+   whole under the market's head (a hero's card was 322 px tall in a 300 px panel on a laptop); a phone shows one a row */
+@media (max-height: 900px) {
+  .scene-body > .mk .mk-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0.6rem; }
+  .scene-body > .mk .mk-card { grid-template-columns: 7.5rem minmax(0, 1fr); column-gap: 0.7rem; row-gap: 0.15rem; padding: 0; align-content: center; }
+  .scene-body > .mk .mk-card > .mk-art { grid-row: 1 / span 6; aspect-ratio: auto; align-self: stretch; min-height: 7.5rem; }
+  .scene-body > .mk .mk-card > :not(.mk-art) { padding-inline: 0 0.7rem; }
+  .scene-body > .mk .mk-card > :last-child { margin-bottom: 0.5rem; }
+}
+@media (max-height: 900px) and (max-width: 560px) {
+  .scene-body > .mk .mk-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.mk-loading { color: var(--text-dim); font-size: max(var(--text-floor), 0.95rem); }
+.mk-h { margin: 0.2rem 0 0; font-size: max(var(--text-floor), 1.4rem); color: var(--text); }
+.mk-dim { color: var(--text-dim); font-size: max(var(--text-floor), 0.85rem); }
+
+/* the collections strip */
+.mk-colls { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); gap: 0.7rem; overflow-x: auto; padding-bottom: 0.3rem; scroll-snap-type: x proximity; }
+.mk-coll { scroll-snap-align: start; display: grid; gap: 0.15rem; justify-items: start; text-align: left; padding: 0.8rem 0.9rem; border-radius: var(--r-2); border: 1.5px solid var(--mk-edge); background: var(--mk-card); color: var(--text); font: inherit; cursor: pointer; transition: transform var(--dur-1) var(--ease-out), border-color var(--dur-1); }
+.mk-coll:hover { transform: translateY(-2px); border-color: var(--edge-ctl-lit); }
+.mk-coll[aria-pressed="true"] { border-color: var(--green-bright); box-shadow: 0 0 0 2px var(--g-lit) inset; }
+.mk-coll-icon { font-size: max(var(--text-floor), 1.6rem); }
+.mk-coll-name { font-family: var(--font-disp); font-size: max(var(--text-floor), 1.1rem); letter-spacing: 0.02em; }
+.mk-coll-stat, .mk-coll-floor { font-size: max(var(--text-floor), 0.8rem); color: var(--text-dim); font-weight: 600; }
+.mk-coll-floor { color: var(--gold); }
+
+/* filters beside the results */
+.mk-explore { display: grid; grid-template-columns: minmax(220px, 260px) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.mk-filters { position: sticky; top: 0.5rem; padding: 0.8rem; border-radius: var(--r-2); background: var(--mk-card); border: 1.5px solid var(--mk-edge); }
+.mk-fold > summary { cursor: pointer; font-family: var(--font-disp); font-size: max(var(--text-floor), 1.15rem); letter-spacing: 0.02em; list-style: none; }
+.mk-fold > summary::-webkit-details-marker { display: none; }
+.mk-fold > summary::after { content: " ▾"; color: var(--text-dim); }
+.mk-fold:not([open]) > summary::after { content: " ▸"; }
+.mk-ftitle { margin: 0.9rem 0 0.4rem; font-size: max(var(--text-floor), 0.8rem); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); }
+.mk-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.mk-chip { padding: 0.35rem 0.75rem; border-radius: var(--r-pill); border: 1.5px solid var(--edge-ctl); background: transparent; color: var(--text); font: inherit; font-weight: 600; font-size: max(var(--text-floor), 0.85rem); cursor: pointer; }
+.mk-chip[aria-pressed="true"] { background: var(--ctl-fill-hi); border-color: var(--ctl-fill-hi); color: var(--ctl-ink); }
+.mk-price-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0.35rem; align-items: center; }
+.mk-price-row .mk-btn { grid-column: 1 / -1; }
+.mk-input, .mk-select { width: 100%; min-width: 0; padding: 0.5rem 0.7rem; border-radius: var(--r-1); border: 1.5px solid var(--edge-ctl); background: var(--glass-well); color: var(--text); font: inherit; font-size: max(var(--text-floor), 0.95rem); }
+.mk-input.is-small { width: 8rem; }
+.mk-select option { color: var(--ink-1); }
+.mk-results { display: grid; gap: 0.7rem; min-width: 0; }
+.mk-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.mk-toolbar .mk-select { width: auto; }
+.mk-count { font-weight: 700; color: var(--text-dim); font-size: max(var(--text-floor), 0.95rem); }
+
+/* item cards */
+.mk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 0.8rem; }
+.mk-card { position: relative; display: grid; gap: 0.25rem; align-content: start; text-align: left; padding: 0 0 0.7rem; border-radius: var(--r-2); overflow: hidden; border: 1.5px solid var(--mk-edge); background: var(--mk-card); color: var(--text); font: inherit; cursor: pointer; box-shadow: var(--shadow-1); transition: transform var(--dur-1) var(--ease-out), box-shadow var(--dur-1), border-color var(--dur-1); }
+.mk-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); border-color: var(--edge-ctl-lit); }
+.mk-card:focus-visible, .mk-coll:focus-visible, .mk-btn:focus-visible, .mk-chip:focus-visible, .mk-tab:focus-visible, .mk-desk:focus-visible, .mk-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.mk-card > :not(.mk-art) { padding-inline: 0.75rem; }
+.mk-card-coll { margin-top: 0.4rem; font-size: max(var(--text-floor), 0.75rem); font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; }
+.mk-card-name { font-family: var(--font-disp); font-size: max(var(--text-floor), 1.05rem); letter-spacing: 0.02em; line-height: 1.15; overflow-wrap: anywhere; }
+.mk-card-sub { font-size: max(var(--text-floor), 0.78rem); color: var(--text-mute); overflow-wrap: anywhere; }
+.mk-card-foot { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.25rem; }
+.mk-card-note { font-size: max(var(--text-floor), 0.75rem); color: var(--diamond); }
+.mk-mine { position: absolute; top: 0.5rem; left: 0.5rem; padding: 0.15rem 0.55rem; border-radius: var(--r-pill); background: var(--green-bright); color: var(--ink-1); font-weight: 800; font-size: max(var(--text-floor), 0.72rem); }
+.mk-price { font-family: var(--font-disp); letter-spacing: 0.02em; color: var(--gold); font-size: max(var(--text-floor), 1rem); }
+.mk-price.is-eth { color: var(--diamond); }
+.mk-badge { padding: 0.12rem 0.5rem; border-radius: var(--r-pill); background: var(--g-tint); border: 1px solid var(--g-edge); font-size: max(var(--text-floor), 0.72rem); font-weight: 700; white-space: nowrap; }
+
+/* pictures */
+.mk-art { --rar: #c9cfc0; display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; background: radial-gradient(circle at 40% 30%, color-mix(in srgb, var(--rar) 30%, var(--ink-3)), var(--ink-1)); border-bottom: 2px solid color-mix(in srgb, var(--rar) 45%, transparent); }
+.mk-art img, .mk-art .mk-img { width: 100%; height: 100%; object-fit: contain; }
+.mk-art .fx-nftph { font-size: max(var(--text-floor), 3rem); }
+.mk-emoji { font-size: max(var(--text-floor), 3.4rem); filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5)); }
+.mk-art.rar-uncommon { --rar: #7ee08a; }
+.mk-art.rar-rare { --rar: var(--diamond); }
+.mk-art.rar-epic { --rar: #b98cff; }
+.mk-art.rar-legendary, .mk-art.rar-cosmic { --rar: var(--gold); }
+.mk-art.is-big { border-radius: var(--r-3); border: 2px solid color-mix(in srgb, var(--rar) 50%, transparent); }
+.mk-art.is-big .mk-emoji { font-size: max(var(--text-floor), 7rem); }
+.mk-art.is-small { width: 64px; border-radius: var(--r-1); border: 1.5px solid var(--mk-edge); }
+.mk-art.is-small .mk-emoji { font-size: max(var(--text-floor), 1.8rem); }
+.mk-art.is-tiny { width: 40px; flex: none; border-radius: 10px; border: 1.5px solid var(--mk-edge); }
+.mk-art.is-tiny .mk-emoji { font-size: max(var(--text-floor), 1.2rem); }
+
+/* buttons */
+.mk-btn { padding: 0.55rem 1.05rem; border-radius: var(--r-pill); border: 1.5px solid var(--edge-ctl); background: var(--ink-3); color: var(--text); font: inherit; font-weight: 800; font-size: max(var(--text-floor), 0.92rem); cursor: pointer; }
+.mk-btn:hover { border-color: var(--edge-ctl-lit); }
+.mk-btn.is-primary { background: var(--ctl-fill); border-color: var(--ctl-fill); color: var(--ctl-ink); }
+.mk-btn.is-primary:hover { background: var(--ctl-fill-hi); }
+.mk-btn.is-ghost { background: transparent; }
+.mk-link { padding: 0; border: 0; background: none; color: var(--green-bright); font: inherit; font-weight: 700; font-size: max(var(--text-floor), 0.9rem); cursor: pointer; text-align: left; overflow-wrap: anywhere; }
+.mk-link:hover { text-decoration: underline; }
+.mk-row { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+.mk-empty { display: grid; gap: 0.6rem; justify-items: center; padding: 2rem 1rem; border-radius: var(--r-2); border: 1.5px dashed var(--mk-edge); color: var(--text-dim); text-align: center; }
+
+/* the sheet: an item, a form, a desk */
+.mk-sheet { position: fixed; inset: 0; z-index: 310; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: calc(var(--hud-h, 0px) + 0.6rem) max(0.8rem, env(safe-area-inset-right, 0px)) max(0.8rem, env(safe-area-inset-bottom, 0px)) max(0.8rem, env(safe-area-inset-left, 0px)); background: rgba(2, 3, 1, 0.72); backdrop-filter: blur(4px); } /* (the game's own sheets' layer, under its top bar: meta.css .meta-sheet) */
+.mk-sheet-card { display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(100%, 560px); max-height: min(calc(100vh - var(--hud-h, 0px) - 1.4rem), 980px); border-radius: var(--r-4); background: var(--ink-2); border: 1.5px solid var(--mk-edge); box-shadow: var(--shadow-3); overflow: hidden; }
+.mk-sheet-card.is-wide { width: min(100%, 1080px); }
+.mk-sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0.8rem 1rem; border-bottom: 1px solid var(--hair); }
+.mk-sheet-head h3 { margin: 0; font-size: max(var(--text-floor), 1.3rem); }
+.mk-x { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--edge-ctl); background: transparent; color: var(--text); font-size: max(var(--text-floor), 1.1rem); cursor: pointer; }
+.mk-sheet-body { overflow: auto; padding: 1rem; display: grid; gap: 1rem; align-content: start; }
+.mk-item { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 1.2rem; align-items: start; }
+.mk-item-art { position: sticky; top: 0; }
+.mk-item-main { display: grid; gap: 0.7rem; min-width: 0; }
+.mk-item-name { margin: 0; font-size: max(var(--text-floor), 1.9rem); line-height: 1.05; overflow-wrap: anywhere; }
+.mk-own { margin: 0; color: var(--green-bright); font-weight: 700; font-size: max(var(--text-floor), 0.9rem); }
+.mk-pricebox { display: grid; gap: 0.4rem; padding: 0.9rem; border-radius: var(--r-2); background: var(--mk-card); border: 1.5px solid var(--mk-edge); }
+.mk-bigprice { font-family: var(--font-disp); font-size: max(var(--text-floor), 1.9rem); color: var(--gold); letter-spacing: 0.02em; }
+.mk-bigprice.is-eth { color: var(--diamond); }
+.mk-panel { display: grid; gap: 0.5rem; padding: 0.8rem; border-radius: var(--r-2); background: var(--glass-well); border: 1px solid var(--hair); }
+.mk-ptitle { margin: 0.3rem 0 0; font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.1rem); letter-spacing: 0.02em; }
+.mk-table { display: grid; gap: 0.35rem; }
+.mk-tr { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 0.6rem; align-items: center; padding: 0.5rem 0.6rem; border-radius: var(--r-1); background: var(--mk-card); border: 1px solid var(--hair); }
+.mk-table.is-activity .mk-tr { grid-template-columns: auto minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr) auto; }
+.mk-td { min-width: 0; overflow-wrap: anywhere; font-size: max(var(--text-floor), 0.88rem); }
+.mk-cell-item { display: flex; align-items: center; gap: 0.5rem; }
+.mk-form { display: grid; gap: 0.6rem; }
+.mk-form-head { display: flex; gap: 0.7rem; align-items: center; }
+.mk-form-head > div { display: grid; gap: 0.2rem; }
+.mk-field { display: grid; gap: 0.3rem; font-weight: 700; font-size: max(var(--text-floor), 0.85rem); color: var(--text-dim); }
+.mk-sell { border-color: var(--g-edge); }
+
+/* profile, desks */
+.mk-profile-head { display: flex; align-items: center; gap: 0.8rem; }
+.mk-profile-head h3 { margin: 0; font-size: max(var(--text-floor), 1.4rem); }
+.mk-avatar { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; font-size: max(var(--text-floor), 1.8rem); background: radial-gradient(circle at 35% 30%, var(--neon-violet), var(--ink-3)); border: 2px solid var(--green-bright); }
+.mk-subtabs { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.mk-pane { display: grid; gap: 0.7rem; }
+.mk-desks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 0.8rem; }
+.mk-desk { display: grid; gap: 0.3rem; justify-items: start; text-align: left; padding: 1rem; border-radius: var(--r-2); border: 1.5px solid var(--mk-edge); background: var(--mk-card); color: var(--text); font: inherit; cursor: pointer; }
+.mk-desk:hover { border-color: var(--edge-ctl-lit); transform: translateY(-2px); }
+.mk-desk b { font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.15rem); letter-spacing: 0.02em; }
+.mk-desk small { color: var(--text-dim); font-size: max(var(--text-floor), 0.85rem); }
+.mk-desk-icon { font-size: max(var(--text-floor), 1.8rem); }
+.mk-desk-room { display: grid; gap: 1rem; }
+
+/* narrow screens: the filters fold above the grid, the item's picture above its details, two cards a row */
+@media (max-width: 899px) {
+  .mk-head { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand fee" "search search" "tabs tabs"; }
+  .mk-explore { grid-template-columns: minmax(0, 1fr); }
+  .mk-filters { position: static; }
+  .mk-item { grid-template-columns: minmax(0, 1fr); }
+  .mk-item-art { position: static; width: min(100%, 300px); justify-self: center; }
+}
+@media (max-width: 560px) {
+  .mk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
+  .mk-tr, .mk-table.is-activity .mk-tr { grid-template-columns: minmax(0, 1fr) auto; }
+  .mk-tr > .mk-td:nth-child(n + 3):not(:last-child) { grid-column: 1 / -1; }
+  .mk-title { font-size: max(var(--text-floor), 1.35rem); }
+  .mk-logo { width: 40px; height: 40px; }
+  .mk-sheet { padding: calc(var(--hud-h, 0px) + 0.3rem) max(0.35rem, env(safe-area-inset-right, 0px)) calc(max(var(--dock-h, 0px), env(safe-area-inset-bottom, 0px)) + 0.3rem) max(0.35rem, env(safe-area-inset-left, 0px)); }
+  .mk-sheet-card, .mk-sheet-card.is-wide { width: 100%; max-height: calc(100vh - var(--hud-h, 0px) - var(--dock-h, 0px) - 0.6rem); border-radius: var(--r-3); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk-card, .mk-coll, .mk-desk { transition: none; }
+  .mk-card:hover, .mk-coll:hover, .mk-desk:hover { transform: none; }
+}

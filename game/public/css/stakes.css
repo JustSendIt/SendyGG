@@ -1,0 +1,17 @@
+/* What a sports party plays for (js/party/stakes.js): the box in every game's ready room */
+.stk { border: 1px solid rgba(198, 240, 0, 0.25); display: flex; flex-direction: column; gap: 8px; }
+.stk h3 { margin: 0; font-size: max(var(--text-floor), 0.95rem); }
+.stk p { margin: 0; }
+.stk-now { font-weight: 700; color: var(--lime, #c6f000); font-size: max(var(--text-floor), 0.95rem); overflow-wrap: anywhere; }
+.stk-in { color: var(--lime, #c6f000); font-weight: 700; font-size: max(var(--text-floor), 0.9rem); }
+.stk-err { color: var(--gold, #ffb340); }
+.stk-pick, .stk-set { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.stk-kind[aria-pressed="true"] { outline: 2px solid var(--lime, #c6f000); outline-offset: 1px; }
+.stk-label { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: max(var(--text-floor), 0.88rem); }
+.stk-amt { width: 9ch; }
+.stk-rules summary { cursor: pointer; padding-block: 0.5rem; font-size: max(var(--text-floor), 0.85rem); color: var(--dim, var(--text-dim, #b6beac)); }
+.stk-rules p + p { margin-top: 8px; }
+.stk-lock { white-space: normal; text-decoration: none; text-align: center; }
+/* (the sports' ready room has the box on its own tab on a narrow screen: golf.css .gf-tabs) */
+@media (min-width: 901px) { .stk-where { display: none; } }
+@media (max-width: 520px) { .stk-pick > * { flex: 1 1 40%; } }
