@@ -14,6 +14,7 @@ toy, synthwave world led by its mascot, **Sendy**. Every move you make is a real
 | **Mainnet** | not deployed |
 | **Owner** | **@send** (Send ID #1 on the practice world) |
 | **License** | [CC0 1.0](LICENSE): public domain. Parts made by others keep their own licenses ([list](THIRD_PARTY_NOTICES.md)) |
+| **Updates** | automatic: every update to the game lands here too |
 
 ## Contents
 
