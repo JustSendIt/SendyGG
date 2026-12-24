@@ -52,16 +52,19 @@ const norm = readCode;
 const ids = (xs) => [...new Set(xs.map(Number).filter((a) => a > 0))];
 
 /** A party's peek with its host's lock: `taking` is whether it would take a joiner unlocked; `open` is false while locked. */
-const lockOf = (room, P) => ({ ...P, taking: P.open, locked: Boolean(room.locked), open: P.open && !room.locked });
+// (a game a tournament sent its players to takes nobody else: cupgame.mjs)
+const lockOf = (room, P) => ({ ...P, taking: P.open && !room.cup, locked: Boolean(room.locked), open: P.open && !room.locked && !room.cup });
 
 /**
  * What a party code holds, from the five party servers' rooms: { game, label, page, accounts, count, max, open } or null.
  * Read only: each server keeps its own rooms (golf.peek; sports, racing, skiing and colosseum's `rooms` maps).
  */
-export function partyPeek({ golf, sports, racing, skiing = null, colosseum, royale = null, skate = null, surfing = null }) {
+export function partyPeek({ golf, sports, racing, skiing = null, colosseum, royale = null, skate = null, surfing = null, tournaments = null }) {
   return (code) => {
     code = norm(code);
     if (!CODE.test(code)) return null;
+    const T = tournaments?.peek?.(code);
+    if (T) return { game: "tournaments", label: "Send Tournaments", page: "/tournaments", ...T };
     const S = sports?.rooms?.get(code);
     if (S) {
       const count = S.members.length, max = 2 * S.size;

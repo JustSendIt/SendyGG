@@ -3,7 +3,7 @@
  * shots and its zone — never holds up the game server's own thread. It runs royale-match.mjs at ROYALE.tickHz and posts
  * back what each person's page is told.
  *
- *   workerData   { id, seed, mode, people: [{ pid, name, party, look }], fill, arena, map } (arena: an arena match,
+ *   workerData   { id, seed, mode, people: [{ pid, name, party, look }], fill, arena, map, bots } (arena: an arena match,
  *                arena-match.mjs, on that map)
  *   in           { t: "in", pid, msg } a page's message · { t: "hello", pid } (a page back: the match as it stands)
  *                { t: "stop" }
@@ -20,13 +20,13 @@ import { createArenaMatch } from "./arena-match.mjs";
 import { CAST } from "./cast.mjs";
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../public/models/meta/${f}`, import.meta.url), "utf8"));
-const { id, seed, mode, people, fill = true, arena = false, map = null } = workerData;
+const { id, seed, mode, people, fill = true, arena = false, map = null, bots = null } = workerData;
 // the Universe's own people as the computer players, in an order of the match's own (no name twice under 121)
 const rand = mulberry((seed ^ 0x9e3779b9) >>> 0), names = CAST.map((c) => c.name);
 for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
 // (an arena is a map of its own: no island, so none of the island's buildings to read)
 const M = arena
-  ? createArenaMatch({ id, seed, mode, map, people, botNames: names, fill })
+  ? createArenaMatch({ id, seed, mode, map, people, botNames: names, fill, bots })
   : createMatch({ id, seed, mode, catalogue: catalogueOf(read("manifest.json").landmarks, read("rooms.json"), read("royale-shells.json")), people, botNames: names, fill });
 const humans = people.map((h) => h.pid);
 

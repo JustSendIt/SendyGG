@@ -18,6 +18,7 @@ import { holdFocus } from "../../engine/focus.js";
 import { SIGN_UP_LABEL, SIGN_UP_TIP, signUp } from "../../engine/guest.js";
 import { GOLF } from "../../routes.js";
 import { NET } from "../../net.js";
+import { cupHere } from "../../party/cuppass.js";
 import { dropGame, holdCard, keepAlive, keepGame, keptGame, playing } from "../../engine/rejoin.js";
 import { rememberPlay } from "../../lastplay.js";
 import { showResults } from "../../results/sheet.js";
@@ -44,7 +45,7 @@ export function sendlingSvg(look, i) {
 
 export function createLobby({ layer, on = {} }) {
   const q = new URLSearchParams(location.search);
-  const asked = { party: norm(q.get("party") ?? ""), watch: norm(q.get("watch") ?? "") };
+  const asked = { party: cupHere()?.party ?? norm(q.get("party") ?? ""), watch: norm(q.get("watch") ?? "") };
   const S = { you: null, name: "Guest", guest: true, connected: false, room: null, role: null, fight: null, over: null, open: true, mode: "duel", rounds: 3, err: "", note: "", tab: asked.party || asked.watch ? "frens" : "fight", roomTab: "fighters", seat: "" };
   const panel = document.createElement("section");
   panel.className = "co-panel";

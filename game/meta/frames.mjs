@@ -14,6 +14,7 @@
  *   colosseum   its lobby's buttons only (the fight is the realm's)    30 a second, 240 at once
  *   royale      a move 15 a second and a shot each round fired (≤ 20)  120 a second, 1,800 at once
  *   skate       a move 15 a second and a landed line now and then      60 a second, 600 at once
+ *   tournaments its buttons only (the games have sockets of their own) 30 a second, 240 at once
  */
 export const FRAMES = {
   bad: 30,
@@ -25,6 +26,7 @@ export const FRAMES = {
   colosseum: { perSec: 30, burst: 240 },
   royale: { perSec: 120, burst: 1800 },
   skate: { perSec: 60, burst: 600 },
+  tournaments: { perSec: 30, burst: 240 },
 };
 
 /**

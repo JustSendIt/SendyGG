@@ -20,6 +20,7 @@ import { VIEWS, ZOOM, edgeAt, nextView, viewAt, zoomBy } from "../meta/sports/so
 import { createLabels } from "../meta/labels.js";
 import { loadManifest } from "../meta/assets.js";
 import { GOLF, SPORT_PAGES, sportOfPage } from "../routes.js";
+import { cupHere } from "../party/cuppass.js";
 import { dropGame, holdCard, keepAlive, keepGame, keptGame, playing } from "../engine/rejoin.js";
 import { Space } from "../sfx.js";
 import { elsewhereHref, goParty, inviteButton, invitedTo, shareLink } from "../meta/invites.js";
@@ -59,7 +60,7 @@ const h = (tag, attrs = {}, ...kids) => {
   return el;
 };
 const norm = readCode;
-const asked = norm(new URLSearchParams(location.search).get("party") ?? "");
+const asked = cupHere()?.party ?? norm(new URLSearchParams(location.search).get("party") ?? ""); // (a tournament's game, a reload of it too: its party)
 document.title = `${R.SPORT.name} · Sendy Universe`;
 const COLORS = ["#9ee81f", "#f4f6f0", "#36d1ff", "#ffb300", "#c6f000", "#ff7a3d", "#a78bff", "#5ce1e6"];
 

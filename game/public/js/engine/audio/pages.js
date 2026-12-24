@@ -11,7 +11,7 @@
 //           its mood has them), on the game sounds' switch
 // and every document carries the 🔊 (engine/audiobtn.js: 🎵 music, 🔊 game sounds, 🔇 mute all). Pure data:
 // game/meta/test/audio-pages.test.mjs keeps it complete and true; game/tools/audio-pages-steps.js listens to each page.
-import { WORDS, PLACES, REALM_AREAS, SPORT_PAGES, REALM_HUB, REALM_SEA, GOLF, RACING, SKIING, SURFING, KIT_HUB, ADMIN_PAGE, isKitWord, placeOf, READING } from "../../routes.js";
+import { WORDS, PLACES, REALM_AREAS, SPORT_PAGES, REALM_HUB, REALM_SEA, GOLF, RACING, SKIING, SURFING, TOURNAMENTS, KIT_HUB, ADMIN_PAGE, isKitWord, placeOf, READING } from "../../routes.js";
 
 /** Each page's own clicks and chimes (the app's buttons, or engine/audiobtn.js uiClicks() on the pages outside it). */
 export const UI = ["tap", "open", "close"];
@@ -20,7 +20,7 @@ const FIGHT = ["swing", "hit", "hurt", "dodge"];
 const CROWD = ["spRoar", "spApplause", "spGasp"];
 
 /** The documents and the file each is (public/…). */
-export const DOCS = { app: "index.html", hub: "realm/index.html", sea: "realm/sea3d/index.html", golf: "sendgolf/index.html", racing: "sendracing/index.html", skiing: "sendskiing/index.html", surfing: "sendsurfing/index.html", sports: "sendsports/index.html" };
+export const DOCS = { app: "index.html", hub: "realm/index.html", sea: "realm/sea3d/index.html", golf: "sendgolf/index.html", racing: "sendracing/index.html", skiing: "sendskiing/index.html", surfing: "sendsurfing/index.html", tournaments: "sendtournaments/index.html", sports: "sendsports/index.html" };
 
 /** What a page sounds like: { doc, mood, sounds, nature }, or null for a word that isn't a page. */
 export function pageAudio(word) {
@@ -40,6 +40,7 @@ export function pageAudio(word) {
   if (w === REALM_SEA) return { doc: "sea", mood: "sea", sounds: [...UI, "coin", "chest", "flyOn", "flyOff", "whoosh"], nature: true };
   if (w === GOLF) return { doc: "golf", mood: "golf", sounds: [...UI, "golfHit", "golfLand", "golfPlop", "golfCup"], nature: true };
   if (w === RACING) return { doc: "racing", mood: "racing", sounds: [...UI, "nitro", "nitroReady", "notReady", "cirLight", "cirGo"], nature: true };
+  if (w === TOURNAMENTS) return { doc: "tournaments", mood: "colosseum", sounds: [...UI, "launch", "coin", "hit", "success", "powerup", "levelup"], nature: true };
   if (w === SURFING) return { doc: "surfing", mood: "surfing", sounds: [...UI, "srfBeep", "srfGo", "srfHorn", "srfPop", "srfMove", "srfBig", "srfSmack", "srfSplash", "srfSpit", "srfBank"], nature: true };
   if (w === SKIING) return { doc: "skiing", mood: "skiing", sounds: [...UI, "skrBeep", "skrGo", "skrGate", "skrMiss", "skrHome", "skrCrash", "skrTrick", "skrBig", "skrShot", "skrHit"], nature: true };
   if (sport) return { doc: "sports", mood: w, sounds: [...UI, ...(sport === "bowling" ? ["spRoll", "spPins"] : ["spKick", "spBounce"]), "spWhistle", ...CROWD], nature: true };

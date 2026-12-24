@@ -1,0 +1,36 @@
+/* A tournament's game on its own page (js/party/cup.js): the card before it starts, the small tag with the time left, the
+   card after it with the points. House rules: every font-size is max(var(--text-floor), …); near-black on the green. */
+.cup-wait, .cup-card { position: fixed; left: 50%; z-index: 420; display: grid; justify-items: center; gap: 0.25rem; text-align: center; width: max-content; max-width: min(27rem, calc(100vw - 24px)); padding: 0.9rem 1.4rem; border-radius: 18px; border: 2px solid #c6f000; background: rgba(8, 11, 5, 0.94); color: #f2f6ec; box-shadow: 0 14px 44px rgba(0, 0, 0, 0.5); font-family: var(--font-body, "Rubik", system-ui, sans-serif); }
+.cup-wait { top: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+.cup-card { bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); gap: 0.4rem; animation: cup-up 0.35s var(--ease-out, ease-out); }
+.cup-wait[hidden], .cup-card[hidden], .cup-tag[hidden] { display: none; }
+:is(.cup-wait, .cup-card) small { font-size: max(var(--text-floor, 14px), 0.85rem); font-weight: 700; color: #c6f000; }
+:is(.cup-wait, .cup-card) > b { font-family: var(--font-disp, "Luckiest Guy", system-ui, sans-serif); font-weight: 400; letter-spacing: 0.4px; line-height: 1.1; font-size: max(var(--text-floor, 14px), clamp(1.4rem, 5vw, 2rem)); }
+.cup-wait span { font-size: max(var(--text-floor, 14px), 0.95rem); }
+.cup-pts { font-weight: 800; font-size: max(var(--text-floor, 14px), 1.1rem); color: #ffc247; }
+.cup-tag { position: fixed; left: 0; top: 0; z-index: 40; min-height: 44px; padding: 0.2rem 0.75rem; border-radius: 999px; border: 2px solid rgba(198, 240, 0, 0.6); background: rgba(8, 11, 5, 0.82); color: #f2f6ec; font: 800 max(var(--text-floor, 14px), 0.9rem) / 1.1 var(--font-body, "Rubik", system-ui, sans-serif); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
+.cup-tag.low { border-color: #ffb340; color: #ffd48a; }
+.cup-tag:focus-visible, .cup-go:focus-visible { outline: 3px solid #f2f6ec; outline-offset: 2px; }
+.cup-go { min-height: 48px; padding: 0.4rem 1.4rem; border: 0; border-radius: 999px; background: linear-gradient(180deg, #c6f000, #7e9a00); color: #020301; font: 800 max(var(--text-floor, 14px), 1.05rem) / 1.2 var(--font-body, "Rubik", system-ui, sans-serif); cursor: pointer; }
+.cup-go i { font-style: normal; font-variant-numeric: tabular-nums; }
+/* each game's own ready room (it starts by itself here), and its Play again and Leave (the card has what's next) */
+html.cup-waiting :is(.gf-lobby, .ry-card, .co-panel) { visibility: hidden !important; }
+html.cup-on :is(.ar-endbtns, .co-foot, .rs-actions, .ry-card) { display: none !important; }
+html.cup-done .rs-pair { visibility: hidden; }
+@keyframes cup-up { from { transform: translate(-50%, 30px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cup-card { animation: none; } }
+
+/* the table of points (js/tournaments/table.js), here and on the tournament's own page */
+.st-table { border-collapse: collapse; width: 100%; min-width: min(19rem, 100%); font-size: max(var(--text-floor, 14px), 0.95rem); font-variant-numeric: tabular-nums; }
+.st-table .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.st-table :is(td, th) { padding: 0.24rem 0.35rem; text-align: right; font-weight: 700; white-space: nowrap; }
+.st-table th { text-align: left; width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+.st-table th small { color: #b6beac; font-weight: 500; }
+.st-table .f { padding-inline: 0; }
+.st-table .p { color: #c6f000; font-weight: 800; }
+.st-table .g { color: #b6beac; }
+.st-table .a { color: #ffc247; }
+.st-table .n { font-weight: 800; font-size: max(var(--text-floor, 14px), 1.05rem); }
+.st-table tr + tr :is(td, th) { border-top: 1px solid rgba(242, 246, 236, 0.12); }
+.st-table tr.me { background: rgba(198, 240, 0, 0.14); }
+.st-table tr.gone { opacity: 0.6; }

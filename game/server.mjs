@@ -59,7 +59,7 @@ import { holdSave, releaseSave } from "./save-lock.mjs";
 import { inDevFolder, streamFile } from "./gate/static.mjs";
 import { TESTNET, castMove, handleTestnetRpc, readPlayer, signedSend, testnetManifest, testnetRead, testnetState, testnetWorld, upstream, writePlayer } from "./testnet.mjs";
 import { createRh } from "./sendrh/index.mjs";
-import { createMeta } from "./meta/index.mjs";
+import { GAME_SOCKETS, createMeta } from "./meta/index.mjs";
 import { createPracticeQueue, stepSend, wireMoveHooks } from "./practice-queue.mjs";
 import { keeperLimits } from "./meta/sendlings.mjs";
 import { LOCAL_OPERATOR_INDEX } from "./sendrh/chain.mjs";
@@ -906,7 +906,7 @@ if (process.env.ABOUT_SYNC !== "0") {
 server.on("upgrade", (req, socket, head) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host}`);
-    if (!allowed(req) || (PUBLIC_ONLY && isLocal(req)) || (url.pathname !== "/api/rh/world" && url.pathname !== "/api/rh/realm" && url.pathname !== "/api/rh/sports" && url.pathname !== "/api/rh/colosseum" && url.pathname !== "/api/rh/racing" && url.pathname !== "/api/rh/skiing" && url.pathname !== "/api/rh/surfing" && url.pathname !== "/api/rh/royale" && url.pathname !== "/api/rh/skate")) return void socket.end("HTTP/1.1 403 Forbidden\r\nconnection: close\r\n\r\n");
+    if (!allowed(req) || (PUBLIC_ONLY && isLocal(req)) || (url.pathname !== "/api/rh/world" && url.pathname !== "/api/rh/realm" && !GAME_SOCKETS.has(url.pathname))) return void socket.end("HTTP/1.1 403 Forbidden\r\nconnection: close\r\n\r\n");
     const net = url.searchParams.get("net") === "testnet" ? "testnet" : "local";
     const refusal = gate.upgradeRefusal(req, net); // a visitor: the practice chain kept private, too many sockets from one address
     if (refusal) return void socket.end("HTTP/1.1 403 Forbidden\r\ncontent-type: text/plain\r\nconnection: close\r\n\r\n" + refusal);

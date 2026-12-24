@@ -445,7 +445,9 @@ body:has(> .dlg.open:not(.dlg-min)) .meta-social > .meta-chat { visibility: hidd
 .meta-feature-txt small { font-weight: 700; font-size: max(var(--text-floor), 0.78rem); opacity: 0.85; }
 .meta-more { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.7rem 0 0.2rem; }
 /* (🎮 Games: Send Sports, each sport and the skate park, and the park's own sheets as a row of chips when you're in it) */
-.meta-sports > .meta-sports-h { margin: 0.8rem 0 0.4rem; }
+.meta-sports-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin: 0.6rem 0 0.4rem; }
+.meta-sports-top > .meta-sports-h { margin: 0; }
+.meta-cup { flex: none; min-height: 44px; padding-block: 0.4rem; white-space: nowrap; }
 /* a party's code, at the top of the 🎮 Games tab: type it and go */
 .meta-partyrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.8rem; padding: 0.55rem 0.8rem; border-radius: var(--r-3); border: 1px solid var(--line, rgba(198, 240, 0, 0.35)); background: rgba(198, 240, 0, 0.07); }
 .meta-partyrow > b { font-size: max(var(--text-floor), 1.05rem); }
@@ -518,7 +520,9 @@ body:has(> .dlg.open:not(.dlg-min)) .meta-social > .meta-chat { visibility: hidd
   .meta-partyrow-word { display: none; } /* (the box says "Party code" itself: one row, so every game fits under it) */
   .meta-partyrow > .inv-joinbox { flex: 1 1 0; }
   .meta-partyrow .inv-join input { max-width: none; }
-  .meta-sports > .meta-sports-h { margin: 0.45rem 0 0.25rem; } .meta-sports-h small { display: none; }
+  .meta-sports-top { margin: 0.3rem 0 0.6rem; } .meta-sports-h small { display: none; }
+  .meta-sports-top > .meta-sports-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* (the tab says Games already: the button has the row) */
+  .meta-cup { flex: 1 1 0; min-width: 0; }
   .meta-here-row { display: none; } /* (a phone has them on screen: the 🛹 Park button) */
   .meta-shared { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.35rem; }
   .meta-shared > :is(.meta-features, .meta-more) { display: contents; }
@@ -575,7 +579,11 @@ body:has(> .dlg.open:not(.dlg-min)) .meta-social > .meta-chat { visibility: hidd
   .meta-tab-word { display: none; }
   .meta-tab-short { display: block; }
   .meta-partyrow { padding: 0.15rem 0.5rem; }
-  .meta-sports > .meta-sports-h { margin: 0.3rem 0 0.2rem; } .meta-sports-h small { display: none; }
+  /* (a short screen: the party code and Send Tournaments share one row, so every game fits under them) */
+  .meta-partyrow { float: left; width: calc(62% - 0.25rem); min-height: 50px; }
+  .meta-partyrow-word, .meta-sports-top > .meta-sports-h { display: none; }
+  .meta-sports-top { float: right; width: calc(38% - 0.25rem); margin: 0; min-height: 50px; } .meta-cup { flex: 1 1 0; min-width: 0; padding-inline: 0.3rem; font-size: max(var(--text-floor), 0.95rem); box-shadow: none; }
+  .meta-games { clear: both; padding-top: 0.3rem; }
   .meta-features.meta-games { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.35rem; }
   .meta-games .meta-feature { flex-direction: column; justify-content: center; text-align: center; min-height: 44px; padding: 0.2rem 0.15rem; gap: 0; }
   .meta-games .meta-feature-icon { font-size: max(var(--text-floor), 1.05rem); }
@@ -587,7 +595,6 @@ body:has(> .dlg.open:not(.dlg-min)) .meta-social > .meta-chat { visibility: hidd
   .meta-tabbody { padding: 2px 2px 2px 4px; }
   .meta-shared { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.25rem; }
   .meta-features.meta-games { gap: 0.25rem; }
-  .meta-sports > .meta-sports-h { margin: 0.15rem 0 0.1rem; }
   .meta-games .meta-feature, .meta-shared > .meta-features .meta-feature { padding: 0.1rem; }
 }
 html.motion-off .meta-sheet-card { transform: none; transition: none; }

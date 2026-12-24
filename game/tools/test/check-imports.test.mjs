@@ -20,7 +20,7 @@ test("check-imports: every import on every page resolves, and every shared helpe
   // the pages it read: the app (/, /world, /citadel, the Arcade, the Playground and every building), golf, the sports,
   // racing, skiing, surfing, the World Kit, support and the Kingdom Realm's three
   const pages = run("--pages").stdout.split("\n");
-  for (const p of ["index.html", "sendgolf/index.html", "sendsports/index.html", "sendracing/index.html", "sendskiing/index.html", "sendsurfing/index.html", "sendworlds/index.html", "sendsupport/index.html", "realm/index.html", "realm/sea3d/index.html", "realm/world3d/index.html"]) assert.ok(pages.includes(p), p);
+  for (const p of ["index.html", "sendgolf/index.html", "sendsports/index.html", "sendracing/index.html", "sendskiing/index.html", "sendsurfing/index.html", "sendtournaments/index.html", "sendworlds/index.html", "sendsupport/index.html", "realm/index.html", "realm/sea3d/index.html", "realm/world3d/index.html"]) assert.ok(pages.includes(p), p);
 });
 
 test("check-imports: every way a page or a module can name another one is followed", () => {

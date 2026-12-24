@@ -28,6 +28,7 @@ import { normCode } from "./sports.mjs";
 import { FRAMES, frameGate } from "./frames.mjs";
 import { ipTag } from "../sendrh/util.mjs";
 import { CODE_MISSES_TEXT, createCodeMisses, missKeys } from "./codemiss.mjs";
+import { CUPGAME, cupEmpty, cupIn, cupNo, cupNpcs, cupOf, cupOn, cupOver, cupReady, seatOf as cupSeatOf } from "./cupgame.mjs";
 
 export const ROYALE_SCHEMA = `
 -- Send Royale: one row per match a Send ID played (its place of how many, its kills and damage)
@@ -66,7 +67,7 @@ export const ARENA_MENU = { modes: Object.entries(ARENA_MODES).map(([id, m]) => 
 
 const defaultSpawn = (data) => new Worker(new URL("./royale-worker.mjs", import.meta.url), { workerData: data });
 
-export function createRoyale({ db = null, clock = Date.now, log = () => {}, random = Math.random, score = () => 0, looksOf = null, codeTaken = () => false, spawn = defaultSpawn, misses = createCodeMisses({ clock }) } = {}) {
+export function createRoyale({ db = null, clock = Date.now, log = () => {}, random = Math.random, score = () => 0, looksOf = null, codeTaken = () => false, spawn = defaultSpawn, misses = createCodeMisses({ clock }), cups = null } = {}) {
   if (db) db.exec(ROYALE_SCHEMA);
   const q = db ? { game: db.prepare("INSERT INTO royale_games (account, mode, place, players, kills, dmg, at) VALUES (?, ?, ?, ?, ?, ?, ?)") } : null;
   const pages = new Set();
@@ -86,7 +87,7 @@ export function createRoyale({ db = null, clock = Date.now, log = () => {}, rand
   const say = (pl, text) => send(pl, { t: "say", text });
 
   /* ---------- parties ---------- */
-  const partyView = (P) => ({ t: "party", code: P.code, host: P.host.id, members: [...P.members].map((p) => ({ id: p.id, name: p.name, look: p.look })) });
+  const partyView = (P) => ({ t: "party", code: P.code, host: P.host?.id ?? null, ...(P.cup ? { cup: true } : {}), members: [...P.members].map((p) => ({ id: p.id, name: p.name, look: p.look })) });
   const toParty = (P) => { const v = JSON.stringify(partyView(P)); for (const p of P.members) send(p, v); };
   function newParty(pl) {
     if (pl.party) return toParty(pl.party);
@@ -105,12 +106,21 @@ export function createRoyale({ db = null, clock = Date.now, log = () => {}, rand
     const P = parties.get(code);
     if (!P) return misses.miss(...missKeys(pl), code), say(pl, "No party has that code.");
     if (P === pl.party) return toParty(P);
+    if (cupNo(P, pl)) return say(pl, cupNo(P, pl));
+    if (P.cup && P.on) {
+      // (a tournament's match is on: their pass is their way back to their place in it)
+      const M = [...matches.values()].find((x) => x.cup === P), s = M && [...M.seats.values()].find((x) => cupSeatOf(P, String(x.pid).slice(1)) === pl.cup.seat);
+      if (!s) return say(pl, "This match started without you: you're in the next game.");
+      send(pl, { t: "start", id: M.id, seed: M.seed, mode: M.mode, token: s.token, pid: s.pid, arena: true, map: M.map });
+      return back(pl, s.token);
+    }
     if (P.members.size >= ROYALE_SERVER.partyMax) return say(pl, "That party is full.");
     if (pl.lobby) unqueue(pl);
     leaveParty(pl);
     P.members.add(pl);
+    cupIn(P, pl.id, pl);
     pl.party = P;
-    if (lobbyOf(P.host)) unqueue(P.host); // (the party's changed: its host queues it again)
+    if (P.host && lobbyOf(P.host)) unqueue(P.host); // (the party's changed: its host queues it again)
     toParty(P);
   }
   function leaveParty(pl) {
@@ -120,6 +130,7 @@ export function createRoyale({ db = null, clock = Date.now, log = () => {}, rand
     P.members.delete(pl);
     if (lobbyOf(pl)) unqueue(pl);
     send(pl, { t: "party", code: null }); // (told first: the last one out empties the party, and still hears it)
+    if (P.cup) return P.members.size ? toParty(P) : undefined; // (a tournament's: its clock lets it go)
     if (!P.members.size) return void parties.delete(P.code);
     if (P.host === pl) P.host = [...P.members][0];
     toParty(P);
@@ -140,6 +151,7 @@ export function createRoyale({ db = null, clock = Date.now, log = () => {}, rand
     const arena = isArena(mode);
     if (!arena && !Object.hasOwn(ROYALE.teams, mode)) return say(pl, "Pick a mode.");
     if (pl.seat) return say(pl, "You're in a match.");
+    if (pl.party?.cup) return; // (it starts by itself)
     if (pl.party && pl.party.host !== pl) return say(pl, "Your party's host starts it.");
     const group = pl.party ? [...pl.party.members].filter((p) => !p.seat && !p.closed) : [pl];
     if (arena && group.length > seatsOf(mode)) return say(pl, `Your party's too big for ${ARENA_MODES[mode].name}: ${seatsOf(mode)} at most.`);
@@ -194,14 +206,14 @@ export function createRoyale({ db = null, clock = Date.now, log = () => {}, rand
     );
     let worker;
     try {
-      worker = spawn(L.arena ? { id, seed, mode: L.mode, people, arena: true, map, fill: L.fill !== false } : { id, seed, mode: L.mode, people });
+      worker = spawn(L.arena ? { id, seed, mode: L.mode, people, arena: true, map, fill: L.fill !== false, ...(L.cup ? { bots: cupNpcs(L.cup).map((s) => s.name) } : {}) } : { id, seed, mode: L.mode, people });
     } catch (e) {
       log(`royale: a match wouldn't start: ${e.message}`);
       for (const s of seats.values()) (s.pl.seat = null), send(s.pl, { t: "lobby", mode: null }), say(s.pl, "The match didn't start: queue again.");
       return;
     }
-    const botSeats = L.arena ? (L.fill === false ? 0 : Math.max(0, seatsOf(L.mode) - people.length)) : ROYALE.players - people.length;
-    const M = { id, seed, mode: L.mode, worker, seats, started: clock(), stats: null, done: false, arena: Boolean(L.arena), map, botSeats };
+    const botSeats = L.cup ? cupNpcs(L.cup).length : L.arena ? (L.fill === false ? 0 : Math.max(0, seatsOf(L.mode) - people.length)) : ROYALE.players - people.length;
+    const M = { id, seed, mode: L.mode, worker, seats, started: clock(), stats: null, done: false, cup: L.cup ?? null, arena: Boolean(L.arena), map, botSeats };
     matches.set(id, M);
     worker.on("message", (m) => fromWorker(M, m));
     worker.on("error", (e) => {
@@ -225,6 +237,12 @@ export function createRoyale({ db = null, clock = Date.now, log = () => {}, rand
     } else if (m.t === "stats") M.stats = { ms: m.ms, alive: m.alive, t: m.at, seen: clock() };
     else if (m.t === "over") {
       M.done = true;
+      if (M.cup) {
+        // (its people by their page, its computer players in the order they were named; whoever left has no place)
+        const npcs = cupNpcs(M.cup), of = (p) => (p.bot ? { npc: npcs[Number(String(p.pid).slice(3))]?.npc } : { id: Number(String(p.pid).slice(1)) });
+        cupOver(M.cup, (m.over?.places ?? []).map((p) => ({ ...of(p), place: p.gone ? null : p.place })), cups);
+        M.cup.overAt = clock();
+      }
       const w = m.over?.places?.find((p) => p.place === 1);
       log(`royale ${M.id}: over at ${Math.round(m.at)} s${w ? `, won by ${w.bot ? "a computer player" : "a person"}` : ""}`);
     }
@@ -254,6 +272,7 @@ export function createRoyale({ db = null, clock = Date.now, log = () => {}, rand
   function close(M) {
     if (!matches.has(M.id)) return;
     matches.delete(M.id);
+    if (M.cup && !M.cup.overAt) dropCup(M.cup); // (it broke off: the tournament sees it gone, and picks again)
     for (const s of M.seats.values()) {
       if (s.pl?.seat === s) (s.pl.seat = null), send(s.pl, { t: "closed", id: M.id });
       letGo(s);
@@ -331,7 +350,8 @@ export function createRoyale({ db = null, clock = Date.now, log = () => {}, rand
   }
   async function connect(ws, req, identify) {
     if (pages.size >= ROYALE_SERVER.pages) return void ws.close(1013, "Send Royale is full: try again soon");
-    const pl = { id: ++seq, ws, account: 0, name: `Guest ${1000 + (seq % 9000)}`, look: null, party: null, lobby: null, seat: null, closed: false, alive: true, missKey: `royale:${seq}`, ip: req?.socket ? ipTag(req) : null };
+    const pl = { id: ++seq, ws, account: 0, name: `Guest ${1000 + (seq % 9000)}`, look: null, party: null, lobby: null, seat: null, closed: false, alive: true, missKey: `royale:${seq}`, ip: req?.socket ? ipTag(req) : null, cup: req?.sendCup ?? null };
+    if (pl.cup) pl.name = pl.cup.name;
     pages.add(pl);
     const drop = () => {
       if (pl.closed) return;
@@ -375,6 +395,32 @@ export function createRoyale({ db = null, clock = Date.now, log = () => {}, rand
     return pl;
   }
 
+  /* ---------- a tournament's match (cupgame.mjs): a free-for-all, or a duel for two ---------- */
+  function openCup({ key, seats }) {
+    if (full(true)) throw new Error("every arena is busy");
+    let code;
+    do code = makeCode(random); while (parties.has(code) || codeTaken(code));
+    const map = anyMap();
+    parties.set(code, { code, host: null, members: new Set(), map, mode: seats.length === 2 ? "duel" : "ffa", overAt: 0, on: false, cup: cupOf({ key, seats }, clock()) });
+    return { code, page: `/arenas?map=${map}` };
+  }
+  function dropCup(P) {
+    parties.delete(P.code);
+    for (const M of matches.values()) if (M.cup === P && !M.done) (P.overAt ||= clock()), close(M);
+    for (const p of [...P.members]) (p.party = null), send(p, { t: "party", code: null });
+  }
+  function cupTick(P, t) {
+    if (P.on) return P.overAt && t - P.overAt > CUPGAME.afterMs ? dropCup(P) : undefined;
+    const here = [...P.members].filter((p) => !p.closed);
+    if (cupEmpty(P, here.length, t)) return cupOver(P, [], cups), dropCup(P);
+    if (!cupReady(P, here.length, t)) return;
+    if (full(true)) return; // (the next arena that's free is theirs)
+    P.on = true;
+    start({ mode: P.mode, groups: [here], first: t, last: t, arena: true, map: P.map, fill: false, cup: P });
+    const { rounds, timeS, roundS, to } = ARENA_MODES[P.mode];
+    cupOn(P, (rounds ? (2 * to - 1) * (roundS + ARENA.freeze + ARENA.between) : timeS) * 1000, cups, t);
+  }
+
   /* ---------- the clock: lobbies that are due, seats long away ---------- */
   function tick() {
     if (stopped) return;
@@ -386,6 +432,7 @@ export function createRoyale({ db = null, clock = Date.now, log = () => {}, rand
         for (const s of M.seats.values()) say(s.pl, "The match hit a snag and ended.");
         close(M);
       }
+    for (const P of [...parties.values()]) if (P.cup) cupTick(P, now);
     for (const L of [...lobbies.values()]) {
       const due = now >= startsAt(L) || humansIn(L) >= seatsIn(L);
       if (!due) continue;
@@ -413,12 +460,14 @@ export function createRoyale({ db = null, clock = Date.now, log = () => {}, rand
     tick,
     /** A party holds this code. */
     has: (code) => parties.has(normCode(code)),
+    /** Send Tournaments' side of it (cupgame.mjs). */
+    cup: { games: ["royale"], most: () => ARENA.ffa, open: openCup, has: (code) => parties.has(code), drop: (code) => parties.has(code) && dropCup(parties.get(code)) },
     /** A party's code as the invites read it (invites.mjs partyPeek): who's in, and room for one more. */
     peek(code) {
       const P = parties.get(normCode(code));
       if (!P) return null;
       const members = [...P.members];
-      return { count: members.length, max: ROYALE_SERVER.partyMax, accounts: [...new Set(members.map((m) => m.account).filter(Boolean))], open: members.length < ROYALE_SERVER.partyMax && !members.some((m) => m.seat) };
+      return { count: members.length, max: ROYALE_SERVER.partyMax, accounts: [...new Set(members.map((m) => m.account).filter(Boolean))], ...(P.cup ? { cup: true } : {}), open: members.length < ROYALE_SERVER.partyMax && !members.some((m) => m.seat) };
     },
     /** How it's going: the pages, the lobbies, the matches (and each one's cost a tick). */
     stats: () => ({ pages: pages.size, lobbies: [...lobbies.values()].map((L) => ({ mode: L.mode, people: humansIn(L), ...(L.arena ? { map: L.map } : {}) })), matches: [...matches.values()].map((M) => ({ id: M.id, mode: M.mode, people: M.seats.size, ...(M.arena ? { map: M.map } : {}), ...(M.stats ?? {}) })) }),

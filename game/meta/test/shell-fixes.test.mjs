@@ -104,7 +104,7 @@ test("page titles: every route names where you are, then the game", () => {
   assert.equal(titleFor({ head: "world", names }), "Sendy Universe", "the world itself is the game's own name");
   assert.equal(titleFor({ head: "loc", rest: ["nowhere"], names }), "Sendy Universe", "an unknown place never shows its key");
   // every page shell outside the app carries a title of the same shape
-  for (const f of ["sendgolf/index.html", "sendracing/index.html", "sendskiing/index.html", "sendsurfing/index.html", "sendsports/index.html", "realm/index.html", "realm/world3d/index.html", "realm/sea3d/index.html"]) {
+  for (const f of ["sendgolf/index.html", "sendracing/index.html", "sendskiing/index.html", "sendsurfing/index.html", "sendtournaments/index.html", "sendsports/index.html", "realm/index.html", "realm/world3d/index.html", "realm/sea3d/index.html"]) {
     assert.match(read(f), /<title>[^<]+ · Sendy Universe<\/title>/, f);
   }
 });

@@ -36,6 +36,7 @@ const DISTRICTS = [
 ];
 /** The sports and games. */
 const GAMES = [
+  ["tournaments", "🏆", "Send Tournaments", "/tournaments"],
   ["golf", "⛳", "Send Golf", "/golf"],
   ["racing", "🏎️", "Send Racing", "/racing"],
   ["skiing", "🎿", "Send Skiing", "/skiing"],

@@ -31,7 +31,7 @@ import { ownerDesksHere, ownerFormHidden, ownerOnlyHere } from "../engine/meta.j
 import { actionName, isLookup, spacedWords } from "./action-names.js";
 import { FIRST, HIDDEN, NEXT_KEY, UNIVERSE, nextOf, sectionsFor, universeOnly, worldOf } from "./menuworld.js";
 import { spiralRegions } from "./worlds.js";
-import { LAUNCH_SPORTS } from "./sendlings/launchplan.js";
+import { LAUNCH_SPORTS, TOURNAMENT } from "./sendlings/launchplan.js";
 
 export const REGION_ORDER = ["town", "sendlings", "forge", "kingdom", "valley", "frontier"];
 /**
@@ -97,6 +97,7 @@ const MORE = [
   { id: "spire", icon: "🧗", label: "Send Spire", keys: "spire peak climb climbing rock boulder bouldering route routes lead free solo dyno chalk harness base jump jumping parachute canopy skydive wingsuit tracking pull landing send spire", open: worldSheet("spire") }, // peak/index.js registers the real sheet once the mountains are up
   { id: "quad", icon: "🛞", label: "Sendy's Quadlands", keys: "atv atvs quad quads quadbike four wheeler wheelers trick park kicker kickers step up whoops rollers berm berms quarterpipe freestyle fmx nitro wheelie power slide dirt quadlands", open: worldSheet("quad") }, // atv/index.js registers the real one once the mountains are up: it takes you to the park
   { id: "sports", icon: "🏟️", label: "Send Sports", keys: "sports sport stadium stadiums soccer football basketball hoops tennis volleyball volley hockey ice baseball slugger bat bowling bowl putt putting golf match game play book schedule queue field pick picks odds winner team", open: worldSheet("sports") },
+  { id: "tournaments", icon: TOURNAMENT.icon, label: TOURNAMENT.name, sub: "Best of 3, 5 or 10 games", keys: "tournament tournaments cup best of three five ten gauntlet party code invite friends npc npcs points standings trophy coin toss dice every game", open: () => location.assign(`/${TOURNAMENT.word}`) },
   { id: "colosseum", icon: "⚔️", label: "The Send Colosseum", keys: "colosseum arena fight fighting duel pvp gladiator free for all ffa team fight teams rounds party code invite stands tomato rome roman kingdom realm", open: () => location.assign("/colosseum") },
   { id: "skiing", icon: "🎿", label: "Send Skiing", keys: "skiing ski skier race races racing snowboard board slalom gates downhill course courses party code invite friends multiplayer npc npcs helicopter heli drop green blue black double diamond bunny meadows pines glades glacier cornice send skiing", open: () => location.assign("/skiing") },
   { id: "surfing", icon: "🏄", label: "Send Surfing", keys: "surfing surf surfer heat heats wave waves barrel barrels tube tubes air airs spot spots party code invite friends multiplayer npc npcs lagoon pier dunes pines neon volcano glacier cliffs moon send surfing", open: () => location.assign("/surfing") },
@@ -649,7 +650,7 @@ function gamesView() {
     h(
       "section.meta-sports",
       { "aria-label": "Send Sports" },
-      h("h3.meta-sub.meta-sports-h", "🏟️ Send Sports", h("small", " Every game: alone, with Frens or by party code")),
+      h("div.meta-sports-top", h("h3.meta-sub.meta-sports-h", "🏟️ Send Sports", h("small", " Alone or with Frens")), byIds(["tournaments"]).map((f) => h("button.btn.btn-primary.meta-cup", { type: "button", "data-feature": f.id, "data-tip": "Up to 8 players: best of 3, best of 5 or a 10-game gauntlet across every game", onclick: () => (SFX.play("launch"), close(true), f.open()) }, `${f.icon} ${f.label}`))),
       h("nav.meta-features.meta-games", { "aria-label": "Send Sports" }, LAUNCH_SPORTS.map(tile)),
       // (you're in it: its own sheets, one row of chips under the group, so every game still fits on one screen)
       here

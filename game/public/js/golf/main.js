@@ -20,6 +20,7 @@ import { createStakeBox } from "../party/stakes.js";
 import { celebrate, warmCelebrate } from "../engine/celebrate.js";
 import { golfCall } from "../engine/broadcast.js";
 import { playing } from "../engine/rejoin.js";
+import { cupHere } from "../party/cuppass.js";
 import { golfSheet } from "../results/games.js";
 import { createNature } from "./nature.js";
 import { WATCH, caption, createWatch, sendGate, watchTarget } from "./watch.js";
@@ -349,7 +350,8 @@ async function start({ back = false, ...o }) {
   // this browser is playing it right now: someone else at this computer, joining with the code)
   let mine = o.join && parties.all()[o.group];
   if (mine && !back && (await api("state", { round: mine.id, token: mine.token }).then((r) => r.state === 0 && r.here, () => false))) mine = null;
-  const r = await api("start", mine ? { ...o, round: mine.id, token: mine.token } : o); // bag, caddy, group (with join: true to join one, never make it), holes
+  const cup = cupHere()?.pass; // (a tournament's round: whose seat this is)
+  const r = await api("start", { ...o, ...(mine ? { round: mine.id, token: mine.token } : {}), ...(cup ? { cup } : {}) }); // bag, caddy, group (with join: true to join one, never make it), holes
   S.token = r.token;
   await begin(r);
 }
@@ -1251,8 +1253,8 @@ requestAnimationFrame(frame);
   } catch {}
   if (saved?.id) {
     try {
-      const r = await apiSure("state", { round: saved.id, token: saved.token });
-      if (r.state === 0) {
+      const r = await apiSure("state", { round: saved.id, token: saved.token }), cup = cupHere();
+      if (r.state === 0 && (!cup || cup.party === r.grp)) { // (a tournament's round first, whatever was going on here)
         S.token = saved.token;
         return begin(r);
       }

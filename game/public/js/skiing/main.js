@@ -56,6 +56,7 @@ import { SPANS } from "../results/rank.js";
 import { PARTY_LINE, createStakeBox } from "../party/stakes.js";
 import { Space } from "../sfx.js";
 import { elsewhereHref, goParty, inviteButton, invitedTo, shareLink } from "../meta/invites.js";
+import { cupHere } from "../party/cuppass.js";
 import { dropGame, holdCard, keepAlive, keepGame, keptGame, playing } from "../engine/rejoin.js";
 import { Zen } from "../engine/zen.js";
 import { CODE_EXAMPLE, CODE_LEN, CODE_WORDS, readCode } from "../partycode.js";
@@ -88,7 +89,7 @@ const fmt = (ms) => {
   return `${m}:${s.toFixed(2).padStart(5, "0")}`;
 };
 const smooth01 = (k) => ((k = clamp(k, 0, 1)), k * k * (3 - 2 * k));
-const asked = norm(new URLSearchParams(location.search).get("party") ?? "");
+const asked = cupHere()?.party ?? norm(new URLSearchParams(location.search).get("party") ?? ""); // (a tournament's game, a reload of it too: its party)
 const QUALITY = new URLSearchParams(location.search).get("quality");
 const coarse = matchMedia("(pointer: coarse)").matches;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;

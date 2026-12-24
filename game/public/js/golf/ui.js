@@ -9,6 +9,7 @@ import { getManifest, loadManifest } from "../meta/assets.js";
 import { BAG_MAX, CLUB, CLUBS, DEFAULT_BAG, powerFor, reach } from "./physics.js";
 import { createSwipe } from "./swipe.js";
 import { setUiHidden } from "../engine/hideui.js";
+import { cupHere } from "../party/cuppass.js";
 import { findParty, goParty, inviteButton, invitedTo, shareLink } from "../meta/invites.js";
 import { audioButton } from "../engine/audiobtn.js";
 import { lobbyCard, lockOf, takeFocus } from "../engine/lobbycard.js";
@@ -25,6 +26,7 @@ const h = (tag, attrs = {}, ...kids) => {
   return el;
 };
 const rel = (n) => (n === 0 ? "E" : n > 0 ? `+${n}` : String(n));
+const holesOf = (n, all = "18 holes") => (n === 9 ? "The front 9" : n < 9 ? `${n} holes` : all);
 
 export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onAim, onAimPin, onShape, onSpin, onQuit, board }) {
   const root = document.getElementById("ui");
@@ -65,7 +67,7 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
     const norm = readCode;
     const asked = (() => {
       try {
-        return norm(new URLSearchParams(location.search).get("party"));
+        return cupHere()?.party ?? norm(new URLSearchParams(location.search).get("party"));
       } catch {
         return "";
       }
@@ -541,12 +543,12 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
     const half = (from) => h(
       "table.gf-card",
       {},
-      h("tr", {}, h("th", {}, "Hole"), ...C.holes.slice(from, from + 9).map((x) => h("th", {}, x.n)), h("th", {}, from ? "In" : "Out")),
-      ...rows.map((row) => h("tr", {}, h("th", {}, row.name), ...C.holes.slice(from, from + 9).map((x, k) => {
+      h("tr", {}, h("th", {}, "Hole"), ...C.holes.slice(from, Math.min(from + 9, r.holes)).map((x) => h("th", {}, x.n)), h("th", {}, from ? "In" : "Out")),
+      ...rows.map((row) => h("tr", {}, h("th", {}, row.name), ...C.holes.slice(from, Math.min(from + 9, r.holes)).map((x, k) => {
         const v = row.scores[from + k];
         const cls = row.name === "Par" || v == null ? "" : v < x.par ? "under" : v > x.par ? "over" : "";
         return h(`td${cls ? `.${cls}` : ""}`, {}, v ?? "");
-      }), h("td", {}, row.scores.slice(from, from + 9).reduce((a, v) => a + (v ?? 0), 0) || ""))),
+      }), h("td", {}, row.scores.slice(from, Math.min(from + 9, r.holes)).reduce((a, v) => a + (v ?? 0), 0) || ""))),
     );
     const total = r.scores.reduce((a, v) => a + v, 0);
     const G = S.group, names = (ids) => G.standings.filter((x) => ids.includes(x.id)).map((x) => (x.id === side ? "You" : x.name));
@@ -560,7 +562,7 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
           !won && r.state === 1 ? h("p.gf-dim", {}, "Waiting for the others to finish…") : "",
         )
       : "";
-    const body = h("div", {}, party, h("div.gf-scroll", {}, half(0), r.holes === 9 ? "" : half(9)), h("p.gf-dim", {}, r.state === 1 ? `Round over: ${total} (${rel(r.par)}). ${r.holes === 9 ? "Nine-hole rounds aren't on the board." : r.account ? "Your score is on the board if it's your best." : "Sign in with a Send ID to post scores."}` : `${total} through ${r.scores.length} (${rel(r.par)})`), final ? h("div.gf-row", {}, h("button.gf-btn.primary", { type: "button", "data-tip": "Play another round", onclick: () => (window.SendyPad?.hop(), location.reload()) }, "Play again"), h("a.gf-btn", { href: "/world", "data-tip": "Leave golf and go back to Sendy Universe" }, "← Back to the Universe")) : "");
+    const body = h("div", {}, party, h("div.gf-scroll", {}, half(0), r.holes > 9 ? half(9) : ""), h("p.gf-dim", {}, r.state === 1 ? `Round over: ${total} (${rel(r.par)}). ${r.holes < 18 ? "Only full rounds go on the board." : r.account ? "Your score is on the board if it's your best." : "Sign in with a Send ID to post scores."}` : `${total} through ${r.scores.length} (${rel(r.par)})`), final && !cupHere() ? h("div.gf-row", {}, h("button.gf-btn.primary", { type: "button", "data-tip": "Play another round", onclick: () => (window.SendyPad?.hop(), location.reload()) }, "Play again"), h("a.gf-btn", { href: "/world", "data-tip": "Leave golf and go back to Sendy Universe" }, "← Back to the Universe")) : "");
     openModal("📋 Scorecard", body);
     modal.dataset.kind = "card";
     modal.dataset.final = final ? "1" : "";
@@ -645,7 +647,7 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
         head: [
           h("div.gf-row", {}, h("h1.gf-title", {}, "👥 Your party"), h("span.gf-code-big", { "aria-label": `Party code ${g.code.split("").join(" ")}` }, g.code), h("button.gf-btn.sm", { type: "button", "data-tip": "Copy a link that Frens can use to join", onclick: () => invite(g.code, (t) => (el.roomNote.textContent = t)) }, "🔗 Copy invite link"), inviteButton(g.code, { className: "gf-btn sm", label: "📨 Invite players" }), el.roomLock),
           el.roomNote,
-          h("p.gf-dim", {}, `${g.holes === 9 ? "The front 9" : "All 18 holes"}, scores kept against each other. Frens join with the code or the link. The round starts when everyone here is ready.`),
+          h("p.gf-dim", {}, `${holesOf(g.holes, "All 18 holes")}, scores kept against each other. Frens join with the code or the link. The round starts when everyone here is ready.`),
           h("details.gf-fold", {}, h("summary", { "data-tip": "Show how a party round works" }, "How a party round works"), h("p.gf-dim", {}, "Up to eight play on four sides; past four, teams of two share a ball and take turns swinging it. The round starts when everyone here taps Ready (or after a wait, without whoever isn't), then sides take turns: the farthest from the pin plays first. Anyone can join while it plays, and come back to their own round if they leave.")),
         ],
         panes: [{ id: "sides", label: "👥 Players", kids: [el.roomStake, el.roomList] }],
@@ -731,7 +733,7 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
       .map((m, k) => ({ m, k, pos: (g.standings ?? []).findIndex((x) => x.id === m.id) }))
       .sort((a, b) => (a.pos < 0 ? 99 : a.pos) - (b.pos < 0 ? 99 : b.pos))
       .map(({ m, k, pos }) => h("div.gf-mate", {}, h("i", { style: `background:${colors[k % colors.length]}` }), h("span", {}, `${pos >= 0 ? `${pos + 1}. ` : ""}${m.id === me ? (m.partner ? `You (${m.label})` : "You") : m.label ?? m.name} · ${rel(m.par)} · ${where(m)}`), g.away?.includes(m.id) && m.state === 0 ? h("em", {}, " ▶ up") : ""));
-    openModal(`👥 Party ${g.code}`, h("div", {}, h("p.gf-dim", {}, `${g.holes === 9 ? "The front 9" : "18 holes"}: the standings, to par. ▶ plays next (the farthest from the pin).`), ...rows, h("div.gf-row", {}, h("button.gf-btn.sm", { type: "button", "data-tip": "Copy a link that Frens can use to join", onclick: () => invite(g.code) }, "🔗 Copy invite link"))));
+    openModal(`👥 Party ${g.code}`, h("div", {}, h("p.gf-dim", {}, `${holesOf(g.holes)}: the standings, to par. ▶ plays next (the farthest from the pin).`), ...rows, h("div.gf-row", {}, h("button.gf-btn.sm", { type: "button", "data-tip": "Copy a link that Frens can use to join", onclick: () => invite(g.code) }, "🔗 Copy invite link"))));
     modal.dataset.kind = "party";
   }
 

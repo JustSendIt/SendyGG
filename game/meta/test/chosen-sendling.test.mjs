@@ -21,6 +21,7 @@ const ENTRIES = {
   "sendskiing/index.html": { js: "public/js/skiing/main.js", reads: (s) => CHOSEN.test(s) && /dressAvatar\(av, \{ sendling: look \}/.test(s) },
   "sendsurfing/index.html": { js: "public/js/surfing/main.js", reads: (s) => CHOSEN.test(s) && /me\?\.dress\?\.\(l\)/.test(s) },
   "sendsports/index.html": { js: "public/js/sports/main.js", reads: (s) => /createLineup\(\)/.test(s) }, // (the room's members, the match's roster: the server's lookOf)
+  "sendtournaments/index.html": { js: "public/js/tournaments/main.js", reads: (s) => /createStage\(/.test(s) && /dressAvatar\(p\.av, \{ sendling: s\.look/.test(read("public/js/tournaments/stage.js")) }, // (every seat's: the server's lookOf)
   "realm/index.html": { js: "public/realm/lib/hub3d.js", reads: (s) => CHOSEN.test(s) && /sendling: CHOSEN \?\? true/.test(s) },
   "realm/sea3d/index.html": { js: "public/realm/sea3d/sea.js", reads: (s) => CHOSEN.test(s) && /sendling: chosen/.test(s) },
 };
@@ -52,6 +53,7 @@ test("chosen Sendling: the sports match plays each human as theirs (the server's
   assert.match(read("public/js/meta/sports/view.js"), /r\.sendling && colorsOf\(\{ sendling: r\.sendling \}\)/, "and the match tints it so");
   assert.match(read("public/js/sports/lineup.js"), /dressAvatar\(p\.av, \{ sendling: m\.sendling/, "the ready room dresses each member as theirs");
   assert.match(read("meta/index.mjs"), /createRacing\(\{[^\n]*looksOf: \(a\) => sendlings\.lookOf\(a\)/, "racing reads each seat's look too");
+  assert.match(read("meta/index.mjs"), /createTournaments\(\{[^\n]*looksOf: \(a\) => sendlings\.lookOf\(a\)/, "and a tournament each player's");
 });
 
 test("chosen Sendling: chosen.js answers the app's read in the app, else the server's for this Send ID", async () => {

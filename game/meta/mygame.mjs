@@ -10,7 +10,7 @@ import { RULES } from "../public/js/meta/sports/rules/index.js";
 
 const PLAIN = { soccer: "soccer match", football: "football game", hoops: "basketball game", tennis: "tennis match", slugger: "baseball game", bowling: "bowling game", hockey: "hockey game", volley: "volleyball match" };
 
-/** The game `account` (or a remembered seat) is in the middle of. m: the meta server ({ sports, racing, skiing, surfing, colosseum }). */
+/** The game `account` (or a remembered seat) is in the middle of. m: the meta server ({ sports, racing, skiing, surfing, colosseum, tournaments }). */
 export function myGame(m, account, games = []) {
   const list = (Array.isArray(games) ? games : []).slice(0, 8).filter((g) => g && typeof g.code === "string" && typeof g.token === "string");
   const over = [], of = (kind) => list.filter((g) => (Object.hasOwn(SPORT_PAGES, g.game) ? "sports" : g.game) === kind);
@@ -26,6 +26,8 @@ export function myGame(m, account, games = []) {
     return best;
   };
   const found =
+    // (a tournament first: its page leads on to the game it's playing)
+    look("tournaments", m.tournaments, (a) => ({ game: "tournaments", name: "tournament", emoji: "🏆", href: `/tournaments?party=${a.code}` })) ??
     look("sports", m.sports, (a) => ({ game: a.sport, name: PLAIN[a.sport] ?? "match", emoji: RULES[a.sport]?.SPORT.emoji ?? "🏟️", href: `/${SPORT_PAGES[a.sport]}?party=${a.code}` })) ??
     look("racing", m.racing, (a) => ({ game: "racing", name: "race", emoji: "🏎️", href: `/racing?party=${a.code}` })) ??
     look("skiing", m.skiing, (a) => ({ game: "skiing", name: "winter sports race", emoji: "⛷️", href: `/skiing?party=${a.code}` })) ??

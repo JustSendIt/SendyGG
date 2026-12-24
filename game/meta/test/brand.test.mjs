@@ -35,7 +35,7 @@ const SENDRH = {
   "--font-body": "'Rubik', system-ui, -apple-system, sans-serif", "--font-disp": "'Luckiest Guy', 'Rubik', cursive",
   "--font-mono": "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
 };
-const PAGES = ["index.html", "realm/index.html", "realm/sea3d/index.html", "realm/world3d/index.html", "sendgolf/index.html", "sendracing/index.html", "sendskiing/index.html", "sendsurfing/index.html", "sendsports/index.html", "sendsupport/index.html", "sendworlds/index.html"];
+const PAGES = ["index.html", "realm/index.html", "realm/sea3d/index.html", "realm/world3d/index.html", "sendgolf/index.html", "sendracing/index.html", "sendskiing/index.html", "sendsurfing/index.html", "sendsports/index.html", "sendsupport/index.html", "sendtournaments/index.html", "sendworlds/index.html"];
 
 test("brand: the standalone pages' tokens are the game's, and both are sendrh.com's", () => {
   const brand = rootTokens(read("css/brand.css")), game = rootTokens(read("css/game.css"));

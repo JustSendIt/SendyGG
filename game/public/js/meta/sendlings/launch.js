@@ -29,7 +29,7 @@ import { looksData } from "./look.js";
 import { NET } from "../../net.js";
 import { kitWordOf } from "../../routes.js";
 import { createThumbs } from "./thumbs.js";
-import { LAUNCH_SPORTS, destinationOf, goLabel, warpChoices, warpOf } from "./launchplan.js";
+import { LAUNCH_SPORTS, TOURNAMENT, destinationOf, goLabel, warpChoices, warpOf } from "./launchplan.js";
 import { LANDS, REALM_HUB } from "../../routes.js";
 import { spiralRegions } from "../worlds.js";
 import { num as n, sleep } from "../../helpers.js";
@@ -74,6 +74,8 @@ export function openLaunch({ to = null, host = null } = {}) {
   const load = h("div.lp-load", { role: "status", hidden: true }, h("span.lp-load-bar", { "aria-hidden": "true" }, loadBar), loadTxt);
   const sports = h(
     "div.lp-sports",
+    // (first, right across the list: every game under it, one table)
+    h("a.lp-sport.lp-cup.chip.btnlike", { href: `/${TOURNAMENT.word}`, "data-sport": TOURNAMENT.id, "data-tip": "Up to 8 players: best of 3, best of 5 or a 10-game gauntlet across every game here", onclick: () => (SFX.play("launch"), window.SendyPad?.forget(), shut("sport")) }, h("span", { "aria-hidden": "true" }, TOURNAMENT.icon), h("b", TOURNAMENT.name), h("small", "Best of 3, 5 or 10 games")),
     LAUNCH_SPORTS.map((s) => h("a.lp-sport.chip.btnlike", { href: `/${s.word}`, "data-sport": s.id, "data-tip": `${s.name}: its own page, with parties by code or NPCs`, onclick: () => (SFX.play("launch"), window.SendyPad?.forget(), shut("sport")) }, h("span", { "aria-hidden": "true" }, s.icon), h("b", s.name))),
   );
   // the worlds you can play in, in two (the owner, 2026-12-06: "separate the Sendy Worlds and the Community Worlds into
@@ -244,7 +246,7 @@ export function openLaunch({ to = null, host = null } = {}) {
   // still loading, Sendy Universe's from its layout file
   // Play goes wherever the list beside it says: any world, any sport, or a place in Sendy Universe; as you left it
   const GO = [...WORLD_CHOICES, ...CASTLE_WORLDS].filter((w) => w.word !== here && !w.soon).map((w) => ({ ...w, go: `${w.icon} Play ${w.name.replace(/^The /, "the ")}` }));
-  const SPORT_GO = LAUNCH_SPORTS.map((s) => ({ ...s, page: !LANDS.includes(s.word), go: `${s.icon} Play ${s.name}` }));
+  const SPORT_GO = [TOURNAMENT, ...LAUNCH_SPORTS].map((s) => ({ ...s, page: !LANDS.includes(s.word), go: `${s.icon} Play ${s.name}` }));
   const choiceOf = (v) => (String(v).startsWith("go:") ? [...GO, ...SPORT_GO].find((w) => `go:${w.word}` === v) : null);
   function picked(save = false) {
     const c = choiceOf(warpSel.value);

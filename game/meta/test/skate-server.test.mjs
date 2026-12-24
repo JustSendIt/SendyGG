@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { partyPeek } from "../invites.mjs";
 import { createSkate, SKATE_SERVER } from "../skate.mjs";
 import { DEFAULT_LOOK } from "../../public/js/meta/skate/deck.js";
+import { GAME_SOCKETS } from "../index.mjs";
 
 function fakeWs() {
   const ws = new EventEmitter();
@@ -176,8 +177,9 @@ test("skate server: a party by code, one code space with the other games; its ho
 test("skate server: wired like the other game servers (its socket, its frames, its XP, one code space)", () => {
   const read = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), "utf8");
   const index = read("meta/index.mjs");
-  assert.match(index, /skate = createSkate\(\{[^\n]*\bscore\b[^\n]*codeTaken/);
-  assert.equal(index.match(/skate\?\.has\(c\)/g).length, 6, "sports, golf, the Colosseum, racing, skiing and Royale each ask Sendy Skate");
-  assert.match(index, /board \? m\.skate/);
-  assert.match(read("server.mjs"), /url\.pathname !== "\/api\/rh\/skate"/);
+  assert.match(index, /skate = createSkate\(\{[^\n]*\bscore\b[^\n]*codeTaken: takenBut\("skate"\)/);
+  assert.match(index, /const holds = \{[^}]*skate: \(c\) => skate\?\.has\(c\)/, "the one list every other game asks");
+  for (const game of ["sports", "golf", "colosseum", "racing", "skiing", "royale", "surfing", "tournaments"]) assert.ok(index.includes(`takenBut("${game}")`), `${game} asks it`);
+  assert.ok(GAME_SOCKETS.has("/api/rh/skate"));
+  assert.match(read("server.mjs"), /!GAME_SOCKETS\.has\(url\.pathname\)/);
 });

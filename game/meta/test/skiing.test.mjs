@@ -27,6 +27,7 @@ import { partyPeek } from "../invites.mjs";
 import { PARTY_LOCKED } from "../../public/js/partycode.js";
 import { clockAt, fakeSocket, store } from "./helpers.mjs";
 import { LIMIT, REFUSALS } from "../../sendrh/util.mjs";
+import { GAME_SOCKETS } from "../index.mjs";
 
 // (the limits that turn visitors away say so in the owner's log, a line a minute each: the last test here reads them)
 const refusalLines = [];
@@ -1030,10 +1031,10 @@ test("skiing: one code space with the other games; a code that's another game's 
     assert.equal(peek("NOBODY"), null);
     // the index gives every game the others' codes (one code space)
     const index = read("meta/index.mjs");
-    assert.match(index, /skiing = createSkiing\(\{[^\n]*codeTaken: \(c\) => \(golf\.group\(c\)\.members\.length > 0 \? "golf" : colosseum\.has\(c\) \? "colosseum" : racing\.has\(c\) \? "racing" : royale\?\.has\(c\) \? "royale" : skate\?\.has\(c\) \? "skate" : surfing\?\.has\(c\) \? "surfing" : sports\.find\(c\) \?\? false\)/);
-    assert.equal(index.match(/skiing\?\.has\(c\)/g).length, 4, "sports, golf, the Colosseum and racing each ask Send Skiing");
-    assert.match(index, /partyPeek\(\{ golf, sports, racing, skiing, colosseum, royale, skate, surfing \}\)/);
-    assert.match(read("server.mjs"), /url\.pathname !== "\/api\/rh\/skiing"/);
+    assert.match(index, /skiing = createSkiing\(\{[^\n]*codeTaken: takenBut\("skiing"\)/);
+    assert.match(index, /const holds = \{[^}]*skiing: \(c\) => skiing\?\.has\(c\)/, "the one list every other game asks");
+    assert.match(index, /partyPeek\(\{ golf, sports, racing, skiing, colosseum, royale, skate, surfing, tournaments \}\)/);
+    assert.ok(GAME_SOCKETS.has("/api/rh/skiing"));
   } finally {
     env.st?.close();
   }

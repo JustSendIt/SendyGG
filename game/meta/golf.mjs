@@ -26,6 +26,10 @@
  * - The leaderboard: each Send ID's best full 18 (fewest strokes; a tie goes to the round finished first). Guests play the
  *   same rounds but post no score; nine-hole rounds aren't on it.
  *
+ * - A Send Tournaments round (cupgame.mjs) is three holes, everyone on their own ball at their own pace (nobody waits a
+ *   turn, eight sides at most), starting for all of them at once. Its computer golfers swing for real, a swing at a time,
+ *   by the caddy's read and as true as their level. A hole not finished when time's up counts GOLF.maxStrokes.
+ *
  * Tables (PRIVACY.md): golf_rounds, golf_shots.
  */
 import { createHash, randomBytes } from "node:crypto";
@@ -36,6 +40,8 @@ import { CODE_WORDS, PARTY_LOCKED, isCode, makeCode, readCode } from "../public/
 import { COURSE_VERSION, buildCourse } from "../public/js/golf/course.js";
 import { BAG_MAX, CLUB, DEFAULT_BAG, caddyRead, playShot } from "../public/js/golf/physics.js";
 import { spanOf, spanStart } from "../public/js/results/rank.js";
+import { CUPGAME, NOT_YOURS, cupEmpty, cupIn, cupNo, cupNpcs, cupOf, cupOn, cupOver, cupRank, cupReady, seatOf as cupSeatOf } from "./cupgame.mjs";
+import { createShelf, shiftTimes } from "./keep.mjs";
 
 export const GOLF_SCHEMA = `
 -- a round: its token's hash, who (0 a guest), the group's code, the caddy, the bag and the course version; where it
@@ -52,7 +58,11 @@ CREATE TABLE IF NOT EXISTS golf_shots (round INTEGER NOT NULL, hole INTEGER NOT 
 CREATE INDEX IF NOT EXISTS golf_shots_round ON golf_shots(round);
 `;
 export const GOLF = { stakeGoneMs: 10 * MIN, stakePowerMs: 330 * MIN, stakeChainMs: 110 * MIN, // (a stake's: gone this long is out of it; how long it has)
-  maxStrokes: 10, shotGapMs: 1200, groupMax: 8, sidesMax: 4, turnIdleMs: 45_000, groupIdleMs: 120_000, roomSeenMs: 30_000, anywayMs: 45_000, roundsPerDay: 30, windMax: 7.5, aimEveryMs: 1000, aimFreshMs: 8000 };
+  maxStrokes: 10, shotGapMs: 1200, groupMax: 8, sidesMax: 4, turnIdleMs: 45_000, groupIdleMs: 120_000, roomSeenMs: 30_000, anywayMs: 45_000, roundsPerDay: 30, windMax: 7.5, aimEveryMs: 1000, aimFreshMs: 8000,
+  cupHoles: 3, cupMs: 14 * MIN, cupGoneMs: 90_000 }; // (a tournament's round: its holes, how long it may take, gone this long the others don't wait)
+// a computer golfer in a tournament: how far off, about, its line (radians), its pace and its strike (the meter's -3 to 3) are, and the wait between its swings (s)
+// (over the three holes, par 12: about 15, 13 and 12)
+const GOLFERS = { easy: [0.075, 0.16, 1.4, 9, 15], normal: [0.032, 0.065, 0.6, 8, 13], hard: [0.01, 0.025, 0.2, 7, 11] };
 // rooms came after the first rounds: a table from before them gets the columns (a round already there counts as started)
 const LATER = ["ALTER TABLE golf_rounds ADD COLUMN ready INTEGER NOT NULL DEFAULT 0", "ALTER TABLE golf_rounds ADD COLUMN seen INTEGER NOT NULL DEFAULT 0", "ALTER TABLE golf_rounds ADD COLUMN go INTEGER NOT NULL DEFAULT 1", "ALTER TABLE golf_rounds ADD COLUMN holes INTEGER NOT NULL DEFAULT 18", "ALTER TABLE golf_rounds ADD COLUMN team INTEGER", "ALTER TABLE golf_rounds ADD COLUMN last_by INTEGER"];
 const hash = (t) => createHash("sha256").update(String(t)).digest("hex");
@@ -68,7 +78,7 @@ function codeOf(v) {
 }
 
 /** @param o.caddies the NPCs a round may take as its caddy: [{ id, name }] */
-export function createGolf({ db, clock = Date.now, random = Math.random, caddies = [], codeTaken = () => false, score = () => 0, stakes = null, log = () => {} } = {}) {
+export function createGolf({ db, clock = Date.now, random = Math.random, caddies = [], codeTaken = () => false, score = () => 0, stakes = null, log = () => {}, cups = null } = {}) {
   db.exec(GOLF_SCHEMA);
   for (const sql of LATER) {
     try {
@@ -146,6 +156,14 @@ export function createGolf({ db, clock = Date.now, random = Math.random, caddies
     for (const k of [...paid.keys()].slice(0, Math.max(0, paid.size - 500))) paid.delete(k);
     tables.delete(grp);
   }
+  function cupsTick(t = clock()) {
+    for (const R of [...cupRounds.values()]) try {
+      cupTick(R, t);
+    } catch (e) {
+      log(`golf: tournament round ${R.code} ended: ${e.stack ?? e.message}`);
+      dropCup(R);
+    }
+  }
   /** Every table: its lock window, its party gone, its stake decided. */
   function tick() {
     for (const [grp, T] of [...tables]) {
@@ -153,7 +171,93 @@ export function createGolf({ db, clock = Date.now, random = Math.random, caddies
       else if (!T.tick() && !q.group.all(grp).length) dropTable(grp, "the party emptied");
     }
   }
-  let timer = null;
+  let timer = null, cupTimer = null;
+
+  /* ---------- a tournament's round (cupgame.mjs) ---------- */
+  const cupRounds = new Map(); // the party's code → R { code, level, on, until, overAt, next: { a computer golfer's round: its next swing }, cup }
+  const shelf = createShelf({ db, game: "golf", clock, log });
+  const keepCups = () => shelf.save([...cupRounds.values()].map((R) => ({ code: R.code, state: { R } })));
+  function openCup({ key, seats, level }) {
+    const t = clock(), { code } = newGroup();
+    issued.delete(code);
+    const R = { code, level: GOLFERS[level] ? level : "normal", on: false, until: 0, overAt: 0, next: {}, cup: cupOf({ key, seats }, t) };
+    cupRounds.set(code, R);
+    const ids = [...caddyIds];
+    for (const s of cupNpcs(R)) {
+      const { id } = addRound({ account: 0, name: s.name }, { grp: code, caddy: ids[Math.floor(random() * ids.length)] ?? "sendy", bag: DEFAULT_BAG, holes: GOLF.cupHoles, go: 0 });
+      R.cup.who[id] = s.seat;
+      R.next[id] = 0;
+    }
+    keepCups();
+    return code;
+  }
+  /** One of the tournament's own, on the 1st tee: a new round, or theirs back (their pass is their way back to it). */
+  function startCup(R, who, o, g) {
+    if (cupNo(R, who)) fail(403, NOT_YOURS);
+    const mine = g.find((r) => R.cup.who[r.id] === who.cup.seat), t = clock();
+    if (mine) return rejoin(mine, g, null);
+    const bag = [...new Set(Array.isArray(o.bag) ? o.bag.map(String) : DEFAULT_BAG)].filter((c) => CLUB.has(c)).slice(0, BAG_MAX);
+    const r = addRound(who, { grp: R.code, caddy: caddyIds.has(o.caddy) ? o.caddy : [...caddyIds][0] ?? "sendy", bag: bag.length ? bag : DEFAULT_BAG, holes: GOLF.cupHoles, go: R.on ? t : 0 });
+    cupIn(R, r.id, who);
+    keepCups();
+    return r;
+  }
+  function cupTick(R, t) {
+    if (R.overAt) return t - R.overAt > CUPGAME.afterMs ? dropCup(R) : undefined;
+    const rows = q.groupAll.all(R.code), people = rows.filter((r) => !(r.id in R.next));
+    if (!R.on) {
+      const here = people.filter((r) => r.state === 0 && t - r.seen < 10_000).length;
+      if (cupEmpty(R, here, t)) return cupOver(R, [], cups), dropCup(R);
+      if (!cupReady(R, here, t)) return;
+      Object.assign(R, { on: true, until: t + GOLF.cupMs });
+      q.go.run(t, t, R.code);
+      cupOn(R, GOLF.cupMs, cups, t);
+      for (const id of Object.keys(R.next)) R.next[id] = t + (4 + random() * 8) * 1000;
+      return keepCups();
+    }
+    const late = t >= R.until, playing = people.some((r) => r.state === 0 && t - Math.max(r.seen, r.updated) < GOLF.cupGoneMs);
+    // (the people are done: the computer golfers play in, a few swings at a time)
+    for (const r of rows) if (r.id in R.next) for (let k = 0; k < (playing ? 1 : 3) && (!playing || t >= R.next[r.id]); k++) {
+      const now = q.get.get(r.id), [, , , a, b] = GOLFERS[R.level];
+      if (now.state !== 0) break;
+      play(now, null, npcSwing(now, R.level), t);
+      R.next[r.id] = t + (a + random() * (b - a)) * 1000;
+    }
+    const after = q.groupAll.all(R.code);
+    if (!late && (playing || after.some((r) => r.id in R.next && r.state === 0))) return;
+    // fewest strokes; one who left has no place; a hole not finished is a full GOLF.maxStrokes
+    const list = after.map((r) => { const s = JSON.parse(r.scores); return { seat: cupSeatOf(R, r.id), out: r.state === 2, strokes: s.reduce((x, v) => x + v, 0) + (r.holes - s.length) * GOLF.maxStrokes }; });
+    for (const r of after) if (r.state === 0) q.save.run(r.hole, r.strokes, r.scores, r.ball, 2, null, t, t, r.id);
+    R.overAt = t;
+    cupOver(R, cupRank(list, (a, b) => a.strokes - b.strokes), cups);
+    keepCups();
+  }
+  function dropCup(R) {
+    const t = clock();
+    for (const r of q.group.all(R.code)) q.save.run(r.hole, r.strokes, r.scores, r.ball, 2, null, t, t, r.id);
+    cupRounds.delete(R.code);
+    keepCups();
+  }
+  /** A computer golfer's swing: the caddy's club and line, off by as much as its level is. */
+  function npcSwing(r, level) {
+    const [line, pace, strike] = GOLFERS[level], ball = JSON.parse(r.ball), wind = JSON.parse(r.winds)[r.hole], hole = C.holes[r.hole], pin = hole.pin;
+    const off = () => random() + random() + random() - 1.5; // (about a bell: ±1.5, most of it within ±0.5)
+    const read = caddyRead(C, hole, ball, JSON.parse(r.bag), wind);
+    if (read.club === "P") {
+      // a few looks at it: where a putt that way at that pace stops, and as much the other way (a foot past the cup is right)
+      let aim = read.aim, d = read.dist + 0.3;
+      const ux = Math.sin(aim), uz = Math.cos(aim), want = read.dist + 0.3;
+      for (let k = 0; k < 3; k++) {
+        const rest = playShot(C, { ...ball }, { club: "P", aim, power: Math.sqrt(Math.max(0.05, d) / 32), acc: 0 }, null, wind, () => 0.5).rest;
+        const x = rest.x - ball.x, z = rest.z - ball.z, along = x * ux + z * uz, across = x * uz - z * ux;
+        aim -= Math.atan2(across, Math.max(0.3, along)) * 0.9;
+        d = Math.max(0.1, Math.min(38, d * Math.max(0.5, Math.min(2, want / Math.max(0.1, along)))));
+      }
+      return { club: "P", aim: aim + off() * line * 0.5, power: Math.min(1.1, Math.sqrt(d / 32) * (1 + off() * pace * 0.8)), acc: off() * strike * 0.6 };
+    }
+    const c = CLUB.get(read.club), far = (c.carry + c.total) / 2;
+    return { club: c.id, aim: read.aim + off() * line, power: Math.max(0.12, Math.min(1.05, (read.plays / far) * (1 + off() * pace))), acc: off() * strike };
+  }
   const teeBall = (h) => ({ x: C.holes[h].tee.x, z: C.holes[h].tee.z, lie: "tee" });
   /** Who of a team swings next: the one who didn't last (the round's own player first); null (either) once nobody has
    *  swung for turnIdleMs, so a partner who went quiet holds nobody up. */
@@ -184,6 +288,8 @@ export function createGolf({ db, clock = Date.now, random = Math.random, caddies
       g = q.groupAll.all(grp);
       // a new party's code is one newGroup() just gave out (used once); any other code is a party to join, so that
       // "start" with a guessed code is a guess like any other (the route counts the misses: codemiss.mjs)
+      const cupR = cupRounds.get(grp);
+      if (cupR) return startCup(cupR, who, o, g);
       const made = !o.join && !g.length && t - (issued.get(grp) ?? -Infinity) <= ISSUED_MS;
       issued.delete(grp);
       if (!made && !g.length) fail(404, isCode(grp) ? `no party has the code ${grp}: check the letters, or start your own` : CODE_WORDS);
@@ -210,6 +316,10 @@ export function createGolf({ db, clock = Date.now, random = Math.random, caddies
       if (sides.length >= GOLF.sidesMax) team = sides.find((x) => !on.some((p) => p.team === x.id))?.id ?? fail(409, `party ${grp} is full`);
       go = started ? t : 0; // it has teed off: you tee off now, on the 1st, and play along (holding nobody up)
     }
+    return addRound(who, { grp, caddy, bag, holes, go, team });
+  }
+  function addRound(who, { grp = null, caddy, bag, holes, go, team = null }) {
+    const t = clock();
     // a wind for each hole: up to 7.5 m/s, any way
     const winds = C.holes.map(() => {
       const s = random() * GOLF.windMax * (0.4 + 0.6 * random()), a = random() * Math.PI * 2;
@@ -260,7 +370,7 @@ export function createGolf({ db, clock = Date.now, random = Math.random, caddies
   /** Whether a party's member (a side: a round, never a partner's seat) may play now: not while the party is still on
    *  the last hole, not while another is away; always, once the party went on without them or has gone quiet. */
   function groupTurn(r) {
-    if (!r.grp) return null;
+    if (!r.grp || cupRounds.has(r.grp)) return null; // (a tournament's: each at their own pace)
     const o = order(r.grp, r);
     if (o.behind.has(r.id) || o.quiet) return null;
     if (r.hole > o.hole) return { wait: true, hole: o.hole };
@@ -294,7 +404,6 @@ export function createGolf({ db, clock = Date.now, random = Math.random, caddies
   };
   function shot(id, token, s) {
     let r = load(id, token), seat = null;
-    const t = clock();
     if (r.team) (seat = r), (r = q.get.get(r.team));
     aims.delete(r.id);
     if (seat?.state === 2) fail(409, "you've left this party");
@@ -304,8 +413,13 @@ export function createGolf({ db, clock = Date.now, random = Math.random, caddies
       if (next != null && next !== mover) fail(409, `${next === r.id ? r.name : mate.name} swings this one: you take turns`);
     }
     if (r.state !== 0) fail(409, "this round is over");
+    if (clock() - r.updated < GOLF.shotGapMs && r.strokes + r.hole > 0) fail(429, "one swing at a time");
+    return play(r, seat, s);
+  }
+  /** The ball of round `r` is hit: `s` the swing, `seat` the partner who took it. */
+  function play(r, seat, s, t = clock()) {
+    const mover = seat?.id ?? r.id;
     if (r.version !== COURSE_VERSION) fail(409, "the course has changed since this round began");
-    if (t - r.updated < GOLF.shotGapMs && r.strokes + r.hole > 0) fail(429, "one swing at a time");
     const bag = JSON.parse(r.bag), club = String(s?.club ?? "");
     if (!bag.includes(club)) fail(400, "that club isn't in your bag");
     const num = (v, lo, hi) => (Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Number(v))) : fail(400, "a swing is numbers"));
@@ -396,11 +510,12 @@ export function createGolf({ db, clock = Date.now, random = Math.random, caddies
       result: { done, winners: done ? standings.filter((x) => x.strokes === best).map((x) => x.id) : [] },
       started,
       hole: o.hole,
-      away: o.away,
-      next: o.away?.length === 1 ? o.names[0] : null,
+      ...(cupRounds.has(g) ? { cup: true } : {}),
+      away: cupRounds.has(g) ? null : o.away,
+      next: o.away?.length === 1 && !cupRounds.has(g) ? o.names[0] : null,
       ...(side ? { turn: side.state === 0 && side.go ? groupTurn(side) : null } : {}),
-      open: !done && !isLocked(g) && people.filter((r) => r.state !== 2).length < GOLF.groupMax,
-      taking: !done && people.filter((r) => r.state !== 2).length < GOLF.groupMax, // (were it unlocked)
+      open: !done && !cupRounds.has(g) && !isLocked(g) && people.filter((r) => r.state !== 2).length < GOLF.groupMax,
+      taking: !done && !cupRounds.has(g) && people.filter((r) => r.state !== 2).length < GOLF.groupMax, // (were it unlocked)
     };
   }
   /** Has the party's host locked it? */
@@ -411,7 +526,7 @@ export function createGolf({ db, clock = Date.now, random = Math.random, caddies
    *  group() gives it. The lock is the party's (golf_locks), so it passes with the host when they quit. */
   function lock(id, token, on) {
     const r = load(id, token);
-    if (!r.grp) fail(400, "a solo round has no party to lock");
+    if (!r.grp || cupRounds.has(r.grp)) fail(400, "a solo round has no party to lock");
     if (hostOf(q.groupAll.all(r.grp)) !== r.id) fail(403, "The party's host locks and unlocks it.");
     if (on === true) q.lock.run(r.grp, clock());
     else q.unlock.run(r.grp);
@@ -425,6 +540,7 @@ export function createGolf({ db, clock = Date.now, random = Math.random, caddies
     const r = load(id, token), t = clock();
     if (!r.grp) fail(400, "a solo round has no room");
     if (r.state !== 0) fail(409, "you've left this party");
+    if (cupRounds.has(r.grp)) return q.seen.run(t, r.id), { party: group(r.grp), round: view(q.get.get(r.id)), anyway: null }; // (it starts by itself)
     if (team !== undefined && !r.go) {
       const on = q.group.all(r.grp);
       if (team) {
@@ -484,7 +600,7 @@ export function createGolf({ db, clock = Date.now, random = Math.random, caddies
   /** The host's pick of what the party plays for (before it tees off): bragging rights, Send Power, or practice $SEND or ETH. */
   async function stake(id, token, kind, amount, blocked = false) {
     const r = load(id, token);
-    if (!r.grp) fail(400, "a solo round plays for bragging rights");
+    if (!r.grp || cupRounds.has(r.grp)) fail(400, "a solo round plays for bragging rights");
     const rows = q.groupAll.all(r.grp);
     if (hostOf(rows) !== r.id) fail(403, "The party's host picks what it plays for.");
     if (rows.some((m) => m.go > 0)) fail(409, "your party has teed off: the next round can play for something");
@@ -509,12 +625,22 @@ export function createGolf({ db, clock = Date.now, random = Math.random, caddies
     run() {
       timer = setInterval(tick, 15_000);
       timer.unref?.();
+      // (a tournament's rounds from before a restart: the clock they had left)
+      for (const { at, state } of shelf.load()) if (state?.R?.cup) cupRounds.set(state.R.code, shiftTimes(state.R, clock() - at));
+      cupTimer = setInterval(cupsTick, 1000);
+      cupTimer.unref?.();
     },
     halt() {
       clearInterval(timer);
+      clearInterval(cupTimer);
+      if (cupTimer) keepCups();
     },
     inParty,
     lock,
+    /** Send Tournaments' side of it (cupgame.mjs). */
+    cup: { games: ["golf"], most: () => GOLF.groupMax, open: openCup, has: (code) => cupRounds.has(code), drop: (code) => cupRounds.has(code) && dropCup(cupRounds.get(code)) },
+    cupsTick,
+    cupHas: (code) => cupRounds.has(readCode(code)),
     locked: (code) => isLocked(readCode(code)),
     C,
     /** For party invites (invites.mjs): a party's Send IDs, how many play, and whether it takes a joiner; null if none. */
@@ -566,10 +692,11 @@ export async function golfRoute(m, req, res, url, who) {
       const name = who.account ? await m.facts.name(who.account).catch(() => `Send ID #${who.account}`) : "Guest";
       // joining by code: wrong codes are counted, per caller and per address (codemiss.mjs). A round of your own that you
       // come back to (its token) is never a guess
-      const guess = Boolean(b.group && !b.round) && m.codeMisses ? (who.account ? [`a${who.account}`, null] : [null, ipTag(req)]) : null;
+      const cup = m.tournaments?.pass(b.cup) ?? null; // (a tournament's player: their pass, tournaments.mjs)
+      const guess = Boolean(b.group && !b.round && !cup) && m.codeMisses ? (who.account ? [`a${who.account}`, null] : [null, ipTag(req)]) : null;
       if (guess && !m.codeMisses.allowed(...guess)) fail(429, CODE_MISSES_TEXT);
       try {
-        return ok(m.golf.start({ account: who.account, name }, b));
+        return ok(m.golf.start({ account: who.account, name: who.account || !cup ? name : cup.name, cup }, b));
       } catch (e) {
         if (guess && e?.status === 404) m.codeMisses.miss(...guess, readCode(b.group));
         throw e;

@@ -37,6 +37,7 @@ import { RULES } from "../public/js/meta/sports/rules/index.js";
 import { LEVEL_IDS, TICK, eloP, sideRating } from "../public/js/meta/sports/core.js";
 import { lineOf } from "../public/js/meta/npc-draft.js";
 import { DRAFT } from "./cast.mjs";
+import { CUPGAME, CUP_OFF, cupEmpty, cupIn, cupLate, cupNo, cupNpcs, cupOf, cupOn, cupOver, cupRank, cupReady, cupSides, seatOf as cupSeatOf } from "./cupgame.mjs";
 import { gameTotal, scorecard } from "../public/js/meta/sports/rules/bowling.js";
 import { spanOf, spanStart } from "../public/js/results/rank.js";
 import { FRAMES, frameGate } from "./frames.mjs";
@@ -63,6 +64,7 @@ function addScoreColumn(db) {
   db.exec("UPDATE sport_players SET score = (SELECT json_extract(m.score, '$[' || sport_players.side || ']') FROM sport_matches m WHERE m.id = sport_players.match) WHERE score IS NULL AND match IN (SELECT id FROM sport_matches WHERE sport = 'bowling' AND size = 1 AND ended IS NOT NULL AND score IS NOT NULL)");
 }
 export const SPORTS = {
+  cupMs: 10 * MIN, // a tournament's match: called as it stands by then
   snapEvery: 1, overMs: 12_000, roomIdleMs: 20 * MIN, rooms: 500, K: 32, inPerSec: 40, opsPerSec: 6, pingMs: 25_000, awayMs: 30_000,
   // of the 500 stadiums, at most this many for games with no Send ID in them (a guest's practice game, a guests'
   // party): the other 350 are always a Send ID's to take. When the guests' share is full, a new guest game takes the
@@ -83,7 +85,7 @@ const KEEP = new Set(["goal", "score", "point", "game", "over", "whistle", "peri
  * @param o.db the net's meta store (store.mjs); the sports tables are made here
  * @param o.codeTaken (code) → the page of another kind of party holding that code ("golf", "colosseum"; true: golf), else false
  */
-export function createSports({ db, clock = Date.now, log = () => {}, random = Math.random, codeTaken = () => false, chain = null, stakesOn = false, stakes = null, looksOf = null, draft = DRAFT, score = () => 0, misses = createCodeMisses({ clock }) } = {}) {
+export function createSports({ db, clock = Date.now, log = () => {}, random = Math.random, codeTaken = () => false, chain = null, stakesOn = false, stakes = null, looksOf = null, draft = DRAFT, score = () => 0, misses = createCodeMisses({ clock }), cups = null } = {}) {
   db.exec(SPORTS_SCHEMA);
   addScoreColumn(db);
   const q = {
@@ -136,7 +138,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
   function view(R) {
     const M = R.match;
     return {
-      code: R.code, sport: R.sport, host: R.host?.id ?? null, size: R.size, level: R.level, phase: R.phase, solo: R.solo, locked: Boolean(R.locked),
+      code: R.code, sport: R.sport, host: R.host?.id ?? null, size: R.size, level: R.level, phase: R.phase, solo: R.solo, locked: Boolean(R.locked), ...(R.cup ? { cup: true } : {}),
       members: R.members.map((p) => ({ id: p.id, name: p.name, side: p.side, ready: p.ready, guest: !p.account, sendId: p.account || null, sendling: p.look ?? null, locked: R.table.isIn(p.account), away: Boolean(p.away), canStake: Boolean(p.account) && !p.blocked })),
       stake: R.table.view(),
       stakes: desk.limits(),
@@ -157,7 +159,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
     for (const p of R.members) send(p, { op: "room", room: v, you: p.id });
   }
   // --- whose stadiums (SPORTS.guestRooms) ----------------------------------------------------------------------------
-  const guestRoom = (R) => R.members.every((p) => !p.account);
+  const guestRoom = (R) => !R.cup && R.members.every((p) => !p.account);
   const quietSince = (R) => R.active ?? R.touched;
   /** The guest game that has gone longest with no input (`quietMs` at least), other than `not`; or null. */
   function quietestGuestRoom(t, quietMs, not = null) {
@@ -225,7 +227,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
     if (R?.members.includes(pl)) return push(R);
     // yours already: with its page's token, or (a Send ID) from any page, once that page has dropped or a match is on
     const token = typeof m.token === "string" && m.token ? hashToken(m.token.slice(0, 64)) : null;
-    const mine = R && ((token && R.members.find((p) => p.token === token)) || (pl.account && R.members.find((p) => p.account === pl.account && (p.away || R.phase === "live"))));
+    const mine = R && ((token && R.members.find((p) => p.token === token)) || (pl.account && R.members.find((p) => p.account === pl.account && (p.away || R.phase === "live"))) || (R.cup && pl.cup?.key === R.cup.key && R.members.find((p) => cupSeatOf(R, p.id) === pl.cup.seat)));
     if (mine) return takePlace(R, mine, pl);
     // wrong codes are counted (codemiss.mjs): past ten in ten minutes a page is told to wait, and nothing about the code
     if (!misses.allowed(...missKeys(pl))) return say(pl, CODE_MISSES_TEXT);
@@ -239,6 +241,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
     // its host locked it ({ op: "lock" }): nobody new gets in (one of its own coming back took their place above)
     if (m.back) return send(pl, { op: "gone", code });
     if (R.locked) return say(pl, PARTY_LOCKED);
+    if (cupNo(R, pl)) return say(pl, cupNo(R, pl));
     if (R.solo) return say(pl, `Party ${code} is a practice game.`);
     if (R.phase === "live") return say(pl, `Party ${code} is in a match: join when it's over.`);
     if (R.members.length >= 2 * R.size) return say(pl, `Party ${code} is full (${R.size} a side).`);
@@ -247,6 +250,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
     letGo(pl, R);
     const count = (s) => R.members.filter((p) => p.side === s).length;
     Object.assign(pl, { room: R, side: count(1) < count(0) ? 1 : 0, ready: false });
+    if (R.cup) cupIn(R, pl.id, pl), (pl.side = R.cup.sides[pl.cup.seat] ?? pl.side);
     R.members.push(pl);
     R.touched = clock();
     giveSeat(R, pl);
@@ -309,6 +313,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
     R.members = R.members.filter((p) => p !== pl);
     if (R.match?.players.has(pl)) npcTakesOver(R, pl);
     pl.room = null;
+    if (R.cup && !R.members.length && R.phase === "room") return; // (a tournament's party waits for its players: cupTick)
     if (!R.members.length) {
       rooms.delete(R.code);
       saveDue = true;
@@ -326,7 +331,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
     maybeStart(R);
   }
   function maybeStart(R) {
-    if (R.phase !== "room" || R.starting || !R.members.length || !R.members.every((p) => p.ready && !p.away)) return;
+    if (R.cup || R.phase !== "room" || R.starting || !R.members.length || !R.members.every((p) => p.ready && !p.away)) return;
     if (R.table.free) return start(R);
     if (!R.table.pot || !R.members.every((p) => R.table.isIn(p.account))) return;
     if (R.members.length < 2) return; // (locked in first: ready, and waiting for a Fren to play)
@@ -370,7 +375,12 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
     const sides = [0, 1].map((s) => R.members.filter((p) => p.side === s).map((p) => ({ key: String(p.id), name: p.name })));
     const S = rules.create({ size: R.size, level: R.level, sides, seed: Math.floor(random() * 2 ** 31) });
     // every NPC place: a Sendy Universe NPC from the server's draft, none of them playing anywhere else (their level is the match's)
-    const npcs = S.ath.filter((a) => !a.human);
+    // a tournament's computer players first, each on their own side (in the field, not in goal, where there's a choice)
+    for (const s of cupNpcs(R)) {
+      const free = S.ath.filter((a) => !a.human && !a.npc && a.side === R.cup.sides[s.seat]), a = free.find((x) => x.role !== "gk") ?? free[0];
+      if (a) castAs(a, { id: s.npc, name: s.name });
+    }
+    const npcs = S.ath.filter((a) => !a.human && !a.npc);
     draft.take(castKey(R), npcs.length).forEach((c, k) => castAs(npcs[k], c));
     const ratings = Object.fromEntries(R.members.map((p) => [String(p.id), p.account ? ratingOf(p.account, R.sport) : 1000]));
     const places = (s) => S.ath.filter((a) => a.side === s);
@@ -389,6 +399,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
     R.touched = t;
     Object.assign(R, { heldAt: null, waitTill: 0, goAt: 0 });
     push(R);
+    cupOn(R, SPORTS.cupMs, cups, t);
     log(`sports: match ${id} (${R.code}): ${R.sport} ${S.size} a side, ${R.level}, ${R.members.length} human(s)`);
   }
   /** The room's hold on the draft (the room itself, one match at a time: unique on this server, whatever its code). */
@@ -462,8 +473,18 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
     if (!every) for (const side of [0, 1]) if (!rows.some((x) => x.side === side)) rows.push({ id: `npcs${side}`, account: null, name: `${side ? "Away" : "Home"} NPCs`, side, npc: true, score: null, xp: 0 });
     return rows;
   }
+  /** The match as a tournament scores it: a bowler by their own game, everyone else by their side's result. */
+  function cupRows(R, M, res) {
+    if (!R.cup) return [];
+    const mine = (a, i) => ({ ...(a.npc && !a.human && !M.bench.has(a.key) ? { npc: a.npc } : { id: Number(a.key) }), side: a.side, pins: R.sport === "bowling" ? gameTotal(M.S.rolls[a.i ?? i] ?? []) : 0 });
+    const rows = M.S.ath.map(mine).filter((r) => r.npc || R.members.some((p) => p.id === r.id));
+    const won = (r) => (res.winner === -1 || r.side === res.winner ? 1 : 0);
+    return cupRank(rows, R.sport === "bowling" ? (a, b) => b.pins - a.pins : (a, b) => won(b) - won(a));
+  }
   function finish(R) {
-    const M = R.match, res = RULES[R.sport].result(M.S), t = clock();
+    const M = R.match, t = clock(), at = RULES[R.sport].result(M.S), [x, y] = at.score;
+    // (a tournament's match called on time: the score as it stands)
+    const res = M.S.over ? at : { ...at, over: true, winner: x === y ? -1 : x > y ? 0 : 1, line: `${x}–${y} (time)` };
     draft.release(castKey(R));
     // one of the winning side's NPCs has a word (a draw: anyone's)
     const cheer = M.S.ath.filter((a) => a.npc && (res.winner === -1 || a.side === res.winner)), who = cheer.length ? draft.byId(cheer[Math.floor(random() * cheer.length)].npc) : null, said = lineOf(who, random);
@@ -490,6 +511,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
       for (const p of R.members) send(p, { op: "stakes", stakes: msg });
     });
     for (const p of R.members) send(p, { op: "over", res, sport: R.sport, players, ...(stakes ? { stakes } : {}), ...(bark ? { bark } : {}) });
+    cupOver(R, cupRows(R, M, res), cups);
     R.last = { line: res.line, winner: res.winner, score: res.score, ...(stakes ? { stakes } : {}) };
     R.match = null;
     R.phase = "over";
@@ -569,11 +591,40 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
     draft.adopt(castKey(R), M.S.ath.map((a) => a.npc).filter(Boolean));
     Object.assign(R, { heldAt: t, waitTill: t + HOLD.waitMs, goAt: 0 });
   }
+  /** A tournament's party (cupgame.mjs) before and after its match: off when everyone's in, away once they've had the results. */
+  function cupTick(R, t) {
+    const n = R.members.filter((p) => !p.away).length;
+    if (R.phase === "over") return t - R.overAt > CUPGAME.afterMs ? shut(R) : undefined;
+    if (cupEmpty(R, n, t)) return cupOver(R, [], cups), shut(R);
+    if (cupReady(R, n, t)) start(R);
+  }
+  function shut(R) {
+    for (const p of R.members) (p.room = null), send(p, { op: "room", room: null, you: p.id });
+    R.members = [];
+    rooms.delete(R.code);
+    saveDue = true;
+    draft.release(castKey(R));
+    R.table.drop("the party emptied");
+  }
+  /** The most a match of `sport` takes: both sides full. */
+  const cupMost = (sport) => 2 * sizes(sport)[1];
+  function openCup({ game, key, seats, level }) {
+    const t = clock(), each = Math.ceil(seats.length / 2);
+    const cup = { ...cupOf({ key, seats }, t), sides: Object.fromEntries(cupSides(seats, random)) };
+    const R = { code: newCode(), sport: game, host: null, size: clampSize(game, Math.max(sizes(game)[0], each)), level: LEVEL_IDS[["easy", "normal", "hard"].indexOf(level)] ?? "pro", members: [], phase: "room", match: null, solo: false, touched: t, overAt: 0, last: null, cup };
+    R.table = tableFor(R);
+    rooms.set(R.code, R);
+    return R.code;
+  }
   function tick() {
     ticks++;
     const t = clock();
     if (saveDue || t - savedAt > HOLD.saveMs) save(t);
     for (const R of [...rooms.values()]) try {
+      if (R.cup && R.phase !== "live") {
+        cupTick(R, t);
+        continue;
+      }
       // (a match keeps every place till it's over; a waiting room keeps one awayMs)
       if (R.phase !== "live") {
         for (const p of [...R.members]) if (p.away && t - p.awayAt > SPORTS.awayMs) leave(p);
@@ -590,7 +641,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
           const msg = JSON.stringify({ op: "snap", s: rules.snap(M.S), ...(line ? { line } : {}), ...(M.events.length ? { ev: M.events.splice(0) } : {}) });
           for (const p of R.members) send(p, msg);
         }
-        if (M.S.over) finish(R);
+        if (M.S.over || cupLate(R, t)) finish(R);
       } else if (R.phase === "over" && t - R.overAt > SPORTS.overMs) {
         if (R.solo) {
           for (const p of [...R.members]) leave(p), send(p, { op: "room", room: null, you: p.id });
@@ -658,6 +709,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
     }
     if (!bucket(pl, "ops", SPORTS.opsPerSec)) return say(pl, "One thing at a time.");
     const R = pl.room;
+    if (R?.cup && CUP_OFF.has(m.op)) return; // (a tournament's: decided there)
     switch (m.op) {
       case "new":
         return make(pl, m);
@@ -733,7 +785,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
   }
   /** A page's socket: who it is (a Send ID's name, else a guest), then its messages. */
   async function connect(ws, req, identify) {
-    const pl = { id: ++seq, ws, account: 0, name: "Guest", room: null, side: 0, ready: false, closed: false, alive: true, missKey: `sports:${seq}`, ip: req?.socket ? ipTag(req) : null, buckets: { in: { n: SPORTS.inPerSec, at: clock() }, ops: { n: SPORTS.opsPerSec * 2, at: clock() } } };
+    const pl = { id: ++seq, ws, account: 0, name: "Guest", room: null, side: 0, ready: false, closed: false, alive: true, missKey: `sports:${seq}`, ip: req?.socket ? ipTag(req) : null, cup: req?.sendCup ?? null, buckets: { in: { n: SPORTS.inPerSec, at: clock() }, ops: { n: SPORTS.opsPerSec * 2, at: clock() } } };
     players.add(pl);
     const drop = () => {
       if (pl.closed) return;
@@ -764,6 +816,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
       const who = (await identify?.(req)) ?? null;
       if (who?.account) (pl.account = who.account), (pl.name = String(who.name ?? `Send ID #${who.account}`).slice(0, 32));
     } catch {}
+    if (pl.cup && !pl.account) pl.name = pl.cup.name;
     pl.blocked = placeBlocked(placeOf(req));
     send(pl, { op: "hello", you: pl.id, name: pl.name, guest: !pl.account, sendId: pl.account || null, ...(pl.blocked ? { stakesBlocked: true } : {}) });
     // back on a new page of the same sport while its room kept its place: straight back to it
@@ -801,6 +854,8 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
     /** The party code's sport, if a room holds it (the golf page sends a sports code on to its page). */
     find: (code) => rooms.get(normCode(code))?.sport ?? null,
     has: (code) => rooms.has(normCode(code)),
+    /** Send Tournaments' side of it (cupgame.mjs): every sport here. */
+    cup: { games: PLAYABLE, most: cupMost, open: openCup, has: (code) => rooms.has(code), drop: (code) => rooms.has(code) && shut(rooms.get(code)) },
     /** The game `account` (or a page's `token`, with its code) has a place in: { code, sport, live } (mygame.mjs), or null. */
     seatOf(account, code = null, token = null) {
       const R0 = code ? rooms.get(normCode(code)) : null, h = token ? hashToken(String(token).slice(0, 64)) : null;

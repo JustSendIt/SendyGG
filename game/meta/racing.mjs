@@ -34,6 +34,7 @@ import { createCar, speeds, stepCar, wearOff } from "../public/js/meta/circuit/p
 import { NPC_LEVEL_IDS, NPC_MAX, createDriver, npcInput, npcLineup } from "../public/js/meta/circuit/npc.js";
 import { bump } from "../public/js/meta/bump.js";
 import { DRAFT } from "./cast.mjs";
+import { CUPGAME, CUP_OFF, cupEmpty, cupIn, cupLate, cupNo, cupNpcs, cupOf, cupOn, cupOver, cupReady, seatOf as cupSeatOf } from "./cupgame.mjs";
 import { normCode } from "./sports.mjs";
 import { BLOCKED_TEXT, createStakes, placeBlocked, placeOf } from "./stakes.mjs";
 import { CODE_WORDS, PARTY_LOCKED, isCode, makeCode } from "../public/js/partycode.js";
@@ -65,6 +66,7 @@ export const RACING = {
   awayMs: 60_000, // a dropped page's seat is kept this long
   afterWinMs: 45_000,
   maxMs: 12 * MIN,
+  cupMs: 7 * MIN, // …and a tournament's race, two laps
   overMs: 14_000, // the results, then the room again
   roomIdleMs: 20 * MIN,
   emptyMs: 90_000, // nobody's page in it: closed
@@ -85,7 +87,7 @@ const num = (v) => typeof v === "number" && Number.isFinite(v);
  * @param o.db        the net's meta store (store.mjs) for the board, or null
  * @param o.codeTaken (code) → the page of another kind of party holding that code ("golf", "colosseum", a sport's id), else false
  */
-export function createRacing({ db = null, clock = Date.now, log = () => {}, random = Math.random, codeTaken = () => false, draft = DRAFT, score = () => 0, stakes = null, looksOf = null, misses = createCodeMisses({ clock }) } = {}) {
+export function createRacing({ db = null, clock = Date.now, log = () => {}, random = Math.random, codeTaken = () => false, draft = DRAFT, score = () => 0, stakes = null, looksOf = null, misses = createCodeMisses({ clock }), cups = null } = {}) {
   if (db) db.exec(RACING_SCHEMA);
   const q = db
     ? {
@@ -141,7 +143,7 @@ export function createRacing({ db = null, clock = Date.now, log = () => {}, rand
   }
   function view(R) {
     return {
-      code: R.code, host: R.host, course: R.course, laps: R.laps, npcs: R.npcs, level: R.level, phase: R.phase, max: RACING.max, locked: Boolean(R.locked),
+      code: R.code, host: R.host, course: R.course, laps: R.laps, npcs: R.npcs, level: R.level, phase: R.phase, max: RACING.max, locked: Boolean(R.locked), ...(R.cup ? { cup: true } : {}),
       // (each one's chosen Sendling, its look: its Vehicle wrap goes on their car, sendlings/chosen.js)
       members: seatsOf(R).map((s) => ({ id: s.id, name: s.name, guest: !s.account, sendId: s.account || null, locked: R.table.isIn(s.account), ready: Boolean(s.ready), away: !s.pl, car: s.car, racing: Boolean(R.race?.racers.has(s.id)), ...(s.look ? { sendling: s.look } : {}) })),
       watchers: R.watchers.size,
@@ -181,7 +183,7 @@ export function createRacing({ db = null, clock = Date.now, log = () => {}, rand
     return { s, token };
   }
   // --- whose rooms (RACING.guestRooms) ---------------------------------------------------------------------------------
-  const guestRoom = (R) => seatsOf(R).every((s) => !s.account) && [...R.watchers].every((p) => !p.account);
+  const guestRoom = (R) => !R.cup && seatsOf(R).every((s) => !s.account) && [...R.watchers].every((p) => !p.account);
   const quietSince = (R) => R.active ?? R.touched;
   function quietestGuestRoom(t, quietMs, not = null) {
     let out = null;
@@ -263,13 +265,14 @@ export function createRacing({ db = null, clock = Date.now, log = () => {}, rand
     if (m.car) pl.car = cleanCar(m.car);
     // yours already (your page dropped, or you left this tab for another): back in your seat, where you were
     const kept = m.seat ? R.seats.get(Number(m.seat) | 0) : null;
-    const mine = (kept && kept.token === hash(String(m.token ?? "")) ? kept : null) ?? (pl.account ? seatsOf(R).find((s) => s.account === pl.account) : null);
+    const mine = (kept && kept.token === hash(String(m.token ?? "")) ? kept : null) ?? (pl.account ? seatsOf(R).find((s) => s.account === pl.account) : null) ?? (R.cup && pl.cup?.key === R.cup.key ? seatsOf(R).find((s) => cupSeatOf(R, s.id) === pl.cup.seat) : null);
     if (mine) return back(pl, R, mine);
     if (pl.room === R) return push(R);
     if (m.back) return send(pl, { op: "gone", code });
     if (!misses.allowed(...missKeys(pl))) return say(pl, CODE_MISSES_TEXT);
     // its host locked it ({ op: "lock" }): nobody new gets in, to race or to watch (a kept seat came back above)
     if (R.locked) return say(pl, PARTY_LOCKED);
+    if (cupNo(R, pl)) return say(pl, cupNo(R, pl));
     if (!R.table.free && !pl.account) return say(pl, `Party ${code} plays for a stake: sign up (free) to join it, or start a party of your own.`);
     leave(pl);
     letGo(pl, R);
@@ -283,7 +286,9 @@ export function createRacing({ db = null, clock = Date.now, log = () => {}, rand
       return;
     }
     const { s, token } = seatFor(pl, R);
+    cupIn(R, s.id, pl);
     R.emptyAt = 0;
+    if (R.cup && racing(R)) addRacer(R, s, true); // (a tournament's racer, late: straight onto the grid)
     send(pl, { op: "seat", code: R.code, seat: s.id, token });
     push(R);
     if (R.race) send(pl, { op: "race", race: raceView(R) });
@@ -359,7 +364,7 @@ export function createRacing({ db = null, clock = Date.now, log = () => {}, rand
   // --- the start ----------------------------------------------------------------------------------------------------------
   /** Everyone in the room (whose page is there) ready: the race. */
   function maybeStart(R) {
-    if (R.phase !== "room") return;
+    if (R.phase !== "room" || R.cup) return;
     const present = seatsOf(R).filter(here);
     if (!present.length || !present.every((s) => s.ready)) return;
     if (R.table.free) return start(R, present);
@@ -391,7 +396,7 @@ export function createRacing({ db = null, clock = Date.now, log = () => {}, rand
       const line = npcLineup(free.length, random, seats[0]?.car?.id ?? null, null);
       // at the wheel: Sendy Universe NPCs from the server's draft (none racing or playing anywhere else)
       draft.release(R);
-      draft.take(R, line.length).forEach((c, k) => Object.assign(line[k], { name: c.name, cast: c.id }));
+      (R.cup ? cupNpcs(R).map((s) => ({ id: s.npc, name: s.name })) : draft.take(R, line.length)).forEach((c, k) => Object.assign(line[k], { name: c.name, cast: c.id }));
       free.forEach((g, k) => {
         const spec = carById(line[k].car.id), d = createDriver(spec, R.level, random, null, T); // (its pace: the level's share of its own car's limit)
         d.L = { ...d.L, pads: 0 }; // (the Sky Circuit's pads aren't on these courses)
@@ -401,6 +406,7 @@ export function createRacing({ db = null, clock = Date.now, log = () => {}, rand
         race.slots.add(g.n);
       });
     }
+    cupOn(R, RACING.cupMs, cups, race.goAt);
     log(`racing: party ${R.code}: race ${race.n} on ${R.course}, ${racers.size} racing, ${race.npcs.length} NPCs`);
     push(R);
     toRoom(R, { op: "race", race: raceView(R) });
@@ -550,6 +556,7 @@ export function createRacing({ db = null, clock = Date.now, log = () => {}, rand
     saveDue = true; // (a race that's over is never taken up again)
     toRoom(R, { op: "race", race: { ...v, phase: "over" } });
     toRoom(R, { op: "over", last: R.last });
+    cupOver(R, standings(race).map((r) => (r.npc ? { npc: r.x.cast } : { id: r.id, ...(r.x.result?.dnf === "left" ? { place: null } : {}) })), cups);
     log(`racing: party ${R.code}: race ${race.n} over${why ? ` (${why})` : ""}`);
     push(R);
   }
@@ -701,6 +708,25 @@ export function createRacing({ db = null, clock = Date.now, log = () => {}, rand
     }
     rooms.set(code, R);
   }
+  /** A tournament's party (cupgame.mjs) before and after its game: off when everyone's in, away once they've had the results. */
+  function cupTick(R, t) {
+    const present = seatsOf(R).filter(here);
+    if (R.phase === "over") return t - R.overAt > CUPGAME.afterMs ? shut(R) : undefined;
+    if (cupEmpty(R, present.length, t)) return cupOver(R, [], cups), shut(R);
+    if (cupReady(R, present.length, t)) start(R, present);
+  }
+  function shut(R) {
+    for (const p of everyone(R)) Object.assign(p, { room: null, seat: null, watching: false }), send(p, { op: "room", room: null });
+    close(R);
+  }
+  function openCup({ key, seats, level }) {
+    const t = clock();
+    const npcs = seats.filter((s) => s.npc).length;
+    const R = { code: newCode(), host: null, course: COURSE_IDS[Math.floor(random() * COURSE_IDS.length)], laps: 2, npcs, level: NPC_LEVEL_IDS.includes(level) ? level : "normal", phase: "room", seats: new Map(), watchers: new Set(), race: null, last: null, touched: t, overAt: 0, emptyAt: 0, cup: cupOf({ key, seats }, t) };
+    R.table = tableFor(R);
+    rooms.set(R.code, R);
+    return R.code;
+  }
   function tick(t = clock()) {
     if (saveDue || t - savedAt > KEEP.saveMs) save(t);
     for (const R of [...rooms.values()]) try {
@@ -714,6 +740,10 @@ export function createRacing({ db = null, clock = Date.now, log = () => {}, rand
             push(R);
             maybeStart(R);
           }
+      if (R.cup && !racing(R)) {
+        cupTick(R, t);
+        continue;
+      }
       if (!R.seats.size && !R.watchers.size) {
         close(R);
         continue;
@@ -730,7 +760,7 @@ export function createRacing({ db = null, clock = Date.now, log = () => {}, rand
         if (people.length && people.every((x) => x.result)) endRace(R, "everyone home");
         else if (!people.length) endRace(R, "nobody racing");
         else if (race.winAt && t - race.winAt > RACING.afterWinMs) endRace(R, "time");
-        else if (t - race.goAt > RACING.maxMs) endRace(R, "too long");
+        else if (t - race.goAt > RACING.maxMs || cupLate(R, t)) endRace(R, "too long");
         else if (all.length) {
           const rows = [...people.map((x) => [x.seat.id, r2(x.pos.x), r2(x.pos.y), r2(x.pos.z), r2(x.pos.ry), r2(x.pos.vx), r2(x.pos.vz), x.pos.f]), ...npcRows(race)];
           toRoom(R, { op: "st", t, rows });
@@ -774,6 +804,7 @@ export function createRacing({ db = null, clock = Date.now, log = () => {}, rand
     if (!m || typeof m !== "object") return;
     if (!bucket(pl, RACING.opsPerSec)) return m.op === "mv" ? undefined : say(pl, "One thing at a time.");
     const R = pl.room, s = pl.seat;
+    if (R?.cup && CUP_OFF.has(m.op)) return; // (a tournament's: decided there)
     if (R) R.active = clock(); // (its last word from a page: the quietest guest party is the one that makes room)
     switch (m.op) {
       case "mv":
@@ -868,7 +899,7 @@ export function createRacing({ db = null, clock = Date.now, log = () => {}, rand
   }
   /** A page's socket: who it is (a Send ID's name, else a guest), then its messages. */
   async function connect(ws, req, identify) {
-    const pl = { id: ++seq, ws, account: 0, name: "Guest", room: null, seat: null, watching: false, car: null, closed: false, alive: true, missKey: `racing:${seq}`, ip: req?.socket ? ipTag(req) : null, ops: { n: RACING.opsPerSec * 2, at: clock() } };
+    const pl = { id: ++seq, ws, account: 0, name: "Guest", room: null, seat: null, watching: false, car: null, closed: false, alive: true, missKey: `racing:${seq}`, ip: req?.socket ? ipTag(req) : null, cup: req?.sendCup ?? null, ops: { n: RACING.opsPerSec * 2, at: clock() } };
     players.add(pl);
     const drop = () => {
       if (pl.closed) return;
@@ -899,6 +930,7 @@ export function createRacing({ db = null, clock = Date.now, log = () => {}, rand
       const who = (await identify?.(req)) ?? null;
       if (who?.account) (pl.account = who.account), (pl.name = String(who.name ?? `Send ID #${who.account}`).slice(0, 32));
     } catch {}
+    if (pl.cup && !pl.account) pl.name = pl.cup.name;
     pl.blocked = placeBlocked(placeOf(req));
     send(pl, { op: "hello", you: pl.id, name: pl.name, guest: !pl.account, now: clock(), sendId: pl.account || null, ...(pl.blocked ? { stakesBlocked: true } : {}) });
     return pl;
@@ -925,6 +957,8 @@ export function createRacing({ db = null, clock = Date.now, log = () => {}, rand
     rooms,
     /** A party (any phase) holds this code. */
     has: (code) => rooms.has(normCode(code)),
+    /** Send Tournaments' side of it (cupgame.mjs). */
+    cup: { games: ["racing"], most: () => RACING.max, open: openCup, has: (code) => rooms.has(code), drop: (code) => rooms.has(code) && shut(rooms.get(code)) },
     /** The party `account` (or a page's `token`, with its code) has a seat in: { code, live, away } (mygame.mjs), or null. */
     seatOf(account, code = null, token = null) {
       const R0 = code ? rooms.get(normCode(code)) : null, h = token ? hash(String(token).slice(0, 64)) : null;

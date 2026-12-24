@@ -56,7 +56,7 @@ test("lastplay: the Universe, the lands, the Colosseum's party, every sport, gol
   assert.match(src("public/js/meta/world.js"), /S\.started = true;\n    rememberPlay\(LAND \? location\.pathname : "\/world", LAND \? location\.search : ""\);/);
   assert.match(src("public/js/meta/colosseum/lobby.js"), /history\.replaceState\(history\.state, "", u\.pathname \+ u\.search\);\n\s+rememberPlay\(u\.pathname, u\.search\);/);
   assert.match(src("public/js/engine/pagemenu.js"), /\nrememberPlay\(\);/);
-  for (const f of ["public/sendsports/index.html", "public/sendgolf/index.html", "public/sendracing/index.html", "public/sendskiing/index.html", "public/sendsurfing/index.html"]) assert.match(src(f), /src="\/js\/engine\/pagemenu\.js"/, f);
+  for (const f of ["public/sendsports/index.html", "public/sendgolf/index.html", "public/sendracing/index.html", "public/sendskiing/index.html", "public/sendsurfing/index.html", "public/sendtournaments/index.html"]) assert.match(src(f), /src="\/js\/engine\/pagemenu\.js"/, f);
   assert.match(src("public/realm/lib/hub3d.js"), /import\('\/js\/lastplay\.js'\)\.then\(\(m\) => m\.rememberPlay\(\)\)/);
   assert.match(src("public/realm/sea3d/sea.js"), /import\('\/js\/lastplay\.js'\)\.then\(\(m\) => m\.rememberPlay\(\)\)/);
 });

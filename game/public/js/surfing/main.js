@@ -35,6 +35,7 @@ import { lockOf, mountCard } from "../engine/lobbycard.js";
 import { surfingSheet } from "../results/games.js";
 import { SPANS } from "../results/rank.js";
 import { elsewhereHref, goParty, inviteButton, invitedTo, shareLink } from "../meta/invites.js";
+import { cupHere } from "../party/cuppass.js";
 import { dropGame, holdCard, keepAlive, keepGame, keptGame, playing } from "../engine/rejoin.js";
 import { Zen } from "../engine/zen.js";
 import { CODE_EXAMPLE, CODE_LEN, CODE_WORDS, readCode } from "../partycode.js";
@@ -60,7 +61,7 @@ const h = (tag, attrs = {}, ...kids) => {
   return el;
 };
 const norm = readCode;
-const asked = norm(new URLSearchParams(location.search).get("party") ?? "");
+const asked = cupHere()?.party ?? norm(new URLSearchParams(location.search).get("party") ?? ""); // (a tournament's game, a reload of it too: its party)
 const QUALITY = new URLSearchParams(location.search).get("quality");
 const coarse = matchMedia("(pointer: coarse)").matches;
 const COLORS = ["#9ee81f", "#ffffff", "#36d1ff", "#ffb300", "#c6f000", "#ff7a3d", "#a78bff", "#5ce1e6"];

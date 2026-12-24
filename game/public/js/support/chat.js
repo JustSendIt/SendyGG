@@ -11,6 +11,7 @@ const ASKS = {
   golf: ["How do I play golf?", "How do I play with friends?"],
   racing: ["How do I race?", "How do I join a party?"],
   surfing: ["How do I surf a heat?", "How do I join a party?"],
+  tournaments: ["How do tournaments work?", "How do I join a party?"],
   colosseum: ["How do I fight?", "How do I join a party?"],
   citadel: ["What is the Sendlands?", "How do I fight?"],
   kingdomrealm: ["What is the Kingdom Realm?", "How do I farm?"],

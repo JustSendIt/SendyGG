@@ -50,6 +50,7 @@ import { PACE, paced } from "./realm.mjs";
 import { spanOf, spanStart } from "../public/js/results/rank.js";
 import { FRAMES, frameGate } from "./frames.mjs";
 import { CODE_MISSES_TEXT, createCodeMisses, missKeys } from "./codemiss.mjs";
+import { CUPGAME, CUP_OFF, cupEmpty, cupIn, cupNo, cupNpcs, cupOf, cupOn, cupOver, cupRank, cupReady, seatOf as cupSeatOf } from "./cupgame.mjs";
 import { BOT_WEAPONS, CBOT, createMinds, shownHp } from "./colosseum-bots.mjs";
 import { DRAFT } from "./cast.mjs";
 import { lineOf } from "../public/js/meta/npc-draft.js";
@@ -79,7 +80,7 @@ const clampN = (v, lo, hi) => (Number.isFinite(Number(v)) ? Math.max(lo, Math.mi
  * @param o.lookOf    (account) → its active Sendling's look (sendlings.mjs), shown in the ready room
  * @param o.db        the chain's store (the board's table); without one nothing is kept
  */
-export function createColosseum({ db = null, realm = null, pets = null, clock = Date.now, log = () => {}, random = Math.random, codeTaken = () => false, misses = createCodeMisses({ clock }), lookOf = null, score = () => 0, stakes = null, draft = DRAFT } = {}) {
+export function createColosseum({ db = null, realm = null, pets = null, clock = Date.now, log = () => {}, random = Math.random, codeTaken = () => false, misses = createCodeMisses({ clock }), lookOf = null, score = () => 0, stakes = null, draft = DRAFT, cups = null } = {}) {
   const desk = stakes ?? createStakes({ db, clock, log }); // what a party fights for (stakes.mjs)
   const rooms = new Map(); // code → room
   const minds = createMinds({ random });
@@ -125,7 +126,7 @@ export function createColosseum({ db = null, realm = null, pets = null, clock = 
   /** The party as everyone in it sees it. */
   function view(R) {
     return {
-      code: R.code, mode: R.mode, rounds: R.rounds, host: R.host?.id ?? null, phase: R.phase, max: MODES[R.mode].max, locked: Boolean(R.locked), fill: Boolean(R.fill), quick: Boolean(R.quick),
+      code: R.code, mode: R.mode, rounds: R.rounds, host: R.host?.id ?? null, phase: R.phase, max: MODES[R.mode].max, locked: Boolean(R.locked), ...(R.cup ? { cup: true } : {}), fill: Boolean(R.fill), quick: Boolean(R.quick),
       members: R.members.map((p) => ({ id: p.id, name: p.name, team: p.team, ready: p.ready, look: p.look ?? null, sendId: p.account || null, locked: R.table.isIn(p.account), away: Boolean(p.away) })),
       stake: R.table.view(),
       stakes: desk.limits(),
@@ -261,6 +262,9 @@ export function createColosseum({ db = null, realm = null, pets = null, clock = 
     // yours already: a fighter back on a new page takes their own place
     const mine = pl.account && R && !watch && R.members.find((p) => p !== pl && p.account === pl.account && (p.away || m.back));
     if (mine) return takePlace(R, mine, pl);
+    // (a tournament's fighter, a guest too: their pass is their way back)
+    const own = R?.cup && pl.cup?.key === R.cup.key && R.members.find((p) => p !== pl && cupSeatOf(R, p.id) === pl.cup.seat);
+    if (own) return takePlace(R, own, pl);
     if (m.back && pl.room !== R) return send(pl, { op: "gone", code });
     // wrong codes are counted (codemiss.mjs): past ten in ten minutes a page is told to wait, and nothing about the code
     if (pl.room !== R || !R) {
@@ -274,14 +278,15 @@ export function createColosseum({ db = null, realm = null, pets = null, clock = 
     // its host locked it ({ op: "lock" }): nobody new gets in, to fight or to watch. Whoever is in it already may still
     // change seats, and a Send ID fighting in its match comes back (to the stands) when their page dropped
     if (R.locked && pl.room !== R && !(pl.account && R.match?.fighters.has(pl.account))) return say(pl, PARTY_LOCKED);
+    if (cupNo(R, pl)) return say(pl, cupNo(R, pl));
     if (pl.room === R && (watch ? pl.role === "watcher" : pl.role === "fighter")) return push(R);
     if (pl.room === R && R.members.length === 1 && pl.role === "fighter") return say(pl, "You're this party's only fighter: leave it to watch another.");
     if (pl.account && everyone(R).some((p) => p !== pl && p.account === pl.account)) return say(pl, `You're already in party ${code} (another tab?).`);
-    const fight = !watch && pl.account && R.phase === "room" && R.members.length < MODES[R.mode].max && R.members.every((p) => p.account);
+    const fight = R.cup ? !watch && R.phase === "room" : !watch && pl.account && R.phase === "room" && R.members.length < MODES[R.mode].max && R.members.every((p) => p.account);
     if (!watch && !fight && pl.account && opens(R)) return pl.room === R && pl.next ? push(R) : comeIn(R, pl); // (a computer fighter gives up its place)
     if (!watch && !fight) {
       // (a guest, a full party, a fight going on: a seat in the stands instead)
-      say(pl, !pl.account ? "Fighting needs a Send ID: you're watching from the stands." : R.phase !== "room" ? `Party ${code} is mid-fight: you're watching from the stands until it's over.` : `Party ${code} is full: you're watching from the stands.`);
+      say(pl, R.cup ? "The fight's on already: you're watching from the stands." : !pl.account ? "Fighting needs a Send ID: you're watching from the stands." : R.phase !== "room" ? `Party ${code} is mid-fight: you're watching from the stands until it's over.` : `Party ${code} is full: you're watching from the stands.`);
     }
     if (!fight && R.watchers.length >= COLOSSEUM.watchers) return say(pl, `The stands of party ${code} are full.`);
     leave(pl);
@@ -289,6 +294,7 @@ export function createColosseum({ db = null, realm = null, pets = null, clock = 
     if (fight) {
       const count = (t) => R.members.filter((p) => p.team === t).length;
       Object.assign(pl, { room: R, role: "fighter", team: count(1) < count(0) ? 1 : 0, ready: false });
+      if (R.cup) cupIn(R, pl.id, pl), (pl.seat = pl.account ? null : randomUUID());
       R.members.push(pl);
       dress(pl);
     } else {
@@ -312,6 +318,7 @@ export function createColosseum({ db = null, realm = null, pets = null, clock = 
     Object.assign(pl, { id, room: R, role: "fighter", team, ready, again, look: look ?? pl.look, away: false });
     R.members[R.members.indexOf(old)] = pl;
     if (R.host === old) R.host = pl;
+    if (R.cup && !pl.account) pl.seat = randomUUID();
     R.touched = clock();
     const f = R.match?.fighters.get(keyOf(pl));
     if (f) f.pl = pl;
@@ -322,7 +329,7 @@ export function createColosseum({ db = null, realm = null, pets = null, clock = 
   function dropped(pl) {
     const R = pl.room;
     if (!R) return;
-    if (pl.role !== "fighter" || !pl.account) return leave(pl); // (a guest has no way back to a place)
+    if (pl.role !== "fighter" || (!pl.account && !R.cup)) return leave(pl); // (a guest has no way back to a place)
     pl.away = true;
     pl.awayAt = clock();
     if (R.phase === "live" && R.match.stage !== "break") hold(R, pl.awayAt);
@@ -439,6 +446,7 @@ export function createColosseum({ db = null, realm = null, pets = null, clock = 
       f.gone = true;
       if (f.alive) down(R, f, null);
     }
+    if (R.cup && !R.members.length && R.phase === "room") return; // (a tournament's party waits for its players: cupTick)
     if (!R.members.length) {
       for (const w of [...R.watchers]) (w.room = null), say(w, `Party ${R.code} ended: everyone fighting left.`), send(w, { op: "room", room: null, you: w.id });
       return close(R);
@@ -464,7 +472,7 @@ export function createColosseum({ db = null, realm = null, pets = null, clock = 
     return "";
   }
   function maybeStart(R) {
-    if (R.phase !== "room" || !R.members.length || !R.members.every((p) => p.ready && !p.away) || blocked(R)) return;
+    if (R.cup || R.phase !== "room" || !R.members.length || !R.members.every((p) => p.ready && !p.away) || blocked(R)) return;
     if (R.table.free) return start(R);
     if (R.table.starting || !R.members.every((p) => R.table.isIn(p.account))) return;
     R.table.begin(R.members.map((p) => ({ account: p.account, name: p.name }))).then((ok) => {
@@ -485,7 +493,7 @@ export function createColosseum({ db = null, realm = null, pets = null, clock = 
     for (const p of R.members) fighters.set(keyOf(p), { ...fighter0(), key: String(keyOf(p)), account: keyOf(p), id: p.id, name: p.name, team: md.teams ? p.team : 0, pl: p });
     // the empty places: the Universe's own NPCs, as strong as the strongest person here (fifteen or so of their blows)
     draft.release(castKey(R));
-    const seats = toFill(R), cast = draft.take(castKey(R), seats.length), byConn = new Map();
+    const own = cupNpcs(R).map((s) => ({ id: s.npc, name: s.name, colors: s.colors })), seats = R.cup ? own.map(() => 0) : toFill(R), cast = R.cup ? own : draft.take(castKey(R), seats.length), byConn = new Map();
     const caps = R.members.map((p) => (p.account ? realm?.hitCap?.(p.account) : COLOSSEUM.guestCap) ?? COLOSSEUM.guestCap);
     const hp = Math.round(clampN((Math.max(...caps) / FIGHT.capMult) * 16, 130, COLOSSEUM.maxHp)), arms = Math.floor(random() * BOT_WEAPONS.length);
     cast.forEach((c, k) => {
@@ -507,6 +515,7 @@ export function createColosseum({ db = null, realm = null, pets = null, clock = 
     Object.assign(R, { heldAt: null, goAgain: 0 });
     push(R);
     nextRound(R);
+    cupOn(R, R.rounds * (ROUND_MS + 8000), cups, clock());
     log(`colosseum: party ${R.code} fights: ${R.mode}, ${fighters.size} fighters, best of ${R.rounds}`);
   }
   function nextRound(R) {
@@ -607,6 +616,11 @@ export function createColosseum({ db = null, realm = null, pets = null, clock = 
     const stakes = R.table.finish(M.winner === "draw" ? [] : [...M.fighters.values()].filter((f) => sideOf(R, f) === M.winner).map((f) => f.account), (msg) => {
       for (const p of everyone(R)) send(p, { op: "stakes", stakes: msg });
     });
+    if (R.cup) {
+      // (a round won first, then takedowns, then the blows landed)
+      const rows = [...M.fighters.values()].map((f) => ({ ...(f.npc ? { npc: f.npc } : { id: f.id }), out: f.gone, won: M.winner === "draw" ? 0 : Number(sideOf(R, f) === M.winner), wins: f.wins, kos: f.kos, dmg: Math.round(f.dmg) }));
+      cupOver(R, cupRank(rows, M.fighters.size === 2 ? (a, b) => b.won - a.won : (a, b) => b.won - a.won || b.wins - a.wins || b.kos - a.kos || b.dmg - a.dmg), cups);
+    }
     for (const p of everyone(R)) send(p, { op: "over", res, ...(stakes ? { stakes } : {}) });
     R.last = { line: res.line, winner: res.winner };
     for (const f of M.fighters.values()) if (f.npc) bye(R, f);
@@ -798,11 +812,36 @@ export function createColosseum({ db = null, realm = null, pets = null, clock = 
 
   // --- the clock ------------------------------------------------------------------------------------------------------
   let lastTick = 0;
+  /** A tournament's party (cupgame.mjs) before and after its fight: off when everyone's in, away once they've had the results. */
+  function cupTick(R, t) {
+    const n = R.members.filter((p) => !p.away).length;
+    if (R.phase === "over") return t - R.overAt > CUPGAME.afterMs ? shut(R) : undefined;
+    if (cupEmpty(R, n, t)) return cupOver(R, [], cups), shut(R);
+    if (cupReady(R, n, t)) start(R);
+  }
+  function shut(R) {
+    for (const p of everyone(R)) (p.room = null), send(p, { op: "room", room: null, you: p.id });
+    close(R);
+  }
+  const CUP_SHARP = { easy: FIRST_LEVEL, normal: 0.45, hard: 0.85 };
+  function openCup({ key, seats, level }) {
+    const t = clock();
+    if (rooms.size >= COLOSSEUM.rooms) fail(503, "The Colosseum is full just now");
+    const R = { code: newCode(), host: null, mode: seats.length === 2 ? "duel" : "ffa", rounds: 3, members: [], watchers: [], phase: "room", match: null, touched: t, overAt: 0, last: null, fill: false, quick: false, level: CUP_SHARP[level] ?? CUP_SHARP.normal, cup: cupOf({ key, seats }, t) };
+    R.table = tableFor(R);
+    rooms.set(R.code, R);
+    hookRoom(R);
+    return R.code;
+  }
   function tick() {
     const t = clock(), dt = lastTick ? Math.min(2000, t - lastTick) : 0;
     lastTick = t;
     if (saveDue || t - savedAt > KEEP.saveMs) save(t);
     for (const R of [...rooms.values()]) try {
+      if (R.cup && R.phase !== "live") {
+        cupTick(R, t);
+        continue;
+      }
       if (R.phase === "live") {
         if (waits(R, t, dt)) continue;
       } else for (const p of [...R.members]) if (p.away && t - Math.max(p.awayAt, R.overAt ?? 0) > COLOSSEUM.awayMs) leave(p);
@@ -845,6 +884,7 @@ export function createColosseum({ db = null, realm = null, pets = null, clock = 
     if (!m || typeof m !== "object") return;
     if (!bucket(pl, COLOSSEUM.opsPerSec)) return say(pl, "One thing at a time.");
     const R = pl.room;
+    if (R?.cup && CUP_OFF.has(m.op)) return; // (a tournament's: decided there)
     switch (m.op) {
       case "new":
         return void make(pl, m);
@@ -928,7 +968,7 @@ export function createColosseum({ db = null, realm = null, pets = null, clock = 
   }
   /** A page's socket: who it is (a Send ID's name, else a guest), then its messages. */
   async function connect(ws, req, identify) {
-    const pl = { id: ++seq, ws, account: 0, name: "Guest", room: null, role: null, team: 0, ready: false, closed: false, alive: true, missKey: `colosseum:${seq}`, ip: req?.socket ? ipTag(req) : null, ops: { n: COLOSSEUM.opsPerSec * 2, at: clock() } };
+    const pl = { id: ++seq, ws, account: 0, name: "Guest", room: null, role: null, team: 0, ready: false, closed: false, alive: true, missKey: `colosseum:${seq}`, ip: req?.socket ? ipTag(req) : null, cup: req?.sendCup ?? null, ops: { n: COLOSSEUM.opsPerSec * 2, at: clock() } };
     players.add(pl);
     const drop = () => {
       if (pl.closed) return;
@@ -959,6 +999,7 @@ export function createColosseum({ db = null, realm = null, pets = null, clock = 
       const who = (await identify?.(req)) ?? null;
       if (who?.account) (pl.account = who.account), (pl.name = String(who.name ?? `Send ID #${who.account}`).slice(0, 32));
     } catch {}
+    if (pl.cup && !pl.account) pl.name = pl.cup.name;
     pl.blocked = placeBlocked(placeOf(req));
     send(pl, { op: "hello", you: pl.id, name: pl.name, guest: !pl.account, sendId: pl.account || null, ...(pl.blocked ? { stakesBlocked: true } : {}) });
     return pl;
@@ -985,6 +1026,8 @@ export function createColosseum({ db = null, realm = null, pets = null, clock = 
     rooms,
     /** A party (any phase) holds this code. */
     has: (code) => rooms.has(normCode(code)),
+    /** Send Tournaments' side of it (cupgame.mjs). */
+    cup: { games: ["colosseum"], most: () => MODES.ffa.max, open: openCup, has: (code) => rooms.has(code), drop: (code) => rooms.has(code) && shut(rooms.get(code)) },
     /** The party `account` fights in: { code, live, away } (mygame.mjs), or null. */
     seatOf(account) {
       const R = account ? [...rooms.values()].find((x) => x.members.some((p) => p.account === account)) : null;

@@ -16,6 +16,7 @@ import { trapFocus } from "../engine/focus.js";
 import { packColors } from "./sendlings/data.js";
 import { ICON } from "./icons.js";
 import { SPORT_PAGES } from "../routes.js";
+import { cupHere } from "../party/cuppass.js";
 import { CODE_EXAMPLE, CODE_LEN, CODE_WORDS, readCode } from "../partycode.js";
 
 const NET = (() => {
@@ -171,16 +172,17 @@ async function block(inv) {
 /** On to a party's page: the app's own page change (the launch pad isn't asked again in this visit); the page joins the
  * party as it opens (invitedTo), no Join to tap again. */
 const JOIN = "send.invite.join";
-export function goParty(href, join = true) {
+export function goParty(href, join = true, { replace = false } = {}) {
   try {
     sessionStorage.setItem(JOIN, join ? /party=([A-Z]{4,6})\b/.exec(href)?.[1] ?? "" : ""); // (a full or started one: its page offers the stands)
     window.SendyPad?.hop?.();
   } catch {}
-  location.assign(href);
+  location[replace ? "replace" : "assign"](href); // (replace: Back never leads into a game that's over)
 }
 /** A party page's question as it opens: did an invite's Join bring you here for this code? (true once) */
 export function invitedTo(code) {
   try {
+    if (code && cupHere()?.party === code) return true; // (a tournament's game: straight in, a reload too)
     if (!code || sessionStorage.getItem(JOIN) !== code) return false;
     sessionStorage.removeItem(JOIN);
     return true;
@@ -329,7 +331,7 @@ export async function findParty(raw) {
 }
 /** A party server's `elsewhere` (a code another game's): that game's page for it. */
 export function elsewhereHref(m) {
-  const word = ["golf", "colosseum", "racing", "skiing", "surfing", "royale", "skate"].includes(m.page) ? m.page : SPORT_PAGES[m.sport ?? m.page] ?? null;
+  const word = ["golf", "colosseum", "racing", "skiing", "surfing", "royale", "skate", "tournaments"].includes(m.page) ? m.page : SPORT_PAGES[m.sport ?? m.page] ?? null;
   return word ? `/${word}?party=${m.code}` : null;
 }
 /** Shares a party's link: a phone's share sheet, else the clipboard, else the link in words. */

@@ -5,7 +5,8 @@
  * moves (no faster than a run, no higher than a jump over the last floor, never through a wall), over floors and stairs
  * as well as the ground.
  *
- *   const M = createArenaMatch({ id, seed, mode, map, people: [{ pid, name, party, look }], botNames, fill })
+ *   const M = createArenaMatch({ id, seed, mode, map, people: [{ pid, name, party, look }], botNames, fill, bots })
+ *                       (bots: a tournament's own computer players by name, in place of the empty seats')
  *   M.input(pid, msg)   mv, shot, reload, slot, pick, kit (your kit from your next spawn: now, in a freeze), act (held:
  *                       plant or defuse the charge), leave
  *   M.tick(dt) · M.out(pid) · M.hello(pid) · M.over (null, or { winner, places, t, score })
@@ -40,7 +41,7 @@ const str = (v) => (typeof v === "string" ? v.slice(0, 64) : typeof v === "numbe
 const vec3 = (a) => (Array.isArray(a) && a.length === 3 ? a.map(num) : null);
 const r2 = (v) => Math.round(v * 100) / 100;
 
-export function createArenaMatch({ id, seed = 1, mode = "tdm", map: mapId, people = [], botNames = [], fill = true }) {
+export function createArenaMatch({ id, seed = 1, mode = "tdm", map: mapId, people = [], botNames = [], fill = true, bots: named = null }) {
   const MODE = MODES[mode];
   if (!MODE) throw new Error(`no arena mode "${mode}"`);
   const map = arenaMap(ARENAS[mapId] ? mapId : ARENA_IDS[0]), W = worldOf(map);
@@ -76,10 +77,12 @@ export function createArenaMatch({ id, seed = 1, mode = "tdm", map: mapId, peopl
       const t = (size[0] <= size[1] ? [0, 1] : [1, 0]).find((k) => size[k] + g.length <= MODE.size);
       for (const h of g) { const team = t ?? (size[0] <= size[1] ? 0 : 1); newPlayer(h, team); size[team]++; }
     }
-    if (fill) for (const t of [0, 1]) while (size[t] < MODE.size) (newPlayer({ pid: `bot${n}`, name: botName(), bot: true }, t), size[t]++);
+    if (named) for (const name of named) { const t = size[0] <= size[1] ? 0 : 1; newPlayer({ pid: `bot${n++}`, name, bot: true }, t); size[t]++; }
+    else if (fill) for (const t of [0, 1]) while (size[t] < MODE.size) (newPlayer({ pid: `bot${n}`, name: botName(), bot: true }, t), size[t]++);
   } else {
     people.forEach((h, i) => newPlayer(h, i));
-    if (fill) while (all.length < MODE.size) newPlayer({ pid: `bot${n}`, name: botName(), bot: true }, all.length);
+    if (named) for (const name of named) newPlayer({ pid: `bot${n++}`, name, bot: true }, all.length);
+    else if (fill) while (all.length < MODE.size) newPlayer({ pid: `bot${n}`, name: botName(), bot: true }, all.length);
   }
 
   /* ---------- the floor (dropped guns) and the broadcast ---------- */
@@ -535,7 +538,7 @@ export function createArenaMatch({ id, seed = 1, mode = "tdm", map: mapId, peopl
     G.phase = "over";
     G.act = null;
     const order = standings();
-    const places = order.map((p, i) => ({ pid: p.pid, name: p.name, bot: p.bot, team: p.team, place: placeOf(p, winner, i), kills: p.kills, deaths: p.deaths, score: scoreOf(p), obj: p.obj, dmg: Math.round(p.dmg) }));
+    const places = order.map((p, i) => ({ pid: p.pid, name: p.name, bot: p.bot, team: p.team, place: placeOf(p, winner, i), ...(p.gone ? { gone: true } : {}), kills: p.kills, deaths: p.deaths, score: scoreOf(p), obj: p.obj, dmg: Math.round(p.dmg) }));
     M.over = { winner, places, t: M.t, score: G.score?.slice() ?? null };
     say({ t: "end", winner, sc: G.score?.slice() ?? null, places: places.slice(0, 12) });
     for (const p of all) if (!p.bot && !p.final) tell(p, result(p, winner));

@@ -10,6 +10,7 @@
  *              GET /api/rh/surfing                     Send Surfing's parties (surfing.mjs)
  *              GET /api/rh/royale                      Send Royale's lobbies, parties and matches (royale.mjs)
  *              GET /api/rh/skate                       Sendy Skate's park and island rooms, parties and sessions (skate.mjs)
+ *              GET /api/rh/tournaments                 Send Tournaments: 3, 5 or 10 of those games, one table (tournaments.mjs)
  *   HTTP       /api/rh/meta/...                        the world's own progress (routes.mjs)
  *              POST /api/rh/meta/weather                the player's local weather (weather.mjs: every chain's, no half needed)
  *              /api/rh/npc...                          the NPCs (npc/routes.mjs, npc/brain.mjs)
@@ -62,6 +63,7 @@ import { createColosseum } from "./colosseum.mjs";
 import { createPets } from "./pets.mjs";
 import { createRacing } from "./racing.mjs";
 import { createSurfing } from "./surfing.mjs";
+import { createTournaments } from "./tournaments.mjs";
 import { createSkiing } from "./skiing.mjs";
 import { createRoyale } from "./royale.mjs";
 import { createSkate } from "./skate.mjs";
@@ -87,6 +89,8 @@ import { pongGuard } from "./frames.mjs";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const isMetaPath = (p) => p.startsWith("/api/rh/meta/") || p === "/api/rh/npc" || p.startsWith("/api/rh/npc/");
 
+/** The games with a socket of their own (so a match never takes you out of the world or back): /api/rh/<name>, the half's own server of that name. */
+export const GAME_SOCKETS = new Set(["sports", "colosseum", "racing", "skiing", "surfing", "royale", "skate", "tournaments"].map((x) => `/api/rh/${x}`));
 /**
  * @param o.rh             game/sendrh's createRh() (its `net(name)` accessor)
  * @param o.root           the project folder
@@ -190,25 +194,38 @@ export function createMeta({ rh, root, log = (...a) => console.log(`[meta ${new 
     const codeMisses = createCodeMisses({ clock }); // wrong party codes, counted across every game's sockets and Send Golf's route (codemiss.mjs)
     // what any party plays for (stakes.mjs): Send Power (SendRH.com's, through the gate), practice $SEND and ETH (the diamond's pots)
     const stakes = createStakes({ db, chain: n.chain, stakesOn: net === "local", power: net === "local" ? power : null, clock, log });
-    const sports = createSports({ db, clock, log, stakes, misses: codeMisses, codeTaken: (c) => (golf.group(c).members.length > 0 ? "golf" : colosseum.has(c) ? "colosseum" : racing?.has(c) ? "racing" : skiing?.has(c) ? "skiing" : royale?.has(c) ? "royale" : skate?.has(c) ? "skate" : surfing?.has(c) ? "surfing" : false), looksOf: (a) => sendlings.lookOf(a), score }); // Send Sports (sports.mjs): every sport's party rooms by code, their matches at 30 Hz, the ratings; its tables live in this store
-    const golf = createGolf({ db, clock, log, score, stakes, caddies: npcs.filter((x) => !x.home.land).map((x) => ({ id: x.id, name: x.name })), codeTaken: (c) => sports.has(c) || colosseum.has(c) || Boolean(racing?.has(c)) || Boolean(skiing?.has(c)) || Boolean(royale?.has(c)) || Boolean(skate?.has(c)) || Boolean(surfing?.has(c)) }); // Send Golf (golf.mjs): rounds, every shot played here, the leaderboard
+    // one code space for every game's parties (partycode.js): whose a code is already, if anyone's but `me`'s. (a sports
+    // code: its sport, whose page the joiner goes to)
+    const holds = {
+      golf: (c) => golf.cupHas(c) || golf.group(c).members.length > 0, colosseum: (c) => colosseum?.has(c), racing: (c) => racing?.has(c), skiing: (c) => skiing?.has(c), royale: (c) => royale?.has(c),
+      skate: (c) => skate?.has(c), surfing: (c) => surfing?.has(c), tournaments: (c) => tournaments?.has(c), sports: (c) => sports.find(c),
+    };
+    const takenBut = (me) => (c) => {
+      for (const [game, has] of Object.entries(holds)) if (game !== me) { const at = has(c); if (at) return at === true ? game : at; }
+      return false;
+    };
+    const cups = { begun: (key, ms) => tournaments?.begun(key, ms), over: (key, places) => tournaments?.over(key, places) }; // (a game Send Tournaments sent its players to is over: cupgame.mjs)
+    const sports = createSports({ db, clock, log, stakes, misses: codeMisses, codeTaken: takenBut("sports"), cups, looksOf: (a) => sendlings.lookOf(a), score }); // Send Sports (sports.mjs): every sport's party rooms by code, their matches at 30 Hz, the ratings; its tables live in this store
+    const golf = createGolf({ db, clock, log, score, stakes, caddies: npcs.filter((x) => !x.home.land).map((x) => ({ id: x.id, name: x.name })), codeTaken: takenBut("golf"), cups }); // Send Golf (golf.mjs): rounds, every shot played here, the leaderboard
     const circuit = createCircuit({ db, clock, log, score }); // the Send Sky Circuit (circuit.mjs): laps, races, the fastest-lap board; its table lives in this store
     const peak = createPeak({ db, sky, clock, log, score }); // the Send Spire (peak.mjs): BASE jumps from kept moves, the lowest-safe-pull board; its table lives in this store
     const moonFlags = createMoonFlags({ db, sky, clock }); // flags on the Send Moon (moonflags.mjs): first visits, one flag per Send ID; its tables live in this store
     const sendlings = createSendlings({ db, chain: n.chain, cursor: () => n.indexer?.cursor?.() ?? null, clock, log });
     const unlisten = n.listen ? n.listen(sendlings.onLog) : () => {};
-    let colosseum = null, racing = null, skiing = null, royale = null, skate = null, surfing = null;
+    let colosseum = null, racing = null, skiing = null, royale = null, skate = null, surfing = null, tournaments = null;
     const pets = createPets({ lookOf: (a) => sendlings.lookOf(a), clock }); // pets in fights (pets.mjs): one judge, one cooldown per pet, for every place that fights
     // players' reports of other players (reports.mjs): the reported one's last chat lines with each, kept 30 days
     const reports = createReports({ db, clock, log, ...(keys ? { keys } : {}) });
     const worldRequests = createWorldRequests({ db, clock, log, ...(keys ? { keys } : {}) }); // "Want your own world?" (worldrequests.mjs): written here, read only on this machine
     const realm = createRealm({ db, chain: n.chain, sessions: n.sessions, facts, progress, chatDaily: WORLD_LIMITS.chatDaily, catalogue: realmCatalogue, pets, reports, clock, log, ownerLands: playgroundLocked }); // the Kingdom Realm (realm.mjs): saves, loot, rooms
-    colosseum = createColosseum({ stakes, db, realm, pets, clock, log, score, misses: codeMisses, lookOf: (a) => sendlings.lookOf(a), codeTaken: (c) => (golf.group(c).members.length > 0 ? "golf" : racing?.has(c) ? "racing" : skiing?.has(c) ? "skiing" : royale?.has(c) ? "royale" : skate?.has(c) ? "skate" : surfing?.has(c) ? "surfing" : sports.find(c) ?? false) }); // (a sports code: its sport, whose page the joiner goes to) // the Send Colosseum (colosseum.mjs): its fights by party code; their blows ride the realm socket's room colosseum-<code>
-    racing = createRacing({ stakes, db, clock, log, score, misses: codeMisses, looksOf: (a) => sendlings.lookOf(a), codeTaken: (c) => (golf.group(c).members.length > 0 ? "golf" : colosseum.has(c) ? "colosseum" : skiing?.has(c) ? "skiing" : royale?.has(c) ? "royale" : skate?.has(c) ? "skate" : surfing?.has(c) ? "surfing" : sports.find(c) ?? false) }); // Send Racing (racing.mjs): its races by party code on the ten world courses; its board's table lives in this store
-    skiing = createSkiing({ stakes, db, clock, log, score, misses: codeMisses, looksOf: (a) => sendlings.lookOf(a), codeTaken: (c) => (golf.group(c).members.length > 0 ? "golf" : colosseum.has(c) ? "colosseum" : racing.has(c) ? "racing" : royale?.has(c) ? "royale" : skate?.has(c) ? "skate" : surfing?.has(c) ? "surfing" : sports.find(c) ?? false) }); // Send Skiing (skiing.mjs): its ski races by party code on the ten courses, on the resort's own ski physics; its board's table lives in this store
-    royale = createRoyale({ db, clock, log, score, misses: codeMisses, looksOf: (a) => sendlings.lookOf(a), codeTaken: (c) => (golf.group(c).members.length > 0 ? "golf" : colosseum.has(c) ? "colosseum" : racing.has(c) ? "racing" : skiing.has(c) ? "skiing" : skate?.has(c) ? "skate" : surfing?.has(c) ? "surfing" : sports.find(c) ?? false) }); // Send Royale (royale.mjs): its lobbies and parties; each match in a worker thread of its own; its results' table lives in this store
-    skate = createSkate({ db, clock, log, score, misses: codeMisses, looksOf: (a) => sendlings.lookOf(a), codeTaken: (c) => (golf.group(c).members.length > 0 ? "golf" : colosseum.has(c) ? "colosseum" : racing.has(c) ? "racing" : skiing.has(c) ? "skiing" : royale.has(c) ? "royale" : surfing?.has(c) ? "surfing" : sports.find(c) ?? false) }); // Sendy Skate (skate.mjs): its open park and island rooms, its parties and their sessions; its best lines' table lives in this store
-    surfing = createSurfing({ stakes, db, clock, log, score, misses: codeMisses, looksOf: (a) => sendlings.lookOf(a), codeTaken: (c) => (golf.group(c).members.length > 0 ? "golf" : colosseum.has(c) ? "colosseum" : racing.has(c) ? "racing" : skiing.has(c) ? "skiing" : royale.has(c) ? "royale" : skate.has(c) ? "skate" : sports.find(c) ?? false) }); // Send Surfing (surfing.mjs): its heats by party code at the ten spots; its boards' tables live in this store
+    colosseum = createColosseum({ stakes, db, realm, pets, clock, log, score, misses: codeMisses, lookOf: (a) => sendlings.lookOf(a), codeTaken: takenBut("colosseum"), cups }); // (a sports code: its sport, whose page the joiner goes to) // the Send Colosseum (colosseum.mjs): its fights by party code; their blows ride the realm socket's room colosseum-<code>
+    racing = createRacing({ stakes, db, clock, log, score, misses: codeMisses, looksOf: (a) => sendlings.lookOf(a), codeTaken: takenBut("racing"), cups }); // Send Racing (racing.mjs): its races by party code on the ten world courses; its board's table lives in this store
+    skiing = createSkiing({ stakes, db, clock, log, score, misses: codeMisses, looksOf: (a) => sendlings.lookOf(a), codeTaken: takenBut("skiing"), cups }); // Send Skiing (skiing.mjs): its ski races by party code on the ten courses, on the resort's own ski physics; its board's table lives in this store
+    royale = createRoyale({ db, clock, log, score, misses: codeMisses, looksOf: (a) => sendlings.lookOf(a), codeTaken: takenBut("royale"), cups }); // Send Royale (royale.mjs): its lobbies and parties; each match in a worker thread of its own; its results' table lives in this store
+    skate = createSkate({ db, clock, log, score, misses: codeMisses, looksOf: (a) => sendlings.lookOf(a), codeTaken: takenBut("skate"), cups }); // Sendy Skate (skate.mjs): its open park and island rooms, its parties and their sessions; its best lines' table lives in this store
+    surfing = createSurfing({ stakes, db, clock, log, score, misses: codeMisses, looksOf: (a) => sendlings.lookOf(a), codeTaken: takenBut("surfing"), cups }); // Send Surfing (surfing.mjs): its heats by party code at the ten spots; its boards' tables live in this store
+    // Send Tournaments (tournaments.mjs): 3, 5 or 10 games across every game server above, one table of points
+    tournaments = createTournaments({ db, servers: [golf, sports, colosseum, racing, skiing, royale, skate, surfing], clock, log, misses: codeMisses, looksOf: (a) => sendlings.lookOf(a), codeTaken: takenBut("tournaments") });
     const citadel = createCitadel({ db, chain: n.chain, realm, pets, facts, catalogue: citadelCatalogue, clock, log }); // the Sendlands (citadel.mjs): its acts, pack, quests, world; room citadel of the realm socket
     const presents = createPresents({ chain: n.chain, where: (a) => world?.whereIs(a), doc: presentsDoc, pieces: presentPieces, twins: twins.presents, clock, log, onOpen: (a) => wearables.sendmas(a).catch((e) => log(`wearables: Sendmas Wrap for Send ID #${a}: ${e.message}`)) }); // Sendy's Present Hunt (presents.mjs)
     const sunken = createSunken({ chain: n.chain, where: (a) => world?.whereIs(a), doc: sunkenDoc, pieces: presentPieces, twins: twins.sunken ?? {}, clock, log }); // the Sunken Treasure (sunken.mjs)
@@ -223,12 +240,12 @@ export function createMeta({ rh, root, log = (...a) => console.log(`[meta ${new 
     const kit = createKitWorlds({ db, showcases: kitShowcases, clock, score, community: { info: (cid) => n.chain.view("rhCommunity", [cid]), member: (cid, a) => n.chain.view("rhCommunityMember", [cid, a]), of: (a) => n.chain.view("rhCommunitiesOf", [a]) } });
     const limit = rateLimiter(clock);
     // party invites (invites.mjs): into any party code, judged here, a line in the 🔔 while it stands
-    const invites = createInvites({ db, peek: partyPeek({ golf, sports, racing, skiing, colosseum, royale, skate, surfing }), bell: n.bell, friends, nameOf: (a) => facts.name(a), lookOf: (a) => sendlings.lookOf(a), byHandle: async (h) => (n.chain.has?.("rhAccountByHandle") ? Number(await n.chain.view("rhAccountByHandle", [h])) : 0), limit, clock });
-    if (autoTick) world.start(), sendlings.start(), citadel.start(), sports.start(), golf.run(), stakes.start(), colosseum.start(), racing.start(), skiing.start(), royale.start(), skate.start(), surfing.start(), xp.start(), invites.start(), reports.start(), worldRequests.start();
+    const invites = createInvites({ db, peek: partyPeek({ golf, sports, racing, skiing, colosseum, royale, skate, surfing, tournaments }), bell: n.bell, friends, nameOf: (a) => facts.name(a), lookOf: (a) => sendlings.lookOf(a), byHandle: async (h) => (n.chain.has?.("rhAccountByHandle") ? Number(await n.chain.view("rhAccountByHandle", [h])) : 0), limit, clock });
+    if (autoTick) world.start(), sendlings.start(), citadel.start(), sports.start(), golf.run(), stakes.start(), colosseum.start(), racing.start(), skiing.start(), royale.start(), skate.start(), surfing.start(), tournaments.start(), xp.start(), invites.start(), reports.start(), worldRequests.start();
     const itemSpots = createItemSpots({ root, log }); // where shards and Send Blocks stand, for /shard and /block (itemspots.mjs)
     if (autoTick) setTimeout(() => itemSpots.warm(), 5000).unref?.(); // (its landmarks are worked out once, in a thread of their own, after the start)
     const verified = verifiedOf ? (req, account) => verifiedOf({ net, account, req }) : null; // a verified SendRH.com member? (gate/sendrh-connect.mjs), for making worlds (kitworlds.mjs)
-    return { ownerLandsLocked: playgroundLocked, verified, itemSpots, reports, worldRequests, codeMisses, support, guide, kit, kitBrain, net, rhNet: n, db, keys: metaKeys(dir, keys), xp, progress, facts, memory, brain, world, items, sky, race, party, friends, sendlings, ski, sports, golf, stakes, colosseum, racing, skiing, royale, skate, surfing, circuit, peak, realm, citadel, presents, presentsDoc, sunken, wearables, emotes, quirkHunt, invites, root, unlisten, sessions: n.sessions, limit, talking: new Set(), clock, log };
+    return { ownerLandsLocked: playgroundLocked, verified, itemSpots, reports, worldRequests, codeMisses, support, guide, kit, kitBrain, net, rhNet: n, db, keys: metaKeys(dir, keys), xp, progress, facts, memory, brain, world, items, sky, race, party, friends, sendlings, ski, sports, golf, stakes, colosseum, racing, skiing, royale, skate, surfing, tournaments, circuit, peak, realm, citadel, presents, presentsDoc, sunken, wearables, emotes, quirkHunt, invites, root, unlisten, sessions: n.sessions, limit, talking: new Set(), clock, log };
   }
   function close(m) {
     m.xp?.stop();
@@ -245,6 +262,7 @@ export function createMeta({ rh, root, log = (...a) => console.log(`[meta ${new 
     m.royale?.stop();
     m.skate?.stop();
     m.surfing?.stop();
+    m.tournaments?.stop();
     m.unlisten?.();
     m.world.stop();
     try {
@@ -322,18 +340,19 @@ export function createMeta({ rh, root, log = (...a) => console.log(`[meta ${new 
       }
       const url = new URL(req.url, "http://realm.invalid");
       // Send Sports' pages (sports.mjs): a socket of their own, so a match never takes you out of the world or back
-      if (url.pathname === "/api/rh/sports" || url.pathname === "/api/rh/colosseum" || url.pathname === "/api/rh/racing" || url.pathname === "/api/rh/skiing" || url.pathname === "/api/rh/royale" || url.pathname === "/api/rh/skate" || url.pathname === "/api/rh/surfing") {
-        const fight = url.pathname === "/api/rh/colosseum", race = url.pathname === "/api/rh/racing", snow = url.pathname === "/api/rh/skiing", drop = url.pathname === "/api/rh/royale", board = url.pathname === "/api/rh/skate", surf = url.pathname === "/api/rh/surfing";
+      const game = GAME_SOCKETS.has(url.pathname) ? url.pathname.slice("/api/rh/".length) : null;
+      if (game) {
         const identify = async (r) => {
           const s = m.sessions.current(r), account = s && !s.stale ? await m.sessions.accountFor(s) : 0;
           if (!account) return null;
           const st = await m.facts.standing(account);
-          if (st.banned || (fight && st.readOnly)) return null; // (the Colosseum's fighters are the realm socket's: a read-only Send ID only watches)
+          if (st.banned || (game === "colosseum" && st.readOnly)) return null; // (the Colosseum's fighters are the realm socket's: a read-only Send ID only watches)
           return { account, name: await m.facts.name(account) };
         };
+        req.sendCup = m.tournaments?.pass(url.searchParams.get("cup")) ?? null; // (sent here by a tournament: tournaments.mjs)
         accept(req, socket, head, (ws) => {
-          (fight ? m.colosseum : race ? m.racing : snow ? m.skiing : drop ? m.royale : board ? m.skate : surf ? m.surfing : m.sports).connect(ws, req, identify).catch((e) => {
-            log(`${fight ? "colosseum" : race ? "racing" : snow ? "skiing" : drop ? "royale" : board ? "skate" : surf ? "surfing" : "sports"} (${net}): connect failed: ${e.message}`);
+          m[game].connect(ws, req, identify).catch((e) => {
+            log(`${game} (${net}): connect failed: ${e.message}`);
             ws.close(1011, "the stadium hiccuped");
           });
         });

@@ -1,6 +1,7 @@
 // Send Royale's socket (/api/rh/royale: game/meta/royale.mjs): the lobby's, the party's and the match's messages, one
 // at a time to onMsg (a match's batch, { t: "b", m: [...] }, is opened here). It comes back by itself when it drops.
 import { NET } from "../../chain.js";
+import { cupUrl, whenUp } from "../../party/cuppass.js";
 
 export function createRoyaleNet({ onMsg, onState = null }) {
   let ws = null, closed = false, tries = 0;
@@ -9,7 +10,7 @@ export function createRoyaleNet({ onMsg, onState = null }) {
   const url = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/rh/royale${NET.testnet ? "?net=testnet" : ""}`;
   function open() {
     if (closed) return;
-    ws = new WebSocket(url);
+    ws = new WebSocket(cupUrl(url));
     ws.onopen = () => {
       onState?.("open");
       for (const m of queue.splice(0)) ws.send(m);
@@ -34,7 +35,7 @@ export function createRoyaleNet({ onMsg, onState = null }) {
       if (!closed) setTimeout(open, Math.min(8000, 500 * 2 ** tries++));
     };
   }
-  open();
+  whenUp(open); // (a tournament's match starts once this page can show it)
   return {
     send(obj) {
       const s = JSON.stringify(obj);

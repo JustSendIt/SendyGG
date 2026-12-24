@@ -6,7 +6,7 @@
 // carries nothing of the Universe's: plain DOM, its own stylesheet (css/pagemenu.css). Its 🙈 hides the page's buttons
 // (hideui.js: the 👁 in the corner or U brings them back; each page's stylesheet says what goes). Beside the ☰, the
 // 🔊 (engine/audiobtn.js: music, game sounds, mute all), unless the page shows its own.
-import { LAUNCH_SPORTS } from "../meta/sendlings/launchplan.js";
+import { LAUNCH_SPORTS, TOURNAMENT } from "../meta/sendlings/launchplan.js";
 import { NEXT_KEY, UNIVERSE } from "../meta/menuworld.js";
 import { spiralRegions } from "../meta/worlds.js";
 import { setUiHidden } from "./hideui.js";
@@ -34,8 +34,8 @@ function el(tag, attrs = {}, ...kids) {
  *  Menu opens, the visible ones only. */
 const TOOLS = [
   { icon: "👥", label: "Join a party", sub: "Type a Fren's code", find: () => document.querySelector("input.gf-code"), focus: true },
-  { icon: "＋", label: "Start a party", sub: "Get a code to send your Frens", find: () => buttonOf(/Start a party/) },
-  { icon: "🔗", label: "Copy the invite link", sub: "A link that opens this party for a Fren", find: () => buttonOf(/Copy invite link/) },
+  { icon: "＋", label: "Start a party", sub: "Get a code to send your Frens", find: () => buttonOf(/Start a (party|tournament)/) },
+  { icon: "🔗", label: "Copy the invite link", sub: "A link that opens this party for a Fren", find: () => buttonOf(/Copy invite link|🔗 Share/) },
   { icon: "🤖", label: "Play the NPCs", sub: "No Frens needed", find: () => [...document.querySelectorAll(".gf-box")].find((b) => /NPC/.test(b.querySelector("h2")?.textContent ?? ""))?.querySelector(".gf-btn.primary") ?? buttonOf(/Race now/) },
 ];
 /** A control in a lobby pane that a phone keeps behind a tab (engine/lobbycard.js): that tab's button, or null. */
@@ -50,7 +50,7 @@ const buttonOf = (re) => [...document.querySelectorAll("button")].find((b) => re
 function install() {
   if (document.querySelector(".pm-btn")) return;
   document.head.append(el("link", { rel: "stylesheet", href: "/css/pagemenu.css" }));
-  const me = LAUNCH_SPORTS.find((s) => s.word === here) ?? { icon: "🎮", name: document.title.split(" · ")[0] };
+  const me = [TOURNAMENT, ...LAUNCH_SPORTS].find((s) => s.word === here) ?? { icon: "🎮", name: document.title.split(" · ")[0] };
   const item = (href, icon, label, sub, onclick) => el("a", { class: "pm-item", href, ...(onclick ? { onclick } : {}) }, el("span", { class: "pm-ico", "aria-hidden": "true" }, icon), el("span", { class: "pm-txt" }, el("b", {}, label), sub ? el("small", {}, sub) : null));
   const tool = (t, e) => el("button", { class: "pm-item", type: "button", onclick: () => (tabOfPane(e)?.click(), e.focus({ preventScroll: true }), open(false), e.scrollIntoView({ block: "center" }), t.focus ? e.focus() : e.click()) }, el("span", { class: "pm-ico", "aria-hidden": "true" }, t.icon), el("span", { class: "pm-txt" }, el("b", {}, t.label), el("small", {}, t.sub)));
   const tools = el("div", { class: "pm-tools" });
@@ -90,6 +90,7 @@ function install() {
     { class: "pm-tabpanel", role: "tabpanel", id: "pm-pane-here", "aria-labelledby": "pm-tab-here" },
     tools,
     el("button", { class: "pm-item", type: "button", onclick: () => (open(false), setUiHidden(true)) }, el("span", { class: "pm-ico", "aria-hidden": "true" }, "🙈"), el("span", { class: "pm-txt" }, el("b", {}, "Hide the buttons"), el("small", {}, "The 👁 in the corner (or U) brings them back"))),
+    here === TOURNAMENT.word ? null : item(`/${TOURNAMENT.word}`, TOURNAMENT.icon, TOURNAMENT.name, "Best of 3, 5 or 10 games, one table"),
     el("p", { class: "pm-h" }, "🏟️ Sports"),
     el(
       "div",

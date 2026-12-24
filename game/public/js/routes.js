@@ -46,12 +46,13 @@ export const GOLF = "golf";
 export const RACING = "racing";
 export const SKIING = "skiing"; // Send Skiing (public/sendskiing/: ski races by party code)
 export const SURFING = "surfing"; // Send Surfing (public/sendsurfing/: surf heats by party code)
+export const TOURNAMENTS = "tournaments"; // Send Tournaments (public/sendtournaments/: 3, 5 or 10 of the games, one table)
 /** Send Sports (public/sendsports/): each sport a page of its own, by its everyday name (sport id → word). */
 export const SPORT_PAGES = { soccer: "soccer", hockey: "hockey", tennis: "tennis", volley: "volleyball", bowling: "bowling", hoops: "basketball", slugger: "baseball", football: "football" };
 /** The sport behind a page's word (basketball → hoops), or null. */
 export const sportOfPage = (word) => Object.keys(SPORT_PAGES).find((s) => SPORT_PAGES[s] === String(word).replace(/^\//, "")) ?? null;
 /** The games' own pages, by word: a trip to SendRH.com from one comes back to it (gate/sendrh-connect.mjs). */
-export const isGamePage = (word) => word === GOLF || word === RACING || word === SKIING || word === SURFING || word === "colosseum" || Object.values(SPORT_PAGES).includes(word);
+export const isGamePage = (word) => word === GOLF || word === RACING || word === SKIING || word === SURFING || word === TOURNAMENTS || word === "colosseum" || Object.values(SPORT_PAGES).includes(word);
 /** A place's tabs (engine/scene.js TABS). */
 export const TABS = ["play", "bench", "codex"];
 /** The Kingdom Realm (public/realm/): its hub and its sea, each a page of its own. */
@@ -104,6 +105,7 @@ const PAGE_FILE = new Map([
   [RACING, "sendracing/index.html"],
   [SKIING, "sendskiing/index.html"],
   [SURFING, "sendsurfing/index.html"],
+  [TOURNAMENTS, "sendtournaments/index.html"],
   ...Object.values(SPORT_PAGES).map((w) => [w, "sendsports/index.html"]),
 ]);
 /** Every word that is a page, for tests and tools. */

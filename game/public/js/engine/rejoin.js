@@ -9,6 +9,9 @@
 //     in the middle of something out in the world (a race, a lap, a run, a jump).
 //   - On every other page: "⚽ Your soccer match is still on · Rejoin" (POST /api/rh/meta/mygame says whether it is).
 // Plain DOM with its own styles, like engine/hideui.js: the game pages load it without the app.
+//   - A game Send Tournaments sent you to (party/cuppass.js): its pass goes with the socket, and its strip is over the game.
+import { cupHere, cupUrl, whenUp } from "../party/cuppass.js";
+
 const KEY = "send.games", KEEP_MS = 60 * 60_000, EVERY_MS = 20_000;
 const NET = (() => {
   try {
@@ -78,7 +81,7 @@ export function keepAlive(o) {
   function connect() {
     clearTimeout(timer);
     if (dead || open()) return;
-    const w = (ws = new WebSocket(o.url));
+    const w = (ws = new WebSocket(cupUrl(o.url)));
     heard = Date.now();
     w.onopen = () => w === ws && ((tries = 0), (heard = Date.now()), o.open?.());
     w.onmessage = (e) => {
@@ -112,7 +115,8 @@ export function keepAlive(o) {
     gone(); // (it never says it closed: this page is done waiting for it)
     w.close();
   }, 1000);
-  connect();
+  if (o.url.includes("/tournaments")) connect();
+  else whenUp(connect);
   return {
     connect: now,
     /** Done with it: closed, and it stays closed. */
@@ -192,7 +196,7 @@ export function holdCard(hold) {
 let bar = null, off = new Set();
 const same = (href) => href.split(/[?#]/)[0] === location.pathname;
 function drawBar(g) {
-  if (!g || same(g.href) || isPlaying() || off.has(g.code)) return void (bar?.remove(), (bar = null));
+  if (!g || same(g.href) || cupHere() || isPlaying() || off.has(g.code)) return void (bar?.remove(), (bar = null));
   if (bar?.dataset.code === g.code) return;
   css();
   bar?.remove();
@@ -229,3 +233,4 @@ export function watchGames() {
   document.addEventListener("visibilitychange", () => document.hidden || ask());
 }
 if (PAGE) watchGames();
+if (PAGE && cupHere()) import("../party/cup.js").then((m) => m.showCup()).catch((e) => console.error("tournament:", e));

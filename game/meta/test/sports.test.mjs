@@ -508,7 +508,7 @@ test("sports sockets: a flood is cut off before a frame is read: past the bucket
       ws2.emit("message", frame);
     }
     assert.equal(ws2.closed, null);
-    assert.deepEqual(FRAMES, { bad: 30, world: { perSec: 60, burst: 960 }, sports: { perSec: 120, burst: 1800 }, racing: { perSec: 60, burst: 600 }, skiing: { perSec: 60, burst: 600 }, surfing: { perSec: 60, burst: 600 }, colosseum: { perSec: 30, burst: 240 }, royale: { perSec: 120, burst: 1800 }, skate: { perSec: 60, burst: 600 } });
+    assert.deepEqual(FRAMES, { bad: 30, world: { perSec: 60, burst: 960 }, sports: { perSec: 120, burst: 1800 }, racing: { perSec: 60, burst: 600 }, skiing: { perSec: 60, burst: 600 }, surfing: { perSec: 60, burst: 600 }, colosseum: { perSec: 30, burst: 240 }, royale: { perSec: 120, burst: 1800 }, skate: { perSec: 60, burst: 600 }, tournaments: { perSec: 30, burst: 240 } });
   } finally {
     st.close();
   }

@@ -22,6 +22,7 @@ import { normCode } from "./sports.mjs";
 import { FRAMES, frameGate } from "./frames.mjs";
 import { ipTag } from "../sendrh/util.mjs";
 import { CODE_MISSES_TEXT, createCodeMisses, missKeys } from "./codemiss.mjs";
+import { CUPGAME, cupEmpty, cupIn, cupNo, cupNpcs, cupOf, cupOn, cupOver, cupRank, cupReady, seatOf as cupSeatOf } from "./cupgame.mjs";
 
 export const SKATE_SCHEMA = `
 -- Sendy Skate: a Send ID's best line (its points, the tricks' names) and when
@@ -42,12 +43,17 @@ export const SKATE_SERVER = {
   lineXp: 2000, // a line worth this much pays skateLine
   board: 10,
   tickMs: 100,
+  cupSecs: 120, // a tournament's session
   pingMs: 25_000,
 };
 const SEND_BUFFER = 256 * 1024;
 const num = (v) => typeof v === "number" && Number.isFinite(v);
 
-export function createSkate({ db = null, clock = Date.now, log = () => {}, random = Math.random, score = () => 0, looksOf = null, codeTaken = () => false, misses = createCodeMisses({ clock }) } = {}) {
+// a computer skater's lines in a tournament's session: how much one is worth, and how long till the next (s)
+const NPC_LINES = { easy: [250, 1100, 9, 16], normal: [600, 2400, 7, 13], hard: [1500, 4800, 6, 11] };
+const NPC_TRICKS = ["Kickflip", "Heelflip", "Pop shove-it", "50-50", "Boardslide", "Nosegrind", "Manual", "Indy grab", "Melon", "360 flip", "Tailslide", "Backside air"];
+
+export function createSkate({ db = null, clock = Date.now, log = () => {}, random = Math.random, score = () => 0, looksOf = null, codeTaken = () => false, misses = createCodeMisses({ clock }), cups = null } = {}) {
   if (db) db.exec(SKATE_SCHEMA);
   const q = db
     ? {
@@ -78,11 +84,12 @@ export function createSkate({ db = null, clock = Date.now, log = () => {}, rando
 
   /* ---------- rooms ---------- */
   function roomView(R) {
-    return { t: "room", key: R.key, where: R.where, code: R.code, host: R.host?.id ?? null, max: R.code ? SKATE_SERVER.partyMax : SKATE_SERVER.roomCap, members: [...R.members].map(card), session: R.session ? { ends: R.session.ends, secs: R.session.secs } : null };
+    return { t: "room", key: R.key, where: R.where, code: R.code, host: R.host?.id ?? null, ...(R.cup ? { cup: true } : {}), max: R.code ? SKATE_SERVER.partyMax : SKATE_SERVER.roomCap, members: [...R.members].map(card), session: R.session ? { ends: R.session.ends, secs: R.session.secs } : null };
   }
   function enter(pl, R) {
     leave(pl);
     R.members.add(pl);
+    cupIn(R, pl.id, pl);
     pl.room = R;
     pl.last = null;
     toRoom(R, { t: "in", p: card(pl) }, pl);
@@ -94,7 +101,7 @@ export function createSkate({ db = null, clock = Date.now, log = () => {}, rando
     pl.room = null;
     R.members.delete(pl);
     if (R.session) R.session.totals.delete(pl.id);
-    if (!R.members.size) return void rooms.delete(R.key);
+    if (!R.members.size && !R.cup) return void rooms.delete(R.key);
     if (R.host === pl) R.host = [...R.members][0];
     toRoom(R, { t: "out", id: pl.id, host: R.host?.id ?? null });
   }
@@ -128,6 +135,7 @@ export function createSkate({ db = null, clock = Date.now, log = () => {}, rando
     const R = rooms.get(code);
     if (!R?.code) return misses.miss(...missKeys(pl), code), say(pl, "No skate session has that code.");
     if (R === pl.room) return send(pl, roomView(R));
+    if (cupNo(R, pl)) return say(pl, cupNo(R, pl));
     if (R.members.size >= SKATE_SERVER.partyMax) return say(pl, "That skate session is full.");
     enter(pl, R);
   }
@@ -136,16 +144,21 @@ export function createSkate({ db = null, clock = Date.now, log = () => {}, rando
   function go(pl, secs) {
     const R = pl.room;
     if (!R?.code) return say(pl, "Make or join a party first: a session is a party's.");
+    if (R.cup) return; // (it starts by itself)
     if (R.host !== pl) return say(pl, "Only the party's host starts a session.");
     if (R.session) return say(pl, "A session is already running.");
-    const s = SKATE_SERVER.sessions.includes(secs) ? secs : 120;
+    begin(R, SKATE_SERVER.sessions.includes(secs) ? secs : 120);
+  }
+  function begin(R, s) {
     R.session = { secs: s, ends: clock() + s * 1000, totals: new Map([...R.members].map((p) => [p.id, 0])) };
     toRoom(R, { t: "go", secs: s, ends: R.session.ends, now: clock() });
   }
   function endSession(R) {
     const S = R.session;
     R.session = null;
-    const ranks = [...R.members].map((p) => ({ id: p.id, name: p.name, total: S.totals.get(p.id) ?? 0, account: p.account })).sort((a, b) => b.total - a.total);
+    const ranks = [...R.members].map((p) => ({ id: p.id, name: p.name, total: R.cup ? (R.cup.totals[pl2seat(R, p)] ?? 0) : S.totals.get(p.id) ?? 0, account: p.account }));
+    if (R.cup) for (const s of cupNpcs(R)) ranks.push({ id: -s.seat, name: s.name, total: R.cup.totals[s.seat] ?? 0, account: 0 });
+    ranks.sort((a, b) => b.total - a.total);
     const winner = ranks.length > 1 && ranks[0].total > 0 && ranks[0].total > (ranks[1]?.total ?? 0) ? ranks[0] : null;
     const xp = new Map();
     for (const r of ranks) {
@@ -155,6 +168,49 @@ export function createSkate({ db = null, clock = Date.now, log = () => {}, rando
       xp.set(r.id, got);
     }
     for (const p of R.members) send(p, { t: "end", ranks: ranks.map(({ id, name, total }) => ({ id, name, total })), winner: winner?.id ?? null, xp: xp.get(p.id) ?? 0 });
+  }
+
+  /* ---------- a tournament's session (cupgame.mjs) ---------- */
+  const pl2seat = (R, p) => cupSeatOf(R, p.id);
+  function openCup({ key, seats, level }) {
+    let code;
+    do code = makeCode(random); while (rooms.has(code) || codeTaken(code));
+    const t = clock(), cup = { ...cupOf({ key, seats }, t), totals: {}, next: {}, level: NPC_LINES[level] ? level : "normal", came: [], on: false, overAt: 0 };
+    rooms.set(code, { key: code, where: "park", code, host: null, members: new Set(), session: null, cup });
+    return code;
+  }
+  function cupTick(R, t) {
+    const C = R.cup, here = R.members.size;
+    if (C.overAt) return t - C.overAt > CUPGAME.afterMs ? shut(R) : undefined;
+    if (C.on) return npcLines(R, t);
+    if (cupEmpty(R, here, t)) return cupOver(R, [], cups), shut(R);
+    if (!cupReady(R, here, t)) return;
+    C.on = true;
+    for (const s of cupNpcs(R)) C.next[s.seat] = t + (4 + random() * 8) * 1000;
+    begin(R, SKATE_SERVER.cupSecs);
+    cupOn(R, SKATE_SERVER.cupSecs * 1000, cups, t);
+  }
+  /** The computer skaters land theirs as the session goes, so everyone sees who's ahead. */
+  function npcLines(R, t) {
+    const C = R.cup, [lo, hi, a, b] = NPC_LINES[C.level];
+    for (const s of cupNpcs(R)) {
+      if (t < C.next[s.seat]) continue;
+      C.next[s.seat] = t + (a + random() * (b - a)) * 1000;
+      const total = Math.round((lo + random() * (hi - lo)) / 10) * 10, tricks = Array.from({ length: 1 + Math.floor(random() * 3) }, () => NPC_TRICKS[Math.floor(random() * NPC_TRICKS.length)]).join(" + ");
+      C.totals[s.seat] = (C.totals[s.seat] ?? 0) + total;
+      toRoom(R, { t: "line", id: -s.seat, name: s.name, total, tricks, session: C.totals[s.seat] });
+    }
+  }
+  function cupEnd(R) {
+    const C = R.cup;
+    C.overAt = clock();
+    // (whoever skated any of it has their total, their page there at the end or not)
+    const rows = C.seats.filter((s) => s.npc || Object.values(C.who).includes(s.seat)).map((s) => ({ seat: s.seat, total: C.totals[s.seat] ?? 0 }));
+    cupOver(R, cupRank(rows, (a, b) => b.total - a.total), cups);
+  }
+  function shut(R) {
+    rooms.delete(R.key);
+    for (const p of [...R.members]) (p.room = null), send(p, { t: "party", code: null }), openRoom(p, p.where);
   }
 
   /* ---------- a line landed ---------- */
@@ -178,6 +234,7 @@ export function createSkate({ db = null, clock = Date.now, log = () => {}, rando
     pl.best = Math.max(pl.best, total);
     const R = pl.room;
     if (R?.session) R.session.totals.set(pl.id, (R.session.totals.get(pl.id) ?? 0) + total);
+    if (R?.session && R.cup) R.cup.totals[pl2seat(R, pl)] = (R.cup.totals[pl2seat(R, pl)] ?? 0) + total;
     send(pl, { t: "ok", total, xp, best });
     if (R) toRoom(R, { t: "line", id: pl.id, name: pl.name, total, tricks, session: R.session ? R.session.totals.get(pl.id) : null }, pl);
   }
@@ -217,6 +274,7 @@ export function createSkate({ db = null, clock = Date.now, log = () => {}, rando
       case "code":
         return joinParty(pl, m.code);
       case "unparty":
+        if (pl.room?.cup) return;
         if (pl.room?.code) send(pl, { t: "party", code: null });
         return openRoom(pl, pl.where);
       case "go":
@@ -241,7 +299,7 @@ export function createSkate({ db = null, clock = Date.now, log = () => {}, rando
   }
   async function connect(ws, req, identify) {
     if (pages.size >= SKATE_SERVER.pages) return void ws.close(1013, "Sendy Skate is full: try again soon");
-    const pl = { id: ++seq, ws, account: 0, name: `Guest ${1000 + (seq % 9000)}`, look: null, sendling: null, where: "park", room: null, last: null, fresh: false, best: 0, lineAt: -Infinity, warpAt: -Infinity, closed: false, alive: true, missKey: `skate:${seq}`, ip: req?.socket ? ipTag(req) : null };
+    const pl = { id: ++seq, ws, account: 0, name: `Guest ${1000 + (seq % 9000)}`, look: null, sendling: null, where: "park", room: null, last: null, fresh: false, best: 0, lineAt: -Infinity, warpAt: -Infinity, closed: false, alive: true, missKey: `skate:${seq}`, ip: req?.socket ? ipTag(req) : null, cup: req?.sendCup ?? null };
     pages.add(pl);
     const drop = () => {
       if (pl.closed) return;
@@ -277,6 +335,7 @@ export function createSkate({ db = null, clock = Date.now, log = () => {}, rando
     try {
       const who = (await identify?.(req)) ?? null;
       if (who?.account) (pl.account = who.account), (pl.name = String(who.name ?? `Send ID #${who.account}`).slice(0, 32));
+      if (pl.cup && !pl.account) pl.name = pl.cup.name;
       if (pl.account && looksOf) pl.sendling = (await looksOf(pl.account)) ?? null;
     } catch {}
     send(pl, { t: "hello", you: pl.id, name: pl.name, guest: !pl.account, sessions: SKATE_SERVER.sessions, now: clock() });
@@ -290,7 +349,9 @@ export function createSkate({ db = null, clock = Date.now, log = () => {}, rando
     if (stopped) return;
     const now = clock();
     for (const R of [...rooms.values()]) {
-      if (R.session && now >= R.session.ends) endSession(R);
+      if (R.session && now >= R.session.ends) endSession(R), R.cup && cupEnd(R);
+      if (R.cup) cupTick(R, now);
+      if (rooms.get(R.key) !== R) continue;
       const ps = [];
       for (const p of R.members) if (p.fresh && p.last) (p.fresh = false), ps.push([p.id, ...p.last.p, p.last.ry, p.last.a]);
       if (ps.length) toRoom(R, { t: "st", ps });
@@ -319,12 +380,14 @@ export function createSkate({ db = null, clock = Date.now, log = () => {}, rando
       const R = rooms.get(normCode(code));
       return Boolean(R?.code);
     },
+    /** Send Tournaments' side of it (cupgame.mjs). */
+    cup: { games: ["skate"], most: () => SKATE_SERVER.partyMax, open: openCup, has: (code) => Boolean(rooms.get(code)?.code), drop: (code) => rooms.has(code) && shut(rooms.get(code)) },
     /** A party's code as the invites read it (invites.mjs partyPeek): who's in, and room for one more. */
     peek(code) {
       const R = rooms.get(normCode(code));
       if (!R?.code) return null;
       const members = [...R.members];
-      return { count: members.length, max: SKATE_SERVER.partyMax, accounts: [...new Set(members.map((m) => m.account).filter(Boolean))], open: members.length < SKATE_SERVER.partyMax, where: R.where };
+      return { count: members.length, max: SKATE_SERVER.partyMax, accounts: [...new Set(members.map((m) => m.account).filter(Boolean))], ...(R.cup ? { cup: true } : {}), open: members.length < SKATE_SERVER.partyMax, where: R.where };
     },
     /** How it's going: the pages and the rooms. */
     stats: () => ({ pages: pages.size, rooms: [...rooms.values()].map((R) => ({ key: R.code ? "party" : R.key, people: R.members.size, session: Boolean(R.session) })) }),

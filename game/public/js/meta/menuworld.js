@@ -21,7 +21,7 @@ export const FIRST = "launch";
 export const SHARED = ["sendling", "account", "season", "party", "social", "sendrh", "glitchdex", "journal", "settings", "asksendy", "about", "trophies", "pass", "ranking", "capture", "wallet", "calendar", "ready", "hideui"];
 /** The games with pages of their own (the Menu's 🎮 Games tab, all under Send Sports in the launch pad's order with golf
  *  and each sport: launchplan.js LAUNCH_SPORTS; a party's code is typed at its top): one place for every game. */
-export const GAMES = ["colosseum", "racing", "skiing", "surfing", "royale", "skatepark"];
+export const GAMES = ["tournaments", "colosseum", "racing", "skiing", "surfing", "royale", "skatepark"];
 /** Found by the search, never a button: 🔊 Sound (Settings holds it too), Support (🙋 Help opens it), the Wardrobe
  *  (🧸 My Sendling's own section) and Join a party (🎮 Games has the code box itself). The check-in, What's ready and Hide stay chips: a phone's HUD hides their buttons. */
 export const SEARCH_ONLY = ["sound", "support", "wardrobe", "joinparty"];

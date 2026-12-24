@@ -3,6 +3,7 @@
 // draws them: on the island the world socket already does), their lines in the feed, a party by code and its timed
 // session. It comes back by itself when it drops; solo skating needs nothing from it.
 import { NET } from "../../chain.js";
+import { cupHere, cupUrl, whenUp } from "../../party/cuppass.js";
 import { lookOk } from "./deck.js";
 
 const MV_GAP = 1000 / 12;
@@ -17,7 +18,7 @@ export function createSkateNet({ meta, rider, where = "park", draw = where === "
   const url = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/rh/skate${NET.testnet ? "?net=testnet" : ""}`;
   const others = new Map(); // id → { id, name, look, e }
   const queue = [];
-  let ws = null, closed = false, tries = 0, you = 0, room = null, lastMv = 0, warp = true, lineT0 = 0, wantCode = partyInUrl();
+  let ws = null, closed = false, tries = 0, you = 0, room = null, lastMv = 0, warp = true, lineT0 = 0, wantCode = cupHere()?.party ?? partyInUrl();
   function partyInUrl() {
     try {
       const c = new URLSearchParams(location.search).get("party");
@@ -34,7 +35,7 @@ export function createSkateNet({ meta, rider, where = "park", draw = where === "
   function open() {
     if (closed) return;
     try {
-      ws = new WebSocket(url);
+      ws = new WebSocket(cupUrl(url));
     } catch {
       return;
     }
@@ -144,7 +145,7 @@ export function createSkateNet({ meta, rider, where = "park", draw = where === "
     }
   }
 
-  open();
+  whenUp(open);
   return {
     update() {
       if (ws?.readyState !== 1) return;

@@ -1417,6 +1417,21 @@ after The Ascension (`meta/loops.js`)
   NPCs, the page for you. The one inside hardly gives ground, so nobody is put in the foam by it.
 - Tests: `meta/test/surfing.test.mjs` (waves, rules), `surfing-look.test.mjs` (every shore builds, weight, bumps).
 
+**Send Tournaments** (`/tournaments`: `public/js/tournaments/`, `public/js/party/cup.js`, `game/meta/tournaments.mjs`; 2026-12-23)
+- Two to eight players (computer players if the host adds them), 3, 5 or 10 different games, one table of points. Under
+  🎮 Games in the Menu and on the launch pad only, never a place in Sendy Universe.
+- The rules are one pure file, `rules.js`: the coin (two) or a die each (more) for the first pick, the pick going round
+  in that order, a point to the winner one on one or by place in a bigger party, and a tiebreaker for a tie at the top.
+- **Its games are the launch pad's own list** (`launchplan.js` `LAUNCH_SPORTS`). A game added there is in every
+  tournament; `meta/test/tournaments.test.mjs` fails until its server can play one, which is `meta/cupgame.mjs`'s small
+  contract: `cup: { games, most, open, has, drop }`, its own party started by the clock, its people let in by a pass
+  (`?cup=`), and `cupOver()` with everyone's place. Every tournament game has a time limit.
+- The page is the party, the toss, the picks and the table, in a 3D hall (`stage.js`). It sends each player to the game's
+  own page with their pass (`party/cuppass.js`); there `party/cup.js` shows who it's waiting for, the time left and the
+  result, and brings them back. Socket `/api/rh/tournaments`.
+- Kept through a restart (`live_games`); a Send ID or the page's token takes a seat back from any page.
+- Tests: `meta/test/tournaments.test.mjs` (rules, a whole tournament, every game played through on its real server).
+
 **Send Skiing** (`/skiing`: `public/js/skiing/`, `game/meta/skiing.mjs`; 2026-12-11)
 - Ski races by party code (up to 8, NPCs fill in) on ten original courses, green to double black (`courses.js`), on
   the resort's own physics and gear (`meta/ski/ride.js`, read only).

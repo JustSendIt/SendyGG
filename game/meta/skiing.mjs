@@ -63,6 +63,7 @@ import { PACE, RANGE, createShooting, hitsOf, legsKept, nordicStep, paceBound, p
 import { SKI, createRide } from "../public/js/meta/ski/ride.js";
 import { TRICK, cleanGear, trickScore } from "../public/js/meta/ski/resort.js";
 import { DRAFT } from "./cast.mjs";
+import { CUPGAME, CUP_OFF, cupEmpty, cupIn, cupNo, cupNpcs, cupOf, cupOn, cupOver, cupReady, seatOf as cupSeatOf } from "./cupgame.mjs";
 import { normCode } from "./sports.mjs";
 import { CODE_WORDS, PARTY_LOCKED, isCode, makeCode } from "../public/js/partycode.js";
 import { spanOf, spanStart } from "../public/js/results/rank.js";
@@ -139,7 +140,7 @@ function gearOf(g) {
  * @param o.db        the net's meta store (store.mjs) for the board, or null
  * @param o.codeTaken (code) → the page of another kind of party holding that code ("golf", "colosseum", "racing", a sport's id), else false
  */
-export function createSkiing({ db = null, clock = Date.now, log = () => {}, random = Math.random, codeTaken = () => false, draft = DRAFT, score = () => 0, stakes = null, looksOf = null, misses = createCodeMisses({ clock }) } = {}) {
+export function createSkiing({ db = null, clock = Date.now, log = () => {}, random = Math.random, codeTaken = () => false, draft = DRAFT, score = () => 0, stakes = null, looksOf = null, misses = createCodeMisses({ clock }), cups = null } = {}) {
   if (db) db.exec(SKIING_SCHEMA);
   const q = db
     ? {
@@ -199,7 +200,7 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
   }
   function view(R) {
     return {
-      code: R.code, host: R.host, course: R.course, npcs: R.npcs, level: R.level, phase: R.phase, max: SKIING.max, locked: Boolean(R.locked),
+      code: R.code, host: R.host, course: R.course, npcs: R.npcs, level: R.level, phase: R.phase, max: SKIING.max, locked: Boolean(R.locked), ...(R.cup ? { cup: true } : {}),
       // (each one's chosen Sendling, its look, and the ski gear it races in)
       members: seatsOf(R).map((s) => ({ id: s.id, name: s.name, guest: !s.account, sendId: s.account || null, locked: R.table.isIn(s.account), ready: Boolean(s.ready), away: !s.pl, gear: s.gear, racing: Boolean(R.race?.racers.has(s.id)), ...(s.look ? { sendling: s.look } : {}) })),
       watchers: R.watchers.size,
@@ -239,7 +240,7 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
     return { s, token };
   }
   // --- whose rooms (SKIING.guestRooms) ----------------------------------------------------------------------------------
-  const guestRoom = (R) => seatsOf(R).every((s) => !s.account) && [...R.watchers].every((p) => !p.account);
+  const guestRoom = (R) => !R.cup && seatsOf(R).every((s) => !s.account) && [...R.watchers].every((p) => !p.account);
   const quietSince = (R) => R.active ?? R.touched;
   function quietestGuestRoom(t, quietMs, not = null) {
     let out = null;
@@ -321,13 +322,14 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
     if (m.gear !== undefined) pl.gear = gearOf(m.gear);
     // yours already (your page dropped, or you left this tab for another): back in your seat, where you were
     const kept = m.seat ? R.seats.get(Number(m.seat) | 0) : null;
-    const mine = (kept && kept.token === hash(String(m.token ?? "")) ? kept : null) ?? (pl.account ? seatsOf(R).find((s) => s.account === pl.account) : null);
+    const mine = (kept && kept.token === hash(String(m.token ?? "")) ? kept : null) ?? (pl.account ? seatsOf(R).find((s) => s.account === pl.account) : null) ?? (R.cup && pl.cup?.key === R.cup.key ? seatsOf(R).find((s) => cupSeatOf(R, s.id) === pl.cup.seat) : null);
     if (mine) return back(pl, R, mine);
     if (pl.room === R) return push(R);
     if (m.back) return send(pl, { op: "gone", code });
     if (!misses.allowed(...missKeys(pl))) return say(pl, CODE_MISSES_TEXT);
     // its host locked it ({ op: "lock" }): nobody new gets in, to race or to watch (a kept seat came back above)
     if (R.locked) return say(pl, PARTY_LOCKED);
+    if (cupNo(R, pl)) return say(pl, cupNo(R, pl));
     if (!R.table.free && !pl.account) return say(pl, `Party ${code} plays for a stake: sign up (free) to join it, or start a party of your own.`);
     leave(pl);
     letGo(pl, R);
@@ -341,7 +343,9 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
       return;
     }
     const { s, token } = seatFor(pl, R);
+    cupIn(R, s.id, pl);
     R.emptyAt = 0;
+    if (R.cup && racing(R)) addRacer(R, s, true); // (a tournament's racer, late: straight to the start)
     send(pl, { op: "seat", code: R.code, seat: s.id, token });
     push(R);
     if (R.race) send(pl, { op: "race", race: raceView(R) });
@@ -417,7 +421,7 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
   // --- the start ----------------------------------------------------------------------------------------------------------
   /** Everyone in the room (whose page is there) ready: the race. */
   function maybeStart(R) {
-    if (R.phase !== "room") return;
+    if (R.phase !== "room" || R.cup) return;
     const present = seatsOf(R).filter(here);
     if (!present.length || !present.every((s) => s.ready)) return;
     if (R.table.free) return start(R, present);
@@ -447,7 +451,7 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
     const free = K.slots.filter((g) => !race.slots.has(g.n)).slice(0, R.npcs);
     if (free.length) {
       draft.release(R);
-      const cast = draft.take(R, free.length);
+      const cast = R.cup ? cupNpcs(R).map((s) => ({ id: s.npc, name: s.name, colors: s.colors })) : draft.take(R, free.length);
       free.forEach((g, k) => {
         const c = cast[k] ?? null, ride = rideOf(K);
         ride.place(g.x, g.y, g.z, g.heading, 0);
@@ -456,6 +460,7 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
         race.slots.add(g.n);
       });
     }
+    cupOn(R, race.K.maxMs || SKIING.maxMs, cups, race.goAt);
     log(`skiing: party ${R.code}: race ${race.n} on ${R.course}, ${race.racers.size} racing, ${race.npcs.length} NPCs`);
     push(R);
     toRoom(R, { op: "race", race: raceView(R) });
@@ -768,6 +773,7 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
     saveDue = true; // (a race that's over is never taken up again)
     toRoom(R, { op: "race", race: { ...v, phase: "over" } });
     toRoom(R, { op: "over", last: R.last });
+    cupOver(R, standings(race).map((r) => (r.npc ? { npc: r.x.cast } : { id: r.id, ...(r.x.result?.dnf === "left" ? { place: null } : {}) })), cups);
     log(`skiing: party ${R.code}: race ${race.n} over${why ? ` (${why})` : ""}`);
     push(R);
   }
@@ -1016,6 +1022,25 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
     }
     rooms.set(code, R);
   }
+  /** A tournament's party (cupgame.mjs) before and after its game: off when everyone's in, away once they've had the results. */
+  function cupTick(R, t) {
+    const present = seatsOf(R).filter(here);
+    if (R.phase === "over") return t - R.overAt > CUPGAME.afterMs ? shut(R) : undefined;
+    if (cupEmpty(R, present.length, t)) return cupOver(R, [], cups), shut(R);
+    if (cupReady(R, present.length, t)) start(R, present);
+  }
+  function shut(R) {
+    for (const p of everyone(R)) Object.assign(p, { room: null, seat: null, watching: false }), send(p, { op: "room", room: null });
+    close(R);
+  }
+  function openCup({ key, seats, level }) {
+    const t = clock();
+    const npcs = seats.filter((s) => s.npc).length, ids = COURSE_IDS.filter((id) => !courseOf(id).curl); // (curling: a throw each in turn, no race for a party)
+    const R = { code: newCode(), host: null, course: ids[Math.floor(random() * ids.length)], npcs, level: SKIER_LEVEL_IDS.includes(level) ? level : "normal", phase: "room", seats: new Map(), watchers: new Set(), race: null, last: null, touched: t, overAt: 0, emptyAt: 0, cup: cupOf({ key, seats }, t) };
+    R.table = tableFor(R);
+    rooms.set(R.code, R);
+    return R.code;
+  }
   function tick(t = clock()) {
     if (saveDue || t - savedAt > KEEP.saveMs) save(t);
     for (const R of [...rooms.values()]) try {
@@ -1029,6 +1054,10 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
             push(R);
             maybeStart(R);
           }
+      if (R.cup && !racing(R)) {
+        cupTick(R, t);
+        continue;
+      }
       if (!R.seats.size && !R.watchers.size) {
         close(R);
         continue;
@@ -1094,6 +1123,7 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
     if (!bucket(pl, SKIING.opsPerSec)) return m.op === "mv" ? undefined : say(pl, "One thing at a time.");
     const R = pl.room, s = pl.seat;
     if (R?.heldAt != null && PLAYS.has(m.op)) return; // (it waits: nothing counts till it goes on)
+    if (R?.cup && CUP_OFF.has(m.op)) return; // (a tournament's: decided there)
     if (R) R.active = clock(); // (its last word from a page: the quietest guest party is the one that makes room)
     switch (m.op) {
       case "mv":
@@ -1204,7 +1234,7 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
   }
   /** A page's socket: who it is (a Send ID's name, else a guest), then its messages. */
   async function connect(ws, req, identify) {
-    const pl = { id: ++seq, ws, account: 0, name: "Guest", room: null, seat: null, watching: false, gear: null, closed: false, alive: true, missKey: `skiing:${seq}`, ip: req?.socket ? ipTag(req) : null, ops: { n: SKIING.opsPerSec * 2, at: clock() } };
+    const pl = { id: ++seq, ws, account: 0, name: "Guest", room: null, seat: null, watching: false, gear: null, closed: false, alive: true, missKey: `skiing:${seq}`, ip: req?.socket ? ipTag(req) : null, cup: req?.sendCup ?? null, ops: { n: SKIING.opsPerSec * 2, at: clock() } };
     players.add(pl);
     const drop = () => {
       if (pl.closed) return;
@@ -1235,6 +1265,7 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
       const who = (await identify?.(req)) ?? null;
       if (who?.account) (pl.account = who.account), (pl.name = String(who.name ?? `Send ID #${who.account}`).slice(0, 32));
     } catch {}
+    if (pl.cup && !pl.account) pl.name = pl.cup.name;
     pl.blocked = placeBlocked(placeOf(req));
     send(pl, { op: "hello", you: pl.id, name: pl.name, guest: !pl.account, now: clock(), sendId: pl.account || null, ...(pl.blocked ? { stakesBlocked: true } : {}) });
     return pl;
@@ -1261,6 +1292,8 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
     rooms,
     /** A party (any phase) holds this code. */
     has: (code) => rooms.has(normCode(code)),
+    /** Send Tournaments' side of it (cupgame.mjs). */
+    cup: { games: ["skiing"], most: () => SKIING.max, open: openCup, has: (code) => rooms.has(code), drop: (code) => rooms.has(code) && shut(rooms.get(code)) },
     /** The party `account` (or a page's `token`, with its code) has a seat in: { code, live, away } (mygame.mjs), or null. */
     seatOf(account, code = null, token = null) {
       const R0 = code ? rooms.get(normCode(code)) : null, h = token ? hash(String(token).slice(0, 64)) : null;

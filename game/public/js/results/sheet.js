@@ -19,6 +19,7 @@ import { faceBox } from "./faces.js";
 import { amountOf, celebrationOf, orderRows, stakesSummary } from "./rank.js";
 import { celebrate } from "../engine/celebrate.js";
 import { trapFocus } from "../engine/focus.js";
+import { cupHere } from "../party/cuppass.js";
 
 let open = null;
 
@@ -48,6 +49,7 @@ function boardOf({ title = "🏆 The board", rows = [], empty = "Nobody on it ye
 export function showResults({ emoji = "🏁", title, sub = "", rows = [], stakes = null, actions = {}, note = "", order = "", solo = false, celebrate: cheer = true, board = null }) {
   css();
   open?.close();
+  if (cupHere()) actions = { share: false }; // (a tournament's game: what's next is its card's, party/cup.js)
   const ordered = orderRows(rows);
   const stakesBox = h("div.rs-stakes", { role: "status", "aria-live": "polite" });
   let release = null; // (engine/focus.js: focus in the sheet, Tab kept inside, the page behind inert, focus back on close)

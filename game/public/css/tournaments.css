@@ -1,0 +1,129 @@
+/* Send Tournaments (/tournaments, js/tournaments/main.js): the hall fills the screen; the panel stands at its right on a
+   wide screen and along the bottom of a phone, a head, a body and a foot, as tall as it needs and never off the screen;
+   the words of the moment are over the hall. The buttons and the panel are golf.css's (gf-*), the table is cup.css's.
+   House rules: every font-size is max(var(--text-floor), …); near-black on the green. */
+body { background: #0b100c; }
+#tournaments { position: fixed; inset: 0; }
+#tournaments canvas { display: block; width: 100%; height: 100%; }
+.st-flat #tournaments { background: radial-gradient(120% 90% at 35% 20%, #2a3a1c, #0b100c 70%); }
+.st-panel { position: absolute; right: max(18px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); width: min(500px, 42vw); max-height: calc(100dvh - 36px); display: flex; flex-direction: column; gap: 12px; padding: 18px; background: rgba(10, 13, 6, 0.9); }
+.st-head, .st-body { display: grid; gap: 10px; }
+.st-head:empty, .st-body:empty, .st-foot:empty { display: none; }
+.st-head, .st-foot { flex: none; }
+.st-head .gf-title { font-size: max(var(--text-floor), clamp(1.7rem, 2.6vw, 2.3rem)); line-height: 1.05; }
+.st-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; align-content: start; }
+.st-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.st-foot .primary { flex: 1 1 auto; font-size: max(var(--text-floor), 1.05rem); }
+.st-foot > .st-wait { flex: 1 1 auto; }
+.st-wait, .st-time { font-weight: 700; font-size: max(var(--text-floor), 0.95rem); color: var(--dim); margin: 0; font-variant-numeric: tabular-nums; }
+.st-panel h2 { margin: 0; font-size: max(var(--text-floor), 0.95rem); }
+.st-big { margin: 0; font-weight: 800; font-size: max(var(--text-floor), 1.25rem); }
+.st-count { color: var(--lime); }
+.st-count.low { color: var(--gold); }
+
+/* the words of the moment, over the free part of the hall */
+.st-call { position: absolute; left: calc(118px + env(safe-area-inset-left, 0px)); right: calc(min(500px, 42vw) + 36px); top: max(26px, calc(env(safe-area-inset-top) + 10px)); display: grid; justify-items: center; gap: 4px; text-align: center; pointer-events: none !important; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.8); }
+.st-call b { font-family: var(--font-disp, "Luckiest Guy", system-ui, sans-serif); font-weight: 400; letter-spacing: 0.5px; line-height: 1.02; color: #fff; font-size: max(var(--text-floor), clamp(2rem, 3.5vw, 3.6rem)); text-wrap: balance; overflow-wrap: break-word; }
+.st-call span { padding: 0.1em 0.8em; border-radius: 99px; background: rgba(8, 11, 6, 0.74); font-weight: 700; font-size: max(var(--text-floor), clamp(1rem, 1.5vw, 1.35rem)); color: var(--lime); }
+.st-note { position: absolute; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 5; margin: 0; padding: 0.55rem 1.1rem; max-width: calc(100vw - 150px); border-radius: 14px; background: #f4f6f0; color: #0b0f07; font-weight: 700; font-size: max(var(--text-floor), 0.95rem); box-shadow: var(--shadow-2); overflow-wrap: anywhere; }
+
+/* the picks: how long, how many computer players, how good */
+.st-field { display: grid; gap: 6px; }
+.st-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.st-line > .st-seg { flex: 1 1 190px; }
+.st-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.st-opt { min-height: 48px; display: grid; align-content: center; justify-items: center; gap: 1px; padding: 0.3rem 0.35rem; border-radius: 12px; border: 2px solid rgba(242, 246, 236, 0.28); background: rgba(5, 6, 4, 0.55); color: var(--snow); font: inherit; line-height: 1.15; text-align: center; cursor: pointer; }
+.st-opt b { font-size: max(var(--text-floor), 0.95rem); }
+.st-opt small { font-size: max(var(--text-floor), 0.8rem); color: var(--dim); }
+.st-opt:hover:not(:disabled) { border-color: var(--lime); }
+.st-opt[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: var(--ink); }
+.st-opt[aria-pressed="true"] small { color: var(--ink); }
+.st-stepper { display: flex; align-items: center; gap: 8px; }
+.st-stepper b { min-width: 1.4ch; text-align: center; font-size: max(var(--text-floor), 1.35rem); font-variant-numeric: tabular-nums; }
+.st-step { width: 48px; min-height: 48px; padding: 0; font-size: max(var(--text-floor), 1.3rem); }
+.st-join .gf-input { flex: 1 1 8rem; width: 8rem; min-width: 0; }
+.st-invite { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--lime); background: rgba(198, 240, 0, 0.1); }
+
+/* the party */
+.st-codeline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.st-codeline > div { flex: 1 1 auto; display: grid; }
+.st-codeline small { color: var(--dim); font-size: max(var(--text-floor), 0.8rem); }
+.st-code { font-family: var(--font-mono); letter-spacing: 0.12em; font-size: max(var(--text-floor), 1.8rem); line-height: 1.05; color: var(--lime); -webkit-user-select: text; user-select: text; }
+.st-people { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.st-people li { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 3px 10px 3px 4px; border-radius: 999px; background: rgba(242, 246, 236, 0.08); font-weight: 700; font-size: max(var(--text-floor), 0.9rem); line-height: 1.1; }
+.st-people li > span:not(.rs-face) { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.st-people small { color: var(--dim); font-size: max(var(--text-floor), 0.78rem); font-weight: 500; }
+.st-people li.me { background: rgba(198, 240, 0, 0.18); }
+.st-people li.away { opacity: 0.65; }
+#ui .rs-face { position: relative; flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; background: var(--face, var(--green-bright)); color: #0b0f07; font-weight: 800; font-size: max(var(--text-floor), 0.9rem); }
+#ui .npc .rs-face { background: #f4f6f0; }
+#ui .rs-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.st-table .rs-face { width: 28px; height: 28px; vertical-align: middle; }
+
+/* the coin's call */
+.st-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.st-side { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 150px; border-radius: 18px; border: 2px solid #a86c10; background: linear-gradient(160deg, #ffe08a, #e0982a); color: #2b1a02; font: inherit; cursor: pointer; box-shadow: 0 5px 0 #a86c10; }
+.st-side span { font-size: max(var(--text-floor), 2.7rem); line-height: 1; height: 56px; }
+.st-side img { width: 56px; height: 56px; object-fit: contain; }
+.st-side b { font-family: var(--font-disp, "Luckiest Guy", system-ui, sans-serif); font-weight: 400; font-size: max(var(--text-floor), 1.5rem); }
+.st-side:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.st-side:active { transform: translateY(3px); box-shadow: 0 2px 0 #a86c10; }
+:is(.st-side, .st-opt, .st-game):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* the dice */
+.st-rolls { list-style: none; counter-reset: r; margin: 0; padding: 0; display: grid; gap: 4px; }
+.st-rolls li { counter-increment: r; display: flex; align-items: center; gap: 10px; padding: 3px 10px; border-radius: 10px; background: rgba(242, 246, 236, 0.07); font-weight: 700; font-size: max(var(--text-floor), 0.98rem); }
+.st-rolls li::before { content: counter(r); color: var(--lime); font-weight: 800; }
+.st-rolls.on-air li::before { content: "🎲"; } /* (nobody's first till they've landed) */
+.st-rolls li.me { background: rgba(198, 240, 0, 0.18); }
+.st-rolls span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.st-rolls b { font-size: max(var(--text-floor), 1.6rem); line-height: 1; }
+.st-rolls small { color: var(--dim); font-size: max(var(--text-floor), 0.8rem); }
+
+/* the games: every one on the screen at once */
+.st-track { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.st-track li { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; border: 2px dashed rgba(242, 246, 236, 0.3); color: var(--dim); font-weight: 800; font-size: max(var(--text-floor), 0.95rem); }
+.st-track li.done { border: 2px solid var(--lime); background: rgba(198, 240, 0, 0.14); font-size: max(var(--text-floor), 1.15rem); }
+.st-track li.on { border: 2px solid var(--gold); color: var(--gold); }
+.st-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.st-mine { display: none; font-weight: 800; font-size: max(var(--text-floor), 0.95rem); color: var(--lime); }
+.st-games { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.st-game { min-height: 82px; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 6px 2px; border-radius: 14px; border: 2px solid rgba(198, 240, 0, 0.55); background: rgba(198, 240, 0, 0.09); color: var(--snow); font: inherit; line-height: 1.1; cursor: pointer; }
+.st-game span { font-size: max(var(--text-floor), 1.6rem); line-height: 1.1; }
+.st-game b { font-size: max(var(--text-floor), 0.84rem); letter-spacing: -0.02em; }
+.st-game small { font-size: max(var(--text-floor), 0.72rem); color: var(--dim); }
+.st-game:hover:not(:disabled) { background: var(--lime); color: var(--ink); }
+.st-game:disabled { cursor: default; border-color: rgba(242, 246, 236, 0.18); background: rgba(242, 246, 236, 0.05); }
+.st-game:disabled span { filter: grayscale(0.8); opacity: 0.7; }
+html.ui-off #ui { display: none; }
+/* (Ask Sendy and Support, wherever they haven't been dragged to: the corner the panel leaves free) */
+body:has(#tournaments):has(#ui) .sg-root:not(.moved) .sg-dock { left: calc(26px + env(safe-area-inset-left, 0px)); right: auto; top: auto; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); flex-direction: row; }
+
+@media (max-width: 900px) {
+  .st-panel { left: 0; right: 0; bottom: 0; top: auto; transform: none; width: auto; max-height: min(70dvh, calc(100dvh - 150px)); padding: 14px 14px max(14px, env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; border-width: 2px 0 0; gap: 10px; }
+  .st-call { left: 16px; right: 16px; top: calc(max(10px, env(safe-area-inset-top)) + 66px); }
+  .st-call b { font-size: max(var(--text-floor), clamp(1.6rem, 7.4vw, 2.6rem)); }
+  .st-game { min-height: 64px; }
+  body:has(#tournaments):has(#ui) .sg-root:not(.moved) .sg-dock { left: auto; right: calc(26px + env(safe-area-inset-right, 0px)); top: calc(4px + env(safe-area-inset-top, 0px)); bottom: auto; flex-direction: row-reverse; }
+  .st-games { gap: 6px; }
+  .st-game { padding-inline: 0; }
+  /* (a phone's pick: the games, all on the screen; the table was on the board a moment ago) */
+  .st-panel[data-phase="pick"] .st-table { display: none; }
+  .st-mine { display: inline; }
+  .st-side { min-height: 118px; }
+}
+/* a phone on its side: the panel at the right again, the hall beside it */
+@media (max-height: 520px) and (orientation: landscape) {
+  .st-panel { left: auto; right: 0; top: 0; bottom: 0; transform: none; width: min(480px, 64vw); max-height: none; border-radius: 20px 0 0 20px; border-width: 0 0 0 2px; padding: 12px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) 14px; gap: 8px; }
+  .st-call { right: calc(min(480px, 64vw) + 10px); top: 56px; }
+  .st-call b { font-size: max(var(--text-floor), 1.5rem); }
+  .st-games { gap: 6px; } /* (four across: the longest name fits) */
+  .st-panel[data-phase="pick"] .st-table { display: none; }
+  .st-mine { display: inline; }
+  .st-game { min-height: 50px; padding-block: 2px; gap: 0; } /* (every game in view, no scrolling) */
+  .st-game span { font-size: max(var(--text-floor), 1.15rem); }
+  .st-game :is(b, small) { line-height: 1.15; }
+  .st-side { min-height: 96px; }
+  body:has(#tournaments):has(#ui) .sg-root:not(.moved) .sg-dock { left: calc(26px + env(safe-area-inset-left, 0px)); right: auto; top: auto; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); flex-direction: row; }
+}
+@media (prefers-reduced-motion: reduce) { .st-side:hover, .st-side:active { transform: none; } }

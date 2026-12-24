@@ -15,7 +15,7 @@ const sceneHead = () => [...document.querySelectorAll('#screen h1, #screen h2')]
 out.kind = ['about', 'whitepaper'].includes(word) ? 'about'
   : word === 'map' ? 'map'
   : !word || word === 'world' || word === 'launch' || word === 'playground' || R.LANDS.includes(word) || R.isKitWord(word) ? 'world'
-  : word === R.GOLF ? 'golf' : R.sportOfPage(word) ? 'sport' : word === R.RACING ? 'racing' : word === R.SKIING ? 'skiing' : word === R.SURFING ? 'surfing'
+  : word === R.GOLF ? 'golf' : R.sportOfPage(word) ? 'sport' : word === R.RACING ? 'racing' : word === R.SKIING ? 'skiing' : word === R.SURFING ? 'surfing' : word === R.TOURNAMENTS ? 'tournaments'
   : word === R.REALM_HUB ? 'hub' : word === R.REALM_SEA ? 'sea'
   : word === R.KIT_HUB || word === R.ADMIN_PAGE ? 'kit'
   : R.placeOf(word) ? 'place' : 'other';
@@ -29,6 +29,7 @@ const READY = {
   racing: () => shown(document.querySelector('canvas')) && (document.querySelector('#ui')?.innerText.trim().length ?? 0) > 20,
   skiing: () => shown(document.querySelector('#skiing')) && (document.querySelector('#ui')?.innerText.trim().length ?? 0) > 20,
   surfing: () => shown(document.querySelector('#surfing')) && (document.querySelector('#ui')?.innerText.trim().length ?? 0) > 20,
+  tournaments: () => shown(document.querySelector('.st-panel')) && (document.querySelector('#ui')?.innerText.trim().length ?? 0) > 20,
   hub: () => document.body.innerText.trim().length > 40 && !loaderUp(),
   sea: () => shown(document.querySelector('#scene')) && !loaderUp(),
   kit: () => shown(document.querySelector('.kit-hub h1')) && !loaderUp() && !padUp(),

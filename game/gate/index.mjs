@@ -116,6 +116,8 @@ export function createGate(o) {
   const csp = cspReports({ limit, log: (line) => log(line), origin: cfg.origin ?? "" }); // what browsers say the page's policy refused: a log line a minute a kind
   const artifactAnswer = createArtifactAnswer({ artifacts: o.artifacts, build: o.build ?? null });
   const sockets = new Map();
+  /** Send Tournaments' sockets are counted on their own, to the same numbers: a player in one has it open beside their game's. */
+  const tally = (req) => (String(req.url).split("?")[0] === "/api/rh/tournaments" ? "t:" : "");
   /** The page carries a live SendRH session (either chain's): its sockets are a Send ID's, not a guest's. */
   const signedIn = (req) =>
     ["local", "testnet"].some((n) => {
@@ -612,14 +614,15 @@ export function createGate(o) {
     upgradeRefusal(req, net) {
       if (!isVisitor(req)) return null;
       if (net === "local" && !cfg.practice) return PRACTICE_PRIVATE;
-      if ((sockets.get(ipTag(req)) ?? 0) >= cfg.socketsPerIp) return "too many world windows from your address: close one and try again";
-      if (cfg.guestSocketsPerNet > 0 && !signedIn(req) && (sockets.get(`g:${netTag(req)}`) ?? 0) >= cfg.guestSocketsPerNet) return noteRefusal(LIMIT.guestWindows), "too many guest windows from your network: sign up free, or close one and try again";
+      const t = tally(req);
+      if ((sockets.get(t + ipTag(req)) ?? 0) >= cfg.socketsPerIp) return "too many world windows from your address: close one and try again";
+      if (cfg.guestSocketsPerNet > 0 && !signedIn(req) && (sockets.get(`${t}g:${netTag(req)}`) ?? 0) >= cfg.guestSocketsPerNet) return noteRefusal(LIMIT.guestWindows), "too many guest windows from your network: sign up free, or close one and try again";
       return null;
     },
     /** Counts a visitor's open world socket until `socket` closes (a guest's on its wider network too). */
     socketOpened(req, socket) {
       if (!isVisitor(req)) return;
-      const keys = [ipTag(req), ...(cfg.guestSocketsPerNet > 0 && !signedIn(req) ? [`g:${netTag(req)}`] : [])];
+      const keys = [ipTag(req), ...(cfg.guestSocketsPerNet > 0 && !signedIn(req) ? [`g:${netTag(req)}`] : [])].map((k) => tally(req) + k);
       for (const k of keys) sockets.set(k, (sockets.get(k) ?? 0) + 1);
       socket.once("close", () => {
         for (const k of keys) {

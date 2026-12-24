@@ -19,6 +19,7 @@ import { LADDER, MODES } from "./modes.js";
 import { worldOf } from "./trace.js";
 import { animOf } from "../social/link.js";
 import { takes } from "../bindings.js";
+import { cupHere } from "../../party/cuppass.js";
 import { playing } from "../../engine/rejoin.js";
 
 const SEAT_KEY = "royale.seat";
@@ -52,7 +53,7 @@ export function createArenaGame({ meta, hud, layer, map }) {
   // ---- the socket ----
   const net = createRoyaleNet({ onMsg, onState: (st, why) => (st === "open" ? hello() : why && ((S.status = why), lobbyView())) });
   function hello() {
-    const q = new URLSearchParams(location.search), seat = seatNow(), want = q.get("match"), code = q.get("party");
+    const q = new URLSearchParams(location.search), seat = seatNow(), want = q.get("match"), code = cupHere()?.party ?? q.get("party");
     if (code && !want && !joinedFrom) (joinedFrom = code), sessionStorage.removeItem(SEAT_KEY), net.send({ t: "join", code });
     else if (seat && (!want || want === seat.id)) net.send({ t: "back", token: seat.token });
   }
