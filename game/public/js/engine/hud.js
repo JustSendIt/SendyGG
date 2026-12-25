@@ -119,7 +119,7 @@ function onObjectiveTap(e) {
   objOpenUntil = e.currentTarget.closest(".hud-obj").classList.contains("hud-obj-min") ? Date.now() + OBJ_OPEN_MS + 2000 : 0;
   foldObjective();
 }
-/** The quest row: its words (a button: the full words are its tip, a narrow HUD cuts them short) and its Go. */
+/** The quest row: its words (a button; whole on every screen, on two lines if they must) and its Go. */
 function objectiveRow(cls, tip, chapter, step, goTip, onGo = goObjective, icon = null) {
   return h(
     `div.hud-obj${cls}`,

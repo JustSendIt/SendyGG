@@ -40,6 +40,7 @@
 }
 @media (max-width: 420px) { .rh-chip-lv { display: none; } }
 @media (max-width: 480px) { .rh-chip-free { display: none; } } /* (the pill is "Sign up" there, the chip's and the power meter's (meta/power.js): the whole words ran under the 💎 pill) */
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 500px) { .rh-chip-free { display: none; } } /* (a phone on its side too: beside a notch the whole words took three lines) */
 
 /* --- the account sheet ----------------------------------------------------------- */
 .rh-account { gap: 0.9rem; }

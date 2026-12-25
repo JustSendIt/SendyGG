@@ -409,7 +409,9 @@ function runFeature(f) {
 }
 
 function build() {
-  input = h("input.meta-search", { type: "search", placeholder: matchMedia("(max-width: 760px)").matches ? "Search…" : "Search places and things to do…", "aria-label": "Search places and things to do", autocomplete: "off", spellcheck: "false" });
+  input = h("input.meta-search", { type: "search", "aria-label": "Search places and things to do", autocomplete: "off", spellcheck: "false" });
+  // the hint fits the box as it is now (a phone turned, a window dragged): the long one only where all of it shows
+  new ResizeObserver(() => (input.placeholder = input.clientWidth >= 20 * parseFloat(getComputedStyle(input).fontSize) ? "Search places and things to do…" : "Search…")).observe(input);
   results = h("div.meta-results", { role: "listbox", "aria-label": "Search results", hidden: true });
   mainBody = h("div.meta-menu-main");
   const head = h(

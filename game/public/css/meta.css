@@ -138,11 +138,14 @@ body[data-view="world"] #toast-zone { left: var(--mid-l); right: var(--mid-r); }
 .meta-prompt-alt { display: inline-flex; align-items: center; gap: 0.4rem; flex: none; padding-left: 0.6rem; border-left: 2px solid rgba(255, 255, 255, 0.22); white-space: nowrap; }
 
 /* the Go ▶ card */
-.meta-go { position: absolute; left: var(--mid-l); right: var(--mid-r); top: var(--g); margin-inline: auto; width: fit-content; transform: translateY(-12px); display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.5rem 0.45rem 0.9rem; border-radius: var(--r-3); background: rgba(12, 14, 9, 0.94); border: 1.5px solid var(--meta-gold); box-shadow: 0 0 24px rgba(255, 179, 64, 0.35); opacity: 0; pointer-events: none !important; transition: opacity 0.2s ease, transform 0.2s var(--ease-out); max-width: calc(100% - var(--mid-l) - var(--mid-r)); }
+.meta-go { position: absolute; left: var(--mid-l); right: var(--mid-r); top: var(--g); margin-inline: auto; width: fit-content; transform: translateY(-12px); display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.5rem; padding: 0.45rem 0.5rem 0.45rem 0.9rem; border-radius: var(--r-3); background: rgba(12, 14, 9, 0.94); border: 1.5px solid var(--meta-gold); box-shadow: 0 0 24px rgba(255, 179, 64, 0.35); opacity: 0; pointer-events: none !important; transition: opacity 0.2s ease, transform 0.2s var(--ease-out); max-width: calc(100% - var(--mid-l) - var(--mid-r)); }
 .meta-go.on { opacity: 1; transform: none; pointer-events: auto !important; }
-.meta-go-txt { display: grid; line-height: 1.15; min-width: 0; }
+.meta-go-txt { flex: 1 1 auto; display: grid; line-height: 1.15; min-width: 0; }
+.meta-go > .btn { flex: 0 0 auto; white-space: nowrap; }
+/* a narrow window's middle: the name and its ✕ on one line, Warp and Walk under them */
+@media (min-width: 761px) and (max-width: 1100px) and (pointer: fine) { .meta-go-txt { flex-basis: calc(100% - 4rem); } .meta-go > .btn { order: 2; } .meta-go > .meta-go-x { order: 1; } }
 .meta-go-txt small { color: var(--meta-gold); font-weight: 800; font-size: max(var(--text-floor), 0.72rem); text-transform: uppercase; letter-spacing: 0.08em; }
-.meta-go-txt b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: max(var(--text-floor), 1rem); }
+.meta-go-txt b { overflow-wrap: anywhere; font-size: max(var(--text-floor), 1rem); }
 .meta-go-d { color: var(--text-dim); font-size: max(var(--text-floor), 0.78rem); font-variant-numeric: tabular-nums; }
 
 /* the hint, photo mode, the warp flash */
@@ -218,9 +221,10 @@ html.meta-photo-on .hud:hover { opacity: 1; }
   .meta-minimap-name { bottom: 24px; max-width: 80%; padding: 0.05rem 0.35rem; letter-spacing: -0.01em; }
   /* the band's bottom pieces: right over the cluster, the prompt flush right (by the E it names) */
   .meta-prompt { left: var(--g-l); right: var(--g-r); margin-right: 0; max-width: calc(100% - var(--g-l) - var(--g-r)); }
-  .meta-go { top: var(--g); left: var(--g-l); right: var(--g-r); margin: 0; width: auto; max-width: none; height: 52px; box-sizing: border-box; gap: 0.3rem; padding: 0.2rem 0.3rem 0.2rem 0.65rem; }
+  .meta-go { top: var(--g); left: var(--g-l); right: var(--g-r); margin: 0; width: auto; max-width: none; height: 52px; box-sizing: border-box; gap: 0.3rem; padding: 0 0.3rem 0 0.65rem; }
+  .meta-go { flex-wrap: nowrap; }
   .meta-go-txt small { display: none; }
-  .meta-go-txt b { font-size: max(var(--text-floor), 0.9rem); }
+  .meta-go-txt b { font-size: max(var(--text-floor), 0.9rem); line-height: 1.05; } /* (two lines and the way there fit the bar's 52 px) */
   .meta-go .btn-sm { min-height: 42px; padding: 0.3rem 0.55rem; }
   .meta-banner { left: var(--g-l); right: var(--g-r); top: auto; bottom: calc(var(--band-b) + var(--prompt-h) + 8px); max-width: calc(100% - var(--g-l) - var(--g-r)); }
 }

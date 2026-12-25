@@ -311,3 +311,25 @@ test("the Menu never cuts a world's name: its tab and its title take a second li
   assert.ok(rules.length >= 4, "the Menu's tab and title rules are where this test looks");
   for (const [, sel, body] of rules) assert.doesNotMatch(body, /text-overflow|white-space:\s*nowrap|-webkit-line-clamp/, sel.trim());
 });
+
+test("the top bar never cuts the next step, and a phone on its side gives it a row of its own", () => {
+  const css = read("css/engine.css");
+  const rules = [...css.matchAll(/([^{}]*\.(?:hud-obj-step|hud-obj-ch)\b[^{}]*)\{([^}]*)\}/g)];
+  assert.ok(rules.length >= 5, "the next step's rules are where this test looks");
+  for (const [, sel, body] of rules) assert.doesNotMatch(body, /text-overflow|white-space:\s*nowrap|-webkit-line-clamp/, sel.trim());
+  const go = [...read("css/meta.css").matchAll(/([^{}]*\.meta-go-txt b\b[^{}]*)\{([^}]*)\}/g)];
+  assert.equal(go.length, 2, "the Go card's place name");
+  for (const [, sel, body] of go) assert.doesNotMatch(body, /text-overflow|white-space:\s*nowrap|overflow: hidden/, sel.trim());
+  // (sharing the buttons' row on its side it was a 53 px column of single words, and the bar over half the screen)
+  const side = css.slice(css.indexOf("/* any phone on its side: while the next step is open"));
+  assert.match(side, /^[^@]*@media \(orientation: landscape\) and \(pointer: coarse\) and \(max-height: 500px\) \{\n  \.hud:has\(> \.hud-obj:not\(\.hud-obj-min\)\) \{ flex-wrap: wrap; \}\n  \.hud \.hud-obj:not\(\.hud-obj-min\) \{ order: 5; flex: 1 1 100%;/);
+  // the folded Go ▶ stays on the screen: a big phone on its side keeps the same few buttons as one held upright
+  const phoneSet = /:is\(#hud-map, #hud-journal, #hud-trophy, #hud-pass, #hud-rank, #hud-about, #hud-settings\) \{ display: none; \}/g;
+  assert.equal(css.match(phoneSet).length, 2);
+});
+
+test("the Menu's search hint is chosen by the box as it is now, not by the screen it was first opened on", () => {
+  const js = read("js/meta/menu.js");
+  assert.match(js, /new ResizeObserver\(\(\) => \(input\.placeholder = input\.clientWidth >= 20 \* parseFloat\(getComputedStyle\(input\)\.fontSize\) \? "Search places and things to do…" : "Search…"\)\)\.observe\(input\)/);
+  assert.doesNotMatch(js, /placeholder: matchMedia/);
+});
