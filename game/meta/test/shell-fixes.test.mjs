@@ -304,3 +304,10 @@ test("the worlds hub is one view under the HUD, whichever page was opened before
   // a phone: the four tabs two by two, none off the edge
   assert.match(kit, /@media \(max-width: 519\.98px\) \{ \.kit-hub-tabs \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); overflow: visible; \} \}/);
 });
+
+test("the Menu never cuts a world's name: its tab and its title take a second line (\"Send Royale Aren…\", 2026-12-24)", () => {
+  const css = read("css/meta.css");
+  const rules = [...css.matchAll(/([^{}]*\.(?:meta-tab-word|meta-tab-short|meta-title)\b[^{}]*)\{([^}]*)\}/g)];
+  assert.ok(rules.length >= 4, "the Menu's tab and title rules are where this test looks");
+  for (const [, sel, body] of rules) assert.doesNotMatch(body, /text-overflow|white-space:\s*nowrap|-webkit-line-clamp/, sel.trim());
+});

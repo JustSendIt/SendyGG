@@ -409,7 +409,7 @@ body:has(> .dlg.open:not(.dlg-min)) .meta-social > .meta-chat { visibility: hidd
 /* one Menu a world (menu.js, menuworld.js): its name and icon in the head, in its accent; past Sendy Universe a side tab
    holds the Universe's Menu (a rail beside it, a row on a phone) */
 .meta-menu-head { border-bottom-color: color-mix(in srgb, var(--world-accent, #c6f000) 55%, transparent); }
-.meta-menu-head h2.meta-title { color: var(--world-accent, var(--green-bright)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 38%; }
+.meta-menu-head h2.meta-title { color: var(--world-accent, var(--green-bright)); line-height: 1.05; overflow-wrap: anywhere; max-width: 38%; }
 /* the Menu's body (menu.js drawMain): the Launch pad, first of all (menuworld.js FIRST), and the tabs in a rail on the
    left; one list at a time on the right, scrolling by itself, so the Launch pad, the tabs and the search never move
    (a phone: the Launch pad, the tabs in a row, then the list). The card keeps one height whatever the tab. */
@@ -423,7 +423,7 @@ body:has(> .dlg.open:not(.dlg-min)) .meta-social > .meta-chat { visibility: hidd
 .meta-tab-short { display: none; }
 .meta-tab { display: flex; align-items: center; gap: 0.5rem; min-height: 48px; padding: 0.3rem 0.8rem; border-radius: var(--r-3); border: 1.5px solid rgba(255, 255, 255, 0.22); background: rgba(4, 6, 4, 0.6); color: var(--text); font-weight: 800; font-size: max(var(--text-floor), 0.92rem); text-align: left; cursor: pointer; }
 .meta-tab-icon { flex: 0 0 auto; font-size: max(var(--text-floor), 1.15rem); line-height: 1; }
-.meta-tab-word, .meta-tab-short { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta-tab-word, .meta-tab-short { min-width: 0; overflow-wrap: anywhere; line-height: 1.15; } /* (a long name takes a second line: never cut) */
 .meta-tab:hover, .meta-tab:focus-visible { border-color: rgba(255, 255, 255, 0.6); }
 .meta-tab[aria-selected="true"] { border-color: var(--world-accent, #c6f000); background: color-mix(in srgb, var(--world-accent, #c6f000) 24%, rgba(4, 6, 4, 0.6)); }
 .meta-tab[data-tab="universe"][aria-selected="true"] { border-color: #c6f000; background: rgba(198, 240, 0, 0.2); }
