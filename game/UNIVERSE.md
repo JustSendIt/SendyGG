@@ -1184,7 +1184,7 @@ its own manifest part (`manifest.chars.json`, `manifest.world.json`), and
 
 **Christmas and Sendy's Present Hunt** (`public/js/meta/xmas.js`, `game/meta/presents.mjs`, module `presents`:
 `contracts/sendlings/PRESENTS.md`)
-- **Decorations**, 1 December through 25 December (down at 00:00 UTC on the 26th): real firs (`public/js/meta/xmastree.js`), an 18 m one in the square
+- **Decorations**, 1 December through 31 December (down as the year ends in Eastern time, 05:00 UTC on 1 January): real firs (`public/js/meta/xmastree.js`), an 18 m one in the square
   east of Frens Plaza (as tall as fits under the Sky Port's gondola ropes), 13 m on every island and 12 m on every
   ski plaza: drooping whorls of needle sprays with snow on top, glossy baubles, warm string lights that twinkle
   softly, a Send star on top (gold, the Send mark on a badge on both faces, glowing softly at night), presents on a

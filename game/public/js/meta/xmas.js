@@ -1,4 +1,4 @@
-// Christmas in the 3D world (UNIVERSE.md §4 "Christmas"): decorations up from 1 December until 25 December is over (UTC,
+// Christmas in the 3D world (UNIVERSE.md §4 "Christmas"): decorations up from 1 December until 31 December is over (Eastern,
 // the server's dates: ?xmas=1 puts them up any day, ?xmas=0 never; xmasdeco.js decorUp) and Sendy's Present Hunt (game/meta/presents.mjs,
 // contracts/sendlings/PRESENTS.md): a present a day, 1 to 25 December, somewhere in the world. Walk up to one and E opens
 // it for your Send ID: a Christmas wearable for your Sendling, into its wardrobe. A day's present stays until the hunt

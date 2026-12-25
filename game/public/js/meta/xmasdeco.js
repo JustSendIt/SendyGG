@@ -1,7 +1,7 @@
 // Christmas on everything (the owner, 2026-12-07: "add christmas decoration around the crystal palace and all the trees
 // and buildings that also go away after dec 25th with the other decorations"). Part of xmas.js's decorations: built with
-// them, shown and hidden with them (decorUp: from 1 December until 26 December 00:00 UTC, the server's dates winning),
-// nothing of it left in the world afterwards.
+// them, shown and hidden with them (decorUp: from 1 December to the end of 31 December, Eastern time; the owner,
+// 2026-12-25: up "until the end of the year"; the server's dates winning), nothing of it left in the world afterwards.
 //
 //   The Crystal Palace (palace.js `deco`): a garland laid along every balustrade's handrail (the terraces, both sides
 //   of the Grand Stair, its balconies, the Deck), a bow at every third pedestal; a festoon on every tier's wall from
@@ -27,7 +27,7 @@ import { VIEW } from "./view.js";
 
 const D2R = Math.PI / 180;
 export const DECO = {
-  season: { from: Date.UTC(2026, 11, 1), to: Date.UTC(2026, 11, 26) }, // up from 1 December, down once the 25th is over (UTC; the server's dates win: game/meta/presents.json)
+  season: { from: Date.UTC(2026, 11, 1), to: Date.UTC(2027, 0, 1, 5) }, // up from 1 December, down once 31 December is over in Eastern time (the server's dates win: game/meta/presents.json)
   bulb: { warm: "#ffd9a0", red: "#ff3b30", green: "#3fd36a" },
   greens: ["#1d6b39", "#2a8046", "#175a2f", "#36904f", "#24733f"],
   red: "#c8102e",

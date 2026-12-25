@@ -1,6 +1,6 @@
 // Christmas on everything (public/js/meta/xmasdeco.js; the owner, 2026-12-07: "add christmas decoration around the crystal
 // palace and all the trees and buildings that also go away after dec 25th with the other decorations"): up through
-// 25 December and down after it with the rest (one switch, the server's dates); and every piece on what it decorates,
+// 31 December (the owner, 2026-12-25: "until the end of the year") and down after it with the rest (one switch, the server's dates); and every piece on what it decorates,
 // nothing floating: the palace's garlands on its handrails, festoons from its capitals and its rim, wreaths on its door
 // and gate; each tree's lights tucked among its own leaves; each building's lights on its roof edge, its wreath on the
 // wall over its door, its garlands on the doorway and the lamp posts (read off the model's own voxels).
@@ -27,16 +27,17 @@ const { dressAll } = await import("../../tools/xmas-dress.mjs");
 const GAME = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (f) => readFileSync(path.join(GAME, f), "utf8");
 
-test("xmas deco: up from 1 December through the 25th, down after it, on the server's dates and the same switch as the rest", () => {
+test("xmas deco: up from 1 December to the end of the year (Eastern), down after it, on the server's dates and the same switch as the rest", () => {
   const server = JSON.parse(read("meta/presents.json")).decor;
   assert.deepEqual([Date.parse(server.from), Date.parse(server.to)], [DECO.season.from, DECO.season.to], "the client's own dates are the server's");
   const at = (...a) => decorUp(Date.UTC(...a), DECO.season);
   assert.equal(at(2026, 10, 30, 23, 59, 59), false, "not before December");
   assert.equal(at(2026, 11, 1), true, "up on the 1st");
   assert.equal(at(2026, 11, 25, 12), true, "up on Christmas Day");
-  assert.equal(at(2026, 11, 25, 23, 59, 59), true, "up to the last second of the 25th");
-  assert.equal(at(2026, 11, 26), false, "down once the 25th is over");
-  assert.equal(at(2026, 11, 31), false, "and stays down");
+  assert.equal(at(2026, 11, 26), true, "still up once the 25th is over");
+  assert.equal(at(2027, 0, 1, 4, 59, 59), true, "up to the last second of the 31st in Eastern time");
+  assert.equal(at(2027, 0, 1, 5), false, "down once the year is over there");
+  assert.equal(at(2027, 0, 2), false, "and stays down");
   assert.equal(decorUp(Date.UTC(2027, 0, 15), DECO.season, "1"), true, "?xmas=1 puts them up any day");
   assert.equal(decorUp(Date.UTC(2026, 11, 10), DECO.season, "0"), false, "?xmas=0 never");
   // everything new hangs under the decorations' own group (xmas.js hides it, and updates it, only while they're up)
