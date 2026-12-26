@@ -247,11 +247,12 @@ its own manifest part (`manifest.chars.json`, `manifest.world.json`), and
       every metre up (up to 2.6 km past the islands): going further out is a wall, and coming down
       out there a slanted floor, so you come back in to come down.
   - **Nitro:** a double-tap of W or ↑ (two fresh keydowns within 0.3 s; key repeats never
-    count) gives 3 s of nitro, walking or flying: 14 m/s on foot (1.6× the run), 30 flying
-    (1.5× the blast-off), Shift or not. It looks hotter than a blast-off: a white-blue flame and
+    count): 14 m/s on foot (1.6× the run), 30 flying (1.5× the blast-off), Shift or not. In
+    flight it burns for as long as you keep moving (0.35 s with nothing held ends it) and the next
+    press lights it again at once (owner 2026-12-26); on foot it's 3 s. It looks hotter than a blast-off: a white-blue flame and
     jet, speed lines, a bigger FOV kick and a chiptune roar, all scaled down under reduced motion.
-    It then recharges for 5 s, and a press before then is only a soft "not ready" tick. A ⚡ Nitro
-    gauge shows Ready, the seconds left, or the recharge. On touch, a ⚡ button (its ring is the
+    On foot it then recharges for 5 s, and a press before then is only a soft "not ready" tick. A ⚡
+    Nitro gauge shows Ready, the seconds left (∞ in flight), or the recharge. On touch, a ⚡ button (its ring is the
     gauge) or the stick flicked forward twice; on a gamepad, RB/R1 or the left stick flicked
     forward twice.
   - **Dodge:** a double-tap of A or ← (left) or D or → (right), timed like nitro's, is a quick
@@ -545,9 +546,19 @@ its own manifest part (`manifest.chars.json`, `manifest.world.json`), and
   Eagle and Last Ledge), arêtes where the face meets its rounded, broken back, snow on its high ledges and its summit.
   It's ground (`peak/site.js`: a heightfield in its own polar frame that never overhangs, so what's drawn is what you
   stand on): walk up its scree to the base ledge, stand on its ledges and its summit; its walls stop you and the camera.
+  It's solid all the way round, for everyone (`peak/rock.js` `solidSpire`: feet, flight and nitro, skis, sleds, bikes,
+  motorbikes, ATVs), tested from every bearing (`meta/test/spire-rock.test.mjs`). Within 45 m of the rock you're on foot:
+  skis come off, and the ski trails and lifts all pass wide of it.
   The minimap draws its footprint, its ▲ and the landing zone. Menu → 🧗 Send Spire opens its sheet (🧗 Routes,
   🪂 BASE, 🎮 How to).
-  - **Rock climbing** (`peak/climb.js`, pure and tested): four routes, each with its holds (jugs, edges, crimps,
+  - **Climbing it** (`engine/climbflow.js`, pure and tested; `peak/index.js`; 2026-12-26): walk up to the rock on any
+    side and keep going, or fly up to it and press E: you're climbing. The way you hold is the way you go, hand over
+    hand, opposite hand and foot together; Space leaps for a farther hold (Space again as you land: a perfect catch).
+    One bar, Grip: climbing uses it, steep rock and leaps more, a stop brings it back; run out and you shake out for a
+    moment and go on, never a fall for being tired. At a ledge you pull yourself over; E lets go. The view drops under
+    you and to one side (`camera.js` `wall()`) so your hands and the way up are in sight. The same on a phone: the
+    stick, ⤒ and E. The summit's card has your time, and the sheet keeps your fastest.
+  - **Hand by hand, the expert's way** (the sheet's tick; `peak/climb.js`, pure and tested): four routes, each with its holds (jugs, edges, crimps,
     slopers, pinches, pockets, hand jams in a crack, foot nubs; hand holds chalked white), bolts every 3 m and anchors on
     every ledge: Send Slab 5.6 (30 m), Diamond Hands Crack 5.9 (128 m, two pitches), Rug Pull 5.11c (30 m, crimps and two
     dynos) and The Big Send 5.10b (546 m, six pitches, to the summit). E at a route's foot (or its next pitch on a

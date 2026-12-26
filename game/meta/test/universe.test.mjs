@@ -437,6 +437,21 @@ test("the Crystal Palace's wild side and kept spots: Glitchlings by island, the 
   }
 });
 
+test("universe: Sendy stands right beside where people arrive on the Ascension Deck: in view, out of the way, clear of the portals and the rail", () => {
+  const { spawn, host } = L.launchpad, deck = L.palace.deck, off = Math.hypot(host.x - spawn.x, host.z - spawn.z);
+  assert.ok(off > 1.8 && off < 3.3, `${off.toFixed(1)} m away (near enough to talk to at once)`);
+  assert.equal(host.y, deck.y, "on the Deck");
+  assert.ok(Math.hypot(host.x - deck.x, host.z - deck.z) < deck.r - 1.5, "inside the rail");
+  // not on the line you look along as you arrive, and turned to you
+  const side = Math.abs((host.x - spawn.x) * Math.cos(spawn.ry) - (host.z - spawn.z) * Math.sin(spawn.ry));
+  assert.ok(side > 1.8, `${side.toFixed(1)} m to the side`);
+  assert.ok(Math.cos(host.ry - Math.atan2(spawn.x - host.x, spawn.z - host.z)) > 0.99, "facing you");
+  for (const p of L.portals.filter((q) => q.deck)) assert.ok(Math.hypot(p.x - host.x, p.z - host.z) > 6, `${p.label}'s portal`);
+  const code = readFileSync(path.join(GAME, "public/js/meta/social/npcs.js"), "utf8");
+  assert.match(code, /n\.home\.near === "launchpad" && L\.launchpad\.host/);
+  assert.match(code, /n\.stays/);
+});
+
 test("universe: every island NPC has a post in its home's district, beside its home (never the fallback by the door)", async () => {
   const { npcPosts } = await import("../../public/js/meta/fun/quirk-place.js");
   const npcs = JSON.parse(readFileSync(path.join(GAME, "meta/npcs.json"), "utf8")).npcs.filter((n) => n.home && !n.home.sea);

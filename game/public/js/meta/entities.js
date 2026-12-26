@@ -158,7 +158,7 @@ export function createEntities({ scene, labels, bus }) {
     const tag = labels.add({ anchor: root, el: plate, y: height + 0.55, far: kind === "npc" ? 45 : 35, priority: kind === "npc" ? 1 : 0 });
     const bubble = document.createElement("div");
     bubble.className = "meta-bubble";
-    const btag = labels.add({ anchor: root, el: bubble, y: height + 1.3, far: 40, priority: 2 });
+    const btag = labels.add({ anchor: root, el: bubble, y: height + 1.3, far: 40, priority: 2, inside: true });
     bubble.hidden = true;
     const e = {
       id,

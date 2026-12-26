@@ -326,12 +326,60 @@ export function buildSpire({ scene, S, groundAt = () => 0 }) {
     ring.visible = true;
   }
 
+  /** The ring at a world point on the rock (climbflow.js's leap: where it lands). */
+  function targetAt(p, n) {
+    ring.position.set(p.x + n.x * 0.1, p.y, p.z + n.z * 0.1);
+    ring.quaternion.setFromUnitVectors(Z, Sc.set(n.x, n.y, n.z));
+    ringMat.color.set(0x9ee81f);
+    ring.visible = true;
+  }
+
+  // --- the rock's own small holds, near whoever's climbing: edges, knobs and dishes in the granite (rock.js's grid: the
+  // ones their hands and feet go to), a window of them that moves with you -----------------------------------------------
+  const NW = 12, NUB = (NW * 2 + 1) ** 2;
+  const nub = new THREE.InstancedMesh(blob, holdMat, NUB);
+  nub.name = "spireNubs";
+  nub.frustumCulled = false;
+  nub.castShadow = true;
+  nub.receiveShadow = true;
+  nub.visible = false;
+  group.add(nub);
+  let nubAt = "";
+  function nubs(rock, a = 0, y = 0) {
+    nub.visible = Boolean(rock);
+    if (!rock) return;
+    const ci = Math.round(a / rock.CELL / 3) * 3, cj = Math.round(y / rock.CELL / 3) * 3, at = `${ci},${cj}`;
+    if (at === nubAt) return;
+    nubAt = at;
+    let n = 0;
+    for (let i = -NW; i <= NW; i++)
+      for (let j = -NW; j <= NW; j++) {
+        const h = rock.cell(ci + i, cj + j), edge = Math.hypot(i, j) / NW + (h.r - 0.5) * 0.35; // (round, its edge ragged)
+        if (h.y < S.base + 0.15 || h.y > S.top - 0.1) continue;
+        rock.point(h.a, h.y, P);
+        rock.normal(h.a, h.y, N);
+        const s = h.s * (edge > 0.7 ? Math.max(0, 1 - (edge - 0.7) / 0.3) : 1); // (they shrink away at the window's edge: no pop)
+        if (s < 0.01) continue;
+        V.set(P.x + N.x * s * 0.2, P.y, P.z + N.z * s * 0.2);
+        Q.setFromUnitVectors(Z, Sc.set(N.x, N.y, N.z));
+        Sc.set(s * (h.foot ? 0.8 : 1.7), s * (h.foot ? 0.7 : 0.62 + 0.3 * h.r), s * 0.8);
+        nub.setMatrixAt(n, M4.compose(V, Q, Sc));
+        const c = 0.5 + 0.2 * h.r + (h.foot ? 0 : 0.1);
+        nub.setColorAt(n++, C3.setRGB(c, c * 0.95, c * 0.89));
+      }
+    nub.count = n;
+    nub.instanceMatrix.needsUpdate = true;
+    if (nub.instanceColor) nub.instanceColor.needsUpdate = true;
+  }
+
   const near = new THREE.Vector3();
   return {
     group,
     rock,
     signs: { base: baseSign, summit: summitSign, lz: lzSign, crate },
     target,
+    targetAt,
+    nubs,
     /** The holds and bolts only near (they're small): within 260 m of the camera. */
     update(camera, t, reduced) {
       near.set(cx, camera.position.y, cz);
@@ -350,6 +398,7 @@ export function buildSpire({ scene, S, groundAt = () => 0 }) {
       scene.remove(group);
       for (const d of disposables) d.dispose?.();
       holds.dispose();
+      nub.dispose();
       bolts.dispose();
     },
   };

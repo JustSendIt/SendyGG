@@ -1,7 +1,7 @@
-// playtest.mjs steps for the Send Spire (peak/): as a guest in the 3D world, walks up to Send Slab's foot, climbs it (aim
-// up and reach, chalk, a lead fall the rope catches, back on), hauls up to the summit, BASE jumps off the prow (a
-// track, the pull at ~200 m, the canopy flown to the landing zone, a flare at 2 m), then falls out of space through
-// re-entry. Every step reads the frame and the state it should be in; shots at each stage.
+// playtest.mjs steps for the Send Spire (peak/): as a guest in the 3D world, walks up to the rock and climbs it (W held,
+// a leap, a rest, E to let go), flies into its back on nitro, goes over the top, BASE jumps off the prow (a track, the
+// pull at ~200 m, the canopy flown to the landing zone, a flare at 2 m), then falls out of space through re-entry.
+// Every step reads the frame and the state it should be in; shots at each stage.
 await until(() => [...document.querySelectorAll("button,a")].find((b) => /Explore as a guest/.test(b.textContent)), 30000);
 [...document.querySelectorAll("button,a")].find((b) => /Explore as a guest/.test(b.textContent))?.click();
 await sleep(3000);
@@ -19,51 +19,74 @@ for (let i = 0; i < 6; i++) {
   b.click();
   await sleep(400);
 }
-const W = window.meta, P = W.player, S = pk.S, ctl = W.controls.state, out = { steps: [] };
+const W = window.meta, P = W.player, S = pk.S, out = { steps: [] };
 const r1 = (v) => Math.round(v * 10) / 10;
 const frames = (n) => new Promise((r) => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); });
 const note = (k, v) => out.steps.push({ k, ...v });
 const key = (code, type = "keydown") => dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
 const hold = async (ms, fn) => { const end = performance.now() + ms; while (performance.now() < end) { if (fn?.()) return; await frames(1); } };
 
-// 1. the base ledge, by Send Slab
-pk.toRoute("send-slab");
-await sleep(2500);
-note("base", { y: r1(P.pos.y), want: S.base, mode: pk.mode, ground: r1(W.colliders.ground(P.pos.x, P.pos.z, P.pos.y + 1, 2)) });
-await shot("1-base-ledge");
+const wallNow = () => pk.rock.at(P.pos.x, P.pos.z, P.pos.y + 0.9).w; // m from the rock
+const inside = () => S.rhoAt(P.pos.x, P.pos.z, P.pos.y + 0.6) - Math.hypot(P.pos.x - S.center[0], P.pos.z - S.center[1]); // > 0: in it
+const face = (dth, r, y) => {
+  const th = S.thC + dth, x = S.center[0] + Math.cos(th) * r, z = S.center[1] + Math.sin(th) * r;
+  W.snapTo([x, y ?? W.mountainAt(x, z) + 0.2, z], Math.atan2(S.center[0] - x, S.center[1] - z));
+  W.cam.snap?.(P);
+  W.cam.face?.(Math.atan2(S.center[0] - x, S.center[1] - z) + Math.PI);
+};
 
-// 2. climb: aim up and reach, chalk once, a few metres up
-pk.startClimb("send-slab");
-await frames(5);
-const c = pk.climber;
-let reached = 0;
-await hold(9000, () => {
-  ctl.move = { x: 0, y: 1 };
-  if (c.phase === "on") ctl.jump = true;
-});
-reached = c.hips.y - 0.9 - S.base;
-await until(() => c.phase === "on", 3000);
-ctl.interact = true;
-await frames(3);
-const chalking = c.phase;
-await hold(1500, () => (ctl.move = { x: 0, y: 1 }));
-note("climb", { mode: pk.mode, phase: c.phase, up: r1(reached), clips: c.rope?.clips, chalking, chalk: r1(c.chalk), pump: r1(c.pump), gear: Boolean(W.avatar.root.getObjectByName("peakClimbGear")?.visible), hudOn: Boolean(document.querySelector(".pk-climb.on")) });
+// 1. from the snow in front, W held: you walk up to the rock and climb it (no key to find, no skis on)
+face(0.35, 126);
+await sleep(900);
+key("KeyW");
+await until(() => pk.mode === "climb", 40000);
+note("walk in", { mode: pk.mode, y: r1(P.pos.y), wall: r1(wallNow()), ski: P.state.ski | 0 });
+await shot("1-grab");
+
+// 2. climb (W), leap (Space), rest (nothing held: the grip comes back)
+const from = P.pos.y;
+await sleep(6000);
+note("climb", { mode: pk.mode, up: r1(P.pos.y - from), grip: r1(pk.flow?.grip), panel: document.querySelector(".pk-climb")?.innerText.replace(/\s+/g, " ") });
 await shot("2-climbing");
+key("Space");
+await frames(5);
+note("leap", { phase: pk.flow?.phase });
+key("Space", "keyup");
+await sleep(900);
+key("KeyW", "keyup");
+await sleep(1500);
+note("rest", { phase: pk.flow?.phase, grip: r1(pk.flow?.grip) });
 
-// 3. let go: the rope catches you; reach to get back on
-key("KeyX");
-await frames(2);
-key("KeyX", "keyup");
-const fellFrom = c.hips.y;
-await until(() => c.phase === "hang" || c.phase === "off", 8000);
-note("fall", { phase: c.phase, fell: r1(fellFrom - c.hips.y), peakN: Math.round(c.rope?.peak ?? 0) });
-await shot("3-hanging");
-ctl.jump = true;
+// 3. E lets go: you come down on your feet, outside the rock
+key("KeyE");
 await frames(3);
-note("back on", { phase: c.phase });
+key("KeyE", "keyup");
+await until(() => pk.mode === "off" && P.grounded, 15000);
+note("let go", { mode: pk.mode, y: r1(P.pos.y), wall: r1(wallNow()) });
+await shot("3-let-go");
+
+// 3b. the back of it, flying straight at it on nitro: never inside, and you're climbing where you met it
+face(1.6, 200, 300);
+await frames(3);
+P.fly(true);
+key("KeyW");
+await frames(3);
+key("KeyW", "keyup");
+await frames(2);
+key("KeyW");
+let deepest = -99;
+await hold(9000, () => ((deepest = Math.max(deepest, inside())), pk.mode === "climb"));
+note("flown at", { mode: pk.mode, deepest: r1(deepest), nitro: P.state.nitroT > 0 });
+await shot("3b-flown-at");
+
+// 3c. over the top
+if (pk.flow) pk.flow.y = S.top - 6;
+await until(() => pk.mode !== "climb", 20000);
+key("KeyW", "keyup");
+note("over the top", { y: r1(P.pos.y), want: S.top });
+await sleep(4000); // (its card)
 
 // 4. the haul line to the summit
-ctl.move = { x: 0, y: 0 };
 pk.toExit();
 await sleep(2500);
 note("summit", { y: r1(P.pos.y), want: S.top, mode: pk.mode });
@@ -114,7 +137,6 @@ note("canopy", { opened, landed });
 await shot("6-landed");
 
 // 6. a fall from space: in a ball of fire, braked to the float near the ground
-ctl.move = { x: 0, y: 0 };
 await sleep(3500);
 const x = 60, z = 40;
 P.state.grounded = false;

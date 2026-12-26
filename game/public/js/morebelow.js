@@ -103,6 +103,7 @@ function install() {
   const soon = () => raf || (raf = requestAnimationFrame(() => ((raf = 0), update())));
   addEventListener("scroll", soon, true);
   addEventListener("resize", soon);
+  addEventListener("click", () => setTimeout(soon, 80), true); // (another tab of the same card: its own next heading)
   setInterval(update, 1000); // (a sheet opening, content arriving late: no DOM observer, the 3D HUD rewrites its text every frame)
   update();
 }

@@ -72,7 +72,10 @@ export function createNpcs({ meta, onTalk, land = null }) {
       if (a.ring && (a.ring.x - x) ** 2 + (a.ring.z - z) ** 2 < (3.2 + r) ** 2) return true;
     }
     for (const b of L.bridges) for (const [ex, ez] of [[b.ax, b.az], [b.bx, b.bz]]) if ((ex - x) ** 2 + (ez - z) ** 2 < (7 + r) ** 2) return true;
-    for (const n of all.values()) if (n !== self && n.post && (n.post.x - x) ** 2 + (n.post.z - z) ** 2 < (WANDER * 2 + 1.5) ** 2) return true;
+    for (const n of all.values()) {
+      const q = n.yard ?? n.post; // (the host's old yard is still kept clear: the quirks were planned round it, fun/quirk-place.js npcPosts)
+      if (n !== self && q && (q.x - x) ** 2 + (q.z - z) ** 2 < (WANDER * 2 + 1.5) ** 2) return true;
+    }
     return false;
   }
   const groundAt = (x, z) => (land ? land.ground.groundAt(x, z) : meta.colliders.ground(x, z, 4, 0.35));
@@ -335,7 +338,8 @@ export function createNpcs({ meta, onTalk, land = null }) {
         }
       } else {
         if (n.mode === "face") (n.mode = "idle"), (n.until = t + 1.5 + Math.random() * 2);
-        if (t > n.until) {
+        if (n.stays) n.ry += angTo(n.ry, n.post.ry) * Math.min(1, dt * 2);
+        else if (t > n.until) {
           n.target = pickTarget(n);
           n.mode = "walk";
         }
@@ -378,6 +382,8 @@ export function createNpcs({ meta, onTalk, land = null }) {
           continue;
         }
         n.post = postFor(n);
+        // the host stands right where people arrive, on the Ascension Deck (layout-spiral.js launchpad.host), and stays there
+        if (n.home.near === "launchpad" && L.launchpad.host) (n.yard = n.post), (n.post = { ...L.launchpad.host }), (n.stays = true);
         n.pos.x = n.post.x;
         n.pos.y = n.post.y > -Infinity ? n.post.y : 0;
         n.pos.z = n.post.z;
@@ -427,7 +433,7 @@ export function createNpcs({ meta, onTalk, land = null }) {
       for (const off of [0, 0.6, -0.6, 1.2, -1.2, 2, -2]) {
         const a = n.ry + off;
         const x = n.pos.x + Math.sin(a) * 2.6, z = n.pos.z + Math.cos(a) * 2.6;
-        const g = groundAt(x, z);
+        const g = n.stays ? meta.colliders.ground(x, z, n.post.y + 1.5, 0.35) : groundAt(x, z);
         if (g > -Infinity) return { x, y: g + 0.1, z, ry: Math.atan2(n.pos.x - x, n.pos.z - z) };
       }
       return { x: n.pos.x, y: n.pos.y + 0.1, z: n.pos.z + 2.6, ry: Math.PI };

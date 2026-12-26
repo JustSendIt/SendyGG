@@ -214,9 +214,9 @@ export const MODES = [
     over: ["Pad:Y"],
     takes: ["KeyZ", "KeyX", "Pad:Y"],
     bind: [
-      [[...MOVE, "Pad:LS", "Touch:stick"], "aim a reach"],
-      [["Space", "Pad:A", "Touch:⤒"], "reach (hold: a dyno)"],
-      [["KeyE", "Enter", "Pad:X", "Touch:🧴"], "chalk up"],
+      [[...MOVE, "Pad:LS", "Touch:stick"], "climb that way (hand by hand: aim a reach)"],
+      [["Space", "Pad:A", "Touch:⤒"], "leap (hand by hand: reach; hold for a dyno)"],
+      [["KeyE", "Enter", "Pad:X", "Touch:🧴"], "let go (hand by hand: chalk up)"],
       [["ShiftLeft", "ShiftRight", "Pad:LB", "Touch:🦶"], "feet (held)"],
       [["KeyZ", "Pad:Y", "Touch:😮‍💨"], "rest (held)"],
       [["KeyX", "KeyC", "Pad:B", "Touch:✋"], "let go"],

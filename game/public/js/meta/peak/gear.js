@@ -243,6 +243,7 @@ export function createPeakGear(avatar) {
     if ((climb || base) && !built && !build()) return;
     if (!built) return;
     climbG.visible = climb;
+    if (!climb) for (const n of ["Shoulder_L", "Shoulder_R"]) rigN[n]?.scale.setScalar(1); // (poseClimb's stretch)
     baseG.visible = base;
     wingG.visible = base && wingsuit;
     const put = (list, on) => {
@@ -272,13 +273,22 @@ export function createPeakGear(avatar) {
     node.quaternion.slerp(tq, k);
   }
   /** On the wall: each limb at its world point (Vector3s), or null for one left as the avatar posed it. */
+  let armLen = 0; // m, the shoulder to the mitten
   function poseClimb(at) {
     if (!built) return;
+    if (!armLen && rigN.Shoulder_R) {
+      const hand = root.getObjectByName("Hand_R") ?? root.getObjectByName("Hand_L");
+      const sh = hand && root.getObjectByName(hand.name.replace("Hand", "Shoulder"));
+      armLen = sh ? hand.getWorldPosition(va).distanceTo(sh.getWorldPosition(vb)) || 0.45 : 0.45;
+    }
     for (const [n, L, s] of [["Shoulder_L", "lh", -1], ["Shoulder_R", "rh", 1], ["Leg_L", "lf", 0], ["Leg_R", "rf", 0]]) {
       const node = rigN[n], p = at?.[L];
       if (!node || !p) continue;
       node.getWorldPosition(vw);
-      aim(n, va.copy(p).sub(vw), s);
+      const far = va.copy(p).sub(vw).length();
+      aim(n, va, s);
+      // the arm reaches for its hold: a little longer at full stretch, bent (shorter) close in, the mitten on the rock
+      if (s && armLen) node.scale.setScalar(1).setX(Math.max(0.82, Math.min(1.45, far / armLen)));
     }
   }
   /** In freefall: belly to earth (0) the box position, tracking (1) arms back along you, legs straight. */

@@ -21,8 +21,9 @@
 //
 // Run (Shift) in flight is a blast-off: a kick of speed and a hard push up to
 // the boosted cruise. Nitro (a double-tap of forward, input.nitro) gives three
-// seconds of more speed than either, walking or flying, then needs five
-// seconds to recharge; a press before then is only a "not ready" event.
+// seconds of more speed than either on foot, then needs five seconds to
+// recharge; a press before then is only a "not ready" event. Flying, it burns
+// for as long as you keep moving, and a press lights it again any time.
 //
 // A dodge (a double-tap of A or D, input.dodge -1 or 1) is a quick sidestep across the camera's view, on foot, in the
 // air or flying: a short burst to that side with whatever he was doing along the other way kept under it, and the way
@@ -86,6 +87,7 @@ export const TUNE = {
   // nitro (a double-tap of forward): faster than running or the blast-off, Shift or not
   nitro: 3, // s it lasts
   nitroCool: 5, // s to recharge after it ends
+  nitroStill: 0.35, // s with nothing held that ends it in flight (it never runs out up there, and is ready again at once)
   nitroWalk: 14, // m/s on foot (1.6× the run)
   nitroFly: 30, // m/s flying (1.5× the blast-off)
   nitroKick: 9, // m/s added at once as it starts
@@ -133,6 +135,7 @@ export function createPlayer({ colliders, layout, bus, edge = null }) {
     blastT: 0, // s left of a blast-off's hard push
     nitroT: 0, // s of nitro left
     coolT: 0, // s until nitro is ready again
+    stillT: 0, // s with nothing held (in flight that ends nitro)
     road: false, // on a road (roadcharge.js): nitro lasts there
     dodgeT: 0, // s left of a dodge's burst
     dodgeCool: 0, // s until the next dodge
@@ -301,7 +304,10 @@ export function createPlayer({ colliders, layout, bus, edge = null }) {
     const running = input.runNow || (s.target && s.target.run);
     if (mag > 0.01) wish.multiplyScalar(1 / Math.max(mag, 1e-6));
 
-    // nitro: a press starts it when it's ready (else a soft "not ready"); it runs out, then recharges
+    // nitro: a press starts it when it's ready (else a soft "not ready"); it runs out, then recharges. In flight it does
+    // neither: it burns for as long as you keep moving, and the next press after a stop lights it again at once
+    if (s.flying) s.coolT = 0;
+    s.stillT = mag > 0.01 || input.jumpHeld || input.descendHeld || input.nitro ? 0 : s.stillT + dt;
     if (input.nitro) {
       if (s.nitroT <= 0 && s.coolT <= 0) {
         s.nitroT = TUNE.nitro;
@@ -311,7 +317,9 @@ export function createPlayer({ colliders, layout, bus, edge = null }) {
     }
     // (on a road it lasts, roadcharge.js: a burn holds full, a spent one refills four times as fast)
     s.road = !s.flying && pos.y < 1 && onRoad(pos.x, pos.z);
-    const gauge = gaugeStep(s, dt, s.road, TUNE.nitro, TUNE.nitroCool);
+    let gauge = null;
+    if (!s.flying) gauge = gaugeStep(s, dt, s.road, TUNE.nitro, TUNE.nitroCool);
+    else if (s.nitroT > 0 && !(s.nitroT = s.stillT < TUNE.nitroStill ? TUNE.nitro : 0)) gauge = "end";
     if (gauge === "end") bus.emit("nitroEnd", { p: pos });
     else if (gauge === "ready") bus.emit("nitroReady", {});
     const nitro = s.nitroT > 0;

@@ -34,7 +34,7 @@ toy, synthwave world led by its mascot, **Sendy**. Every move you make is a real
    - **👀 Explore as a guest:** no account at all. Walk the world and watch everyone; sign up any time from the HUD.
    - **🔗 Sign in with SendRH.com** (once switched on): use your sendrh.com account, so your @handle and Send ID are the
      same on both sites.
-2. **Move:** `WASD` to walk, `Shift` to run (blast off while flying), double-tap `W` for a 3-second nitro, double-tap
+2. **Move:** `WASD` to walk, `Shift` to run (blast off while flying), double-tap `W` for nitro (flying, it lasts till you stop), double-tap
    `Space` to fly (Sendy is a rocket: no fall damage, you float gently down), `E` to go into a place, `M` for the Menu,
    `T` to chat. On phones, touch controls.
 3. **Play:** every building is a place with its own moves (each a contract call). Every feature is at most three clicks

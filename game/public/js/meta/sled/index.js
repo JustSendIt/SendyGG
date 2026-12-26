@@ -55,7 +55,7 @@ export function sledSpots(M, { groundAt, treeAt = () => false }) {
 }
 
 /** spots: where its snowmobiles stand, in place of the ski areas' (a World Kit world's own: kit/install.js). */
-export function createSleds({ meta, M, R, groundAt, powderAt = () => 0, ui = null, stopSki = () => {}, spots = null, free = () => true, waterY = WATER_Y, edge = true }) {
+export function createSleds({ meta, M, R, groundAt, powderAt = () => 0, rockAt = () => false, ui = null, stopSki = () => {}, spots = null, free = () => true, waterY = WATER_Y, edge = true }) {
   const { player, avatar, bus, interact, scene, ocean } = meta;
   const pos = player.pos, vel = player.vel, s = player.state;
   const group = new THREE.Group();
@@ -65,7 +65,7 @@ export function createSleds({ meta, M, R, groundAt, powderAt = () => 0, ui = nul
   // a trunk, a lodge's wall, a post, or the sea's edge stops a sled
   const env = {
     heightAt: (x, z) => groundAt(x, z),
-    blocked: (x, z) => R.treeAt?.(x, z) || (groundAt(x, z) < waterY + 0.25 ? "sea" : false),
+    blocked: (x, z) => R.treeAt?.(x, z) || (rockAt(x, z) && "rock") || (groundAt(x, z) < waterY + 0.25 ? "sea" : false),
     powderAt,
     rng: Math.random,
   };

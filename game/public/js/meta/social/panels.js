@@ -34,7 +34,7 @@ import { fmtN as fmt } from "../../engine/fmt.js";
 
 let socPane = null; // the pane last open, kept while the page is (picked at the first opening)
 const wideSoc = matchMedia("(min-width: 980px)");
-const placeName = (id) => (id === "launchpad" ? (window.meta?.layout?.launchpad?.pad === false ? "the Crystal Palace's forecourt" : "Town Center") : LOCATIONS[id]?.name ?? id);
+const placeName = (id) => (id === "launchpad" ? (window.meta?.layout?.launchpad?.host ? "the Ascension Deck, where you arrive" : "Town Center") : LOCATIONS[id]?.name ?? id);
 const regionName = (r) => REGIONS[r]?.name ?? districtName(r) ?? r ?? "";
 const iconImg = (src, alt = "", size = 44) => (src ? h("img", { src: `/${String(src).replace(/^\//, "")}`, alt, width: size, height: size, loading: "lazy", decoding: "async" }) : null);
 

@@ -56,7 +56,7 @@ A Menu button is always on screen (or press Tab or Esc). The Launch pad is its f
 - Mouse: drag to orbit the camera, the wheel to zoom.
 - Touch: a virtual stick, then the jump and act buttons; tap the ground to walk there. Double-tap the jump button to fly: it climbs while you fly, and a down button appears to come down.
 - A gamepad works too: double-tap A to fly, hold A to climb and B to come down.
-- Nitro: double-tap W (or flick the stick forward twice, press the ⚡ button on a phone, RB on a gamepad) for 3 seconds of nitro, walking or flying: faster than running or a blast-off (about 14 m/s on foot, 30 flying), with a white-hot flame. It then takes 5 seconds to recharge; the ⚡ Nitro gauge shows Ready, the seconds left, or the recharge.
+- Nitro: double-tap W (or flick the stick forward twice, press the ⚡ button on a phone, RB on a gamepad) for nitro: faster than running or a blast-off (about 14 m/s on foot, 30 flying), with a white-hot flame. Flying, it burns for as long as you keep moving and lights again any time; on foot it lasts 3 seconds, then takes 5 to recharge (the ⚡ Nitro gauge shows it).
 - The Warp menu lists every place, so nothing ever needs 3D skill. The story's Go button shows a beacon and a path to the place, and offers a warp.
 
 ## Swimming in the sea
@@ -272,11 +272,13 @@ function seasonsText(root) {
   return { text: out.join("\n") };
 }
 
+/** Where the host stands (npcs.json home "launchpad"; layout-spiral.js launchpad.host): beside everyone's arrival. */
+export const HOST_POST = "the Ascension Deck, the top of the Crystal Palace, right beside where everyone arrives";
 function rosterText(npcs, places) {
   const lines = ["# The NPCs of Sendy Universe", "Eighteen characters, each with its own brain and memory. Players find them near their homes."];
   for (const n of npcs.filter((x) => !x.home?.land)) { // (the Sendlands' own are in its guide)
-    const home = places?.[n.home.near];
-    lines.push(`- ${n.name} (${n.id}), ${n.title}. Home: ${home?.name ?? n.home.near} in ${home?.regionName ?? n.home.region}. ${n.blurb} Knows best: ${n.knows.join("; ")}.`);
+    const home = places?.[n.home.near], where = n.home.near === "launchpad" ? HOST_POST : `${home?.name ?? n.home.near} in ${home?.regionName ?? n.home.region}`;
+    lines.push(`- ${n.name} (${n.id}), ${n.title}. Home: ${where}. ${n.blurb} Knows best: ${n.knows.join("; ")}.`);
   }
   return { text: lines.join("\n") };
 }

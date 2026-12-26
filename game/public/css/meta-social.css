@@ -21,7 +21,7 @@
 /* bubbles and emote pops float a few pixels clear of the nameplate under them, however far away the speaker is */
 .meta-bubble { top: -26px; z-index: 2; }
 .meta-emote-pop { top: -34px; z-index: 3; }
-.meta-bubble::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 13px; height: 13px; background: var(--soc-cream); border-right: 2px solid var(--soc-ink); border-bottom: 2px solid var(--soc-ink); transform: translateX(-50%) rotate(45deg); }
+.meta-bubble::after { content: ""; position: absolute; left: calc(50% + var(--tail, 0px)); bottom: -8px; width: 13px; height: 13px; background: var(--soc-cream); border-right: 2px solid var(--soc-ink); border-bottom: 2px solid var(--soc-ink); transform: translateX(-50%) rotate(45deg); }
 .meta-bubble-you { box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.6), 0 8px 18px rgba(0, 0, 0, 0.45); }
 
 .meta-emote-pop { pointer-events: none; }

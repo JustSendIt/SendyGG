@@ -580,6 +580,10 @@ export function buildSpiral(json, locations) {
     const [sx, sz] = at(sb, deck.r - 3);
     const ry = Math.atan2(sx - cx, sz - cz);
     launchpad.spawn = { x: sx, y: deck.y + 0.6, z: sz, ry, view: { yaw: ry + Math.PI, pitch: 0.9, dist: 12 } }; // (down through the glass Deck)
+    // Sendy, the host, right beside where you arrive (the owner, 2026-12-26): two steps off to the side, his name in
+    // view on a phone too, out of your way, looking at you as you come in (social/npcs.js stands him here)
+    const hx = sx - Math.sin(ry) * 0.5 - Math.cos(ry) * 1.95, hz = sz - Math.cos(ry) * 0.5 + Math.sin(ry) * 1.95;
+    launchpad.host = { x: hx, y: deck.y, z: hz, ry: Math.atan2(sx - hx, sz - hz) };
   }
   // a district's own portals (the Fun Fair's, out to Send Golf and the Colosseum; the Keep's, to the Sendlands): down the petals from one of its
   // crossings toward the next (universe3d.json `portals`: [id, href, label, from, to]), facing the palace

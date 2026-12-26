@@ -113,6 +113,8 @@ export function createCamera(camera, colliders) {
     pace: 0, // m/s, eased: how fast you've been going
     air: 0, // s since you were last on the ground or in the water
     along: 0, // 0..1, eased: how much of your move the focus is carried by
+    wall: null, // { yaw, pitch, dist } the view a climb eases to while you don't aim it yourself (wall(), peak/index.js)
+    wallWas: null, // { pitch, dist } how you had it before the climb
     airborne: false, // something has you in the air on purpose (a BASE jump, its canopy: peak/index.js)
     room: false, // in a building's room (room())
     roomEase: null, // { pitch, dist } the view eases to, at a room's door (in, and back out)
@@ -424,6 +426,13 @@ export function createCamera(camera, colliders) {
         // only when roughly going away from the camera or sideways: running at it keeps the view
         if (Math.abs(d) < 2.3) s.yaw += d * Math.min(1, dt * 0.9 * Math.min(1, player.state.speed / 6));
       }
+      // on a rock wall: from low down and to one side, so your hands, the holds over you and the way up are in view
+      if (s.wall && s.view !== "first" && !s.shoulder && !s.photo && t - s.aimedAt > 1.4) {
+        const k = Math.min(1, dt * 1.8), d = s.wall.yaw - s.yaw;
+        s.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k;
+        s.pitch += (s.wall.pitch - s.pitch) * k;
+        s.dist += (s.wall.dist - s.dist) * k;
+      }
       // an arrival's view eases back once you're on your way
       if (s.settle && moving) {
         const k = Math.min(1, dt * 1.2);
@@ -499,6 +508,12 @@ export function createCamera(camera, colliders) {
       if (pitch != null) s.pitch = clampPitch(pitch);
       if (dist != null) s.dist = Math.max(s.dist, Math.min(DIST_MAX, dist)); // (a wider view: never closer than you had it)
       s.aimedAt = -1e9;
+    },
+    /** On a rock wall (a climb): the view to ease to, { yaw, pitch, dist }; null: off it, and back to how you had it. */
+    wall(v) {
+      if (v && !s.wall) (s.wallWas = { pitch: s.pitch, dist: s.dist }), (s.settle = null);
+      if (!v && s.wall) (s.settle = { pitch: Math.max(0.2, s.wallWas.pitch), dist: s.wallWas.dist }), (s.wallWas = null);
+      s.wall = v;
     },
     setPhoto(on) {
       s.photo = on;

@@ -58,7 +58,7 @@ test("roads: a vehicle's nitro (rocket.js nitroStep, the player's own gauge) las
 
 test("roads: on foot (player.js) the gauge is the same step, and nothing makes nitro faster", () => {
   const p = src("public/js/meta/player.js");
-  assert.match(p, /s\.road = !s\.flying && pos\.y < 1 && onRoad\(pos\.x, pos\.z\);\n\s+const gauge = gaugeStep\(s, dt, s\.road, TUNE\.nitro, TUNE\.nitroCool\);/);
+  assert.match(p, /s\.road = !s\.flying && pos\.y < 1 && onRoad\(pos\.x, pos\.z\);\n\s+let gauge = null;\n\s+if \(!s\.flying\) gauge = gaugeStep\(s, dt, s\.road, TUNE\.nitro, TUNE\.nitroCool\);/);
   assert.match(p, /nitroWalk: 14, \/\/ m\/s on foot/);
   assert.match(p, /nitroFly: 30, \/\/ m\/s flying/);
   assert.ok(!/nitroT - dt/.test(p), "no drain of its own left");
@@ -113,9 +113,9 @@ test("roads: one overlay mesh at a real height over the road and its dashes, no 
 });
 
 test("roads: the words players read say a road keeps nitro going", () => {
-  assert.match(src("public/js/meta/controls.js"), /Nitro: 3 seconds faster than anything, for as long as you stay on a road/);
+  assert.match(src("public/js/meta/controls.js"), /Nitro: 3 seconds faster than anything; flying or on a road it never runs out/);
   assert.match(src("public/js/engine/hud.js"), /on a road it lasts as long as you stay on it/);
-  assert.match(src("public/js/engine/about-content.js"), /on a road it lasts as long as you stay on it/);
+  assert.match(src("public/js/engine/about-content.js"), /on foot it's three seconds \(longer on a road\)/);
   assert.match(src("public/js/meta/world.js"), /Roads charge your nitro: boost for as long as you stay on them/);
 });
 

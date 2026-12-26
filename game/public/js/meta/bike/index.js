@@ -50,7 +50,7 @@ export function bikeSpots(M, { groundAt }) {
 }
 
 /** spots: where its bikes stand, in place of the summer areas' racks (a World Kit world's own: kit/install.js). */
-export function createBikes({ meta, M, R, groundAt, ui = null, stopSki = () => {}, busy = () => false, firstTime = null, spots = null, free = () => true, waterY = WATER_Y, edge = true }) {
+export function createBikes({ meta, M, R, groundAt, rockAt = () => false, ui = null, stopSki = () => {}, busy = () => false, firstTime = null, spots = null, free = () => true, waterY = WATER_Y, edge = true }) {
   const { player, avatar, bus, interact, scene } = meta;
   const pos = player.pos, vel = player.vel, s = player.state;
   const group = new THREE.Group();
@@ -65,7 +65,7 @@ export function createBikes({ meta, M, R, groundAt, ui = null, stopSki = () => {
       const t = M.trailAt(x, z);
       return t.trail && t.groomed > 0.5 ? (t.trail.rough ? "rough" : "trail") : "grass";
     },
-    blocked: (x, z) => R.treeAt?.(x, z) || (groundAt(x, z) < waterY + 0.25 ? "sea" : false),
+    blocked: (x, z) => R.treeAt?.(x, z) || (rockAt(x, z) && "rock") || (groundAt(x, z) < waterY + 0.25 ? "sea" : false),
   };
   const bikes = (spots ?? bikeSpots(M, { groundAt })).map((m, i) => {
     const root = bikeModel(i);

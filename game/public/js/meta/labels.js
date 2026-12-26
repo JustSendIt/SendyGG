@@ -5,11 +5,25 @@
 // position or visibility actually changed.
 //
 //   const tag = labels.add({ anchor: obj3D | Vector3, el, y: 2.4, near: 0, far: 60, priority: 0 });
+// inside: true (speech): it's read whole, so it stays within the screen's sides and off labels.beside()'s boxes (the map
+// and the chips under it), and rises over labels.above()'s (Ask Sendy); its tail (--tail) still points at whoever talks.
 //   tag.remove();  tag.el.textContent = "…";
 import * as THREE from "three";
 
 // labels that can show (on screen, in range, not hidden) rank first, so hidden bubbles and far signs never take a slot
 const byRank = (a, b) => b.on - a.on || b.force - a.force || b.priority - a.priority || a.d - b.d;
+
+/** The middle of a label `half` wide each way and `h` tall over (x, y), moved to stay on a screen `w` wide and out of the boxes at its sides. */
+export function insideOf({ x, y, half, h, w, boxes = [], gap = 8 }) {
+  let l = gap, r = w - gap;
+  for (const b of boxes) {
+    if (y < b.t || y - h > b.b) continue;
+    if ((b.l + b.r) / 2 > w / 2) r = Math.min(r, b.l);
+    else l = Math.max(l, b.r);
+  }
+  if (r - l < half * 2) (l = gap), (r = w - gap); // (no room between them: the screen's sides still hold)
+  return r - l < half * 2 ? w / 2 : Math.max(l + half, Math.min(r - half, x));
+}
 
 export function createLabels(layer, { max = 16 } = {}) {
   const items = new Set();
@@ -37,15 +51,39 @@ export function createLabels(layer, { max = 16 } = {}) {
     }
     return x;
   };
+  let beside = null, above = null, sides = [], floors = [], sideNext = 0;
+  const readSides = () => {
+    const now = performance.now();
+    if (now < sideNext) return;
+    sideNext = now + 900;
+    const o = layer.getBoundingClientRect(), boxesOf = (fn) => [...(fn?.() ?? [])].map((el) => el?.getBoundingClientRect?.()).filter((r) => r?.width).map((r) => ({ l: r.left - o.left - 6, r: r.right - o.left + 6, t: r.top - o.top - 6, b: r.bottom - o.top + 6 }));
+    (sides = boxesOf(beside)), (floors = boxesOf(above));
+  };
+  /** Where speech goes so all of it can be read. */
+  const within = (it, w) => {
+    const said = it.el.textContent;
+    if (said !== it.said) (it.said = said), (sideNext = 0), (it.w = it.el.offsetWidth), (it.h = it.el.offsetHeight);
+    if (beside || above) readSides();
+    const half = it.w / 2, where = { x: it.px, y: it.py, half, h: it.h, w, boxes: sides };
+    let x = insideOf(where);
+    for (const b of floors) if (x + half > b.l && x - half < b.r && it.py > b.t && it.py - it.h < b.b && it.py - b.t < 130) (where.y = it.py = b.t), (x = insideOf(where));
+    const tail = Math.round(Math.max(18 - half, Math.min(half - 18, it.px - x)));
+    if (tail !== (it.tail ?? 0)) it.el.style.setProperty("--tail", `${(it.tail = tail)}px`);
+    return x;
+  };
   return {
     /** What the labels stay clear of: () => [elements]. */
     set clearOf(fn) { (keep = fn), (next = 0); },
-    add({ anchor, el, y = 0, near = 0, far = 70, priority = 0, cls = "" }) {
+    /** What speech stays beside, as well as inside the screen: () => [elements]. */
+    set beside(fn) { (beside = fn), (sideNext = 0); },
+    /** What speech rises over: () => [elements]. */
+    set above(fn) { (above = fn), (sideNext = 0); },
+    add({ anchor, el, y = 0, near = 0, far = 70, priority = 0, cls = "", inside = false }) {
       el.classList.add("meta-label");
       if (cls) for (const c of cls.split(" ")) el.classList.add(c);
       el.style.visibility = "hidden";
       layer.append(el);
-      const it = { anchor, el, y, near, far, priority, sx: NaN, sy: NaN, shown: false, op: -1, d: 0, force: false };
+      const it = { anchor, el, y, near, far, priority, inside, sx: NaN, sy: NaN, shown: false, op: -1, d: 0, force: false };
       items.add(it);
       return {
         el,
@@ -89,6 +127,7 @@ export function createLabels(layer, { max = 16 } = {}) {
         const it = order[i];
         let show = it.on && (i < max || it.force);
         if (show && keep) { const x = clear(it, w); x === null ? (show = false) : (it.px = x); }
+        if (show && it.inside) it.px = within(it, w);
         if (show !== it.shown) {
           it.el.style.visibility = show ? "visible" : "hidden";
           it.shown = show;

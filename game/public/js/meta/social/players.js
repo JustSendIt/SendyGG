@@ -55,7 +55,7 @@ export function createPlayers({ meta, trails }) {
   // your own chat bubble (players see theirs over the entity; you see yours over you)
   const myBubble = el("div", "meta-bubble meta-bubble-you");
   myBubble.hidden = true;
-  const myTag = meta.labels.add({ anchor: meta.avatar.root, el: myBubble, y: 3.0, far: 80, priority: 3 });
+  const myTag = meta.labels.add({ anchor: meta.avatar.root, el: myBubble, y: 3.0, far: 80, priority: 3, inside: true });
   let myBubbleT = 0;
 
   function plate(p) {

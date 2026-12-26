@@ -313,6 +313,8 @@ async function mount(LAND = null, WORLD = null) {
 
   // --- labels: nameplates and ring signs -------------------------------------------------------------
   const labels = createLabels(labelLayer, { max: 14 });
+  labels.beside = () => [...layer.querySelectorAll(":scope > .meta-minimap-wrap, :scope > .fun-hud")]; // (what's said to you is never under the map or its chips)
+  labels.above = () => document.querySelectorAll(".sg-dock, .sg-hello"); // (nor behind Ask Sendy)
   for (const pl of places.values()) {
     const L = LOCATIONS[pl.p.id];
     const el = document.createElement("div");
@@ -1016,7 +1018,7 @@ async function mount(LAND = null, WORLD = null) {
     }
     // the nitro gauge (and the ⚡ button's ring), the speed lines, the held wide view
     const ns = player.nitro;
-    if (ns.active > 0) hud.setNitro("active", ns.active / TUNE.nitro, ns.active), controls.setNitro("active", ns.active / TUNE.nitro);
+    if (ns.active > 0) hud.setNitro("active", ns.active / TUNE.nitro, player.flying ? Infinity : ns.active), controls.setNitro("active", ns.active / TUNE.nitro);
     else if (ns.cool > 0) hud.setNitro("cool", 1 - ns.cool / TUNE.nitroCool, ns.cool), controls.setNitro("cool", 1 - ns.cool / TUNE.nitroCool);
     else hud.setNitro("ready", 1, 0), controls.setNitro("ready", 1);
     cam.setNitro(nitro);

@@ -231,7 +231,7 @@ export async function attachQuirks(world, fun = null, { plan: own = null } = {})
     const el = document.createElement("div");
     el.className = `meta-bubble quirk-bubble${cls ? ` ${cls}` : ""}`;
     el.textContent = text;
-    const tag = world.labels.add({ anchor, el, y, far: 42, priority: 3 });
+    const tag = world.labels.add({ anchor, el, y, far: 42, priority: 3, inside: true });
     tag.force = true;
     const t = setTimeout(() => tag.remove(), ms);
     return { el, remove: () => (clearTimeout(t), tag.remove()) };

@@ -15,6 +15,10 @@
 .pk-bar.stam i { background: var(--pk-cyan); }
 .pk-bar.tog i { background: var(--pk-white); }
 .pk-bar.warn span { color: var(--pk-red); }
+/* the easy climb: your height and one bar */
+.pk-climb:not(.flow) .pk-g1, .pk-climb.flow > :not(.pk-route, .pk-info, .pk-g1) { display: none; }
+.pk-climb.flow .pk-g1 i { background: linear-gradient(90deg, var(--pk-gold), var(--pk-lime) 45%); }
+.pk-climb.flow .pk-g1.warn i { background: var(--pk-red); }
 .pk-dyno { display: none; grid-template-columns: 4.4rem 1fr; align-items: center; gap: 0.4rem; }
 .pk-dyno.on { display: grid; }
 .pk-dyno span { font-weight: 800; color: var(--pk-gold); font-size: max(var(--text-floor), 0.76rem); }
@@ -55,16 +59,18 @@
   .pk-touch { top: calc(var(--g, 8px) + var(--top-off, 0px) + var(--map, 128px) + 6px); bottom: auto; }
   .meta-layer:has(> .pk-touch.on) > .fun-hud { visibility: hidden; }
 }
-/* a phone on its side: the panel under the Chat button as upright, no controls line, and the wall's buttons a row just
+/* a phone on its side: the panel along the top, beside the Chat button (Ask Sendy sits under that), no controls line, and the wall's buttons a row just
    left of the cluster, over the bottom row (the Go card's; it stands down while you climb: Go ▶ is in the top bar) */
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 460px) {
-  .pk-panel { left: var(--g-l, 12px); right: auto; top: calc(var(--g, 8px) + 4rem); bottom: auto; min-width: 0; width: min(36vw, 13rem); gap: 0.1rem; padding: 0.3rem 0.5rem 0.35rem; font-size: max(var(--text-floor), 0.72rem); }
+  .pk-panel { left: calc(var(--g-l, 12px) + 14rem); right: auto; top: var(--g, 8px); bottom: auto; min-width: 0; width: min(36vw, 13rem); gap: 0.1rem; padding: 0.3rem 0.5rem 0.35rem; font-size: max(var(--text-floor), 0.72rem); }
   .pk-route { font-size: max(var(--text-floor), 0.82rem); }
   .pk-bar, .pk-dyno { grid-template-columns: 3.3rem 1fr; gap: 0.3rem; }
   .pk-bar span, .pk-dyno span { font-size: max(var(--text-floor), 0.66rem); }
   .pk-bar b { height: 5px; }
   .pk-alt { font-size: max(var(--text-floor), 1.4rem); }
   .pk-hint { display: none !important; }
+  .pk-climb.flow { left: calc(var(--g-l, 12px) + 4.2rem); }
+  .pk-climb.flow .pk-route { display: none; }
   .pk-touch { right: calc(var(--g-r, 12px) + var(--low-w, 120px) + var(--g, 8px)); bottom: var(--g-b, 12px); flex-direction: row; }
   .meta-layer:has(> .pk-touch.on) > :is(.meta-go, .meta-hint) { visibility: hidden; }
 }
@@ -82,7 +88,8 @@
 .pk-grade { padding: 0.05rem 0.4rem; border-radius: 8px; background: var(--pk-lime); color: var(--pk-ink); font-weight: 900; font-size: max(var(--text-floor), 0.8rem); }
 .pk-dim { opacity: 0.72; }
 .pk-opts { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
-.pk-check { display: flex; align-items: center; gap: 0.35rem; font-size: max(var(--text-floor), 0.88rem); }
+.pk-check { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; font-size: max(var(--text-floor), 0.88rem); cursor: pointer; }
+.pk-check input { flex: none; width: 22px; height: 22px; min-height: 22px; margin: 0; accent-color: #c6f000; }
 .pk-btn { justify-self: start; min-height: 44px; padding: 0.4rem 0.9rem; border-radius: var(--r-pill, 999px); border: 0; background: var(--pk-lime); color: var(--pk-ink); font: inherit; font-weight: 900; cursor: pointer; }
 .pk-btn.big { padding: 0.55rem 1.1rem; font-size: max(var(--text-floor), 1rem); }
 .pk-btn[aria-pressed="false"] { background: rgba(255, 255, 255, 0.1); color: inherit; }

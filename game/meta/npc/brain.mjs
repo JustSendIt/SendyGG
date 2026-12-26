@@ -36,6 +36,7 @@ import { readFileSync } from "node:fs";
 import { scrubIps } from "../../sendrh/privacy.mjs";
 import { secretIn } from "../text.mjs";
 import { bm25, tokens } from "./bm25.mjs";
+import { HOST_POST } from "./corpus.mjs";
 import { LAND_HOME, heroWhere, homePlace, questStatus, questWords } from "./sendlands.mjs";
 
 export const NPC = {
@@ -138,7 +139,7 @@ export function personaText(p, { places = {}, npcs = [], topics = [] } = {}) {
       ? landHomeText(p, placeName)
       : p.home.sea
         ? `You are an NPC in Sendy Universe, the 3D world of the Send diamond game. You live in the sea all round the land, off ${placeName(p.home.near)}${p.home.depth > 0.5 ? `, about ${Math.round(p.home.depth)} m under the surface` : ", at the surface"}: players swim to you and talk to you in a dialogue box (you share your air with them while you talk).`
-        : `You are an NPC in Sendy Universe, the 3D world of the Send diamond game. Players walk up to you and talk to you in a dialogue box. Your home is ${placeName(p.home.near)}.`,
+        : `You are an NPC in Sendy Universe, the 3D world of the Send diamond game. Players walk up to you and talk to you in a dialogue box. Your home is ${p.home.near === "launchpad" ? HOST_POST : placeName(p.home.near)}.`,
     p.duty ? `Your work: ${p.duty}` : "",
     `About you: ${p.blurb}`,
     `How you look: ${p.look}`,

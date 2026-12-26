@@ -86,6 +86,7 @@ function hello() {
     if (view || !dock.isConnected || document.hidden || dock.getClientRects().length === 0 || window.SendyLoading?.isOpen || trapDepth()) return setTimeout(when, 4000);
     const b = el("div", { class: "sg-hello", "aria-hidden": "true" }, "Questions? Ask me!");
     dock.append(b);
+    if (b.getBoundingClientRect().left < 4) b.classList.add("flip"); // (a page that keeps him on its left edge: the words run the other way)
     if (covers(b)) return b.remove(), setTimeout(when, 4000); // (a phone's launch pad: Play is right there; he waits for room)
     keep.set(MET, 1);
     act("wave");
@@ -94,9 +95,11 @@ function hello() {
   };
   setTimeout(when, 6000);
 }
-/** Does this bubble lie over something to press? (It takes no pointer itself, so the page under it answers.) */
+/** Does this bubble lie over what someone's saying, or something to press? (It takes no pointer itself, so the page under it answers.) */
 function covers(b) {
   const r = b.getBoundingClientRect();
+  // (someone in the world is talking there: their words first)
+  for (const s of document.querySelectorAll(".meta-bubble:not([hidden])")) { const q = s.getBoundingClientRect(); if (q.width && getComputedStyle(s).visibility !== "hidden" && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top) return true; }
   for (const fx of [0.04, 0.35, 0.65, 0.96])
     for (const fy of [0.1, 0.9]) if (document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy)?.closest("button, a[href], input, select, textarea, summary")) return true;
   return false;

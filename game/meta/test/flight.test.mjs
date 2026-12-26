@@ -303,7 +303,7 @@ test("flight: with nothing pressed he sinks gently (eased in, 2 m/s); any input 
   w.input.nitro = true;
   w.run(0.1);
   assert.ok(Math.abs(w.player.vel.y) < 1e-6, "nitro stops it too");
-  w.run(3.2); // nitro runs out (moving nowhere)
+  w.run(0.5); // (and is out again: moving nowhere)
   // C is still the fast way down
   w.reset();
   w.run(0.5, { descendHeld: true });
@@ -319,7 +319,7 @@ test("flight: with nothing pressed he sinks gently (eased in, 2 m/s); any input 
   assert.ok(w.seen.maxDown <= TUNE.sink + 1e-6);
 });
 
-test("nitro: a press gives 3 s of more speed than anything (14 m/s on foot, 30 flying; Shift doesn't stack), then 5 s to recharge, where a press is only a soft 'not ready'", () => {
+test("nitro: a press gives more speed than anything (14 m/s on foot, 30 flying; Shift doesn't stack): on foot 3 s, then 5 s to recharge, where a press is only a soft 'not ready'", () => {
   const w = rig();
   const nitro = () => (w.input.nitro = true);
   // on foot: running is 8.8; nitro 14, Shift held or not
@@ -366,6 +366,52 @@ test("nitro: a press gives 3 s of more speed than anything (14 m/s on foot, 30 f
   assert.equal(w.named("nitroStart").at(-1).flying, true);
   assert.ok(Math.abs(w.seen.maxH - TUNE.nitroFly) < 0.01, `nitro flying: ${w.seen.maxH} m/s`);
   assert.ok(TUNE.nitroFly >= TUNE.flyBoost * 1.5 && TUNE.nitroWalk >= TUNE.run * 1.55);
+});
+
+test("nitro in flight never runs out: it burns till you stop moving, and a press lights it again at once (no recharge, even one begun on foot)", () => {
+  const w = rig();
+  const nitro = () => (w.input.nitro = true);
+  // spent on foot, and recharging…
+  w.input.move.y = 1;
+  nitro();
+  w.run(3.2);
+  assert.ok(w.player.nitro.cool > 4);
+  // …then up: ready there at once, and on for a minute
+  w.input.move.y = 0;
+  w.doubleTap();
+  w.run(0.5, { jumpHeld: true });
+  w.input.jumpHeld = false;
+  nitro();
+  w.input.move.x = 1;
+  w.reset();
+  w.run(60, {}, (p) => ((p.pos.x = 0), false)); // (held over the island: the world is 100 m here)
+  assert.equal(w.player.flying, true);
+  assert.equal(w.named("nitroStart").length, 2);
+  assert.equal(w.named("nitroEnd").length, 1, "only the one on foot ended");
+  assert.equal(w.player.nitro.active, TUNE.nitro, "still full after a minute");
+  assert.ok(Math.abs(w.seen.maxH - TUNE.nitroFly) < 0.01);
+  // a change of hands (a moment with nothing held) keeps it
+  w.input.move.x = 0;
+  w.run(TUNE.nitroStill * 0.6);
+  w.input.move.y = 1;
+  w.run(1);
+  assert.ok(w.player.nitro.active > 0);
+  // climbing straight up is moving; letting go of everything ends it, with nothing to wait for
+  w.input.move.y = 0;
+  w.run(1, { jumpHeld: true });
+  assert.ok(w.player.nitro.active > 0);
+  w.run(TUNE.nitroStill + 0.1, { jumpHeld: false });
+  assert.equal(w.player.nitro.active, 0);
+  assert.equal(w.named("nitroEnd").length, 2);
+  assert.equal(w.player.nitro.ready, true, "ready again at once");
+  nitro();
+  w.run(0.2, { move: { x: 0, y: 1 } });
+  assert.equal(w.named("nitroStart").length, 3);
+  assert.equal(w.named("nitroNotReady").length, 0);
+  // touching down with it on: what's left is a run's
+  w.player.fly(false);
+  w.run(30, { move: { x: 0, y: 0 } });
+  assert.equal(w.player.nitro.active, 0);
 });
 
 test("zero gravity (the Holo Moon's Zero-G): a jump floats you up and you coast to a hover; jump held rises and ⤓ sinks at 5 m/s; a pound still dives; gravity back and you come down", () => {

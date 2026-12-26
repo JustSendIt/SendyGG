@@ -1,4 +1,5 @@
-// The Send Spire's HUD and sheet (UNIVERSE.md §4 "The Send Spire"): on the wall, the route, your height and pitch,
+// The Send Spire's HUD and sheet (UNIVERSE.md §4 "The Send Spire"): on the rock, how high you are and your grip; climbing
+// hand by hand (the expert's), the route, your height and pitch,
 // your forearms' pump, each hand's grip, your chalk and stamina, the rope (or none) and a dyno's power with its sweet
 // spot; in the air, your height over the ground, your speed, the delay since the exit and the call to pull; under the
 // canopy, the toggles, your sink and the landing zone's way; a card for each result. Touch gets its own buttons (feet,
@@ -20,12 +21,12 @@ Chip.define("pkSent", (c, o) => [72, 76, 79, 84].forEach((n, i) => voice(c, o, {
 Chip.define("pkCrash", (c, o) => (noise(c, o, { d: 0.45, g: 0.09, hp: 80 }), voice(c, o, { type: "sine", f0: 90, f1: 40, d: 0.4, g: 0.1 })));
 
 export const HOWTO = [
-  ["Climbing", "Aim at a hold (it lights up: green a move, orange a dyno, blue a foot, pink a ledge's lip) and reach. Three limbs stay on. Hands pick by your aim; up moves the lower hand; feet step up for you (Auto feet), or move them yourself. Holding the reach on an orange hold crouches for a dyno: let go to spring, near its sweet spot."],
-  ["Holding on", "Your weight splits between hands and feet by the rock's angle and your footholds. Crimps and slopers pump your forearms; jugs with good feet rest them. Chalk wears off (slopers slip most). Pumped out, a hand slips."],
-  ["Keyboard", "WASD aim · Space reach (hold: dyno) · Shift + Space move a foot · E chalk up · Z shake out (rest) · X or C let go (on the rope: lower off)"],
-  ["Gamepad", "left stick aim · A reach (hold: dyno) · LB held: feet · X chalk · Y shake out · B let go"],
-  ["Touch", "the stick aims · ⤒ reach (hold: dyno) · 🦶 feet · 🧴 chalk · 😮‍💨 rest · ✋ let go"],
-  ["The rope", "Lead: you clip each bolt as you pass it; a fall takes you twice your height over the last one, plus slack and the rope's stretch, then you hang. Reach to climb back on, let go to be lowered. Free solo: no rope at all."],
+  ["Climbing", "Walk up to the rock on any side and keep going: you're climbing. Hold a direction to go that way, hand over hand. Space leaps. At a ledge you pull yourself over; walk on to the next wall."],
+  ["Grip", "Climbing uses it, steep rock and leaps use more. Stop and it comes back. Run out and you shake out for a moment, then go on: you never fall for being tired. Press Space again just as you land a leap for a perfect catch: it costs almost nothing."],
+  ["Keys", "W A S D climb · Space leap · E let go"],
+  ["Phone", "Hold the stick to climb · ⤒ leaps · E lets go"],
+  ["Gamepad", "Left stick climb · A leap · X or B let go"],
+  ["Hand by hand", "An expert climb, a limb at a time (turn it on under Routes, then E at a route). Aim at a hold and reach: green a move, orange a dyno (hold and let go in the lime), blue a foot. Pump, chalk and a real rope. WASD aim · Space reach · Shift feet · E chalk · Z rest · X let go."],
   ["BASE", "On the summit, walk out onto the prow: E jumps (Shift held: a running exit). W tracks away from the wall, S spreads you flat, A / D turn. Space pulls the pilot chute: pull high enough (the HUD's line), the canopy takes a couple of seconds and up to 100 m to open. A late pull, a wall strike or no flare is a crash."],
   ["The canopy", "A / D the toggles (turn; a hard turn dives), S both brakes, Space held flares: flare about 2 m off the ground to land standing. Land on the target on the field below."],
 ];
@@ -43,8 +44,9 @@ export function createPeakHud({ layer, onRoute, onExit, onSuit, board, local, is
   // --- on the wall ---
   const route = h("div.pk-route"), info = h("div.pk-info");
   const pump = bar("pump", "Pump"), gl = bar("grip", "Grip L"), gr = bar("grip", "Grip R"), chalk = bar("chalk", "Chalk"), stam = bar("stam", "Stamina");
+  const hold = bar("grip.pk-g1", "Grip"); // (the easy climb's one bar)
   const dyno = h("div.pk-dyno", {}, h("span", "Dyno"), h("b", {}, h("i.pk-dfill"), h("em.pk-sweet")));
-  const climb = h("div.pk-panel.pk-climb", { "aria-live": "off" }, route, info, pump.el, gl.el, gr.el, chalk.el, stam.el, dyno);
+  const climb = h("div.pk-panel.pk-climb", { "aria-live": "off" }, route, info, hold.el, pump.el, gl.el, gr.el, chalk.el, stam.el, dyno);
   // --- in the air ---
   const alt = h("div.pk-alt"), air = h("div.pk-info"), call = h("div.pk-call");
   const tl = bar("tog", "L"), tr = bar("tog", "R");
@@ -68,14 +70,16 @@ export function createPeakHud({ layer, onRoute, onExit, onSuit, board, local, is
   function set(m) {
     if (m === mode) return;
     mode = m;
-    climb.classList.toggle("on", m === "climb");
+    climb.classList.toggle("on", m === "climb" || m === "flow");
+    climb.classList.toggle("flow", m === "flow");
     airP.classList.toggle("on", m === "base" || m === "canopy");
     toggles.style.display = m === "canopy" ? "" : "none";
     arrow.style.display = m === "canopy" ? "" : "none";
     touch.classList.toggle("on", m === "climb" && isTouch());
     const touchy = isTouch();
     hint.textContent =
-      m === "climb" ? (touchy ? "stick aim · ⤒ reach (hold: dyno) · 🦶 feet · 🧴 chalk · 😮‍💨 rest · ✋ let go" : "WASD aim · Space reach (hold: dyno) · Shift+Space foot · E chalk · Z rest · X let go")
+      m === "flow" ? (touchy ? "stick: climb · ⤒ leap · E let go" : "W A S D climb · Space leap · E let go")
+      : m === "climb" ? (touchy ? "stick aim · ⤒ reach (hold: dyno) · 🦶 feet · 🧴 chalk · 😮‍💨 rest · ✋ let go" : "WASD aim · Space reach (hold: dyno) · Shift+Space foot · E chalk · Z rest · X let go")
       : m === "base" ? (touchy ? "stick: up track, down flat, sides turn · ⤒ PULL" : "W track · S flat · A/D turn · Space PULL")
       : m === "canopy" ? (touchy ? "stick: sides steer, down brakes · hold ⤒ to flare at 2 m" : "A/D steer · S brakes · hold Space to flare at 2 m")
       : "";
@@ -96,6 +100,12 @@ export function createPeakHud({ layer, onRoute, onExit, onSuit, board, local, is
       dyno.classList.toggle("on", charging || Boolean(c.target?.dyno));
       dyno.querySelector(".pk-dfill").style.width = pct(c.charge / 0.6);
       dyno.querySelector(".pk-sweet").style.left = pct(ideal ?? 0);
+    },
+    /** The easy climb: how high, what's left to the top, the one bar. */
+    flow({ up, y, top, grip, tired, flow }) {
+      route.textContent = tired ? "😮‍💨 Shaking out" : flow > 0.6 ? "🧗 In the flow" : "🧗 Send Spire";
+      info.textContent = `${up.toFixed(0)} m up · ${Math.max(0, top - y).toFixed(0)} m to the top`;
+      hold.set(grip, tired || grip < 0.25);
     },
     air({ agl, vy, vh, delay, suit, phase, minAlt }) {
       alt.textContent = `${Math.max(0, agl).toFixed(0)} m`;
@@ -141,7 +151,7 @@ export function createPeakHud({ layer, onRoute, onExit, onSuit, board, local, is
       pane.replaceChildren(...(await render(t)));
     };
     for (const [t, label] of tabs) barEl.append(h("button.pk-tab", { type: "button", "data-tip": `Show the ${label.replace(/^\S+\s/, "")} tab`, role: "tab", "data-t": t, onclick: () => show(t) }, label));
-    body.append(h("p.pk-intro", "A granite spire between Send Summit and Neon Bowl: 546 m of sheer face over the base ledge, four routes up it, a BASE exit off its summit and a landing zone on the field below."), barEl, pane);
+    body.append(h("p.pk-intro", "Walk up to the rock on any side and keep going to climb it. 540 m up is the summit, and a BASE jump off it."), barEl, pane);
     sheet = Menu.panel({ id: "spire", title: "🧗 Send Spire", body, wide: true });
     await show(tab);
     async function render(t) {
@@ -166,10 +176,12 @@ export function createPeakHud({ layer, onRoute, onExit, onSuit, board, local, is
         ];
       }
       const rope = L.rope !== false;
+      const hand = h("label.pk-check", {}, h("input", { type: "checkbox", checked: Boolean(L.expert), onchange: (e) => ((L.expert = e.currentTarget.checked), L.save(), show("routes")) }), " Hand by hand (expert): every limb yours, on a real rope");
       const solo = h("label.pk-check", {}, h("input", { type: "checkbox", checked: !rope, onchange: (e) => (L.rope = !e.currentTarget.checked, L.save()) }), " Free solo (no rope: a fall is a fall)");
       const auto = h("label.pk-check", {}, h("input", { type: "checkbox", checked: L.autoFeet !== false, onchange: (e) => ((L.autoFeet = e.currentTarget.checked), L.save()) }), " Auto feet (your feet follow your hands)");
       return [
-        h("div.pk-opts", {}, solo, auto),
+        ...(L.summit ? [h("p", `🏔️ Your fastest summit: ${Math.floor(L.summit / 60000)}:${String(Math.floor(L.summit / 1000) % 60).padStart(2, "0")}`)] : []),
+        h("div.pk-opts", {}, hand, ...(L.expert ? [solo, auto] : [])),
         h("div.pk-routes", {}, ...onRoute.list().map((R) => {
           const best = L.sends?.[R.id];
           return h("article.pk-routecard", {}, h("h4", `${R.name} `, h("span.pk-grade", R.grade)), h("p", R.blurb), h("p.pk-dim", `${R.height.toFixed(0)} m · ${R.pitches} pitch${R.pitches > 1 ? "es" : ""} · ${R.bolts.length} bolts${best ? ` · sent ${best.clean ? "clean" : "with falls"}${best.solo ? " (free solo)" : ""} in ${(best.ms / 1000).toFixed(0)} s` : ""}`), h("button.pk-btn", { type: "button", "data-tip": `Start climbing ${R.name}`, onclick: () => (sheet?.close(), onRoute.start(R.id)) }, "Climb it"));

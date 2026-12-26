@@ -23,7 +23,7 @@
   if (window.SendyLoading) return;
   const TIPS = [
     'Double-tap Space to fly. Space climbs, S dives forward and down.',
-    'Tap W twice for nitro: three seconds, or as long as you stay on a road.',
+    'Tap W twice for nitro. Flying or on a road, it never runs out.',
     'Press V to switch between the free camera, over the shoulder and first person.',
     'In over-the-shoulder and first person, everything you throw, swing or cast goes where the crosshair points.',
     'A well-timed guard is a parry: the next hit is a riposte.',

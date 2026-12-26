@@ -3,10 +3,12 @@
 // - The peak (site.js, drawn by scene.js) is ground: you walk its scree, its ledges and its summit, its walls stop you,
 //   the camera stays out of it (colliders.ground / push / ray), and it's the mountains' ground under you for space.js
 //   (meta.mountainAt). The BASE prow is a box. On the minimap: its footprint, its ▲ and the landing zone.
-// - Climbing (climb.js; player.hooks.climb): E at a route's foot (or its next pitch's, on a ledge) puts you on the wall;
-//   the aim, the reach (a dyno when held), feet, chalk, rest and let go drive the climber; your Sendling faces the rock,
-//   each limb pointed at its hold, in a harness, shoes, a helmet and a chalk bag (gear.js). Lead (you clip every bolt) or
-//   free solo; a send (to the route's top) is kept in this browser.
+// - Climbing (engine/climbflow.js over rock.js; player.hooks.climb): walk up to the rock anywhere round the spire and keep
+//   going (or E): you're on it. Hold a way and you climb that way, hand over hand; jump leaps; stop and your grip comes
+//   back; E (or X, ✋) lets go. A ledge or the summit is a pull over its edge, and you walk on. Your Sendling faces the
+//   rock, each limb at its hold, in a harness, shoes, a helmet and a chalk bag (gear.js); a route climbed to its top and
+//   your fastest summit are kept in this browser. "Hand by hand" (the sheet) is the climb a limb at a time, on lead or
+//   free solo (climb.js): the aim, the reach (a dyno when held), feet, chalk, rest and let go.
 // - BASE (freefall.js, canopy.js): E on the prow's tip jumps (Shift: running). Freefall in the box or tracking (a
 //   wingsuit glides), the pull when you choose (Space), the pilot chute, bridle and inflation, an off-heading opening,
 //   then the canopy: toggles, brakes, the flare. A late pull, the wall, or a hard landing is a crash. Others see your
@@ -28,6 +30,8 @@ import { HAUL_U, PEAK_ANIM, SPIRE, spireOf } from "./site.js";
 import { CLIMB, createClimber, dynoIdeal, limbPlaces, stepClimb } from "./climb.js";
 import { REENTRY, createJumper, heatOf, minOpenAlt, reentrySpeed, stepFreefall } from "./freefall.js";
 import { CANOPY, createCanopy, stepCanopy, touchdown } from "./canopy.js";
+import { FLOW, createFlow, createGait, limbAt, standOff, stepFlow, stepGait } from "../../engine/climbflow.js";
+import { rockWall, solidSpire } from "./rock.js";
 import { buildSpire } from "./scene.js";
 import { createPeakGear } from "./gear.js";
 import { createReentry, createNoiseLoop } from "./reentry.js";
@@ -67,41 +71,12 @@ export function installPeak({ meta, hud = null, layer = null, M, groundAt, stopS
   };
   L.suit ??= "track";
 
-  // --- ground: the scree, the ledges, the summit; its walls; the camera out of it ----------------------------------------
-  const ground0 = colliders.ground, push0 = colliders.push, ray0 = colliders.ray;
-  colliders.ground = (x, z, footY, step = 0.55, roofs = false) => {
-    const g = ground0(x, z, footY, step, roofs);
-    if (!S.near(x, z)) return g;
-    const h = S.heightAt(x, z);
-    return h > g && h <= footY + step ? h : g; // (over your feet it's a wall: push's)
-  };
-  colliders.push = (p, r, footY, headY, step = 0.55) => {
-    let hit = push0(p, r, footY, headY, step);
-    if (!S.near(p.x, p.z, r + 1)) return hit;
-    const rho = S.rhoAt(p.x, p.z, footY + step), dx = p.x - C0, dz = p.z - C1, d = Math.hypot(dx, dz);
-    if (rho > 0 && d < rho + r && d > 1e-6) {
-      const k = (rho + r - d) / d;
-      p.x += dx * k;
-      p.z += dz * k;
-      if (p === pos) {
-        const vn = (vel.x * dx + vel.z * dz) / d;
-        if (vn < 0) (vel.x -= (dx / d) * vn), (vel.z -= (dz / d) * vn);
-      }
-      hit = true;
-    }
-    return hit;
-  };
-  colliders.ray = (o, d, maxT) => {
-    const best = ray0(o, d, maxT);
-    const end = Math.min(best, maxT);
-    if (!S.near(o.x, o.z, end + 2)) return best;
-    for (let t = 0.5; t < end; t += 0.5) {
-      const x = o.x + d.x * t, z = o.z + d.z * t;
-      if (S.near(x, z) && o.y + d.y * t < S.heightAt(x, z) + 0.3) return Math.max(0.3, t - 0.5);
-    }
-    return best;
-  };
+  // --- ground: the scree, the ledges, the summit; its walls; the camera out of it (rock.js) -----------------------------
+  const solid = solidSpire({ S, groundAt, colliders }), rock = rockWall(S, { groundAt });
+  const unsolid = solid.install({ pos, vel });
   const prow = colliders.box({ ...S.exit.box, walk: true, wall: true, tag: "spire:prow" });
+  const crateAt = sc.signs.crate.position;
+  const crate = colliders.box({ x: crateAt.x, z: crateAt.z, hw: 0.55, hd: 0.35, y0: S.base, y1: S.base + 0.7, ry: sc.signs.crate.rotation.y, walk: true, wall: true, tag: "spire:crate" });
   const mtn0 = meta.mountainAt;
   meta.mountainAt = (x, z) => Math.max(mtn0?.(x, z) ?? 0, S.near(x, z) ? Math.max(0, S.heightAt(x, z)) : 0);
 
@@ -109,7 +84,7 @@ export function installPeak({ meta, hud = null, layer = null, M, groundAt, stopS
   const isTouch = () => Boolean(meta.controls?.state?.touch || navigator.maxTouchPoints > 0 || matchMedia?.("(pointer: coarse)").matches);
   const routes = { list: () => S.routes, start: (id) => toRoute(id) };
   const ui = createPeakHud({ layer: layer ?? document.body, onRoute: routes, onExit: () => toExit(), onSuit: (s) => ((L.suit = s), L.save()), board, local: () => L, isTouch });
-  Menu.register("spire", { open: () => ui.openSheet(), label: "Send Spire", sub: "Rock climbing and BASE jumping on a new granite peak" });
+  Menu.register("spire", { open: () => ui.openSheet(), label: "Send Spire", sub: "Climb a granite peak and BASE jump off its summit" });
   async function board() {
     return rhApi("meta/peak").catch(() => null);
   }
@@ -152,9 +127,18 @@ export function installPeak({ meta, hud = null, layer = null, M, groundAt, stopS
     const starts = [R.y0, ...S.ledges.filter((Lg) => Lg.y > R.y0 + 1 && Lg.y < R.y1 - 1).map((Lg) => Lg.y)];
     starts.forEach((y0, k) => {
       const at = outFrom(R.line(y0), y0, 0.9);
-      offs.push(interact.add({ id: `spire:${R.id}:${k}`, at, radius: 2.4, verb: "Climb", label: `🧗 ${R.name} ${R.grade}${starts.length > 1 ? ` · pitch ${k + 1}/${starts.length}` : ""}`, priority: 1.5, enabled: () => mode === "off" && !ps.flying, onInteract: () => startClimb(R, y0) }));
+      offs.push(interact.add({ id: `spire:${R.id}:${k}`, at, radius: 1.8, verb: "Climb", label: `🧗 ${R.name} ${R.grade}${starts.length > 1 ? ` · pitch ${k + 1}/${starts.length}` : ""}`, priority: 1.5, enabled: () => mode === "off" && !ps.flying, onInteract: () => (L.expert ? startClimb(R, y0) : startFlow({ a: rock.toA(R.line(y0), y0 + 0.9), y: y0 + FLOW.feet + 0.12 })) }));
     });
   }
+  // anywhere else round it (from the air beside it too): the rock itself; and on it, E is the way off
+  const ROCK_AT = { x: 0, y: 0, z: 0 };
+  offs.push(interact.add({ id: "spire:rock", at: () => ROCK_AT, radius: 3, verb: "Climb", label: "🧗 Send Spire", priority: 0.2, enabled: () => {
+    if (mode !== "off" || L.expert || ps.ski || ps.ride) return false;
+    const q = reachRock(1.7);
+    if (q) rock.point(q.a, pos.y, ROCK_AT);
+    return Boolean(q);
+  }, onInteract: () => { const q = reachRock(1.9); if (q) startFlow(q); } }));
+  offs.push(interact.add({ id: "spire:letgo", at: () => pos, radius: 3, verb: "Let go", label: "🧗 Send Spire", leave: true, priority: 6, enabled: () => mode === "climb" && Boolean(F), onInteract: () => (keys.letGo = true) }));
   const kioskAt = (o) => ({ x: o.position.x, y: o.position.y, z: o.position.z });
   offs.push(interact.add({ id: "spire:kiosk", at: kioskAt(sc.signs.base), radius: 3, verb: "Open", label: "🧗 Send Spire routes", priority: 1, enabled: () => mode === "off", onInteract: () => ui.openSheet("routes") }));
   offs.push(interact.add({ id: "spire:haul-up", at: outFrom(HAUL_U, S.base, 1.4), radius: 2.6, verb: "Haul up", label: "🪢 Haul line to the summit", priority: 1.2, enabled: () => mode === "off", onInteract: () => toExit() }));
@@ -165,6 +149,7 @@ export function installPeak({ meta, hud = null, layer = null, M, groundAt, stopS
   // --- modes ---------------------------------------------------------------------------------------------------------------
   let mode = "off"; // off | climb | base | canopy | crash
   let C = null, wall = null, route = null, pitch = { y0: 0, k: 1, n: 1 }, climbT = 0;
+  let F = null, run = null; // on the rock the easy way (climbflow.js), and the climb it's part of (over its ledges)
   let J = null, K = null, base = null, crash = null;
   const wind = createNoiseLoop(), flutter = createNoiseLoop();
   // your own keys while on the wall: rest, let go, feet; a gamepad's LB, Y and B (the world's controls roll a ride with Z
@@ -193,7 +178,8 @@ export function installPeak({ meta, hud = null, layer = null, M, groundAt, stopS
 
   function stopAll() {
     mode = "off";
-    C = J = K = base = crash = null;
+    if (F) meta.cam.wall?.(null);
+    C = F = J = K = base = crash = null;
     ps.ride = 0;
     gear.show({});
     gear.canopy({});
@@ -205,7 +191,139 @@ export function installPeak({ meta, hud = null, layer = null, M, groundAt, stopS
     avatar.root.rotation.order = "XYZ";
   }
 
-  // --- climbing ------------------------------------------------------------------------------------------------------------
+  // --- climbing: walk up to the rock, any side of it, and keep going -----------------------------------------------------
+  const RP = { x: 0, y: 0, z: 0 }, RN = { x: 0, y: 0, z: 0 };
+  const WALL_VIEW = { pitch: -0.06, dist: 6.2, phone: 7.4 }; // from a little under you, up the rock (camera.js wall())
+  let grabT = 0, letT = 0, side = 1, grabbedAt = 0, viewSide = 1;
+  /** The rock within m of you, a wall and not a shelf's edge or the scree: where your hips would be on it, or null. */
+  function reachRock(m) {
+    if (!S.near(pos.x, pos.z, 3) || pos.y < S.base - 0.7 || pos.y > S.top - 1.6) return null;
+    const y = pos.y + 0.9, q = rock.at(pos.x, pos.z, y);
+    if (!(q.w < m) || rock.rho(q.a, y + 1.4) < rock.rho(q.a, y) - 1.1) return null;
+    return { a: q.a, y: Math.max(y, rock.floor(q.a, y) + FLOW.feet + 0.02) };
+  }
+  /** On foot (or in a jump) and pushing at the rock: you take hold of it. */
+  function tryGrab(dt, input, camYaw) {
+    letT = Math.max(0, letT - dt);
+    const mx = input.move?.x ?? 0, my = input.move?.y ?? 0, m = Math.hypot(mx, my);
+    if (letT > 0 || L.expert || m < 0.45 || ps.ski || ps.ride || ps.swim || ps.pound || player.flying || !S.near(pos.x, pos.z, 1)) return (grabT = 0), false;
+    const q = reachRock(0.66);
+    if (!q) return (grabT = 0), false;
+    rock.normal(q.a, q.y, RN);
+    const wx = mx * Math.cos(camYaw) - my * Math.sin(camYaw), wz = -mx * Math.sin(camYaw) - my * Math.cos(camYaw);
+    if (-(wx * RN.x + wz * RN.z) / m < 0.45) return (grabT = 0), false;
+    grabT += dt;
+    if (grabT < (ps.grounded ? 0.12 : 0.02)) return false;
+    startFlow(q);
+    return true;
+  }
+  function startFlow({ a, y }) {
+    if (mode !== "off") return;
+    stopSki();
+    if (player.flying) player.fly(false);
+    grabT = 0;
+    keys.letGo = false;
+    F = createFlow(rock, { a, y });
+    mode = "climb";
+    gear.show({ climb: true });
+    ui.set("flow");
+    // the view comes round behind you when it's on the wrong side of the rock
+    rock.normal(a, y, RN);
+    meta.camera.getWorldDirection(camRight);
+    const yaw = Math.atan2(-RN.x, -RN.z);
+    if (camRight.x * RN.x + camRight.z * RN.z > -0.25) meta.cam.face?.(yaw + Math.PI);
+    // what this climb could be: the summit from the ground, a route from its foot; on from a ledge it's the same climb
+    const now = performance.now(), foot = y - FLOW.feet;
+    if (!(run && run.at != null && now - run.at < 45_000 && Math.abs(foot - run.y) < 2.5)) {
+      run = { t0: now, ground: foot < rock.floor(a, S.base + 1) + 1.5, routes: S.routes.filter((R) => Math.abs(foot - R.y0) < 1.6 && Math.abs(rock.toA(R.line(R.y0), R.y0 + 0.9) - a) < 3) };
+      const R = run.routes[0];
+      if (R) ui.pop(`🧗 ${R.name} ${R.grade} · ${R.height.toFixed(0)} m`, "", 2400);
+    }
+    run.at = null;
+    if ((L.flowTold = (L.flowTold ?? 0) + 1) <= 3) L.save(), ui.pop(isTouch() ? "Hold the stick up to climb · ⤒ leaps" : "Hold W to climb · Space leaps · E lets go", "", 4200);
+  }
+  function flowHook(dt, input) {
+    const pd = padRead(), T = ui.touch;
+    // across the rock follows the camera's right (seen from either side)
+    rock.normal(F.a, F.y, RN);
+    camRight.setFromMatrixColumn(meta.camera.matrixWorld, 0);
+    const d = camRight.x * RN.z - camRight.z * RN.x;
+    if (Math.abs(d) > 0.2) side = Math.sign(d);
+    if (Math.abs(F.va) > 0.9) viewSide += (Math.sign(F.va) * -side - viewSide) * Math.min(1, dt * 1.5); // (from behind the way you're going, looking along it)
+    const off = keys.letGo || pd.letGo || T.letGo;
+    keys.letGo = T.letGo = T.chalk = false;
+    const ev = stepFlow(F, dt, { x: (input.move?.x ?? 0) * side, y: input.move?.y ?? 0, leap: Boolean(input.jump), off }, rock);
+    for (const e of ev) {
+      if (e === "grab") {
+        if (performance.now() - grabbedAt > 210) (grabbedAt = performance.now()), Chip.play("pkGrab");
+      } else if (e === "leap") Chip.play("dodge");
+      else if (e === "catch" || e === "short") Chip.play("pkCatch");
+      else if (e === "perfect") Chip.play("pkClip"), ui.pop("✨ Perfect catch", "gold", 1000);
+      else if (e === "tired") ui.pop("😮‍💨 Shaking out: your grip's coming back", "", 1500);
+      else if (e === "blank") ui.pop("Nothing to hold that way: go round it", "", 1600);
+      else if (e === "lip") Chip.play("pkChalk");
+    }
+    // where you are: off the rock by a body, your feet under you, facing it; over an edge you come up and in onto it
+    const M1 = F.phase === "mantle" || F.phase === "top" ? F.mantle : null;
+    rock.point(F.a, M1 ? Math.min(F.y, M1.lip - 0.12) : F.y, RP);
+    rock.normal(F.a, M1 ? M1.lip - 1 : F.y, RN);
+    const h = Math.hypot(RN.x, RN.z) || 1, k = M1 ? clamp((F.y - M1.lip + 0.35) / 1.1, 0, 1) : 0, o = standOff(F) - k * k * (3 - 2 * k) * 1.25;
+    const nx = RP.x + (RN.x / h) * o, nz = RP.z + (RN.z / h) * o, ny = F.y - 0.9;
+    vel.set((nx - pos.x) / dt, (ny - pos.y) / dt, (nz - pos.z) / dt);
+    if (vel.lengthSq() > 400) vel.setLength(20);
+    pos.set(nx, ny, nz);
+    ps.yaw = Math.atan2(-RN.x, -RN.z);
+    ps.grounded = true;
+    ps.flying = ps.floating = false;
+    ps.speed = 0;
+    meta.cam.wall?.({ yaw: ps.yaw + Math.PI + 0.42 * viewSide, pitch: WALL_VIEW.pitch, dist: isTouch() ? WALL_VIEW.phone : WALL_VIEW.dist });
+    ps.ride = F.phase === "leap" || F.phase === "fall" ? PEAK_ANIM.dyno : PEAK_ANIM.climb;
+    if (F.phase === "top") overTheTop();
+    else if (F.phase === "off") offTheRock();
+    return true;
+  }
+  /** Over an edge: standing on the ledge, or the summit; a route or the spire climbed. */
+  function overTheTop() {
+    const lip = F.mantle.lip, atTop = F.mantle.top, a = F.a, falls = F.falls, inn = atTop ? 1.6 : 0.25;
+    const x = pos.x - RN.x * inn, z = pos.z - RN.z * inn, yaw = ps.yaw;
+    stopAll();
+    player.place(x, Math.max(lip, S.heightAt(x, z)) + 0.02, z, yaw);
+    letT = 0.3;
+    if (!run) return;
+    const now = performance.now(), ms = Math.round(now - run.t0), secs = `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+    run.at = now;
+    run.y = lip;
+    let sent = null;
+    for (const R of run.routes) if (Math.abs(lip - R.y1) < 1 && Math.abs(rock.toA(R.line(R.y1 - 1), R.y1 - 1) - a) < 9) {
+      sent = R;
+      const rec = (L.sends ??= {})[R.id];
+      if (!rec || ms < rec.ms) L.sends[R.id] = { ms, clean: falls === 0, solo: false, at: Date.now() };
+    }
+    const best = atTop && run.ground && (L.summit == null || ms < L.summit);
+    if (best) L.summit = ms;
+    if (atTop || sent) {
+      L.save();
+      Chip.play("pkSent");
+      if (atTop) setTimeout(() => toast("🪂 You're on the summit: walk out onto the prow and press E to BASE jump", { ms: 4200 }), 2500);
+      celebrate(atTop ? { kind: "summit", tier: "big", title: "You made the top!", sub: run.ground ? `Send Spire in ${secs}${best ? " · your best" : ""}` : "Send Spire" } : { kind: "done", title: "Route sent!", sub: `${sent.name} ${sent.grade} in ${secs}` });
+      if (atTop) run = null;
+    } else ui.pop(`✅ ${S.ledges.find((q) => Math.abs(q.y - lip) < 0.5)?.name ?? "A ledge"} · keep going to climb on`, "", 2600);
+  }
+  /** Off it: stepped down onto what's under you, or let go (you drop, and float as any long fall does). */
+  function offTheRock() {
+    const fl = rock.floor(F.a, F.y), down = F.y - FLOW.feet - fl < 0.7, yaw = ps.yaw;
+    const nx = RN.x, nz = RN.z, x = RP.x + nx * 0.85, z = RP.z + nz * 0.85;
+    stopAll();
+    run = null;
+    letT = 0.7;
+    if (down) return void player.place(x, Math.max(fl, S.heightAt(x, z), groundAt(x, z)) + 0.02, z, yaw);
+    pos.x += nx * 0.35;
+    pos.z += nz * 0.35;
+    vel.set(nx * 3.4, 1.4, nz * 3.4);
+    ps.grounded = false;
+  }
+
+  // --- climbing hand by hand (climb.js): a limb at a time, on lead or free solo ------------------------------------------
   const floorAt = (u, y) => S.floorAt(u, y - 0.85);
   function startClimb(R, y0) {
     stopSki();
@@ -436,8 +554,9 @@ export function installPeak({ meta, hud = null, layer = null, M, groundAt, stopS
   const wait = createWait({ bus, kind: () => (air() ? "solo" : null), lost: () => {} });
   let modeAt = 0;
   offs.push(() => wait.dispose(), bus.on("worldOpen", () => wait.heard()), busyWhile(() => mode !== "off" && performance.now() - modeAt < 15 * 60_000)); // (a climb waits for nobody, and nothing reloads the page under one)
-  player.hooks.climb = (dt, input) => {
-    if (mode === "climb") return climbHook(dt, input);
+  player.hooks.climb = (dt, input, camYaw) => {
+    if (mode === "climb") return F ? flowHook(dt, input) : climbHook(dt, input);
+    if (mode === "off") return tryGrab(dt, input, camYaw) ? flowHook(dt, input) : false;
     if (air() && wait.still()) {
       vel.set(0, 0, 0);
       input.jump = false;
@@ -540,19 +659,45 @@ export function installPeak({ meta, hud = null, layer = null, M, groundAt, stopS
     },
   });
 
-  expose("metaPeak", { S, get mode() { return mode; }, get climber() { return C; }, get jumper() { return J; }, get canopy() { return K; }, startClimb: (id, k = 0) => { const R = S.routeById(id); const starts = [R.y0, ...S.ledges.filter((Lg) => Lg.y > R.y0 + 1 && Lg.y < R.y1 - 1).map((Lg) => Lg.y)]; startClimb(R, starts[k] ?? R.y0); }, startBase, toRoute, toExit, openSheet: (t) => ui.openSheet(t), fire, local: L, groundBelow, fieldAt, stopSki });
+  expose("metaPeak", { S, get mode() { return mode; }, get climber() { return C; }, get flow() { return F; }, rock, solid, startFlow, reachRock, get jumper() { return J; }, get canopy() { return K; }, startClimb: (id, k = 0) => { const R = S.routeById(id); const starts = [R.y0, ...S.ledges.filter((Lg) => Lg.y > R.y0 + 1 && Lg.y < R.y1 - 1).map((Lg) => Lg.y)]; startClimb(R, starts[k] ?? R.y0); }, startBase, toRoute, toExit, openSheet: (t) => ui.openSheet(t), fire, local: L, groundBelow, fieldAt, stopSki });
+
+  /** A body's limbs at their holds: yours, or another climber's. */
+  function poseOn(g, rig) {
+    for (const k of ["lh", "rh", "lf", "rf"]) {
+      const q = limbAt(g, k);
+      rock.point(q.a, q.y, P3);
+      rock.normal(q.a, q.y, N3);
+      limbW[k].set(P3.x + N3.x * (0.06 + q.out), q.y, P3.z + N3.z * (0.06 + q.out));
+    }
+    rig.poseClimb(limbW);
+  }
 
   // --- every frame (after the avatar's own update) -----------------------------------------------------------------------
   const tmpV = new THREE.Vector3(), up = new THREE.Vector3();
   let wasMode = "off";
   return {
     S,
+    /** The rock stands out of the snow at (x, z): what rides the snow stops there (ski/index.js, sled/, bike/). */
+    rockAt: (x, z, m) => solid.overSnow(x, z, m),
+    byFoot: solid.byFoot,
+    solid,
     update(dt, t, reduced) {
       sc.update(meta.camera, t, reduced);
       ui.tick();
       // your pose and gear for the mode you're in
       const root = avatar.root;
-      if (mode === "climb" && C) {
+      const nearRock = S.near(pos.x, pos.z, 8) && pos.y > S.base - 3 && pos.y < S.top + 2;
+      if (nearRock) sc.nubs(rock, F ? F.a : rock.at(pos.x, pos.z, pos.y + 1).a, F ? F.y : pos.y + 1);
+      else sc.nubs(null);
+      if (mode === "climb" && F) {
+        const tg = F.target, show = tg && (tg.gap || F.blocked > 0.1);
+        if (show) sc.targetAt(rock.point(tg.a, tg.y + 0.5, RP), rock.normal(tg.a, tg.y + 0.5, RN));
+        else sc.target(null);
+        poseOn(F.gait, gear);
+        root.rotation.order = "YXZ";
+        root.rotation.z = F.gait.sway * 0.09; // (his weight over the hand that holds)
+        ui.flow({ y: Math.max(0, F.y - 0.9), up: Math.max(0, F.y - 0.9 - rock.floor(F.a, S.base + 1)), top: S.top, grip: F.grip, tired: F.tired, flow: F.flow });
+      } else if (mode === "climb" && C) {
         const tg = C.target;
         sc.target(tg?.h ?? null, tg ? (tg.dyno ? "dyno" : tg.limb[1] === "f" ? "foot" : tg.h.kind === "lip" ? "lip" : "move") : "move");
         limbPlaces(C, LP);
@@ -619,6 +764,14 @@ export function installPeak({ meta, hud = null, layer = null, M, groundAt, stopS
           if (code === PEAK_ANIM.freefall || code === PEAK_ANIM.track) o.rig.poseAir(code === PEAK_ANIM.track ? 1 : 0, t);
           o.rig.canopy(code === PEAK_ANIM.canopy ? { phase: "open", open: 1, t } : {});
           if (code === PEAK_ANIM.canopy) o.rig.poseCanopy(0.1, 0.1);
+          // (a climber beside you: their hands and feet on the rock, moving as they move)
+          if (code === PEAK_ANIM.climb || code === PEAK_ANIM.dyno) {
+            const y = r.position.y + 0.9, q = rock.at(r.position.x, r.position.z, y);
+            o.gait ??= createGait(rock, { a: q.a, y });
+            rock.normal(q.a, y, RN);
+            stepGait(o.gait, Math.min(dt, 0.1), q.a, y, o.v.x * RN.z - o.v.z * RN.x, o.v.y, rock, { free: code === PEAK_ANIM.dyno });
+            poseOn(o.gait, o.rig);
+          } else o.gait = null;
           if (!inPeak) (o.rig.show({}), (r.rotation.x = 0), (r.rotation.order = "XYZ"));
         }
         o.code = code;
@@ -640,12 +793,11 @@ export function installPeak({ meta, hud = null, layer = null, M, groundAt, stopS
       removeEventListener("keydown", onKey);
       removeEventListener("keyup", onKey);
       offClaim();
-      colliders.ground = ground0;
-      colliders.push = push0;
-      colliders.ray = ray0;
+      unsolid();
       meta.cam.update = camUpdate0;
       meta.cam.airborne?.(false);
       colliders.remove?.(prow);
+      colliders.remove?.(crate);
       meta.mountainAt = mtn0;
       player.hooks.climb = player.hooks.fall = null;
       gear.dispose();

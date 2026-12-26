@@ -614,7 +614,7 @@ export function createHud3d(layer, { layout, onMinimap, onWarpTo, onWalkTo, coar
   layer.prepend(speed);
   const gauge = el("div", "meta-nitro-gauge", `<i aria-hidden="true">⚡</i><b>Nitro</b><span class="meta-nitro-bar"><span></span></span><small></small>`);
   gauge.setAttribute("role", "status");
-  gauge.setAttribute("data-tip", coarse ? "Nitro: 3 seconds of top speed, then 5 to recharge (⚡, or flick the stick forward twice)" : "Nitro: 3 seconds of top speed, then 5 to recharge (double-tap W)");
+  gauge.setAttribute("data-tip", coarse ? "Nitro: flying, top speed till you stop; on foot, 3 seconds, then 5 to recharge (⚡, or flick the stick forward twice)" : "Nitro: flying, top speed till you stop; on foot, 3 seconds, then 5 to recharge (double-tap W)");
   layer.append(gauge);
   const gaugeBar = gauge.querySelector(".meta-nitro-bar > span"), gaugeTxt = gauge.querySelector("small");
   let gaugeState = null, gaugeTxtNow = null, gaugeK = -1;
@@ -624,11 +624,11 @@ export function createHud3d(layer, { layout, onMinimap, onWarpTo, onWalkTo, coar
       gaugeState = state;
       gauge.dataset.state = state;
     }
-    const txt = state === "ready" ? "Ready" : state === "active" ? `${secs.toFixed(1)} s` : `${Math.ceil(secs)} s`;
+    const txt = state === "ready" ? "Ready" : state === "active" ? (Number.isFinite(secs) ? `${secs.toFixed(1)} s` : "∞") : `${Math.ceil(secs)} s`;
     if (txt !== gaugeTxtNow) {
       gaugeTxtNow = txt;
       gaugeTxt.textContent = txt;
-      gauge.setAttribute("aria-label", state === "ready" ? "Nitro ready" : state === "active" ? `Nitro on, ${txt} left` : `Nitro recharging, ready in ${txt}`);
+      gauge.setAttribute("aria-label", state === "ready" ? "Nitro ready" : state === "active" ? (Number.isFinite(secs) ? `Nitro on, ${txt} left` : "Nitro on till you stop") : `Nitro recharging, ready in ${txt}`);
     }
     const kk = Math.round(k * 100);
     if (kk !== gaugeK) {

@@ -349,7 +349,7 @@ export function createControls({ canvas, layer, active, onAction }) {
     <button type="button" class="meta-tbtn meta-pound" data-tip="Ground-pound (in the air)" aria-label="Ground-pound">⬇</button>
     <button type="button" class="meta-tbtn meta-down" data-tip="Fly down: hold (S or ↓ dives: forward and down)" aria-label="Fly down">⤓</button>
     <button type="button" class="meta-tbtn meta-jump" data-tip="Jump; again in the air for a double jump; double-tap to fly (Space)" aria-label="Jump">⤒</button>
-    <button type="button" class="meta-tbtn meta-nitro" data-tip="Nitro: 3 seconds faster than anything, for as long as you stay on a road (or flick the stick forward twice; W W)" aria-label="Nitro">⚡</button>
+    <button type="button" class="meta-tbtn meta-nitro" data-tip="Nitro: 3 seconds faster than anything; flying or on a road it never runs out (or flick the stick forward twice; W W)" aria-label="Nitro">⚡</button>
     <button type="button" class="meta-tbtn meta-use" data-tip="Use what you hold: a sword slashes, a wand casts (Q)" aria-label="Use your item" hidden>🫱</button>
     <button type="button" class="meta-tbtn meta-stance" data-tip="Fight stance: swing, guard, roll with what you hold (G)" aria-label="Fight stance" hidden>🥊</button>`;
   layer.append(kit);

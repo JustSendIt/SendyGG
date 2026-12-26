@@ -40,6 +40,7 @@ html.ui-off .sg-root:not(.open), html.on-present .sg-root:not(.open), html.meta-
 .sg-hello { position: absolute; right: 0; bottom: calc(100% + 8px); white-space: nowrap; padding: 0.45rem 0.8rem; border-radius: 14px; background: var(--sg-white); color: var(--sg-ink); font-weight: 700; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); animation: sg-in 0.25s ease; pointer-events: none; transition: opacity 0.4s; }
 .sg-hello::after { content: ""; position: absolute; right: 26px; top: 100%; border: 8px solid transparent; border-top-color: var(--sg-white); border-bottom: 0; }
 .sg-root.left .sg-hello { right: auto; left: 0; } .sg-root.left .sg-hello::after { right: auto; left: 26px; }
+.sg-hello.flip { right: auto; left: 0; } .sg-hello.flip::after { right: auto; left: 26px; }
 .sg-hello.out { opacity: 0; }
 @keyframes sg-in { from { opacity: 0; transform: translateY(8px); } }
 
