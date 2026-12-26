@@ -9,6 +9,7 @@ import { keccak256, toUtf8Bytes } from "/vendor/ethers.min.js";
 import { G, act, me, quietly, sendAs, view } from "../../game.js";
 import { P } from "../../state.js";
 import { RH, rhAct, rhApi, rhRelayOff, rhSignedIn } from "../../sendrh/rh.js";
+import { onArrived } from "./arrived.js";
 import { gearOf } from "./elements.js";
 import { SLOTS, allPages, big, evmBlockOf, normalizeSendling, seasonLedgerId, SEASON_TO_SLOT, wardrobeLedgerId, withdrawDryRun } from "./data.js";
 
@@ -132,13 +133,15 @@ export async function treatsHeld(from) {
 /**
  * Every wardrobe type the Send ID has (owned in a wallet or its vault, or borrowed): wardrobeHoldingsOf, one read per
  * 500 types (S11 of the 78d93b3 audit: one wardrobeHeldOf per catalogue type, on every paint, was ~600 calls a draw).
- * Shared by the HUD and the sheet, and kept HELD_MS or until one of your own moves lands (any of them may dress,
- * lend, buy or move an item). [{ typeId, ledgerId, owned, borrowed, inVault }]
+ * Shared by the HUD and the sheet, and kept HELD_MS (long enough for one paint: a friend's piece is there the next time
+ * you look), or until one of your own moves lands (any of them may dress, lend, buy or move an item) or the game server
+ * gives you a piece (arrived.js). [{ typeId, ledgerId, owned, borrowed, inVault }]
  */
-const HELD_MS = 5 * 60_000;
+const HELD_MS = 20_000;
 const heldCache = { key: null, at: 0, p: null };
 export const forgetHeld = () => void (heldCache.p = null);
 onTx((t) => t?.status && forgetHeld());
+onArrived(forgetHeld);
 export function wardrobeHoldings(account = RH.account) {
   const key = String(account);
   if (heldCache.p && heldCache.key === key && Date.now() - heldCache.at < HELD_MS) return heldCache.p;

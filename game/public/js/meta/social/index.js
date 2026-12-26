@@ -36,6 +36,7 @@ import { createTrails } from "./trails.js";
 import { watchLooks } from "./watch.js";
 import { go } from "../../nav.js";
 import { noteUxp } from "../uxp.js";
+import { pieceArrived } from "../sendlings/arrived.js";
 
 let started = null;
 const regionName = (r) => REGIONS[r]?.name ?? districtName(r) ?? r ?? "the world";
@@ -215,6 +216,7 @@ export function startSocial(meta) {
           // Sendmas Wrap, for opening all 25 presents
           const names = (Array.isArray(m.gifts) ? m.gifts : []).map((g) => String(g?.name ?? "").slice(0, 40)).filter(Boolean);
           if (!names.length) break;
+          pieceArrived(RH.account, m.gifts.map((g) => g?.typeId));
           const open = () => import("../sendlings/index.js").then((x) => x.openSendling("dress", 9));
           const what = m.sendmas ? `🎄 You opened all 25 Sendmas presents: the ${names.join(" and the ")} is yours, in your wardrobe.` : `🎁 A gift for you: the ${names.join(" and the ")} is in your wardrobe.`;
           window.metaFun?.hud?.say?.(`${what} Put it in the 🛞 Vehicle wrap slot and everything you ride wears it.`, { actions: [["👕 Put it on", open, "Open your wardrobe at the Vehicle wrap slot"]], ms: 15000 });

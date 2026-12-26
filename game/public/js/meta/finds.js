@@ -7,13 +7,14 @@
 //
 //   const f = installFinds({ meta });   f.update(dt, t);   f.openList();   f.pickUp(id) (as E does by it);   f.dispose()
 import * as THREE from "three";
-import { onRh, rhApi, rhSignedIn } from "../sendrh/rh.js";
+import { RH, onRh, rhApi, rhSignedIn } from "../sendrh/rh.js";
 import { h, toast } from "../ui.js";
 import { panel } from "./menu.js";
 import { Chip } from "./sounds.js";
 import { loadTwins } from "./twins.js";
 import { spotIn } from "./worlds.js";
 import { VIEW } from "./view.js";
+import { dressWith, pieceArrived } from "./sendlings/arrived.js";
 
 const NEAR = 140; // m: a find's card and ring show inside this (× the render distance), its beam from anywhere
 
@@ -83,6 +84,7 @@ export function installFinds({ meta }) {
     busy = true;
     try {
       const r = await rhApi("meta/wearables/find", { find: id });
+      pieceArrived(RH.account, r.typeId);
       const m = marks.get(id);
       if (m) meta.fx?.sparks?.(m.g.position.x, m.g.position.y + 1.6, m.g.position.z, "#9ee81f", 36);
       Chip.play("success");
@@ -103,7 +105,7 @@ export function installFinds({ meta }) {
       title: "✨ A map find",
       body: [
         h("div.row", h("img", { src: icon(r.typeId), alt: "", width: 96, height: 96 }), h("div", h("h3", r.name), h("p.muted", f?.where ? `Found at ${f.where}. It's in your wardrobe now: one of a kind to this spot.` : "It's in your wardrobe now."))),
-        h("div.row", h("button.btn.btn-primary", { type: "button", "data-tip": "Open your Sendling's wardrobe", onclick: () => (document.querySelector('[data-panel="find-reveal"] .meta-x')?.click(), import("./sendlings/index.js").then((m) => m.openSendling("dress"))) }, "👕 Put it on"), h("button.btn.btn-ghost", { type: "button", "data-tip": "Every map find and its hint", onclick: () => openList() }, "🗺️ Map finds")),
+        h("div.row", h("button.btn.btn-primary", { type: "button", "data-tip": "Open your Sendling's wardrobe", onclick: () => (document.querySelector('[data-panel="find-reveal"] .meta-x')?.click(), dressWith(r.typeId)) }, "👕 Put it on"), h("button.btn.btn-ghost", { type: "button", "data-tip": "Every map find and its hint", onclick: () => openList() }, "🗺️ Map finds")),
       ],
     });
   }

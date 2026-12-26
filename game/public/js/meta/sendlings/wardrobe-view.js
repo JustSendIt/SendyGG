@@ -11,7 +11,9 @@
 // are as they were.
 import { h } from "../../ui.js";
 import { itemOf } from "../social/looks.js";
+import { arrivals, sawArrivals } from "./arrived.js";
 import * as C from "./chain.js";
+import { RH } from "../../sendrh/rh.js";
 import { NAMED_SLOTS, SEASON_SLOTS, SLOT_ICON, SLOT_NAMES, big, pieceOf, placesOf } from "./data.js";
 import { ELEMENTS } from "./elements.js";
 import { takesOff } from "./fit.js";
@@ -70,13 +72,13 @@ export async function wardrobeView(id, { say, after, state = {} }) {
   for (const s of fac.sets ?? []) for (const t of s.pieces) (setsOf[t] ??= []).push(s.id);
   // what you have to put on: wardrobe copies (owned or borrowed) and Season Hall items, by slot, each with what the
   // filters read (wardrobe-filter.js)
-  const offers = [];
+  const offers = [], late = arrivals(RH.account); // (late: what the game server gave you these last days, first and marked new)
   for (const x of held) {
     const it = items[String(x.typeId)];
     const { at, fills } = placesOf(it);
     const sk = await typeSkill(x.typeId); // the skill it raises (SENDLINGSTATS.md), more the rarer it is
     const up = boostText(sk);
-    offers.push({ key: `w${x.typeId}`, slots: at, fills, piece: x.ledgerId, name: it?.name ?? `Item #${x.typeId}`, icon: wardrobeIcon(it), rarity: it?.rarity ?? TIERS[0], wrap: Boolean(it?.wrap), sub: `${it?.wrap ? "Vehicle wrap · " : ""}${it?.rarity ?? ""}${fills ? " · both hands" : ""}${up ? ` · ${up}` : ""} · ${x.owned ? `×${x.owned}` : ""}${x.borrowed ? ` 🤝×${x.borrowed}` : ""}`.trim(), element: it?.element ?? null, source: fac.source?.[x.typeId] ?? null, sets: setsOf[x.typeId] ?? [], skill: sk?.skill ?? null, boost: sk?.boost ?? 0, order: n(x.typeId) });
+    offers.push({ key: `w${x.typeId}`, slots: at, fills, piece: x.ledgerId, name: it?.name ?? `Item #${x.typeId}`, icon: wardrobeIcon(it), rarity: it?.rarity ?? TIERS[0], wrap: Boolean(it?.wrap), sub: `${late[x.typeId] ? "✨ New · " : ""}${it?.wrap ? "Vehicle wrap · " : ""}${it?.rarity ?? ""}${fills ? " · both hands" : ""}${up ? ` · ${up}` : ""} · ${x.owned ? `×${x.owned}` : ""}${x.borrowed ? ` 🤝×${x.borrowed}` : ""}`.trim(), element: it?.element ?? null, source: fac.source?.[x.typeId] ?? null, sets: setsOf[x.typeId] ?? [], skill: sk?.skill ?? null, boost: sk?.boost ?? 0, order: late[x.typeId]?.at ?? n(x.typeId), typeId: x.typeId });
   }
   for (const x of season) {
     const it = await itemOf(x.itemId);
@@ -100,6 +102,10 @@ export async function wardrobeView(id, { say, after, state = {} }) {
 
   // the filters: this view's (state.f, across its redraws), else this browser's last; a slot asked for wins
   state.f ??= loadKept();
+  // a piece you haven't been shown yet is never hidden by filters left on from another day (a slot asked for still wins)
+  const unseen = offers.filter((o) => late[o.typeId] && !late[o.typeId].seen);
+  if (state.slot == null && unseen.some((o) => !WF.matches(WF.prepare(o), state.f))) state.f = WF.cleared(state.f);
+  sawArrivals(RH.account, unseen.map((o) => o.typeId));
   if (state.slot != null && !(state.f.slot.length === 1 && state.f.slot[0] === state.slot)) state.f = { ...state.f, slot: [state.slot] };
   const setF = (f, redraw = false) => {
     state.f = f;

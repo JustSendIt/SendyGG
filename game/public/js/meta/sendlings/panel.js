@@ -38,6 +38,7 @@ import { ELEMENTS, gearTitle } from "./elements.js";
 import { looksData } from "./look.js";
 import { FRENSHIP_RULE, choiceLevels, frenshipText, playOf, skillsEl, statsOf } from "./stats.js";
 import { wardrobeView } from "./wardrobe-view.js";
+import { onArrived } from "./arrived.js";
 import { createThumbs } from "./thumbs.js";
 import { sendmasCard, sendmasProgress } from "../sendmas.js";
 import { celebrate, refresh as refreshMine } from "./index.js";
@@ -605,7 +606,7 @@ export function openSendlingSheet({ focus = null, slot = null } = {}) {
     const target = { box, mine, dress, care, more }[focus];
     if (target) target.el.scrollIntoView({ block: "start", behavior: "instant" });
   });
-  cleanups.push(onRh(() => redraw()));
+  cleanups.push(onRh(() => redraw()), onArrived(() => redraw())); // (a gift may land with the sheet open)
   return pnl;
 }
 

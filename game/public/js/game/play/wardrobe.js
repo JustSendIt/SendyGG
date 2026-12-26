@@ -26,6 +26,7 @@ import { RH, onRh, rhAct, rhJoined } from "../../sendrh/rh.js";
 import { P } from "../../state.js";
 import { catalog, hasSeasons, itemInfo, ledgerIdOf, splitId } from "./season.js";
 import { live, needJoin, rhBar, rhNow, resolveAccount, sameAddr, short, timeOf } from "./idoffice.js";
+import { onArrived } from "../../meta/sendlings/arrived.js";
 import { SENDMAS_TYPE, sendmasLine, sendmasProgress, sendmasStatus } from "../../meta/sendmas.js";
 import { fmtN as int } from "../../engine/fmt.js";
 import { num as n } from "../../helpers.js";
@@ -183,11 +184,12 @@ async function needMine() {
  * in its wardrobe vault, which "To my wallet" moves out). One wardrobeHoldingsOf read per 500 types (S11 of the 78d93b3
  * audit: one wardrobeHeldOf per catalogue type, twice per 15-second redraw; #19 of the f4d8199 check: then one
  * LedgerFacet.balanceOf per held type for the vault split), shared by every station and kept HELD_MS, or until one of
- * your own moves lands. `fresh` reads it again now (a verb the player pressed: #20, its read counts in the Codex).
+ * your own moves lands or the game server gives you a piece. `fresh` reads it again now (a verb the player pressed: #20, its read counts in the Codex).
  */
-const HELD_MS = 5 * 60_000;
+const HELD_MS = 60_000;
 const held = { key: null, at: 0, p: null };
 onTx((t) => t?.status && (held.p = null));
+onArrived(() => (held.p = null)); // (a present, a find, a chest, a gift: the game server gives it, no move of yours)
 function holdingsOf(account, { fresh = false } = {}) {
   const key = String(account);
   if (!fresh && held.p && held.key === key && Date.now() - held.at < HELD_MS) return held.p;

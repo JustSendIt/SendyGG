@@ -244,7 +244,8 @@ test("holdings (S11): one wardrobeHoldingsOf read a page, shared and kept until 
     assert.doesNotMatch(src, /viewMany\(W, "wardrobeHeldOf"/, `${name}: no wardrobeHeldOf per type`);
     assert.match(src, /"wardrobeHoldingsOf", \[BigInt\(account\), from, 500n\]/, `${name}: one read per 500 types`);
     assert.match(src, /onTx\(\(t\) => t\?\.status && /, `${name}: kept until your own move lands`);
-    assert.match(src, /HELD_MS = 5 \* 60_000/, `${name}: and a few minutes at most`);
+    assert.match(src, /HELD_MS = [26]0_000;/, `${name}: and a minute at most (a present or a friend's piece shows the next time you look: arrived.js)`);
+    assert.match(src, /onArrived\((forgetHeld|\(\) => \(held\.p = null\))\)/, `${name}: or the game server gives you a piece`);
   }
   // the HUD and the sheet both go through the one cached read
   assert.match(meta, /export async function wardrobeHeld\(typeIds, account = RH\.account\) \{[\s\S]*?await wardrobeHoldings\(account\)/);

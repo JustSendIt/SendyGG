@@ -7,7 +7,7 @@
 //   const t = createTreasure({ scene, interact, bus, ocean });   t.update(dt, t, { under, me }); t.openMap()
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { onRh, rhApi, rhSignedIn } from "../../sendrh/rh.js";
+import { RH, onRh, rhApi, rhSignedIn } from "../../sendrh/rh.js";
 import { h, toast } from "../../ui.js";
 import { panel } from "../menu.js";
 import { Chip } from "../sounds.js";
@@ -16,6 +16,7 @@ import { PAL, paint, withRim } from "../mats.js";
 import { WRECKS, WRECK_BY_ID } from "./wreckspec.js";
 import { loadTwins } from "../twins.js";
 import { spotIn } from "../worlds.js";
+import { dressWith, pieceArrived } from "../sendlings/arrived.js";
 import { plainGeo as bare } from "../../helpers.js";
 
 const TIER = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Cosmic"];
@@ -132,6 +133,7 @@ export function createTreasure({ scene, interact, bus, ocean }) {
     busy = true;
     try {
       const r = await rhApi("meta/sunken/open", { chest: c });
+      pieceArrived(RH.account, r.typeId);
       const ch = chests.get(c);
       if (ch) {
         const p = ch.g.position;
@@ -164,7 +166,7 @@ export function createTreasure({ scene, interact, bus, ocean }) {
       title: "🏴‍☠️ Sunken treasure!",
       body: [
         h("div.sunken-reveal", h("img", { src: `img/wardrobe/${r.typeId}.png`, alt: "", width: 160, height: 160, onerror: (e) => (e.target.style.display = "none") }), h("p.lead", `You found: ${r.name}!`), h("p.muted", `${TIER[r.tier] ?? ""} · ${state.pieces[r.typeId]?.wreck ? `from ${WRECK_BY_ID[state.pieces[r.typeId].wreck]?.name ?? "a wreck"}, sunk ${WRECK_BY_ID[state.pieces[r.typeId].wreck]?.era ?? "long ago"}` : "a piece of the Sunken Treasure"}, for your Sendling. It's in your wardrobe now: dress your Sendling from My Sendling or at the Fitting Room in Sendling Gardens.`)),
-        h("div.row", h("button.btn.btn-primary", { type: "button", "data-tip": "Open your Sendling's wardrobe", onclick: () => (document.querySelector('[data-panel="sunken-reveal"] .meta-x')?.click(), import("../sendlings/index.js").then((m) => m.openSendling())) }, "👗 Dress my Sendling"), h("button.btn.btn-ghost", { type: "button", "data-tip": "Every chest and its clue", onclick: () => openMap() }, "🗺️ Treasure map")),
+        h("div.row", h("button.btn.btn-primary", { type: "button", "data-tip": "Open your Sendling's wardrobe", onclick: () => (document.querySelector('[data-panel="sunken-reveal"] .meta-x')?.click(), dressWith(r.typeId)) }, "👗 Dress my Sendling"), h("button.btn.btn-ghost", { type: "button", "data-tip": "Every chest and its clue", onclick: () => openMap() }, "🗺️ Treasure map")),
       ],
     });
   }

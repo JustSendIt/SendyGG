@@ -17,7 +17,7 @@
 //   xmas.update(dt, t, reduced);                 every frame
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { onRh, rhApi, rhSignedIn } from "../sendrh/rh.js";
+import { RH, onRh, rhApi, rhSignedIn } from "../sendrh/rh.js";
 import { h, toast } from "../ui.js";
 import { Menu, panel } from "./menu.js";
 import { Chip } from "./sounds.js";
@@ -28,6 +28,7 @@ import { endsWords, forgetSendmas } from "./sendmas.js";
 import { createFirs, PART, reach } from "./xmastree.js";
 import { DECO, createDeco, decorUp } from "./xmasdeco.js";
 import { spotIn } from "./worlds.js";
+import { dressWith, pieceArrived } from "./sendlings/arrived.js";
 /** Says something once the world is in view with nothing over it (a page, a sheet, the Menu, Sendy talking), and drops it after ten minutes. */
 function whenClear(say, tries = 200) {
   const clear = document.body.dataset.view === "world" && !document.querySelector(".meta-menu.open, .meta-sheet.open, .sheet.open, .dlg.open, .inv-pick, .sl-load:not(.gone)");
@@ -348,6 +349,7 @@ export async function installXmas({ meta }) {
     busy = true;
     try {
       const r = await rhApi("meta/presents/open", { day });
+      pieceArrived(RH.account, r.typeId);
       const p = presents.get(day);
       if (p) meta.fx?.sparks?.(p.g.position.x, p.g.position.y + 0.8, p.g.position.z, "#ffe36b", 30), meta.fx?.sparks?.(p.g.position.x, p.g.position.y + 0.8, p.g.position.z, "#ff3b3b", 20);
       Chip.play("presentOpen");
@@ -380,7 +382,7 @@ export async function installXmas({ meta }) {
       title: `🎁 Day ${day}'s present`,
       body: [
         h("div.xmas-reveal", h("img", { src: `img/wardrobe/${r.typeId}.png`, alt: "", width: 160, height: 160, onerror: (e) => (e.target.style.display = "none") }), h("p.lead", `You got: ${r.name}!`), h("p.muted", `${TIER[r.tier] ?? ""} · a Christmas piece for your Sendling. It's in your wardrobe now: dress your Sendling from My Sendling or at the Fitting Room in Sendling Gardens.`), h("p.muted", wrapWords())),
-        h("div.row", h("button.btn.btn-primary", { type: "button", "data-tip": "Open your wardrobe and dress your Sendling", onclick: () => (document.querySelector('[data-panel="present-reveal"] .meta-x')?.click(), import("./sendlings/index.js").then((m) => m.openSendling())) }, "👗 Dress my Sendling"), h("button.btn.btn-ghost", { type: "button", "data-tip": "Open the Sendmas present hunt", onclick: () => openSheet() }, "🎄 The hunt")),
+        h("div.row", h("button.btn.btn-primary", { type: "button", "data-tip": "Open your wardrobe and dress your Sendling", onclick: () => (document.querySelector('[data-panel="present-reveal"] .meta-x')?.click(), dressWith(r.typeId)) }, "👗 Dress my Sendling"), h("button.btn.btn-ghost", { type: "button", "data-tip": "Open the Sendmas present hunt", onclick: () => openSheet() }, "🎄 The hunt")),
       ],
     });
   }
