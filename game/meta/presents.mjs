@@ -2,7 +2,7 @@
  * Sendy's Present Hunt: the server half (contracts/sendlings/PRESENTS.md; the presents and decorations in the 3D world
  * are game/public/js/meta/xmas.js).
  *
- *   GET  /api/rh/meta/presents              the hunt (its start, length, the day it is), the spot and hint of every day's
+ *   GET  /api/rh/meta/presents              the hunt (its start, length, end, the day it is), the spot and hint of every day's
  *                                           present that has appeared (never a day still to come), what your Send ID
  *                                           opened and the Christmas decorations' dates
  *   POST /api/rh/meta/presents/open {day}   opens that day's present for your Send ID if you stand by it now (the world
@@ -84,11 +84,14 @@ export function createPresents({ chain, where, doc, pieces, twins = {}, clock = 
     const r = await chain.view("presentsOf", [account]);
     return { mask: num(r.mask ?? r[0]), got: [...(r.got ?? r[1] ?? [])].map(num) };
   }
-  /** The day it is in hunt `h` now: 0 before it, days + 1 after it. */
+  /** When hunt `h` ends (a UTC second): with its last day, but for the one the doc keeps open longer (as the chain does). */
+  const endsAt = (h) => (doc.open && doc.open.start === h.start ? Date.parse(doc.open.to) / 1000 : h.start + h.days * DAY_S);
+  /** The day it is in hunt `h` now: 0 before it, days + 1 after it (its last day for as long as it stays open past it). */
   const dayNow = (h) => {
     const s = Math.floor(clock() / 1000);
     if (!h.hunt || s < h.start) return 0;
-    return Math.min(h.days + 1, Math.floor((s - h.start) / DAY_S) + 1);
+    if (s >= endsAt(h)) return h.days + 1;
+    return Math.min(h.days, Math.floor((s - h.start) / DAY_S) + 1);
   };
   /** The spots of the days that have appeared (all of them stay until the hunt ends; none once it has). */
   function shown(h) {
@@ -144,7 +147,7 @@ export function createPresents({ chain, where, doc, pieces, twins = {}, clock = 
     }
   }
 
-  return { ready, hunt, mine, open, shown, dayNow, spots, pieces };
+  return { ready, hunt, mine, open, shown, dayNow, endsAt, spots, pieces };
 }
 
 /** Handles /api/rh/meta/presents[...]; false for any other path. `m` is one net's meta half, `who` the caller. */
@@ -164,7 +167,7 @@ export async function presentsRoute(m, req, res, url, who) {
     const mine = who.account ? await P.mine(who.account) : null;
     const pieces = Object.fromEntries(h.pool.map((t) => [t, P.pieces.get(t) ?? { name: `Piece #${t}`, tier: 0 }])); // (the names of what a present may hold)
     // (pool: the pieces in day order, day n's the n-th: a new Christmas wearable each day, shown before its day comes)
-    return ok({ module: true, hunt: h.hunt ? { start: h.start, days: h.days, day: P.dayNow(h), opened: h.opened, openers: h.openers, pool: h.pool } : null, spots: h.hunt ? P.shown(h) : [], mine, pieces, decor });
+    return ok({ module: true, hunt: h.hunt ? { start: h.start, days: h.days, ends: P.endsAt(h), day: P.dayNow(h), opened: h.opened, openers: h.openers, pool: h.pool } : null, spots: h.hunt ? P.shown(h) : [], mine, pieces, decor });
   }
   if (req.method === "POST" && p === "/api/rh/meta/presents/open") {
     if (!who.account) fail(401, "presents are opened for a Send ID: sign up (free) and come back to it", { needAccount: true });

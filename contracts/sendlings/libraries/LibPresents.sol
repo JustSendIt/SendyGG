@@ -18,8 +18,8 @@ error PresentsNoAccount(uint256 account);
 struct PresentsHuntView {
     uint256 hunt; // 0 before the first
     uint64 start; // day 1's present appears at this UTC second
-    uint8 dayCount; // a present a day for this many days; the hunt ends when the last day does
-    uint256 day; // the day it is now: 0 before the start, dayCount + 1 after the end
+    uint8 dayCount; // a present a day for this many days
+    uint256 day; // the day it is now: 0 before the start, dayCount + 1 once the last is over
     uint256[] pool; // the wardrobe types a present may hold
     uint32 opened; // presents opened in this hunt, by everyone
     uint32 openers; // Send IDs that opened at least one
@@ -37,7 +37,8 @@ interface IPresentsEvents {
  *         a set run of days (the first, December 2026: 1 to 25). The game server sees who walks up to one and, as the
  *         operator, opens it for their Send ID: one wardrobe copy of a type from the hunt's pool, minted where Season
  *         Hall's pieces land (the Send ID's first linked wallet, else its vault). Each Send ID opens each day's
- *         present once; a day's present stays to be found until the hunt ends.
+ *         present once; a day's present stays to be found until the hunt ends: when its last day does, but for the
+ *         2026 hunt, whose presents stay until the year does (`endsAt`).
  * @dev    The copies are the wardrobe's own (`LibWardrobe.mint`, within each type's supply cap, refused while the
  *         wardrobe is paused). Where the presents stand and which piece a present holds are the game server's;
  *         the chain holds when each day opens, which types may come out and who opened which day.
@@ -51,6 +52,12 @@ library LibPresents {
 
     uint256 internal constant MAX_DAYS = 31;
     uint256 internal constant MAX_POOL = 32;
+
+    /// @dev The 2026 hunt (the one that starts on 2026-12-01T00:00:00Z) stays open past its 25th day, until the end of
+    ///      31 December in New York (2027-01-01T05:00:00Z): the owner, 2026-12-25. Its days, pool and what each Send ID
+    ///      opened are as they were; a hunt with any other start ends with its last day.
+    uint64 internal constant SENDMAS_2026_START = 1_796_083_200;
+    uint64 internal constant SENDMAS_2026_END = 1_798_779_600;
 
     struct Hunt {
         uint64 start;
@@ -111,7 +118,14 @@ library LibPresents {
         }
     }
 
-    /// @notice The day it is in hunt `h` at `t`: 0 before it starts, dayCount + 1 once it has ended.
+    /// @notice When hunt `h` ends: no present opens from this UTC second on.
+    function endsAt(Hunt storage h) internal view returns (uint256) {
+        if (h.start == SENDMAS_2026_START) return SENDMAS_2026_END;
+        return uint256(h.start) + uint256(h.dayCount) * 1 days;
+    }
+
+    /// @notice The day it is in hunt `h` at `t`: 0 before it starts, dayCount + 1 once its last day is over (its
+    ///         presents may still be there: `endsAt`).
     function dayAt(Hunt storage h, uint256 t) internal view returns (uint256) {
         if (t < h.start) return 0;
         uint256 d = (t - h.start) / 1 days + 1;

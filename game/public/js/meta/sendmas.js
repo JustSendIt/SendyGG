@@ -7,7 +7,7 @@ import { leftWords, nextReset } from "../engine/dayclock.js";
 export const SENDMAS_TYPE = 355;
 
 const DEC = (d) => `Dec ${d}`;
-/** When the hunt ends, on this device's clock: "Dec 25, 7:00 PM your time". */
+/** When the hunt ends, on this device's clock: "Jan 1, 12:00 AM your time". */
 export const endsWords = (ms, locale = undefined, timeZone = undefined) => `${new Date(ms).toLocaleString(locale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone })} your time`;
 
 /** "🎄 Sendmas Wrap: 7/25 presents" for a count (the server's `sendmas`). */

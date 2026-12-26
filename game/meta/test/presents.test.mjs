@@ -74,6 +74,19 @@ test("day n's present holds the n-th piece; one you already got, or that has sol
   assert.equal(dayPiece(pool.slice(0, 13), 20, [], new Set(), tierOf, () => 0) > 0, true, "a short pool still gives a piece");
 });
 
+const ENDS = Date.UTC(2027, 0, 1, 5); // midnight Eastern as Dec 31 ends
+
+test("the 2026 hunt stays open until the year ends, on the server as on the chain; any other ends with its last day", async () => {
+  const sol = readFileSync(new URL("../../../contracts/sendlings/libraries/LibPresents.sol", import.meta.url), "utf8");
+  const num = (name) => Number(sol.match(new RegExp(`uint64 internal constant ${name} = ([0-9_]+);`))[1].replaceAll("_", ""));
+  assert.deepEqual([num("SENDMAS_2026_START"), num("SENDMAS_2026_END")], [START, ENDS / 1000], "the chain's");
+  assert.deepEqual([doc.open.start, Date.parse(doc.open.to)], [START, ENDS], "the server's");
+  assert.equal(Date.parse(doc.decor.to), ENDS, "the decorations come down as the hunt ends");
+  const P = createPresents({ chain: fakeChain(), where: () => null, doc, pieces });
+  assert.equal(P.endsAt(await P.hunt()), ENDS / 1000);
+  assert.equal(P.endsAt({ hunt: 2, start: START + 365 * 86_400, days: 25 }), START + 390 * 86_400);
+});
+
 test("a page sees only the days that have come, and none once the hunt is over", async () => {
   let now = START * 1000 - 1;
   const P = createPresents({ chain: fakeChain(), where: () => null, doc, pieces, clock: () => now });
@@ -82,7 +95,13 @@ test("a page sees only the days that have come, and none once the hunt is over",
   now = START * 1000 + 2 * DAY + 5;
   assert.equal(P.dayNow(h), 3);
   assert.deepEqual(P.shown(h).map((s) => s.day), [1, 2, 3]);
-  now = START * 1000 + 25 * DAY;
+  now = START * 1000 + 25 * DAY; // 7 PM Eastern on Dec 25: the last day is over, the presents are still there
+  assert.equal(P.dayNow(h), 25);
+  assert.equal(P.shown(h).length, 25);
+  now = ENDS - 1000;
+  assert.equal(P.shown(h).length, 25, "to the last second of Dec 31");
+  now = ENDS;
+  assert.equal(P.dayNow(h), 26);
   assert.deepEqual(P.shown(h), []);
 });
 
@@ -107,8 +126,15 @@ test("opening: only standing by it, once, and another piece when one has sold ou
   const r2 = await P.open(7, 1);
   assert.notEqual(r2.typeId, xmas[0].id, "day 1's piece has sold out: another");
   assert.notEqual(r2.typeId, r.typeId, "one it doesn't have yet");
-  now = START * 1000 + 25 * DAY;
-  await assert.rejects(P.open(7, 2), /over/);
+  // after the 25 days, before the year ends: a day it missed still opens, and what it opened stays opened
+  now = START * 1000 + 28 * DAY;
+  at = { region: "x", p: [doc.spots[1].x, 0, doc.spots[1].z] };
+  assert.equal((await P.open(7, 2)).day, 2);
+  await assert.rejects(P.open(7, 26), /which day/);
+  at = { region: "x", p: [spot.x, 0, spot.z] };
+  await assert.rejects(P.open(7, 3), /already opened/);
+  now = ENDS;
+  await assert.rejects(P.open(7, 4), /over/);
 });
 
 test("opening: standing by it is not enough for someone who only just landed there (a warp, a hello): they walk a few steps first", async () => {

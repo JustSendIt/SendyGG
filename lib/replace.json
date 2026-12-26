@@ -1205,6 +1205,22 @@
           }
         }
       ]
+    },
+    {
+      "id": "sendmas-year-end-2026-12/PresentsFacet",
+      "facet": "PresentsFacet",
+      "module": "presents",
+      "reason": "Sendy's Present Hunt of 2026 stays open until the end of 31 December in New York (the owner, 2026-12-25), not only to the end of its 25th day: LibPresents.endsAt. Its days, pool, storage and what each Send ID opened are as they were.",
+      "deployed": [
+        {
+          "commit": "123778d0e3b85dcbff1e860fcd961b34ac427ad8",
+          "code": "0x6dc0ffee882a33457a717532edcd2ed8ce6e03203bb93b11c78cdf8b4ac6e5e9",
+          "checked": {
+            "sources": "0x3fee82ce0c12e1a7021e693fdec6f376c19ac62ae826b2fafc1fe1cc118b128e",
+            "changed": []
+          }
+        }
+      ]
     }
   ]
 }

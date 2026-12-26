@@ -2,7 +2,8 @@
 // Santa hat and the Present Hunt's banner (the hunt itself: meta/xmas.js in the world, game/meta/presents.mjs on the
 // server). The banner says a new present is hidden in the world every day from 1 to 25 December, each a new Christmas
 // wearable for your Sendling; counts down to the next one in the player's own time; gives today's hint once it is out
-// (the server's GET, which never tells a day still to come); and its button drops you into the world with the hunt's
+// (the server's GET, which never tells a day still to come), and from the 26th counts down to the hunt's end (every
+// present stays until the year ends); and its button drops you into the world with the hunt's
 // sheet open (sessionStorage "xmas.hunt": xmas.js reads it once the world is up).
 //
 // Up from now to the end of 1 January (UTC); ?xmas=1 puts it up any day, ?xmas=0 never.
@@ -12,7 +13,7 @@ import { rhApi } from "../sendrh/rh.js";
 import { h } from "../ui.js";
 import { reducedMotion as reduced } from "../helpers.js";
 
-export const SENDMAS = { from: Date.UTC(2026, 10, 30), to: Date.UTC(2027, 0, 2), start: Date.UTC(2026, 11, 1), days: 25 };
+export const SENDMAS = { from: Date.UTC(2026, 10, 30), to: Date.UTC(2027, 0, 2), start: Date.UTC(2026, 11, 1), days: 25, ends: Date.UTC(2027, 0, 1, 5) }; // (ends: the hunt's, the end of 31 December Eastern; the server's wins)
 const DAY = 86_400_000;
 const BULBS = ["#ff3b3b", "#ffd23f", "#3bd1ff", "#9ee81f", "#c6f000", "#ffffff"];
 
@@ -115,7 +116,7 @@ export function sendmas({ wrap, stage, onHunt, signUpFirst = () => false }) {
   stage.append(h("div.sendmas-gifts", { "aria-hidden": "true" }, ...[0, 1, 2, 3].map((i) => h(`i.g${i}`))));
 
   // --- the banner ---------------------------------------------------------------------------------------------------
-  let hunt = { start: SENDMAS.start / 1000, days: SENDMAS.days, pool: [] }, spots = [], mine = null, pieces = {};
+  let hunt = { start: SENDMAS.start / 1000, days: SENDMAS.days, ends: SENDMAS.ends / 1000, pool: [] }, spots = [], mine = null, pieces = {};
   const TIER = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Cosmic"];
   /** The wearable day d's present holds (the pool is in day order), shown with its icon. */
   function showPiece(d, lead) {
@@ -143,7 +144,7 @@ export function sendmas({ wrap, stage, onHunt, signUpFirst = () => false }) {
       "div.sendmas-in",
     h("p.sendmas-kicker", "🎄 Sendy's Present Hunt 🎄"),
     h("h2.sendmas-title.display", h("span", "25 Days of"), " ", h("em", "Sendmas")),
-    h("p.sendmas-lead", "A new ", h("b", "Christmas wearable"), " hidden in the world every day, 1–25 December. Open all 25, on any days, for the Sendmas Wrap."),
+    h("p.sendmas-lead", "25 ", h("b", "Christmas wearables"), " hidden in the world until the year ends. Open them all, on any days, for the Sendmas Wrap."),
     advent,
     status,
     piece,
@@ -160,16 +161,17 @@ export function sendmas({ wrap, stage, onHunt, signUpFirst = () => false }) {
 
   const dayAt = (ms) => {
     const s0 = hunt.start * 1000;
-    return ms < s0 ? 0 : Math.min(hunt.days + 1, Math.floor((ms - s0) / DAY) + 1);
+    return ms < s0 ? 0 : ms >= hunt.ends * 1000 ? hunt.days + 1 : Math.min(hunt.days, Math.floor((ms - s0) / DAY) + 1);
   };
   let shownDay = -1;
   function paint() {
     const now = Date.now(), day = dayAt(now), s0 = hunt.start * 1000;
+    const allOut = day === hunt.days && now >= s0 + hunt.days * DAY; // the 25 days are over, their presents still there
     if (day !== shownDay && shownDay >= 0) setTimeout(() => load().catch(() => {}), 2500); // a new day: its hint
     shownDay = day;
     [...advent.children].forEach((li, i) => {
       const d = i + 1, got = Boolean((mine?.mask ?? 0) & (1 << i));
-      li.className = got ? "got" : d < day ? "past" : d === day ? "today" : "soon";
+      li.className = got ? "got" : d < day || allOut ? "past" : d === day ? "today" : "soon";
       li.title = got ? `Day ${d}: opened` : d <= day ? `Day ${d}: out now` : `Day ${d}: ${localAt(s0 + (d - 1) * DAY)}`;
     });
     const lbl = count.querySelector(".sendmas-count-lbl");
@@ -189,27 +191,38 @@ export function sendmas({ wrap, stage, onHunt, signUpFirst = () => false }) {
       hint.textContent = mine ? "💡 Day 1's hint arrives with the present. Be ready!" : "💡 Day 1's hint arrives with the present. Make your Send ID now (free) so you're ready to open it.";
       both(go, "🎁 Join the hunt", "🎁 Join in");
       showPiece(1, "Day 1's present holds ");
+    } else if (allOut) {
+      const found = mine ? countBits(mine.mask) : 0, all = found >= hunt.days;
+      status.textContent = all ? `You've opened all ${hunt.days} presents!` : `All ${hunt.days} presents are out!${mine ? ` You've opened ${found}.` : ""}`;
+      say("The hunt wraps in", "Wraps in");
+      clock.textContent = span(hunt.ends * 1000 - now);
+      when.textContent = `${localAt(hunt.ends * 1000)} your time`;
+      hint.textContent = all ? "🎄 The Sendmas Wrap is yours: dress your Sendling in everything you found." : "💡 Every hint is in the hunt's list, in the world's Menu. Open them in any order.";
+      const first = signUpFirst();
+      first ? both(go, "🆔 Sign up free to hunt", "🆔 Sign up free") : all ? both(go, "🎄 Visit the Christmas world", "🎄 Visit") : both(go, "🎁 Hunt the presents", "🎁 Hunt now");
+      go.dataset.tip = first ? "Hunting the presents needs a Send ID: sign up free first (no wallet)" : "Go into the world, where the presents are";
+      piece.hidden = true;
     } else if (day <= hunt.days) {
       const today = spots.find((s) => s.day === day), opened = Boolean((mine?.mask ?? 0) & (1 << (day - 1)));
       const found = mine ? countBits(mine.mask) : 0;
-      status.textContent = `Day ${day} of ${hunt.days}: today's present is out!${mine ? ` You've opened ${found}.` : " Every one stays until Christmas."}`;
-      const next = s0 + day * DAY;
+      status.textContent = `Day ${day} of ${hunt.days}: today's present is out!${mine ? ` You've opened ${found}.` : " Every one stays until New Year."}`;
+      const next = day < hunt.days ? s0 + day * DAY : hunt.ends * 1000;
       day < hunt.days ? say(`Day ${day + 1}'s present appears in`, `Day ${day + 1} in`) : say("The last present! The hunt wraps in", "Wraps in");
       clock.textContent = span(next - now);
       when.textContent = `${localAt(next)} your time`;
-      hint.replaceChildren(opened ? "✅ You've opened today's present. " : "💡 Today's hint: ", h("q", opened ? "See you tomorrow for the next one!" : today?.hint ?? "Open the hunt in the world's Menu for it."));
+      hint.replaceChildren(opened ? "✅ You've opened today's present. " : "💡 Today's hint: ", h("q", opened ? (day < hunt.days ? "See you tomorrow for the next one!" : "Any you missed wait until the year ends.") : today?.hint ?? "Open the hunt in the world's Menu for it."));
       // (a present opens for a Send ID: a visitor without one is told the button signs up first)
       const first = signUpFirst();
       first ? both(go, "🆔 Sign up free to hunt", "🆔 Sign up free") : opened ? both(go, "🎄 Hunt the other days", "🎄 Hunt on") : both(go, "🎁 Hunt today's present", "🎁 Hunt now");
       go.dataset.tip = first ? "Hunting today's present needs a Send ID: sign up free first (no wallet)" : "Go and hunt for today's present in the world";
       showPiece(day, "Today's present holds ");
     } else {
-      status.textContent = "Sendmas is wrapped: thank you for hunting! The decorations stay up until New Year.";
+      status.textContent = "Sendmas is wrapped: thank you for hunting!";
       lbl.textContent = "";
       clock.textContent = "";
       when.textContent = "";
       hint.textContent = "🎄 Dress your Sendling in everything you found, and see you next December.";
-      go.textContent = "🎄 Visit the Christmas world";
+      go.textContent = "🌍 Visit the world";
       piece.hidden = true;
     }
   }
@@ -220,7 +233,7 @@ export function sendmas({ wrap, stage, onHunt, signUpFirst = () => false }) {
   };
   async function load() {
     const r = await rhApi("meta/presents");
-    if (r?.hunt) hunt = { start: r.hunt.start, days: r.hunt.days, pool: r.hunt.pool ?? [] };
+    if (r?.hunt) hunt = { start: r.hunt.start, days: r.hunt.days, ends: r.hunt.ends ?? r.hunt.start + r.hunt.days * 86_400, pool: r.hunt.pool ?? [] };
     pieces = r?.pieces ?? {};
     spots = r?.spots ?? [];
     mine = r?.mine ?? null;

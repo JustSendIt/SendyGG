@@ -1202,8 +1202,8 @@ its own manifest part (`manifest.chars.json`, `manifest.world.json`), and
   green bulbs glow at night and twinkle (still under reduced motion); phones get fewer.
 - **The hunt**: a present a day from 1 to 25 December, each in its own spot under a beam. E opens it for your Send
   ID (you must stand by it) and the chain mints that day's own Christmas wearable (25 pieces, a new one each day). A
-  day's present stays until the 25th ends; the Menu's "Sendy's Present Hunt" lists the days and what you found. The
-  title screen's "25 Days of Sendmas" banner counts down to the next present and gives today's hint. All 25
+  day's present stays until 31 December ends (Eastern); the Menu's "Sendy's Present Hunt" lists the days and what you found. The
+  title screen's "25 Days of Sendmas" banner counts down to the next present and gives today's hint, then counts down to the hunt's end. All 25
   earn the Sendmas Wrap.
 - **In both worlds**: each island day's present has a Sendy Universe twin at the same building (`tools/universe-twins.mjs`,
   kept a metre clear of the real walls), and the server opens it from either spot. `meta/test/presents-walk.test.mjs`

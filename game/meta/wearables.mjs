@@ -26,7 +26,7 @@ const num = (v) => Number(v ?? 0);
 
 /**
  * The Sendmas Wrap is earned (the owner, 2026-12-12: "they should have to collect all 25, but can collect them whenever
- * leading up to Dec 25th"): a Send ID gets gift 1 once it has opened all 25 presents of the 2026 hunt (presents.mjs). Any
+ * leading up to Dec 25th"; 2026-12-25: until the end of the year): a Send ID gets gift 1 once it has opened all 25 presents of the 2026 hunt (presents.mjs). Any
  * present that has appeared can be opened on any later day until the hunt ends, so a player who joins late catches up.
  * The chain is the record (presentsOf's bit per day): nothing is kept here. It is given as the 25th present opens
  * (index.mjs: presents' onOpen); one that didn't land is tried again when the player comes back or opens their wardrobe.
@@ -155,7 +155,7 @@ export function createWearables({ chain, pieces, presents = null, finds = null, 
     if (h.hunt !== SENDMAS.hunt) return null;
     const p = sendmasProgress(account > 0 ? (await presents.mine(account)).mask : 0, presents.dayNow(h));
     if (p.done) giveWrap(account);
-    return { ...p, ends: (h.start + h.days * 86_400) * 1000 };
+    return { ...p, ends: presents.endsAt(h) * 1000 };
   }
   // --- map finds (finds.json) ---------------------------------------------------------------------------------------
   /** The map finds as a player sees them: each one's hint and spot (its marker's), and `got` for `account`'s. */

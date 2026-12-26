@@ -2,7 +2,7 @@
  * Starting state for Sendy's Present Hunt (contracts/sendlings/PRESENTS.md): the Christmas pieces of the wardrobe
  * catalogue (lib/seeds/wardrobe-catalogue.json, `event: "christmas"`) on a world seeded before they were added (the
  * wardrobe seed's own step keys), and the first hunt: a present a day from December 1, 2026 (00:00 UTC) to
- * December 25, a new piece each day: the pool is in day order (catalogue order, 303 on day 1 to 327 on day 25), and the
+ * December 25 (its presents stay until the year ends: LibPresents.sol endsAt), a new piece each day: the pool is in day order (catalogue order, 303 on day 1 to 327 on day 25), and the
  * server gives day n's present the n-th (game/meta/presents.mjs dayPiece). A hunt made with fewer pieces (the first 13)
  * gets the whole pool (presentsAdminSetPool). `PRESENTS_START` (a UTC second) moves the start, for a rehearsal.
  *

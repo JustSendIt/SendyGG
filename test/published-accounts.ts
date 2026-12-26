@@ -1137,7 +1137,7 @@ describe("U13: a new public world set up while sendrh.com can't be asked", funct
     for (const i of [8, 9, 10, 19]) expect(await C.call("RhAccountsViewFacet", "rhAccountOf", [C.accounts[i]]), `#${i} joined`).to.not.equal(0n);
     expect(C.logs.join("\n")).to.match(/practice: published account #1 \(0x[0-9a-fA-F]{40}\) waits for its Send ID: its @Sendy can't be checked with SendRH\.com now/);
     // the gate keeps visitor moves back meanwhile: a world where a published account has no Send ID takes none
-    const j = await v.rpc("eth_sendTransaction", [{ from: me, to: C.D, data: iface("RhAccountsFacet").encodeFunctionData("rhJoin", ["", 3, "0x"]) }]);
+    const j = await v.rpc("eth_sendTransaction", [{ from: me, to: me, value: "0x0" }]);
     expect(j.error?.data?.refusal?.name, JSON.stringify(j)).to.equal("WorldSetup");
     // sendrh.com back; nobody loads a page: the server's retry (every 250 ms here) does it
     const asked = stub.asks;
@@ -1168,8 +1168,12 @@ describe("U13: a new public world set up while sendrh.com can't be asked", funct
     // the house list is re-recorded once the marks' logs settle (owner.houseChanged waits up to 2 s): a busy machine is slower
     for (const t0 = Date.now(); Date.now() - t0 < 15_000 && !ids.every((id) => C.manifest.published.house.includes(id)); ) await new Promise((ok) => setTimeout(ok, 200));
     expect(C.manifest.published.house).to.include.members(ids);
-    // and the visitor plays
-    const ok = await v.rpc("eth_sendTransaction", [{ from: me, to: C.D, data: iface("RhAccountsFacet").encodeFunctionData("rhJoin", ["", 3, "0x"]) }]);
+    // and the visitor plays, with the Send ID the server makes for them (the page's own rhJoin is refused since
+    // 2026-12-15: one Send ID, SendRH.com's; sendrh-connect.mjs ensureSendId)
+    const page = await v.rpc("eth_sendTransaction", [{ from: me, to: C.D, data: iface("RhAccountsFacet").encodeFunctionData("rhJoin", ["", 3, "0x"]) }]);
+    expect(page.error?.data?.refusal?.name, JSON.stringify(page)).to.equal("SendIdIsSendRH");
+    await C.move(me, "RhAccountsFacet", "rhJoin", ["", 3, "0x"]);
+    const ok = await v.rpc("eth_sendTransaction", [{ from: me, to: C.D, data: iface("SendlingFacet").encodeFunctionData("sendlingClaimStarter", []) }]);
     expect(ok.result, JSON.stringify(ok)).to.match(/^0x[0-9a-f]{64}$/);
   });
 });

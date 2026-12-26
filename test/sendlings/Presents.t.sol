@@ -20,6 +20,7 @@ contract PresentsTest is WardrobeFixture, IPresentsEvents {
     PresentsViewFacet internal pview;
     PresentsAdminFacet internal padmin;
     uint64 internal start;
+    LibPresents.Hunt private _h; // (test_The2026HuntStaysOpenUntilTheYearEnds)
 
     function setUp() public {
         setUpWardrobe();
@@ -113,6 +114,20 @@ contract PresentsTest is WardrobeFixture, IPresentsEvents {
         vm.warp(start + 25 days);
         vm.expectRevert(abi.encodeWithSelector(PresentsOver.selector, uint256(start) + 25 days));
         _open(aliceId, 25, CAP);
+    }
+
+    /// @dev The 2026 hunt (the owner, 2026-12-25): its presents stay to be found until 31 December ends in New York.
+    ///      Any other start, or length, ends with its last day (as the test above opens and refuses).
+    function test_The2026HuntStaysOpenUntilTheYearEnds() public {
+        _h.start = 1_796_083_200; // 2026-12-01T00:00:00Z
+        _h.dayCount = 25;
+        assertEq(LibPresents.endsAt(_h), 1_798_779_600, "2027-01-01T05:00:00Z");
+        assertEq(LibPresents.dayAt(_h, 1_796_083_200 + 25 days - 1), 25);
+        assertEq(LibPresents.dayAt(_h, 1_796_083_200 + 25 days), 26, "its days are as they were");
+        _h.start = start;
+        assertEq(LibPresents.endsAt(_h), uint256(start) + 25 days);
+        _h.dayCount = 3;
+        assertEq(LibPresents.endsAt(_h), uint256(start) + 3 days);
     }
 
     function test_OnlyThePoolsPiecesAndRealSendIds() public {

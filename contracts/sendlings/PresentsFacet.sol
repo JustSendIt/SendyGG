@@ -28,7 +28,7 @@ contract PresentsFacet is Guarded, IPresentsEvents {
         (LibPresents.Hunt storage h, uint256 hunt) = LibPresents.current();
         if (day == 0 || day > h.dayCount) revert PresentsBadDay(day, h.dayCount);
         uint256 opensAt = uint256(h.start) + (day - 1) * 1 days;
-        uint256 endsAt = uint256(h.start) + uint256(h.dayCount) * 1 days;
+        uint256 endsAt = LibPresents.endsAt(h);
         if (block.timestamp < opensAt) revert PresentsNotYet(day, opensAt);
         if (block.timestamp >= endsAt) revert PresentsOver(endsAt);
         if (!LibRhAccounts.exists(account)) revert PresentsNoAccount(account);

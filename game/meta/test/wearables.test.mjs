@@ -25,7 +25,7 @@ const pieces = new Map(CATALOGUE.fits.filter((t) => t.event).map((t) => [t.id, {
 
 const DOC = JSON.parse(readFileSync(new URL("../presents.json", import.meta.url), "utf8"));
 const START = 1_796_083_200; // the hunt's day 1: 2026-12-01T00:00:00Z (7 PM Eastern on Nov 30)
-const ENDS = START + 25 * 86_400; // 7 PM Eastern on Dec 25
+const ENDS = Date.UTC(2027, 0, 1, 5) / 1000; // midnight Eastern as Dec 31 ends (the owner, 2026-12-25: "until the end of the year")
 
 /** A chain with gift 1 (the Sendmas Wrap, earned), gift 2 (a plain gift) and the present hunt `hunt`. */
 function fakeChain({ start = T0 - 60, end = 0, fail = null, hunt = 1 } = {}) {
@@ -116,7 +116,7 @@ test("the count: presents opened of 25, how many are out and waiting, and what t
   assert.equal(sendmasLine(p), "🎄 Sendmas Wrap: 3/25 presents");
   assert.match(sendmasStatus(p), /^3 presents are out and waiting for you\. Open them in any order, on any day, until /);
   assert.match(sendmasStatus({ ...p, ...sendmasProgress(0b11111, 6) }), /^1 present is out and waiting/);
-  assert.equal(endsWords(ENDS * 1000, "en-US", "America/New_York").replace(/\s/g, " "), "Dec 25, 7:00 PM your time", "the hunt ends at 7 PM Eastern on Christmas Day");
+  assert.equal(endsWords(ENDS * 1000, "en-US", "America/New_York").replace(/\s/g, " "), "Jan 1, 12:00 AM your time", "the hunt ends as the year does, Eastern time");
   assert.equal(sendmasStatus({ ...p, ...sendmasProgress(0b111111, 6) }, true, onDay(6, 21)), "You've opened every present so far. The next one appears in 3 h.");
   assert.match(sendmasStatus(p, false), /Open all 25 presents .* Sign in to start\./);
   const all = sendmasProgress(2 ** 25 - 1, 25);
@@ -128,7 +128,7 @@ test("the count: presents opened of 25, how many are out and waiting, and what t
 });
 
 test("joining late is fine: all 25 opened on the last day earn the Sendmas Wrap, once, and 24 don't", async () => {
-  const chain = fakeChain(), now = { ms: onDay(25, 20) }; // 3 PM Eastern on Dec 25: the first time they play
+  const chain = fakeChain(), now = { ms: onDay(30, 20) }; // 3 PM Eastern on Dec 30, after the 25 days: the first time they play
   const { W, open, told, logs } = world(chain, now);
   for (let d = 25; d >= 2; d--) await open(21, d); // any order
   await settle();
@@ -154,7 +154,7 @@ test("joining late is fine: all 25 opened on the last day earn the Sendmas Wrap,
 });
 
 test("a wrap that didn't land is tried again when they come back, even after the hunt; a later hunt gives none", async () => {
-  const chain = fakeChain({ fail: Object.assign(new Error("reverted"), { refusal: { name: "ModulePaused" } }) }), now = { ms: onDay(25, 23.9) };
+  const chain = fakeChain({ fail: Object.assign(new Error("reverted"), { refusal: { name: "ModulePaused" } }) }), now = { ms: ENDS * 1000 - 6 * 60_000 };
   const { W, open, logs } = world(chain, now);
   for (let d = 1; d <= 25; d++) await open(8, d);
   await settle();

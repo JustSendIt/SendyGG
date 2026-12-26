@@ -1,6 +1,6 @@
 // Christmas in the 3D world (UNIVERSE.md §4 "Christmas"): decorations up from 1 December until 31 December is over (Eastern,
 // the server's dates: ?xmas=1 puts them up any day, ?xmas=0 never; xmasdeco.js decorUp) and Sendy's Present Hunt (game/meta/presents.mjs,
-// contracts/sendlings/PRESENTS.md): a present a day, 1 to 25 December, somewhere in the world. Walk up to one and E opens
+// contracts/sendlings/PRESENTS.md): a present a day, 1 to 25 December, somewhere in the world, each there until the year ends. Walk up to one and E opens
 // it for your Send ID: a Christmas wearable for your Sendling, into its wardrobe. A day's present stays until the hunt
 // ends; the Menu's "Sendy's Present Hunt" has each day's hint (never a day still to come: the server keeps those).
 //
@@ -365,6 +365,9 @@ export async function installXmas({ meta }) {
       busy = false;
     }
   }
+  /** When hunt `H` ends (ms), and whether its last day is over while its presents are still there. */
+  const huntEnds = (H) => (H.ends ?? H.start + H.days * 86_400) * 1000;
+  const allOut = (H) => now() >= (H.start + H.days * 86_400) * 1000 && now() < huntEnds(H);
   /** How far you are to the Sendmas Wrap (wearables.mjs SENDMAS: all the presents, on any days). */
   const wrapWords = () => {
     const n = countBits(state.mine?.mask ?? 0), of = state.hunt?.days ?? 25;
@@ -390,7 +393,7 @@ export async function installXmas({ meta }) {
     else {
       const found = state.mine ? countBits(state.mine.mask) : 0;
       const at = new Date(H.start * 1000).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-      rows.push(h("p.lead", H.day < 1 ? `The hunt starts ${at} your time: a present a day for ${H.days} days, each a new Christmas wearable.` : H.day > H.days ? "This year's hunt is over: thank you for playing! See you next December." : `Day ${H.day} of ${H.days}: a new present appears every day at 00:00 UTC, each a new Christmas wearable. Missed some? Every one waits until ${endsWords((H.start + H.days * 86_400) * 1000)}.`));
+      rows.push(h("p.lead", H.day < 1 ? `The hunt starts ${at} your time: a present a day for ${H.days} days, each a new Christmas wearable.` : H.day > H.days ? "This year's hunt is over: thank you for playing! See you next December." : allOut(H) ? `All ${H.days} presents are out, each a new Christmas wearable. Missed some? Every one waits until ${endsWords(huntEnds(H))}.` : `Day ${H.day} of ${H.days}: a new present appears every day at 00:00 UTC, each a new Christmas wearable. Missed some? Every one waits until ${endsWords(huntEnds(H))}.`));
       if (state.mine) rows.push(h("p", H.day > H.days ? `🎁 You opened ${found} of ${H.days}.` : wrapWords()));
       else rows.push(h("p.muted", "Sign up (free) to open them: each one is a Christmas wearable for your Sendling, and all 25 earn the Sendmas Wrap."));
       const list = h("ol.xmas-days");
@@ -409,7 +412,7 @@ export async function installXmas({ meta }) {
     for (let v = m >>> 0; v; v &= v - 1) n++;
     return n;
   };
-  Menu.register("presents", { open: () => (refresh().catch(() => {}), openSheet()), label: "Sendy's Present Hunt", sub: "A present a day, 1–25 December: Christmas wearables" });
+  Menu.register("presents", { open: () => (refresh().catch(() => {}), openSheet()), label: "Sendy's Present Hunt", sub: "25 presents to find until the year ends: Christmas wearables" });
 
   // --- the server's answer: the hunt, the days that have come, yours ---------------------------------------------------
   let lastFetch = 0, lastDay = -1;
@@ -432,7 +435,7 @@ export async function installXmas({ meta }) {
         try {
           localStorage.setItem(KEY, tag);
         } catch {}
-        whenClear(() => toast(`🎄 Day ${d}'s present has appeared somewhere in the world! Menu → Sendy's Present Hunt for the hint`, { ms: 6500 }));
+        whenClear(() => toast(allOut(r.hunt) ? `🎄 All ${r.hunt.days} Sendmas presents are out until ${endsWords(huntEnds(r.hunt))}! Menu → Sendy's Present Hunt for the hints` : `🎄 Day ${d}'s present has appeared somewhere in the world! Menu → Sendy's Present Hunt for the hint`, { ms: 6500 }));
       }
     }
   }
@@ -444,7 +447,7 @@ export async function installXmas({ meta }) {
       if (!wished) return;
       openSheet();
       const d = state.hunt?.day ?? 0;
-      if (d >= 1 && d <= (state.hunt?.days ?? 25)) toast(`🎁 Day ${d}'s present is out there: follow the golden beam of light!`, { ms: 6000 });
+      if (d >= 1 && d <= (state.hunt?.days ?? 25)) toast(allOut(state.hunt) ? "🎁 They're all out there: follow the golden beams of light!" : `🎁 Day ${d}'s present is out there: follow the golden beam of light!`, { ms: 6000 });
     });
   const offRh = onRh(() => refresh().catch(() => {}));
 

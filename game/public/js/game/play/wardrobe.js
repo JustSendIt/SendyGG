@@ -288,7 +288,7 @@ export default {
 // --- the shop ----------------------------------------------------------------------------------------------------
 /** The Sendmas Wrap's card: your presents so far (meta/sendmas.js) where a price would be: it is never sold. */
 function sendmasChip() {
-  const el = h("span.chip", { "data-tip": "Not sold: open all 25 presents of Sendy's Present Hunt by Dec 25, on any days you like, and it's yours" }, "🎄 Open all 25 presents");
+  const el = h("span.chip", { "data-tip": "Not sold: open all 25 presents of Sendy's Present Hunt by the end of Dec 31, on any days you like, and it's yours" }, "🎄 Open all 25 presents");
   Promise.resolve(sendmasProgress())
     .then((p) => p && ((el.textContent = sendmasLine(p)), el.setAttribute("data-tip", sendmasStatus(p, Boolean(RH.account)))))
     .catch(() => {});

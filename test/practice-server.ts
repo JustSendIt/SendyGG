@@ -255,14 +255,23 @@ describe("practice server: the real queue, keeper hooks and gate on a forged wor
     for (const [k, v] of Object.entries(keepEnv)) v === undefined ? delete process.env[k] : (process.env[k] = v);
   });
 
-  /** A visitor with a practice account and a Send ID of its own, joined through the gate as the page does. */
+  /** A move the server makes for a practice account, through the queue (sendrh-connect.mjs mined, the sign-in's join). */
+  async function serverMove(from: string, contract: string, fn: string, args: unknown[]) {
+    const hash = await queue.serialized(() => queue.sendTransaction({ from: from.toLowerCase(), to: D, data: iface(contract).encodeFunctionData(fn, args) }));
+    expect(Number(BigInt((await rpc("eth_getTransactionReceipt", [hash])).status)), `${fn} from ${from}`).to.equal(1);
+    return hash;
+  }
+  /**
+   * A visitor with a practice account and a Send ID of its own, not connected to SendRH.com (an account from before
+   * 2026-12-15). The page can't make one any more (one Send ID, SendRH.com's: the first test), so the server joins it,
+   * as it does for a member who signs in with SendRH.com (sendrh-connect.mjs ensureSendId).
+   */
   async function member(ip: string) {
     const v = visitor(ip);
     const r = await v.go("POST", "/api/visitor", {});
     expect(r.status, r.text).to.equal(200);
     const me: string = r.json.visitor.address;
-    const j = await v.rpc("eth_sendTransaction", [{ from: me, to: D, data: iface("RhAccountsFacet").encodeFunctionData("rhJoin", ["", 3, "0x"]) }]);
-    expect(j.result, JSON.stringify(j)).to.match(/^0x[0-9a-f]{64}$/);
+    await serverMove(me, "RhAccountsFacet", "rhJoin", ["", 3, "0x"]);
     const account = await call("RhAccountsViewFacet", "rhAccountOf", [me]);
     expect(account > 0n).to.equal(true);
     return { v, me, account };
@@ -281,6 +290,18 @@ describe("practice server: the real queue, keeper hooks and gate on a forged wor
     const info = await call("SendlingViewFacet", "sendlingInfo", [id]);
     return { block: logsOf.length ? Number(BigInt(logsOf[0].blockNumber)) : null, status: BigInt(info.status), rearms: BigInt(info.rearms), commit: Number(info.commitBlock) };
   }
+
+  it("one Send ID, SendRH.com's: the page's own rhJoin is refused on the real diamond, whatever the name, and nothing is mined", async function () {
+    const v = visitor("203.0.113.19");
+    const me: string = (await v.go("POST", "/api/visitor", {})).json.visitor.address;
+    const head = await block();
+    for (const name of ["", "nobodys_name", "bob"]) {
+      const j = await v.rpc("eth_sendTransaction", [{ from: me, to: D, data: iface("RhAccountsFacet").encodeFunctionData("rhJoin", [name, 3, "0x"]) }]);
+      expect(j.error?.data?.refusal?.name, JSON.stringify(j)).to.equal("SendIdIsSendRH");
+    }
+    expect(await block(), "nothing mined").to.equal(head);
+    expect(await call("RhAccountsViewFacet", "rhAccountOf", [me])).to.equal(0n);
+  });
 
   it("R15: a Toy Box opened through the gate, with 300 moves queued behind it, is settled from the operator at commit + 2", async function () {
     const m = await member("203.0.113.20");
@@ -827,8 +848,11 @@ describe("practice server: the real queue, keeper hooks and gate on a forged wor
     const vs = gate.visitors();
     vs.sendrhLink(vs.byAddress(second), { sub: "sub-gwen", username: "gwen", send_no: 77 }, "tag", { keep: true });
     const rename = (who: any, from: string, h: string) => who.rpc("eth_sendTransaction", [{ from, to: D, data: iface("RhAccountsFacet").encodeFunctionData("rhSetHandle", [h]) }]);
+    // a connected account's @handle is SendRH.com's: the page can't change it, the server sets it from there (2026-12-15)
     const r2 = await rename(w, second, "Gwen");
-    expect(r2.result, JSON.stringify(r2)).to.match(/^0x/);
+    expect(r2.error?.data?.refusal?.name, JSON.stringify(r2)).to.equal("SendIdIsSendRH");
+    expect(await handleOf(m.account), "nothing set").to.equal("");
+    await serverMove(second, "RhAccountsFacet", "rhSetHandle", ["Gwen"]);
     await reconcile();
     expect(await handleOf(m.account), "the member's own, set from the linked browser: kept").to.equal("Gwen");
     // from browser 1, whose own practice account has no link: the Send ID's link counts, before the move and after it
