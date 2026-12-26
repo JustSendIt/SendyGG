@@ -68,7 +68,7 @@ How to swim: the sea is all round the land. Walk off the shore or fly down into 
 - NPCs wander near their homes with name tags. Walk up and press E to talk.
 
 ## Fun on the way (the game's own things: never tokens, never money)
-- Send Blocks float above the ground: jump and hit one from below for shards. Each block gives shards once per day (UTC) and comes back the next day.
+- Send Blocks float above the ground: jump and hit one from below for shards. Each block gives shards once per day (UTC) and comes back the next day. Every hit also pops out one of ten little characters: it runs round the block for 3 seconds (only nitro catches it then), then a touch picks it up. It gives a playful power for 5 minutes (Moon Hops, Pocket Size, Big Energy, Bubble Float, Bloom Steps, Disco Fever, Boing Heels, Tiny Parade, Party Cloud or Rocket Hiccups): just for fun, no XP and nothing owned.
 - Shards are scattered for exploring, some in hidden spots (behind buildings, high up: try a double jump, or fly). Finding every placed shard of a region earns a star; so does catching every Glitchling of a type.
 - Glitchlings live in tall neon grass. An encounter starts a short three-move battle with the type triangle (Pump beats Hodl, Hodl beats Dump, Dump beats Pump), then you throw a Capture Cube: the less HP it has left, the better your odds. The Glitchdex records your catches.
 - Save crystals autosave. Photo mode (P). The Konami code (up up down down left right left right B A) turns on a retro mode until you enter it again.

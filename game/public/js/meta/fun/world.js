@@ -18,6 +18,7 @@ import { buildGrass } from "./grass.js";
 import { createFunHud } from "./hud.js";
 import { openShards } from "./panels.js";
 import { ST, encounter, hitBlock, markSeen, onProgress, refresh, starName, takeShard, worldItems, dayRolled } from "./progress.js";
+import { attachCubes } from "./cubes.js";
 import { attachRetro } from "./retro.js";
 import { play } from "./sounds.js";
 import { buildThings, toScreen } from "./things.js";
@@ -45,6 +46,7 @@ export async function attachFun(world, { retroOn = false } = {}) {
   // and of the sports' stadiums (sports/arenas-draw.js): no tall grass on a pitch or through the stands
   for (const q of world.layout.arenas ?? []) avoid.push({ x: q.x, z: q.z, r: q.r + 2 });
   const grass = await buildGrass(world, items, { avoid, onStir: (patch) => stir(patch) });
+  const cubes = attachCubes(world, { things, hud, layer, floatAt });
   const retro = attachRetro(world);
   retro.set(retroOn);
 
@@ -80,6 +82,7 @@ export async function attachFun(world, { retroOn = false } = {}) {
   /** Once a session: a guest's progress stays in this browser. */
   function guestNotice() {
     if (S.noticed) return;
+    if (cubes.out || performance.now() - cubes.gaveAt < 8000) return void setTimeout(guestNotice, 3000); // (never over a chase or its prize)
     S.noticed = true;
     try {
       if (sessionStorage.getItem("meta.fun.guestNote")) return;
@@ -110,11 +113,13 @@ export async function attachFun(world, { retroOn = false } = {}) {
   async function onBlock(b) {
     const top = { x: b.x, y: b.y + 1.3, z: b.z };
     dayRolled();
+    // an item with a power every time (cubes.js); shards the first time each day
+    const popped = cubes.pop(b);
     if (b.spent || b.busy) {
-      play("bonk");
-      if (b.spent && performance.now() - S.bonkAt > 4000) {
+      if (!popped) play("bonk");
+      if (!popped && performance.now() - S.bonkAt > 4000) {
         S.bonkAt = performance.now();
-        floatAt(top.x, top.y + 0.4, top.z, "Bopped today: back after 00:00 UTC", "info");
+        floatAt(top.x, top.y + 0.4, top.z, cubes.out ? "Catch the one that's out first!" : "Give it a moment", "info");
       }
       return;
     }
@@ -260,6 +265,7 @@ export async function attachFun(world, { retroOn = false } = {}) {
     t += dt;
     const reduced = reducedMotion();
     things.update(dt, t, reduced);
+    cubes.update(dt, t, reduced);
     grass.update(dt, t, reduced);
     retro.tick(t);
     if (S.starObj) {
@@ -278,6 +284,7 @@ export async function attachFun(world, { retroOn = false } = {}) {
   const api = {
     hud,
     things,
+    cubes,
     grass,
     retro,
     ST,
@@ -289,6 +296,7 @@ export async function attachFun(world, { retroOn = false } = {}) {
     dispose() {
       cancelAnimationFrame(raf);
       offProgress();
+      cubes.dispose();
       things.dispose();
       grass.dispose();
       hud.dispose();

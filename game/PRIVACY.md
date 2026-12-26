@@ -287,6 +287,7 @@ The class of each item says what it holds:
   Glitchdex (ids and counts). When a Send ID signs in there, it is offered them once: `POST /api/rh/meta/carry` sends
   that record (ids and counts only, with the session cookie, nothing personal), the server keeps what it accepts as
   that Send ID's progress (above) plus a `guest_carries` row, and the browser's record is then deleted;
+- the power caught from a Send Block, `meta.cubePower.<net>` (which one, and when it ends): gone with its five minutes;
 - the Glitchlings seen, `meta.fun.seen.<net>.<Send ID or guest>`, which never leaves the browser (a carry merges the
   guest's list into the Send ID's there);
 - what a Send ID said to the offer, `meta.fun.carry.<net>` (`done` or `no` per Send ID), and "Not now" for the session

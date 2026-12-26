@@ -382,7 +382,7 @@ export function clearSpotlight() {
 // --- typewriter ------------------------------------------------------------------------------
 /** Types text into el; onChar(i) lets the caller blip. Resolves when done; .skip() finishes at once. */
 export function typewriter(el, text, { cps = 48, onChar } = {}) {
-  let stop = false;
+  let finish = null; // (says the rest at once: never a frame later, when these words may be another speech's)
   const p = new Promise((resolve) => {
     if (reducedMotion()) {
       el.textContent = text;
@@ -393,12 +393,6 @@ export function typewriter(el, text, { cps = 48, onChar } = {}) {
     let i = 0;
     let acc = 0;
     const off = Loop.on((dt) => {
-      if (stop) {
-        el.textContent = text;
-        off();
-        resolve();
-        return;
-      }
       acc += dt * cps;
       while (acc >= 1 && i < text.length) {
         acc -= 1;
@@ -407,12 +401,15 @@ export function typewriter(el, text, { cps = 48, onChar } = {}) {
         i++;
         if (/[.!?]/.test(text[i - 1])) acc -= 4; // a beat after a sentence
       }
-      if (i >= text.length) {
-        off();
-        resolve();
-      }
+      if (i >= text.length) finish();
     });
+    finish = () => {
+      finish = null;
+      off();
+      el.textContent = text;
+      resolve();
+    };
   });
-  p.skip = () => (stop = true);
+  p.skip = () => finish?.();
   return p;
 }

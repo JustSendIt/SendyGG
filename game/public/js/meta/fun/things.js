@@ -1,6 +1,6 @@
 // The pickups and bumpers of the fun on the way, in the world (UNIVERSE.md §4,
-// §6): the 26 Send Blocks (hit one from below: it bounces and pops shards, once
-// a UTC day), the 65 placed shards (touch one: it's yours, once ever; the
+// §6): the 26 Send Blocks (hit one from below: it bounces, pops out an item with a power
+// (cubes.js), and gives shards once a UTC day), the 65 placed shards (touch one: it's yours, once ever; the
 // hidden ones sit behind buildings and up high), and the save crystals (two or
 // three a region beside the paths: touch one to save the game, and it becomes
 // where you wake up after fainting in a battle).
@@ -14,6 +14,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { fileUrl, getManifest, loadGLB } from "../assets.js";
 import { PAL, toy } from "../mats.js";
+import { TUNE } from "../player.js";
 import { roadNear } from "../road-surface.js";
 
 // --- baking a prop's parts into instanceable geometry ---------------------------------------------------
@@ -106,7 +107,7 @@ export async function buildThings(world, items, hooks) {
   const blocks = items.blocks.map((it, i) => {
     const at = spotOf(world, it);
     const collider = world.colliders.box({ x: at.x, z: at.z, ry: at.ry, hw: 0.6, hd: 0.6, y0: at.y, y1: at.y + 1.2, walk: true, wall: true, tag: `sendBlock:${it.id}` });
-    return { i, id: it.id, it, ...at, spent: false, bounce: 0, glow: Math.random() * 6, collider };
+    return { i, id: it.id, it, ...at, spent: false, resting: false, bounce: 0, glow: Math.random() * 6, collider };
   });
   const blockMat = toy(undefined, { vertexColors: true, rough: 0.38, rim: PAL.gold, rimStrength: 0.45 });
   const blockBody = new THREE.InstancedMesh(blockGeo.body, blockMat, blocks.length);
@@ -204,16 +205,29 @@ export async function buildThings(world, items, hooks) {
 
   // --- the head bump ---------------------------------------------------------------------------------------
   const byTag = new Map(blocks.map((b) => [`sendBlock:${b.id}`, b]));
-  const offBump = world.bus.on("headBump", ({ tag }) => {
-    const b = byTag.get(tag);
-    if (!b) return;
-    b.bounce = 0.32;
-    hooks.onBlock?.(b);
-  });
+  const bop = (b) => ((b.bounce = 0.32), hooks.onBlock?.(b));
+  const offBump = world.bus.on("headBump", ({ tag }) => byTag.has(tag) && bop(byTag.get(tag)));
+  // …and a kind edge: a jump whose shoulder catches a block's side counts too (EDGE past the cube each way)
+  const EDGE = 0.36;
+  let head = Infinity;
+  function edgeBop() {
+    const P = world.player, was = head;
+    head = P.pos.y + TUNE.height;
+    if (P.grounded || P.flying || P.vel.y <= 0) return;
+    for (const b of blocks) {
+      const dx = P.pos.x - b.x, dz = P.pos.z - b.z;
+      if (was > b.y || head <= b.y || Math.abs(dx) > 1.5 || Math.abs(dz) > 1.5) continue;
+      const c = Math.cos(b.ry), n = Math.sin(b.ry);
+      if (Math.abs(dx * c - dz * n) > 0.6 + EDGE || Math.abs(dx * n + dz * c) > 0.6 + EDGE) continue;
+      P.vel.y = -1;
+      bop(b);
+    }
+  }
 
   // --- each frame -------------------------------------------------------------------------------------------
   function update(dt, t, reduced, quiet = false) {
     const pp = world.player.pos;
+    edgeBop();
     // blocks: a bounce when bopped, a breathing glow while fresh
     for (const b of blocks) {
       const k = b.bounce > 0 ? Math.sin((1 - b.bounce / 0.32) * Math.PI) : 0;
@@ -223,7 +237,7 @@ export async function buildThings(world, items, hooks) {
       m4.compose(p.set(b.x, b.y + k * 0.42, b.z), q, s.set(1 + k * 0.08, 1 - k * 0.1, 1 + k * 0.08));
       blockBody.setMatrixAt(b.i, m4);
       blockGlyph.setMatrixAt(b.i, m4);
-      if (b.spent) {
+      if (b.resting) {
         blockBody.setColorAt(b.i, BODY_OFF);
         blockGlyph.setColorAt(b.i, k > 0 ? col.copy(GLYPH_OFF).lerp(GLYPH_HOT, k * 0.25) : GLYPH_OFF);
       } else {

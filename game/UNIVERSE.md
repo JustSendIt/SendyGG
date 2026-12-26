@@ -609,7 +609,19 @@ its own manifest part (`manifest.chars.json`, `manifest.world.json`), and
     write in the chat: the chat log is the players' own (plus the system lines about your own
     messages, such as a refusal or a moderator's mute).
 - **Fun on the way.**
-  - **Send Blocks:** hit one from below for shards; they come back daily.
+  - **Send Blocks:** the 26 floating cubes (`public/meta/world-items.json`), low enough that any jump reaches one
+    from under it. The first bop each day gives shards. **Every** bop pops out one of ten little characters at random:
+    it lands, runs circles round its block and keeps away from you for 3 seconds (only **nitro** catches it then),
+    after which it's out of breath and a touch will do. It never leaves ground proved safe: no water, edge or wall
+    (`fun/cube-run.js`). One item of yours is out at a time; a block rests 6 s once its item is caught or gone.
+    - **Its power is yours for 5 minutes** (`fun/cube-powers.js`): Moon Hops, Pocket Size, Big Energy, Bubble Float,
+      Bloom Steps, Disco Fever, Boing Heels, Tiny Parade, Party Cloud, Rocket Hiccups. A pill by the shards shows it and
+      its clock; a new catch replaces it with a fresh five minutes; it outlives a reload; its pill can end it.
+    - **It is only fun:** no XP, no Send Power, nothing owned. It rests (the clock doesn't) while you ride, play a
+      match, climb, swim or fight, so it's never in anything scored, and it only changes a jump and a fall, inside the
+      server's speed limits. Size is only how you're drawn: your body in the world stays its own.
+    - Everyone near sees your item run and your power (`t: "quirk"`, `cube.<region>.<n>`: `meta/quirks.mjs`). A guest's
+      stay on their own screen.
   - **Shards and stars:** shards are scattered for exploring; stars come from challenges.
   - **Glitchlings:** they live in tall neon grass (`fun/grass.js`), which moves like the meadow's:
     the breeze sways it, the gusts lay it over as they pass, and it parts round anyone wading through

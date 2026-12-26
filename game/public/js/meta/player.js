@@ -143,6 +143,10 @@ export function createPlayer({ colliders, layout, bus, edge = null }) {
     dodgeZ: 0,
     apexY: 0, // the highest he's been since he last stood, flew or bounced (a bounce's height comes from the fall)
     bouncing: false, // thrown up by a cloud: no float and no short hop on the way up or back down onto it
+    away: null, // what moved you this step in place of your own legs ("sport", "climb", "swim", or a mount), or null
+    feather: 1, // × the pull of gravity (a Send Block's power: fun/cube-powers.js; 1: none)
+    glide: 0, // m/s a fall is held to by a power (0: none)
+    spring: 0, // 1: a landing throws you back up (a power)
     mount: null, // the ride that moved you this step ("car", "sled", "bike", "moto", "atv", "ski", "ride", "surf", "skate"), or null (camera.js)
   };
   const wish = new THREE.Vector2();
@@ -262,19 +266,20 @@ export function createPlayer({ colliders, layout, bus, edge = null }) {
   /** One step. input: controls.state; camYaw: the camera's orbit angle (radians). */
   function update(dt, input, camYaw) {
     if (s.frozen) return; // (a ride you're on stays your mount)
-    s.mount = null;
-    if (hooks.sport?.(dt, input, camYaw)) return; // in a Send Sports match: sports/index.js keeps you on your athlete
-    if (hooks.climb?.(dt, input, camYaw)) return; // on the Send Spire's face, BASE jumping off it, under a canopy: peak/index.js has you
-    if (hooks.car?.(dt, input, camYaw)) return void (s.mount = "car"); // driving a car on the Send Sky Circuit: circuit/index.js has you
-    if (hooks.sled?.(dt, input, camYaw)) return void (s.mount = "sled"); // on a snowmobile: sled/index.js has you (before the snow's own skis)
-    if (hooks.bike?.(dt, input, camYaw)) return void (s.mount = "bike"); // on a mountain bike: bike/index.js has you
-    if (hooks.moto?.(dt, input, camYaw)) return void (s.mount = "moto"); // on a motorbike: moto/index.js has you
-    if (hooks.atv?.(dt, input, camYaw)) return void (s.mount = "atv"); // on an ATV: atv/index.js has you
-    if (hooks.ski?.(dt, input, camYaw)) return void (s.mount = "ski"); // on skis or a chairlift: ski/index.js has you
-    if (hooks.ride?.(dt, input, camYaw)) return void (s.mount = "ride"); // on a jet ski: jetski.js has you
-    if (hooks.surf?.(dt, input, camYaw)) return void (s.mount = "surf"); // on a surfboard: surf/index.js has you (paddling, riding, in the air)
-    if (hooks.skate?.(dt, input, camYaw)) return void (s.mount = "skate"); // on a skateboard: skate/rider.js has you (riding, grinding, in the air)
+    s.mount = s.away = null;
+    if (hooks.sport?.(dt, input, camYaw)) return void (s.away = "sport"); // in a Send Sports match: sports/index.js keeps you on your athlete
+    if (hooks.climb?.(dt, input, camYaw)) return void (s.away = "climb"); // on the Send Spire's face, BASE jumping off it, under a canopy: peak/index.js has you
+    if (hooks.car?.(dt, input, camYaw)) return void (s.mount = s.away = "car"); // driving a car on the Send Sky Circuit: circuit/index.js has you
+    if (hooks.sled?.(dt, input, camYaw)) return void (s.mount = s.away = "sled"); // on a snowmobile: sled/index.js has you (before the snow's own skis)
+    if (hooks.bike?.(dt, input, camYaw)) return void (s.mount = s.away = "bike"); // on a mountain bike: bike/index.js has you
+    if (hooks.moto?.(dt, input, camYaw)) return void (s.mount = s.away = "moto"); // on a motorbike: moto/index.js has you
+    if (hooks.atv?.(dt, input, camYaw)) return void (s.mount = s.away = "atv"); // on an ATV: atv/index.js has you
+    if (hooks.ski?.(dt, input, camYaw)) return void (s.mount = s.away = "ski"); // on skis or a chairlift: ski/index.js has you
+    if (hooks.ride?.(dt, input, camYaw)) return void (s.mount = s.away = "ride"); // on a jet ski: jetski.js has you
+    if (hooks.surf?.(dt, input, camYaw)) return void (s.mount = s.away = "surf"); // on a surfboard: surf/index.js has you (paddling, riding, in the air)
+    if (hooks.skate?.(dt, input, camYaw)) return void (s.mount = s.away = "skate"); // on a skateboard: skate/rider.js has you (riding, grinding, in the air)
     if (hooks.swim?.(dt, input, camYaw)) {
+      s.away = "swim";
       // in the water: swim.js has you (and the world's edge holds you, as on land)
       if (holdLineAt(pos, vel)) bus.emit("border", { p: pos });
       return;
@@ -445,7 +450,7 @@ export function createPlayer({ colliders, layout, bus, edge = null }) {
       vel.y += (ty - vel.y) * (1 - Math.exp(-(ty ? 2.5 : 0.8) * dt));
       s.floating = true;
     } else if (!s.grounded) {
-      let g = TUNE.gravity * s.gravity;
+      let g = TUNE.gravity * s.gravity * s.feather;
       if (vel.y < 0) g *= TUNE.fallMul;
       else if (!input.jumpHeld && s.jumps === 1 && !s.bouncing) g *= TUNE.cutMul;
       // a long fall: the ground is far below, or there's none (a cloud or a lily pad under a bounce is a trampoline, not a fall)
@@ -462,6 +467,7 @@ export function createPlayer({ colliders, layout, bus, edge = null }) {
         if (vel.y < -fl) vel.y = Math.min(-fl, vel.y + TUNE.floatBrake * dt);
         else vel.y = Math.max(-fl, vel.y - g * dt);
       } else vel.y = Math.max(-TUNE.maxFall, vel.y - g * dt);
+      if (s.glide > 0 && vel.y < -s.glide && s.pound === 0) vel.y = Math.min(-s.glide, vel.y + (TUNE.floatBrake + g) * dt); // (Bubble Float: down gently from anywhere)
     }
 
     // move in small steps (a pound falls fast) and resolve against the world
@@ -469,7 +475,7 @@ export function createPlayer({ colliders, layout, bus, edge = null }) {
     const n = Math.min(6, Math.max(1, Math.ceil(dist / 0.35)));
     const h = dt / n;
     const wasGrounded = s.grounded;
-    let landed = false, impact = 0;
+    let landed = false, impact = 0, came = 0;
     for (let i = 0; i < n; i++) {
       const px = pos.x, pz = pos.z;
       pos.x += vel.x * h;
@@ -526,7 +532,7 @@ export function createPlayer({ colliders, layout, bus, edge = null }) {
       } else if (g > -Infinity && vel.y <= 0 && pos.y <= g + snap) {
         if (!s.grounded) {
           landed = true;
-          impact = Math.min(1, -vel.y / 22);
+          impact = Math.min(1, (came = -vel.y) / 22);
         }
         pos.y = g;
         vel.y = 0;
@@ -552,6 +558,18 @@ export function createPlayer({ colliders, layout, bus, edge = null }) {
       if (flew) stopFlying(true);
       bus.emit("land", { impact: pounded ? 1 : impact, pound: pounded, flew, p: pos });
       if (pounded) bus.emit("pound", { p: pos });
+      else if (s.spring && !flew) {
+        // Boing Heels: back up, a little lower each time; with jump held a little higher, up to 5 m
+        const v = input.jumpHeld ? Math.min(16, Math.max(TUNE.jump, came * 0.92 + 2.6)) : came * 0.62;
+        if (v > 3.4) {
+          vel.y = v;
+          s.grounded = false;
+          s.jumps = 1;
+          s.coyote = s.buffer = 0;
+          s.bouncing = true;
+          bus.emit("boing", { v, p: pos });
+        }
+      }
     }
     if (wasGrounded && !s.grounded && s.jumps === 0) s.airTime = 0;
 

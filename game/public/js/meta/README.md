@@ -872,6 +872,7 @@ console (`stir(i)` starts an encounter in patch `i`; `things`, `grass`, `retro`,
 | file | what it does |
 | --- | --- |
 | `progress.js` | `/api/rh/meta/…` calls and the state everything draws from; a guest's progress in this browser; the type triangle and the server's catch odds. |
+| `cubes.js` | A Send Block's item and its power: what pops out, the chase, your pill, and other players' (over the quirk relay). `cube-run.js` how it runs and `cube-powers.js` the ten powers are pure; `cube-critters.js` the ten characters; `cube-fx.js` a power on whoever has it. |
 | `things.js` | Send Blocks (colliders tagged `sendBlock:<id>`, bounce on `headBump`), placed shards, save crystals: instanced, split by material. |
 | `grass.js` | Glitchling grass patches (instanced `tallGrass`, bent on one arc a tuft by the plants' wind and push field: `meta.flora.shared`, `PLANT_GLSL`; its own sway where there are no plants), `stats()`, and the per-second encounter roll. |
 | `battle.js` | The battle: its own small renderer in `Menu.panel("battle")`, moves, the Capture Cube, `POST /catch`. |

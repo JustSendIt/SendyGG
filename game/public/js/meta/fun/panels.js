@@ -110,7 +110,7 @@ export async function openShards() {
       h("section.fun-sec", h("h3.fun-h", "The five sets"), h("div.fun-regions", rows)),
       h("section.fun-sec", h("h3.fun-h", "🔍 Secrets"), h("p.fun-note", "Hidden shards hide off the paths: behind buildings, in quiet corners, and up high where only a double jump (or a rocket flight) reaches."), h("ul.fun-secrets", secrets)),
       h("section.fun-sec", h("h3.fun-h", "★ Stars"), h("ul.fun-starlist", stars)),
-      h("p.fun-note", `Bop a Send Block from below for a few shards: each one gives once a day. ${resetWords()}. Placed shards are yours once, for good. Shards and stars are the game's own: never tokens, never money.`),
+      h("p.fun-note", `Bop a Send Block from below for a few shards (each one gives once a day) and catch what runs out: its power is yours for five minutes. ${resetWords()}. Placed shards are yours once, for good. Shards and stars are the game's own: never tokens, never money.`),
       ST.guest ? guestNote("shards and stars") : null,
     ],
   });

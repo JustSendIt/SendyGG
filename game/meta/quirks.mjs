@@ -23,9 +23,12 @@
  * it rolls the ball on by now − st; or k BALL.none: nothing kept, the ball is at home. Nothing is written to disk.
  * A ball someone picks up (k BALL.hold, p where it is in their hands, v zero) is kept the same way: every screen
  * draws it in that player's hands until their next kick or throw (a screen that can't see them drops it from p).
+ *
+ * A Send Block's item (public/js/meta/fun/cubes.js) speaks the same way, as `cube.<region>.<n>`: `k` says what popped
+ * out, which power that player has now and for how long, or that it's over (cube-powers.js hear). It is only a show.
  */
 import { ALL_WORLD_REGIONS } from "../public/js/meta/worlds.js";
-export const QUIRK_KINDS = ["shroom", "hodl", "hats", "rock", "disco", "mole", "cannon", "well", "zip", "ball", "gong", "selfie", "cat", "dnp", "duck", "portal", "cloud", "bell", "bench", "kiosk", "board", "busker", "pup", "arcade", "striker"]; // (the last eight stand at buildings' doors: front-words.js)
+export const QUIRK_KINDS = ["shroom", "hodl", "hats", "rock", "disco", "mole", "cannon", "well", "zip", "ball", "gong", "selfie", "cat", "dnp", "duck", "portal", "cloud", "bell", "bench", "kiosk", "board", "busker", "pup", "arcade", "striker", "cube"]; // (the last eight stand at buildings' doors: front-words.js)
 export const QUIRK_REGIONS = ["forge", "kingdom", "valley", "frontier", "town", "sendlings", "beach"]; // (beach: Sendy Beach round the mountains, public/js/meta/beach/layout.js)
 // and Sendy Universe's districts: the islands of both worlds (public/js/meta/worlds.js)
 for (const r of ALL_WORLD_REGIONS) if (!QUIRK_REGIONS.includes(r)) QUIRK_REGIONS.push(r);

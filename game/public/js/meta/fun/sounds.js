@@ -19,7 +19,33 @@ const FUN = {
     voice(c, o, { f0: N(88), at: 0.07, d: 0.32, g: 0.05 });
     voice(c, o, { type: "triangle", f0: N(100), at: 0.1, d: 0.18, g: 0.03 });
   },
-  // a block already bopped today: a hollow bonk
+  // an item out of a Send Block: a cork, a slide whistle up, its feet hitting the ground
+  popOut: (c, o) => {
+    noise(c, o, { d: 0.05, g: 0.05, hp: 700 });
+    voice(c, o, { type: "triangle", f0: 260, f1: 900, d: 0.3, g: 0.055 });
+    run(c, o, [88, 84, 88, 84], { type: "square", step: 0.05, d: 0.04, g: 0.022, at: 0.5 });
+  },
+  // it slips past you
+  juke: (c, o) => voice(c, o, { type: "triangle", f0: 520, f1: 1500, d: 0.2, g: 0.05 }),
+  // out of breath
+  puffed: (c, o) => {
+    for (let i = 0; i < 3; i++) noise(c, o, { at: i * 0.17, d: 0.1, g: 0.02, hp: 1800 });
+    voice(c, o, { type: "triangle", f0: N(79), f1: N(72), d: 0.35, g: 0.035 });
+  },
+  // caught: up the chord and a shine on top
+  caught: (c, o) => {
+    run(c, o, [72, 76, 79, 84, 88], { type: "mix", step: 0.06, d: 0.13, g: 0.042 });
+    for (const n of [84, 91, 96]) voice(c, o, { type: "triangle", f0: N(n), at: 0.32, d: 0.55, g: 0.026 });
+  },
+  // a power running out, or an item going home
+  powerDown: (c, o) => run(c, o, [84, 79, 76, 72], { type: "triangle", step: 0.09, d: 0.14, g: 0.035 }),
+  // the powers' own: a heavy step, a flower, a spring, a hiccup, a drum
+  stomp: (c, o) => (voice(c, o, { type: "triangle", f0: 95, f1: 42, d: 0.2, g: 0.09 }), noise(c, o, { d: 0.07, g: 0.012, hp: 300 })),
+  bloom: (c, o, { n = 0 } = {}) => voice(c, o, { type: "triangle", f0: N(84 + [0, 2, 4, 7, 9][n % 5]), d: 0.09, g: 0.016 }),
+  boing: (c, o, { v = 8 } = {}) => (voice(c, o, { type: "triangle", f0: 150, f1: 300 + v * 34, d: 0.24, g: 0.06 }), voice(c, o, { type: "square", f0: 300, f1: 600 + v * 40, at: 0.02, d: 0.14, g: 0.014 })),
+  hic: (c, o) => (voice(c, o, { type: "square", f0: 420, f1: 980, d: 0.08, g: 0.035 }), voice(c, o, { type: "triangle", f0: 980, f1: 620, at: 0.08, d: 0.07, g: 0.03 })),
+  march: (c, o) => [0, 0.125, 0.25, 0.3125, 0.375].forEach((at) => noise(c, o, { at, d: 0.035, g: 0.011, hp: 1500 })),
+  // a block that's resting: a hollow bonk
   bonk: (c, o) => {
     voice(c, o, { type: "triangle", f0: 180, f1: 90, d: 0.14, g: 0.08 });
     noise(c, o, { d: 0.05, g: 0.02, hp: 900 });
