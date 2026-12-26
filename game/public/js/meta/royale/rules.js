@@ -23,14 +23,31 @@ export const MODES = Object.keys(ROYALE.teams);
 /** The drop: from the rocket, free fall (the reentry's fireball the first part of it), then a glider to the ground. */
 export const DROP = {
   rocketY: 1500, // m over the sea
-  deckY: 6.6, // m over the rocket's middle: its deck, where everyone rides (and every fall starts)
+  deckY: -10.4, // m from the rocket's middle down to the glass floor under its belly, where everyone rides (and every fall starts)
   rocketSpeed: 70, // m/s
   rocketLead: 9, // s from the start before the rocket is over the island's edge
   fall: { terminal: 62, dive: 92, steer: 26, gravity: 25 }, // m/s, m/s (looking straight down), m/s across, m/s² (free fall)
   fireballFrom: 1400, fireballTo: 650, // m: the fireball burns between these heights (on the way down through them)
   glideAt: 110, // m over the ground the glider opens by itself (or earlier, on a key)
   glide: { sink: 9, speed: 19 }, // m/s down, m/s across
+  stowAt: 10, // m over the ground: higher than this, an open glider can be put away (you fall on), and opened again
+  stows: 12, // times in one drop
+  doors: 1.4, // s the last of those aboard take to go once the ship is off the island: one after another, not a heap
 };
+
+/** May a glider be put away at `up` m over the ground, after `n` times already? (The page and the server both ask.) */
+export const canStow = (up, n = 0) => up > DROP.stowAt && n < DROP.stows;
+
+/**
+ * How far off (m across) you can still come down from `up` m over the ground, falling at `vy` m/s:
+ * fall: steering all the way, the glider opening by itself; glide: the glider open from now on.
+ */
+export function reachFrom(up, vy = 8) {
+  const F = DROP.fall, G = DROP.glide, h = Math.max(0, up), glide = (h / G.sink) * G.speed;
+  const drop = Math.max(0, h - DROP.glideAt), tc = Math.max(0, (F.terminal - vy) / F.gravity), dc = vy * tc + (F.gravity / 2) * tc * tc;
+  const t = drop > dc ? tc + (drop - dc) / F.terminal : (Math.sqrt(vy * vy + 2 * F.gravity * drop) - vy) / F.gravity;
+  return { fall: F.steer * Math.max(0, t - 0.4) + (Math.min(h, DROP.glideAt) / G.sink) * G.speed, glide }; // (0.4 s: the steer coming on)
+}
 
 /** The zone: its circles' radii (m) and each phase's wait and shrink (s), from when the rocket sets off. */
 export const ZONE = {

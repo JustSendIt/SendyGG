@@ -72,6 +72,29 @@
 /* the drop's hint, using something (what's here is the world's own prompt, E: css/meta.css .meta-prompt) */
 .ry-hint { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); box-sizing: border-box; text-align: center; margin: 0; padding: 10px 18px; border-radius: 14px; background: var(--ry-glass); border: 1px solid var(--ry-rule); font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.04em; font-size: max(var(--text-floor), 1.35rem); text-align: center; }
 .ry-hint small { display: block; font-family: inherit; letter-spacing: 0; font-size: max(var(--text-floor), 0.85rem); opacity: 0.85; }
+/* the drop (royale/sight.js, hud.js drop()): one button at the foot of the view, the places by name on the land, and the
+   rest of the HUD out of the way: there's nothing to shoot, heal or carry yet */
+.ry-drop { position: absolute; left: 50%; bottom: var(--g-b, 18px); transform: translateX(-50%); z-index: 2; width: max-content; max-width: calc(100% - 24px); min-height: 52px; box-sizing: border-box; padding: 8px 22px 9px; border-radius: 16px; cursor: pointer; text-align: center; color: #241a06; background: linear-gradient(180deg, #fff6dc, var(--ry-gold)); border: 1px solid #fff6dc; box-shadow: 0 0 0 4px rgba(241, 236, 255, 0.12), 0 10px 26px rgba(0, 0, 0, 0.45); }
+.ry-drop b { display: block; font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.04em; line-height: 1.15; font-size: max(var(--text-floor), 1.35rem); }
+.ry-drop small { display: block; font-weight: 700; line-height: 1.25; font-size: max(var(--text-floor), 0.9rem); }
+.ry-drop:disabled { cursor: default; color: #fff; background: var(--ry-glass); border-color: var(--ry-rule); }
+.ry.up :is(.ry-slots, .ry-items, .ry-quick, .ry-vitals.whole) { display: none; }
+.ry.up .ry-vitals { bottom: calc(var(--g-b, 18px) + 78px); }
+body:has(.ry.up) :is(.meta-nitro-gauge, .meta-touch .ry-t, .meta-touch .ry-aimstick, .meta-prompt) { display: none !important; }
+/* (by touch it is the jump button, where your right thumb is; the left side stays free to steer) */
+@media (pointer: coarse) {
+  body:has(.ry.up) .meta-touch .meta-jump { display: none !important; }
+  .ry-drop { left: auto; right: var(--g-r, 18px); transform: none; max-width: min(72%, 340px); min-height: 76px; padding: 10px 16px 11px; border-radius: 22px; }
+  .ry-drop small { font-size: max(var(--text-floor), 0.85rem); }
+}
+.ry-names { position: absolute; inset: 0; overflow: hidden; }
+.ry-name { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 6px; padding: 2px 9px 3px; border-radius: 10px; white-space: nowrap; font-weight: 800; font-size: max(var(--text-floor), 0.85rem); color: #fff; background: rgba(12, 14, 9, 0.66); border: 1px solid rgba(241, 236, 255, 0.28); opacity: 0; transition: opacity 0.2s; }
+.ry-name.on { opacity: 0.72; }
+.ry-name.on.in { opacity: 1; border-color: var(--ry-gold); }
+.ry-name i { width: 8px; height: 8px; border-radius: 50%; background: rgba(241, 236, 255, 0.7); }
+.ry-name.in i { background: var(--ry-gold); }
+.ry-name-city { font-size: max(var(--text-floor), 1.05rem); }
+.ry-name-city i { width: 10px; height: 10px; border-radius: 2px; transform: rotate(45deg); }
 .ry-using { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); width: 220px; text-align: center; font-weight: 800; font-size: max(var(--text-floor), 0.9rem); }
 .ry-using .ry-bar { margin-top: 4px; }
 .ry-using .ry-bar > span { background: var(--ry-pearl); }

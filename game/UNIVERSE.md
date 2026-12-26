@@ -1556,12 +1556,25 @@ after The Ascension (`meta/loops.js`)
 - `streets.js` and `setting.js` lay the roads, curbs, slabs and crossings; `wild.js` plants (`engine/sward.js`: two beds
   of grass that hand over tuft by tuft); `ground.js` is the land and the sea floor; `grace.js` the pavilion, lanterns
   and obelisks; `trim.js` the marks.
+- The ride (2026-12-26): everyone rides inside the rocket ship, in a hall of glass under its belly (`gondola.js`, its floor
+  at `rules.js` DROP.deckY, where every fall starts; `cabin.js` runs it: who's still aboard, the hum, the sway, the lens
+  that hangs past your shoulder and looks down through the floor). Outside is space (`orbit.js`: stars, the Moon, the
+  air's blue line, weather over the far sea only) and the sea bends into the curve of the world (`land-water.js` uBend).
+  All of it fades into the day as you fall. The hatch opens over the island and you hop through it.
+- Where you'll come down (`sight.js`), drawn on the land itself: the ship's way (lime where you may jump), a lime ring at
+  the spot under you, a gold ring round everywhere you can still reach (`reachFrom`), the places by name, and the whole
+  island in the minimap. One button (`hud.js` drop()) says what a press does now. Low graphics and reduced motion lose
+  detail and sway, never any of this.
+- The glider opens by itself at DROP.glideAt, or on a press. Over DROP.stowAt (10 m) a press puts it away and you fall on;
+  then neither the page nor the server opens it again: only your press does. No harm in landing without it. The server
+  hears `stow`, holds the 10 m itself and starts the fall's line afresh. Every word a page says must be in
+  `royale.mjs` MATCH_OPS (a test holds the two together).
 - The drop (`drop.js`): `craft3d.js` is the rocket ship and the wing, `airpose.js` how you and everyone else fall (laid
   flat on the wind, head first in a dive) and hang from the wing's bar, `gear3d.js` the chests and items. The zone is
   `zonewall.js`: crystal cells with gold seams, plain near you and a veil far off.
 - On foot, a parked ride and a chest are solid (`rides.js` roundHull, the page's alone; never into a wall). Riding, the
   third-person camera sits further back and higher (`camera.js` RIDE_OUT).
-- Tests: `royale-look.test.mjs`, `royale-rides.test.mjs`, `royale-map.test.mjs`.
+- Tests: `royale-look.test.mjs`, `royale-match.test.mjs`, `royale-rides.test.mjs`, `royale-map.test.mjs`.
 
 **Send Royale Arenas** (`public/js/meta/land/arenas.js`, `public/js/meta/royale/arena*.js`; look 2026-12-23)
 - Ten maps, each laid out by hand in `royale/arenas/<id>.js` as boxes, posts and marks. The match server traces shots and

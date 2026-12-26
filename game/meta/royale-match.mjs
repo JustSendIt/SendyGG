@@ -16,10 +16,10 @@
  * and traces the shot against everyone as they stood when it was fired (rewound up to REWIND_MS).
  */
 import { createIsland } from "../public/js/meta/royale/map.js";
-import { DROP, ROYALE, matchPlan, outsideDps, rocketAt, zoneAt } from "../public/js/meta/royale/rules.js";
+import { DROP, ROYALE, canStow, matchPlan, outsideDps, rocketAt, zoneAt } from "../public/js/meta/royale/rules.js";
 import { AMMO, GUNS, ITEMS, chestLoot, spotLoot } from "../public/js/meta/royale/arsenal.js";
 import { BODY, worldOf } from "../public/js/meta/royale/trace.js";
-import { mulberry } from "../public/js/helpers.js";
+import { mulberry, seedOf } from "../public/js/helpers.js";
 import { createBots } from "./royale-bots.mjs";
 import { RIDE, createCore } from "./royale-core.mjs";
 
@@ -112,6 +112,7 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
         // (a tick of the page's clock ahead is fine; a jump refused tells the page, which puts you back on the deck)
         case "jump": return p.state === "rocket" && rocketAt(plan, M.t + 0.1).over ? ((p.jumped = true), jump(p)) : void (p.dirty = true);
         case "glide": return p.state === "fall" ? glide(p) : undefined;
+        case "stow": return stow(p);
         case "shot": return humanShot(p, msg);
         case "pick": return pick(p, str(msg.id), Number.isInteger(msg.k) ? msg.k : null);
         case "open": return open(p, num(msg.i));
@@ -130,7 +131,7 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
       const R = rocketAt(plan, M.t);
       for (const p of all) {
         if (!p.alive) continue;
-        if (p.state === "rocket") { p.x = R.x; p.y = R.y; p.z = R.z; p.yaw = R.ry; if (R.gone) jump(p); continue; }
+        if (p.state === "rocket") { p.x = R.x; p.y = R.y; p.z = R.z; p.yaw = R.ry; if (R.gone && M.t >= (p.offAt ??= M.t + ((seedOf(p.pid) % 1000) / 1000) * DROP.doors)) jump(p); continue; }
         if (p.bot) continue; // (the bots move below)
         // a person's page that has said nothing for a while: falls as the drop does, else stands
         if (M.t - p.lastMv > 1.5 && (p.state === "fall" || p.state === "glide")) (fallStep(p, dt, null), (p.y = Math.min(p.y, dropBand(p)[1])));
@@ -330,7 +331,7 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
     p.anim = Number.isInteger(msg.a) ? msg.a : p.anim;
     if (!across || held !== y) snap(p);
     if (p.y <= g + 0.3) land(p);
-    else if (p.state === "fall" && p.y - g < DROP.glideAt) glide(p);
+    else if (p.state === "fall" && !p.stowed && p.y - g < DROP.glideAt) glide(p);
   }
   /**
    * Where its drop may be now, from where and when it jumped (or opened its glider): [lowest, highest] with DROP_LAG of
@@ -388,7 +389,7 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
   function jump(p) {
     if (p.state !== "rocket") return;
     p.state = "fall";
-    p.y += DROP.deckY; // (off the deck, where the page starts its fall)
+    p.y += DROP.deckY; // (out of the hatch in the glass floor, where the page starts its fall)
     p.vy = -8;
     p.dropAt = { t: M.t, y: p.y, v: 8, kind: "fall" }; // (its fall is held to what a fall from here can do: dropBand)
     p.lastMv = p.mvAt = M.t;
@@ -402,6 +403,17 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
     p.state = "glide";
     p.vy = -DROP.glide.sink;
     p.dropAt = { t: M.t, y: p.y, kind: "glide" };
+    p.stowed = false;
+    p.dirty = true;
+  }
+  /** The glider put away by hand (over DROP.stowAt m up): it falls on from here, and only its own hand opens it again. */
+  function stow(p) {
+    if (p.state !== "glide" || !canStow(p.y - Math.max(map.SEA_Y, map.floorAt(p.x, p.z, p.y)), p.stows ?? 0)) return void (p.dirty = true); // (refused: its page hears the glider is open)
+    p.state = "fall";
+    p.stowed = true;
+    p.stows = (p.stows ?? 0) + 1;
+    p.vy = -DROP.glide.sink;
+    p.dropAt = { t: M.t, y: p.y, v: DROP.glide.sink, kind: "fall" };
     p.dirty = true;
   }
   function land(p) {
@@ -441,7 +453,7 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
     if (p.state === "fall") {
       const dive = goal && Math.hypot(goal.x - p.x, goal.z - p.z) < (p.y - g) * 0.4;
       p.vy = Math.max(-(dive ? F.dive : F.terminal), p.vy - F.gravity * dt);
-      if (p.y - g < DROP.glideAt) glide(p);
+      if (!p.stowed && p.y - g < DROP.glideAt) glide(p);
     } else p.vy = -DROP.glide.sink;
     p.x += sx * dt; p.z += sz * dt; p.y += p.vy * dt;
     p.spd = Math.hypot(sx, sz);

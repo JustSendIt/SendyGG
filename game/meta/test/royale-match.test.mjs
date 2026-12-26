@@ -277,7 +277,7 @@ function dropWithLag(lagMs = 100) {
   const me = M.players.get("me");
   while (!(rocketAt(M.plan, M.t).over && M.map.heightAt(rocketAt(M.plan, M.t).x, rocketAt(M.plan, M.t).z) > 8)) M.tick(1 / 30);
   M.input("me", { t: "jump" });
-  const page = { x: me.x, y: me.y, z: me.z, vy: -8, quiet: false, toServer: [], toPage: [], seen: me.out.length, snaps: 0 };
+  const page = { x: me.x, y: me.y, z: me.z, vy: -8, wing: false, quiet: false, toServer: [], toPage: [], seen: me.out.length, snaps: 0 };
   const lagT = lagMs / 1000;
   page.step = () => {
     M.tick(1 / 30);
@@ -285,14 +285,74 @@ function dropWithLag(lagMs = 100) {
     page.seen = me.out.length;
     while (page.toPage.length && page.toPage[0].at <= M.t) { const m = page.toPage.shift(); page.snaps++; [page.x, page.y, page.z] = m.p; } // (drop.snapTo: its speed kept)
     if (!page.quiet) {
-      page.vy = Math.max(-DROP.fall.terminal, page.vy - DROP.fall.gravity / 30);
+      page.vy = page.wing ? -DROP.glide.sink : Math.max(-DROP.fall.terminal, page.vy - DROP.fall.gravity / 30);
       page.y += page.vy / 30;
       page.toServer.push({ at: M.t + lagT, p: [page.x, page.y, page.z] });
     }
-    while (page.toServer.length && page.toServer[0].at <= M.t) M.input("me", { t: "mv", p: page.toServer.shift().p });
+    while (page.toServer.length && page.toServer[0].at <= M.t) { const q = page.toServer.shift(); M.input("me", q.op ? { t: q.op } : { t: "mv", p: q.p }); }
   };
+  /** Space: the glider open, or put away, here at once and there when the word arrives. */
+  page.press = () => { page.wing = !page.wing; page.toServer.push({ at: M.t + lagT, op: page.wing ? "glide" : "stow" }); };
   return { M, me, page };
 }
+
+test("royale match: a glider is put away and opened again by hand, over and over, with lag, and never once pulled back", () => {
+  for (const lag of [0, 60, 150]) {
+    const { M, me, page } = dropWithLag(lag), up = () => page.y - Math.max(0, M.map.floorAt(page.x, page.z, page.y)), run = (s) => { for (let k = 0; k < s * 30; k++) page.step(); };
+    run(6);
+    for (let k = 0; k < 4; k++) {
+      page.press(), run(1.2);
+      assert.deepEqual([me.state, me.stowed ?? false], ["glide", false], `open (${k}, ${lag} ms)`);
+      const y = page.y;
+      page.press(), run(0.8);
+      assert.deepEqual([me.state, me.stowed], ["fall", true], `put away (${k}, ${lag} ms)`);
+      assert.ok(y - page.y > 12, "and it falls on");
+    }
+    assert.equal(page.snaps, 0, `never corrected (${lag} ms)`);
+    // below where a glider opens by itself: put away by hand, it stays shut, all the way down
+    while (up() > DROP.glideAt - 40) page.step();
+    assert.deepEqual([me.state, me.stowed], ["fall", true], "it stays shut under the height it opens by itself");
+    const hp = me.hp;
+    for (let k = 0; k < 150 && me.state !== "ground"; k++) (page.y = Math.max(M.map.floorAt(page.x, page.z, page.y), page.y)), page.step();
+    assert.equal(me.state, "ground", "down without the wing");
+    assert.equal(me.hp, hp, "and no harm done");
+  }
+});
+
+test("royale match: the server holds the ten meters and the count: too low, not gliding or once too often is refused, and its page is told", () => {
+  const { M, me } = dropWithLag(0), say = (t) => ((me.dirty = false), M.input("me", { t }), me.dirty), floor = () => Math.max(0, M.map.floorAt(me.x, me.z, me.y));
+  assert.ok(say("stow") && me.state === "fall" && !me.stowed, "nothing to put away in a fall");
+  M.input("me", { t: "glide" });
+  me.y = floor() + DROP.stowAt - 0.5;
+  assert.ok(say("stow") && me.state === "glide", "under ten meters: it stays open");
+  me.y = floor() + DROP.stowAt + 0.5;
+  assert.ok(say("stow") && me.state === "fall" && me.stowed, "over ten: put away");
+  me.y = floor() + 900;
+  for (let k = 1; k < DROP.stows; k++) M.input("me", { t: "glide" }), M.input("me", { t: "stow" });
+  M.input("me", { t: "glide" });
+  assert.ok(say("stow") && me.state === "glide", `${DROP.stows} times in one drop, and no more`);
+  // a page gone quiet with its glider put away: the server brings it down as it was, the glider shut
+  const q = dropWithLag(0);
+  q.M.input("me", { t: "glide" }), q.M.input("me", { t: "stow" });
+  let opened = false;
+  for (let k = 0; k < 1500 && q.me.state !== "ground"; k++) q.M.tick(1 / 30), (opened ||= q.me.state === "glide");
+  assert.ok(q.me.state === "ground" && !opened, "a silent page's glider stays shut too");
+});
+
+test("royale match: every word a page may say reaches its match", async () => {
+  const src = readFileSync(path.join(GAME, "meta/royale-match.mjs"), "utf8"), at = src.indexOf("switch (msg.t)"), { MATCH_OPS } = await import("../royale.mjs");
+  const said = [...src.slice(at, src.indexOf("\n      }", at)).matchAll(/case "(\w+)":/g)].map((m) => m[1]);
+  assert.ok(said.includes("stow") && said.length > 10, said.join());
+  assert.deepEqual(said.filter((t) => !MATCH_OPS.has(t)), [], "the match knows words its server never passes on");
+});
+
+test("royale rules: how far you can still get: across the whole fall, the wing opening by itself; and farther under it", async () => {
+  const { reachFrom } = await import("../../public/js/meta/royale/rules.js");
+  // a page that steers all the way, step by step, as drop.js does
+  const flown = (up, vy = 8) => { let y = up, v = vy, vx = 0, x = 0; for (let k = 0; y > 0 && k < 9000; k++) { const g = y < DROP.glideAt, to = g ? DROP.glide.speed : DROP.fall.steer; v = g ? DROP.glide.sink : Math.min(DROP.fall.terminal, v + DROP.fall.gravity / 60); vx += (to - vx) * Math.min(1, (g ? 1.6 : 2.2) / 60); y -= v / 60; x += vx / 60; } return x; };
+  for (const up of [1489, 900, 400, 120, 60]) { const r = reachFrom(up), f = flown(up); assert.ok(Math.abs(r.fall - f) < 25 + f * 0.05, `from ${up} m: ${r.fall.toFixed(0)} m, flown ${f.toFixed(0)}`); assert.ok(r.glide >= r.fall * 0.7); }
+  assert.ok(reachFrom(1489).glide > 3000 && reachFrom(0).fall >= 0);
+});
 
 test("royale match: the drop is held to its fall, never refused: no hovering, no landing in one move, and a page back from a hitch settles at once", () => {
   // hovering: a page that stays at the rocket's height is brought down with its fall (and told so)

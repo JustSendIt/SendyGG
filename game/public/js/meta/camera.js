@@ -102,6 +102,7 @@ export function createCamera(camera, colliders) {
     nitroOn: false,
     view: "third", // "first" looks from the eyes; photo mode stays third so you can see yourself
     seat: null, // { x, y, z: the eyes, roll, nod: the cabin's swing, mid: the cabin's middle } while you ride sat in a cabin
+    deck: null, // { place, x, y, z, face, pitch, roll } while you stand in a ship's glass hall (deck(), royale/cabin.js)
     shoulder: false, // third person over the shoulder (the crosshair's third-person view)
     sDist: SHOULDER.dist,
     out: 1, // how far out a ride has it now (RIDE_OUT, eased)
@@ -175,6 +176,15 @@ export function createCamera(camera, colliders) {
   function apply(dt, t, player) {
     const cp = Math.cos(s.pitch);
     dir.set(Math.sin(s.yaw) * cp, Math.sin(s.pitch), Math.cos(s.yaw) * cp);
+    if (s.deck) {
+      // in a ship's glass hall: the ship says where the lens hangs, you say where it looks
+      const D = s.deck;
+      s.focus.set(D.x, D.y + 1.35, D.z);
+      D.place(s.yaw, s.view === "first", camPos);
+      lookFrom(camPos);
+      if (D.roll) camera.rotateZ(D.roll);
+      return;
+    }
     if (inside()) {
       // sat in a cabin: from your eyes, the way you look, the cabin's swing nodding and rolling the view
       const e = s.seat;
@@ -255,6 +265,19 @@ export function createCamera(camera, colliders) {
       if (sat) seatLook(inside());
     },
     /**
+     * Standing in a ship's glass hall (Send Royale's: royale/cabin.js), every frame: { x, y, z } your feet, `face` the
+     * way the ship goes, `pitch` how far down it's best to look now (radians), `roll` its sway, `place(yaw, first, out)`
+     * where the lens hangs. The view eases to `face` and `pitch` till you look round yourself. null: back to following you.
+     */
+    deck(o) {
+      if (!o) {
+        if (s.deck) (s.deck = null), (s.distNow = 1.4), (s.was = null), s.fv.set(0, 0, 0);
+        return;
+      }
+      if (!s.deck) (s.deck = {}), (s.yaw = o.face + Math.PI), (s.pitch = o.pitch), (s.aimedAt = -1e9), (s.settle = null);
+      Object.assign(s.deck, o);
+    },
+    /**
      * Driving a car: { x, y, z } its middle, `yaw` its heading, `speed` m/s; every frame while you drive (null: back to
      * following you). The focus sits on the car with no lag (at 100 m/s any spring trails it), the view swings in
      * behind it a little late (a slide shows), further back and wider the faster it goes.
@@ -291,7 +314,7 @@ export function createCamera(camera, colliders) {
     },
     /** The crosshair's views (over the shoulder, first person), when nothing else has the camera. */
     get aiming() {
-      return (s.view === "first" || s.shoulder) && !s.seat && !s.chase && !s.photo;
+      return (s.view === "first" || s.shoulder) && !s.seat && !s.chase && !s.photo && !s.deck;
     },
     /**
      * The crosshair's ray: { origin (the lens), dir (unit, through the middle of the screen) }, the same object each
@@ -325,6 +348,11 @@ export function createCamera(camera, colliders) {
         s.pitch = clampPitch(s.pitch + o.dy * 0.0045);
         s.aimedAt = t;
         s.settle = null; // (you looked round yourself: the view is yours)
+      }
+      if (s.deck && s.aimedAt < 0) { // (the ship's best view, till you look round yourself)
+        const k = Math.min(1, dt * 0.9), d = s.deck.face + Math.PI - s.yaw;
+        s.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k;
+        s.pitch += (s.deck.pitch - s.pitch) * k;
       }
       // a room's door: the free view on foot eases in (ROOM) and back out, till you look or zoom yourself
       if (s.roomEase) {
@@ -441,10 +469,10 @@ export function createCamera(camera, colliders) {
         if (Math.abs(s.pitch - s.settle.pitch) < 0.01) s.settle = null;
       }
       // idle drift
-      if (s.view !== "first" && !s.shoulder && !s.seat && !reduced && idle > 9 && !moving && !s.photo) s.yaw += dt * 0.05;
+      if (s.view !== "first" && !s.shoulder && !s.seat && !s.deck && !reduced && idle > 9 && !moving && !s.photo) s.yaw += dt * 0.05;
       // a touch wider when running; a phone held upright sees more around you (wider, a little further back)
       const portrait = camera.aspect < 0.9;
-      const base = (portrait ? 66 : 55) + (inside() ? 12 : 0); // (wider in a cabin: its windows all round you)
+      const base = (portrait ? 66 : 55) + (inside() ? 12 : s.deck ? (portrait ? 14 : 19) : 0); // (wider in a cabin, and in a ship's hall: its windows all round you)
       s.kickFov = Math.max(0, s.kickFov - dt * Math.max(6, s.kickFov * 3.2));
       s.pull = Math.max(0, s.pull - dt * Math.max(0.12, s.pull * 3));
       s.nitro += ((s.nitroOn && !reduced ? 1 : 0) - s.nitro) * Math.min(1, dt * 4);

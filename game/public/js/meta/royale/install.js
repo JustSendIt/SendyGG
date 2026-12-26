@@ -24,7 +24,7 @@ export async function install({ meta, spec, hud, layer, lights, sky }) {
   const { scene, player, colliders } = meta;
   const phone = matchMedia("(pointer: coarse)").matches;
   const { map, T, ground, catalogue } = spec;
-  const light = createRoyaleLight({ meta, lights, sky, seed: spec.seed }), floor = royaleGround(map, { low: phone || (meta.engine?.tier ?? 3) < 2 });
+  const light = createRoyaleLight({ meta, lights, sky, seed: spec.seed, map, low: phone || (meta.engine?.tier ?? 3) < 2 }), floor = royaleGround(map, { low: phone || (meta.engine?.tier ?? 3) < 2 });
   T.material = floor.material; // (the photo-textured ground, its roads and paving: setting.js)
   const land = createStreamLand({ scene, meta, A: T, ground, phone, terrain: T });
   land.prime(player.pos.x, player.pos.z);
@@ -100,7 +100,7 @@ export async function install({ meta, spec, hud, layer, lights, sky }) {
       game.update(dt, t, false);
       last.land = t1 - t0;
       last.island = performance.now() - t1;
-      light.update(dt, p, Math.max(0, ground.groundAt(p.x, p.z)));
+      light.update(dt, p, Math.max(0, ground.groundAt(p.x, p.z)), game.aboard);
     },
     afterPlayer(dt) {
       rescue(dt);

@@ -1,8 +1,8 @@
 // What carries you down to Send Royale's island (UNIVERSE.md §4 "Send Royale"), drawn: the rocket ship everyone rides
-// (a riveted white hull, green fins, a teak deck inside the Palace's balustrade, a crystal bridge ribbed in gold, a burn
+// (a riveted white hull, green fins, a crystal bridge ribbed in gold, a hall of glass under its belly (gondola.js), a burn
 // that flows) and the glider (panels of sailcloth that belly in the wind, on gold spars and wires).
 //
-//   buildRocket({ low }) → Group, its nose along +z; userData.burn(t)      buildGlider({ low }) → Group over a Sendling's head
+//   buildRocket({ low }) → Group, its nose along +z; userData.burn(t), userData.hatch(0 … 1, t)      buildGlider({ low }) → Group over a Sendling's head
 //   buildFlock(n) → an InstancedMesh of gliders, everyone else's
 //   gather(D, { low }) → a dresser's parts (poi-dress.js) as few meshes as its finishes
 import * as THREE from "three";
@@ -10,7 +10,7 @@ import { canvasTex } from "../../racing/build.js";
 import { crystalMaterial } from "../palace.js";
 import { dresser, words } from "./poi-dress.js";
 import { fuse } from "./placed.js";
-import { DROP } from "./rules.js";
+import { glassOf, gondola, hatchOf } from "./gondola.js";
 import { faced, finish, turned } from "./solids.js";
 
 const PI = Math.PI, WHITE = "#eeebe3", GOLD = "#e2b65a", LIME = "#c6f000", GREEN = "#137a35", DARK = "#2a2f34";
@@ -59,9 +59,9 @@ function plume() {
   return { o, U };
 }
 
-/** The rocket ship: 48 m nose to tail along +z, its deck on top (DROP.deckY over its middle, where the server has you). */
+/** The rocket ship: 48 m nose to tail along +z, the glass hall under its belly (its floor at DROP.deckY from the middle, where the server has you). */
 export function buildRocket({ low = false } = {}) {
-  const D = bare(), Y = DROP.deckY, turn = { rot: [PI / 2, 0, 0] }, S = low ? 36 : 72; // (turned along y, laid along z)
+  const D = bare(), turn = { rot: [PI / 2, 0, 0] }, S = low ? 36 : 72; // (turned along y, laid along z)
   const hull = [[4.4, -17], [5.2, -16.4], [5.62, -14.5], [5.78, -10], [5.78, 5], [5.6, 11], [5.1, 16.4], [4.2, 20.8], [3.0, 24.2], [2.2, 25.8]], at = (z) => { const i = Math.max(1, hull.findIndex((p) => p[1] >= z)), [r0, z0] = hull[i - 1], [r1, z1] = hull[i]; return r0 + ((r1 - r0) * (z - z0)) / (z1 - z0); };
   D.turn("painted", WHITE, [0, 0, 0], hull, { ...turn, seg: S });
   D.turn("gold", GOLD, [0, 0, 0], [[2.24, 25.7], [2.26, 26], [1.5, 27.2], [0.72, 28], [0.3, 28.3], [0.16, 29.6], [0.05, 30.6], [0, 30.7]], { ...turn, seg: S });
@@ -83,7 +83,7 @@ export function buildRocket({ low = false } = {}) {
   const n0 = D.parts.length;
   bell(0, 0, 2.5); for (let k = 0; k < 4; k++) bell(Math.cos((k * PI) / 2) * 3.5, Math.sin((k * PI) / 2) * 3.5, 0.95);
   for (const [, g] of D.parts.slice(n0)) g.translate(0, 0, -16.8);
-  // the deckhouse under the deck: lit portholes, SEND IT along it
+  // the cabins along its back: lit portholes, SEND IT along them
   D.box("painted", WHITE, [0, 5.15, -3], [7.3, 2.6, 23.2], { r: 0.55, seg: 5 });
   for (const s of [-1, 1]) {
     for (const z of [-12.6, -10.6, -8.6, 2.6, 4.6, 6.6]) D.turn("gold", GOLD, [s * 3.62, 5.35, z], [[0.44, 0], [0.44, 0.07], [0.38, 0.11], [0.33, 0.08], [0.33, 0]], { rot: [0, 0, -s * PI / 2], seg: 24 }), D.turn("glow", "#ffdf9c", [s * 3.67, 5.35, z], [[0.33, 0], [0.3, 0.012], [0, 0.014]], { rot: [0, 0, -s * PI / 2], seg: 20 });
@@ -91,31 +91,16 @@ export function buildRocket({ low = false } = {}) {
     D.box("glow", LIME, [s * 3.7, 6.2, -3], [0.05, 0.06, 22], { r: 0.02, seg: 1 }), D.box("gold", GOLD, [s * 3.62, 6.42, -3], [0.24, 0.3, 23.3], { r: 0.08, seg: 3 });
   }
   for (const z of [-14.55, 8.55]) D.box("gold", GOLD, [0, 6.42, z], [7.4, 0.3, 0.24], { r: 0.08, seg: 3 });
-  // the deck: teak, laid in three lengths, its joints staggered; the name inlaid
-  const tone = new THREE.Color(), planks = low ? 14 : 28;
-  for (let i = 0; i < planks; i++) { const w = 7 / planks, x = -3.5 + (i + 0.5) * w, cut = [-14.5, -8 + ((i * 5) % 7) * 0.7, 0.4 + ((i * 3) % 7) * 0.7, 8.5]; for (let k = 0; k < 3; k++) D.box("wood", tone.set("#c39a68").multiplyScalar(0.84 + 0.26 * (((i * 37 + k * 53) % 17) / 17)), [x, Y - 0.07, (cut[k] + cut[k + 1]) / 2], [w - 0.018, 0.14, cut[k + 1] - cut[k] - 0.02], { r: 0.012 }); }
-  D.sign([0, Y + 0.012, -4], [9.5, 2.6], words("SEND ROYALE", { fg: "#f7f2e2", edge: null }), { rot: [-PI / 2, 0, PI / 2], px: 1024 });
-  // the Palace's balustrade: turned stone, a gold rail, a crystal finial at each corner
-  const post = (x, z) => D.turn("stone", "#f1eee6", [x, Y, z], [[0.1, 0], [0.1, 0.07], [0.055, 0.13], [0.085, 0.36], [0.088, 0.44], [0.045, 0.7], [0.07, 0.82], [0.07, 0.94]], { seg: low ? 6 : 12 });
-  for (const s of [-1, 1]) { for (let z = -14.1; z <= 8.2; z += low ? 1.2 : 0.62) post(s * 3.4, z); D.box("gold", GOLD, [s * 3.4, Y + 1, -3], [0.24, 0.12, 22.8], { r: 0.055, seg: 4 }); }
-  for (let x = -2.9; x <= 2.95; x += low ? 1.16 : 0.58) post(x, -14.35);
-  D.box("gold", GOLD, [0, Y + 1, -14.35], [6.9, 0.12, 0.24], { r: 0.055, seg: 4 });
-  for (const x of [-3.4, 3.4]) for (const z of [-14.35, 8.3]) {
-    D.box("stone", "#f1eee6", [x, Y + 0.6, z], [0.34, 1.2, 0.34], { r: 0.04 }), D.box("gold", GOLD, [x, Y + 1.24, z], [0.42, 0.08, 0.42], { r: 0.03 });
-    D.put("crystal", "#f1ecff", new THREE.OctahedronGeometry(0.2).scale(1, 1.6, 1), [x, Y + 1.6, z]);
-    if (z > 0) continue;
-    D.tube("gold", GOLD, [[x, Y + 1.2, z], [x, Y + 4.2, z]], 0.045);
-    const flag = new THREE.PlaneGeometry(1.9, 0.95, 14, 4), P = flag.attributes.position;
-    for (let i = 0; i < P.count; i++) { const u = (P.getX(i) + 0.95) / 1.9; P.setXYZ(i, 0.16 * Math.sin(u * 7) * u, P.getY(i) * (1 - 0.55 * u), -u * 1.9); }
-    flag.computeVertexNormals(), D.put("cloth", x < 0 ? LIME : GREEN, flag, [x, Y + 3.65, z]);
-  }
   // the bridge: a crystal canopy ribbed in gold, on a collar
   const C = [0, 4.7, 12.2], R = [4.1, 3.5, 6.6];
   D.put("crystal", "#f1ecff", new THREE.SphereGeometry(1, 16, 8, 0, PI * 2, 0, PI / 2).scale(...R), C);
   for (let k = 0; k < 6; k++) { const a = (k / 6) * PI, line = []; for (let i = 0; i <= 16; i++) { const t = (i / 16) * PI; line.push([C[0] + Math.cos(t) * Math.cos(a) * R[0] * 1.004, C[1] + Math.sin(t) * R[1] * 1.004, C[2] + Math.cos(t) * Math.sin(a) * R[2] * 1.004]); } D.tube("gold", GOLD, line, 0.075, { sides: 7 }); }
   for (const h of [0.02, 0.5]) { const line = [], f = Math.sqrt(1 - h * h) * 1.006; for (let i = 0; i < 32; i++) { const t = (i / 32) * PI * 2; line.push([C[0] + Math.cos(t) * R[0] * f, C[1] + h * R[1], C[2] + Math.sin(t) * R[2] * f]); } D.tube("gold", GOLD, line, h < 0.1 ? 0.16 : 0.07, { closed: true, sides: 8, n: 64 }); }
-  const g = gather(D, { low });
+  gondola(D, { low }); // (the glass hall under it, where everyone rides)
+  const g = gather(D, { low, cast: !low }), way = hatchOf({ low });
   g.name = "royale-rocket";
+  g.add(glassOf({ low }), way.group);
+  g.userData.hatch = way.set, way.set(0);
   const { o, U } = plume();
   o.position.z = -19.6, g.add(o);
   g.userData.burn = (t) => { (U.uT.value = t % 600), o.scale.setScalar(1 + 0.05 * Math.sin(t * 31) + 0.03 * Math.sin(t * 17)); };

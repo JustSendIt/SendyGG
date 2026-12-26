@@ -8,6 +8,7 @@
 import * as THREE from "three";
 import { createRoyaleNet } from "./net.js";
 import { createDrop } from "./drop.js";
+import { createDropSight } from "./sight.js";
 import { createRides } from "./rides.js";
 import { createGuns3d } from "./guns3d.js";
 import { createGunSounds } from "./gunsound.js";
@@ -18,7 +19,7 @@ import { ITEM_KEYS, bestFor, nextFor, quick, usable, whyNot } from "./heal.js";
 import { createLoot3d, itemName } from "./loot3d.js";
 import { createRoyaleHud, mmss } from "./hud.js";
 import { GUNS, ITEMS, shotGap, spotLoot } from "./arsenal.js";
-import { ROYALE, ZONE, matchPlan, rocketAt, zoneAt } from "./rules.js";
+import { DROP, ROYALE, ZONE, matchPlan, rocketAt, zoneAt } from "./rules.js";
 import { createZoneWall } from "./zonewall.js";
 import { worldOf } from "./trace.js";
 import { animOf } from "../social/link.js";
@@ -43,7 +44,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
   const W = worldOf(map);
   const feel = createFeel({ meta, scene, snd });
   const plan = matchPlan(seed, map);
-  const drop = createDrop({ meta, scene, map, plan, low: slim });
+  const drop = createDrop({ meta, scene, map, plan, low: slim }), sight = createDropSight({ scene, map, plan, root: H.root });
   // the island's rides (rides.js): the server says who's on what; you shoot from any of them
   const coarse = matchMedia("(pointer: coarse)"); // (a touch screen: its own words for the keys)
   const rides = createRides({ meta, map, send: (m) => net.send(m), me: () => S.pid, can: () => S.phase !== "match" || Boolean(S.me?.alive), ui: { flash: (text) => brief(`${[...String(text)][0]} ${coarse.matches ? "the stick drives · 🔫 shoots · E gets off" : "W go · S brake · A/D steer · aim and click to shoot · E gets off"}`, 5000) } }); // (each ride's own long key list is the Universe's: here, one short line)
@@ -147,7 +148,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     const taken = new Set(m.taken ?? []);
     loot.set([...map.loot.map((s, i) => ({ id: s.id, x: s.x, y: s.y, z: s.z, items: spotLoot(seed, i) })).filter((d) => !taken.has(d.id)), ...(m.dropped ?? [])], m.opened ?? []);
     const R = rocketAt(plan, m.clock);
-    if (R.f < plan.rocket.jumpTo) drop.board(hash01(S.pid));
+    if (R.f < plan.rocket.jumpTo) drop.board();
     H.lobby({ show: false });
     H.match(true);
     S.mags = [0, 0, 0, 0, 0];
@@ -463,12 +464,26 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     use: (what) => canFight() && heal(what), // ("hp", "sh", or a thing's id)
     slot: (i) => S.phase === "match" && slot(i),
   });
-  drop.on({ jump: () => net.send({ t: "jump" }), glide: () => net.send({ t: "glide" }) });
-  drop.onHint = (can) => H.hint(can ? (TOUCH.matches ? `⤒ to drop!<small>Steer with the stick. Look down and push forward to dive.</small>` : `Space: drop!<small>Steer with WASD. Look down and push forward to dive.</small>`) : null);
+  drop.on({ jump: () => net.send({ t: "jump" }), glide: () => net.send({ t: "glide" }), stow: () => net.send({ t: "stow" }) });
+  H.on.drop = () => drop.press();
   lobbyView();
 
   // ---- every frame ----
-  const others = [];
+  const others = [], aboard = [];
+  /** The drop's button and what it says: the hatch's clock, what's under you, the glider. */
+  function dropCard(T) {
+    if (drop.state === "ground" || S.phase !== "match") return null;
+    const R = plan.rocket, can = drop.can, key = meta.controls?.state?.pad ? "Ⓐ " : TOUCH.matches ? "" : "Space: ", at = sight.below ? sight.below.name : map.heightAt(player.pos.x, player.pos.z) > map.SEA_Y ? "Open country" : "Open sea";
+    if (drop.state === "rocket") {
+      const till = (R.jumpFrom * R.ms) / 1000 - T, left = (R.jumpTo * R.ms) / 1000 - T;
+      if (till > 0) return { main: `Hatch opens in ${mmss(Math.ceil(till))}`, sub: "Gold ring: where you can land", can: false };
+      return { main: drop.cabin.hopping ? "Go!" : `${key}Drop!`, sub: `${at} below · last call ${mmss(Math.max(0, left))}`, can: can === "jump" };
+    }
+    const up = Math.max(0, Math.round(drop.up / 10) * 10);
+    if (can === "stow") return { main: `${key}Put glider away`, sub: `${up} m up · or steer to the lime ring`, can: true };
+    if (can === "open") return { main: `${key}Open the glider`, sub: drop.stowed ? `${up} m up · shut till you open it` : `${up} m up · opens itself at ${DROP.glideAt} m`, can: true };
+    return { main: "Landing", sub: at, can: false };
+  }
   let jetHeld = 0;
   let tgtT = 0, targets = [];
   function seenFoes(dt) {
@@ -495,6 +510,13 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     update(dt, t, reduced) {
       const now = performance.now() / 1000, T = tm(), inMatch = S.phase === "match" || S.phase === "over";
       drop.update(dt, t, inMatch ? T : 0, reduced);
+      const inDrop = inMatch && S.me.alive && drop.state !== "ground";
+      sight.update({ state: inDrop ? drop.state : null, pos: player.pos, vel: player.vel, stowed: drop.stowed, camera, dt, t, still: reduced });
+      H.drop(inDrop ? dropCard(T) : null);
+      H.dropMap(inDrop ? sight.map : null);
+      aboard.length = 0;
+      if (inMatch && !rocketAt(plan, T).gone) for (const r of S.roster.values()) if (r.pid !== S.pid && r.st === "rocket" && r.seen && performance.now() - r.seen < 1500) aboard.push({ pid: r.pid, tint: TINTS[Math.floor(hash01(r.pid, seed) * TINTS.length) % TINTS.length] });
+      drop.cabin.crew(aboard);
       rides.update(dt, t, reduced);
       {
         const gm = GUNS[S.me.slots?.[S.me.cur]?.id], fired = now - (S.firedAt ?? -9) < 1.6;
@@ -589,6 +611,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
       removeEventListener("keydown", onKey);
       removeEventListener("keyup", onKeyUp);
       net.close();
+      sight.dispose();
       drop.dispose();
       rides.dispose();
       loot.dispose();
@@ -603,9 +626,13 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     get state() {
       return S;
     },
+    /** In the ship's glass hall (its walls are close: setting.js). */
+    get aboard() {
+      return drop.state === "rocket";
+    },
     /** Its parts (for the console and the tests). */
     get parts() {
-      return { drop, loot, g3, H, net, plan, trig };
+      return { drop, sight, loot, g3, H, net, plan, trig };
     },
   };
   function mapState(Z) {

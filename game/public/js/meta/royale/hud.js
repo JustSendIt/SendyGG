@@ -48,8 +48,8 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
     ${arena
       ? `<p class="ry-keys ry-keys-touch">Right stick aims · AUTO shoots when you're on a foe · 🔫 on both sides, drag it to aim · 🎯 sights · 🔄 reload · E pick up, plant, defuse</p>
     <p class="ry-keys ry-keys-mouse">WASD move · Mouse aim · Click or F shoot · Right click or Q sights · R reload · 1–5 weapons · E pick up · hold E plant or defuse · Tab scoreboard · K kit · Space jump · V first person · Controller: RT shoot, LT sights</p>`
-      : `<p class="ry-keys ry-keys-touch">Right stick aims · AUTO shoots when you're on a foe · 🔫 on both sides, drag it to aim · ❤️ heal · 🛡 shield · E pick up and ride · ⤒ drop and jump</p>
-    <p class="ry-keys ry-keys-mouse">WASD move · Mouse aim · Click or F shoot · Right click or Q sights · Z heal · X shield · R reload · 1–5 weapons · E pick up, open, ride · Space jump (on the rocket: drop) · V first person · M map · Controller: RT shoot, LT sights, D-pad heals</p>`}`;
+      : `<p class="ry-keys ry-keys-touch">Right stick aims · AUTO shoots when you're on a foe · 🔫 on both sides, drag it to aim · ❤️ heal · 🛡 shield · E pick up and ride · ⤒ jump · Gold button: drop, glider open or away</p>
+    <p class="ry-keys ry-keys-mouse">WASD move · Mouse aim · Click or F shoot · Right click or Q sights · Z heal · X shield · R reload · 1–5 weapons · E pick up, open, ride · Space jump, drop, put your glider away · V first person · M map · Controller: RT shoot, LT sights, D-pad heals</p>`}`;
   root.append(card);
   // what's picked is kept in this tab (a match's start reloads the page: Play again queues the same one): the game
   // (battle royale or arenas), the battle royale's mode, the arena's mode, its map and whether to fill
@@ -126,6 +126,11 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
     b.addEventListener("click", () => on.use?.(kind));
   }
   const hint = el("p", "ry-hint");
+  // the drop's one button (Space, ⤒ or a tap on it): out of the hatch, the glider open, or put away; what's under you below it
+  const dropEl = el("button", "ry-drop", `<b></b><small></small>`);
+  dropEl.type = "button";
+  dropEl.dataset.tip = "Drop, open your glider or put it away (Space)";
+  dropEl.addEventListener("click", () => on.drop?.());
   const using = el("div", "ry-using", `<b></b><div class="ry-bar"><span></span></div>`);
   const hitX = el("div", "ry-hitx");
   const hurtEl = el("div", "ry-hurt");
@@ -135,8 +140,8 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
   results.setAttribute("role", "dialog");
   results.setAttribute("aria-label", "Your match");
   const mapEl = el("div", "ry-map", `<canvas width="720" height="720" aria-label="The island's map"></canvas><p>Tap or press M to close</p>`);
-  root.append(top, feed, vit, quick.hp, quick.sh, slotsEl, items, hint, using, hitX, hurtEl, arrow, outside, results, mapEl);
-  for (const e of [top, feed, vit, quick.hp, quick.sh, slotsEl, items, hint, using, results, mapEl]) e.hidden = true;
+  root.append(top, feed, vit, quick.hp, quick.sh, slotsEl, items, hint, dropEl, using, hitX, hurtEl, arrow, outside, results, mapEl);
+  for (const e of [top, feed, vit, quick.hp, quick.sh, slotsEl, items, hint, dropEl, using, results, mapEl]) e.hidden = true;
   mapEl.addEventListener("click", () => (mapEl.hidden = true));
 
   // ---- the island's map: drawn once, the zone and you each time it's open ----
@@ -215,8 +220,36 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
   }
 
   // ---- the minimap: the zone now (white) and next (gold dashes) ----
-  let mini = null;
+  // in the drop: the whole island under you, the ship's line, the ring you can still reach and the spot you'd come down on
+  let mini = null, dropMap = null;
   const offMini = hud?.layers?.add?.({
+    labels(g, v) {
+      const M = dropMap;
+      if (!M) return;
+      if (!baseDrawn) drawBase();
+      const k = v.S / 2 / M.r, X = (x) => v.S / 2 + (x - v.you.x) * k, Y = (z) => v.S / 2 + (z - v.you.z) * k, dot = (x, z, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(X(x), Y(z), r * v.dpr, 0, Math.PI * 2); g.fill(); };
+      const sea = Math.min(0, map.heightAt(0, 0)); // (past the picture's edge, the same sea)
+      g.fillStyle = `rgb(${40 + sea * 0.2},${90 + sea * 0.3},140)`;
+      g.fillRect(0, 0, v.S, v.S);
+      g.imageSmoothingEnabled = true;
+      g.drawImage(base, X(0), Y(0), SIZE * k, SIZE * k);
+      for (const p of map.places) if (p.kind === "city" || p.kind === "town") dot(p.x, p.z, p.kind === "city" ? 4 : 2.6, "rgba(255,255,255,0.9)");
+      if (M.route) {
+        g.strokeStyle = "rgba(198,240,0,0.95)";
+        g.lineWidth = 2 * v.dpr;
+        g.setLineDash([5 * v.dpr, 4 * v.dpr]);
+        g.beginPath();
+        g.moveTo(X(M.route.from[0]), Y(M.route.from[1])), g.lineTo(X(M.route.to[0]), Y(M.route.to[1]));
+        g.stroke();
+        g.setLineDash([]);
+      }
+      g.strokeStyle = "#ffd27a";
+      g.lineWidth = 2 * v.dpr;
+      g.beginPath();
+      g.arc(v.S / 2, v.S / 2, Math.max(2, M.reach * k), 0, Math.PI * 2);
+      g.stroke();
+      if (Math.hypot(M.x - v.you.x, M.z - v.you.z) * k > 9 * v.dpr) dot(M.x, M.z, 4, "#c6f000");
+    },
     ground(g, v) {
       if (!mini?.zone) return;
       const Z = mini.zone;
@@ -269,13 +302,14 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
     match(onIt) {
       for (const e of [top, vit, slotsEl, items, feed]) e.hidden = !onIt;
       if (!arena) quick.hp.hidden = quick.sh.hidden = !onIt; // (an arena has nothing to heal with)
-      if (!onIt) for (const e of [hint, using]) e.hidden = true;
+      if (!onIt) for (const e of [hint, dropEl, using]) e.hidden = true;
     },
     vitals(hp, sh) {
       put("hp", hp, (v) => (vit.querySelector(".ry-hp > span").style.transform = `scaleX(${Math.max(0, v) / ROYALE.health})`));
       put("sh", sh, (v) => (vit.querySelector(".ry-sh > span").style.transform = `scaleX(${Math.max(0, v) / ROYALE.shield})`));
       put("num", `${hp}|${sh}`, () => (vit.querySelector(".ry-num").textContent = `${Math.max(0, Math.round(hp))}${sh > 0 ? ` + ${Math.round(sh)}` : ""}`));
       put("low", hp < 30, (v) => vit.classList.toggle("low", v));
+      put("whole", hp >= ROYALE.health && !(sh > 0), (v) => vit.classList.toggle("whole", v));
     },
     slots(slots, cur, ammo, mags) {
       const key = JSON.stringify([slots, cur, ammo, mags]);
@@ -326,6 +360,19 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
     },
     hint(html) {
       put("hint", html ?? "", (v) => ((hint.hidden = !v), (hint.innerHTML = v)));
+    },
+    /** In the drop, the minimap is the island's: { r (m, middle to edge), reach, x, z (the spot), route }, or null. */
+    dropMap(o) { dropMap = o; },
+    /** The drop's button: { main, sub, can } (can: it does something now), or null: you're down. The rest of the HUD steps aside for it. */
+    drop(o) {
+      put("drop", o ? `${o.main}|${o.sub}|${o.can}` : "", () => {
+        dropEl.hidden = !o;
+        root.classList.toggle("up", Boolean(o)); // (nothing to shoot, heal or carry yet: css/royale.css)
+        if (!o) return;
+        dropEl.disabled = !o.can;
+        dropEl.querySelector("b").innerHTML = o.main;
+        dropEl.querySelector("small").textContent = o.sub;
+      });
     },
     using(label, frac) {
       using.hidden = !label;

@@ -1,7 +1,7 @@
 // Send Royale's island in the shared look (UNIVERSE.md §4 "One look for every core game"): its light and its ground.
 //   light    each match has its own hour, picked from its seed, so everyone in it sees the same light: day, golden or
 //            sunset, never a dark one (engine/cinema.js; ?mood= picks one). From the rocket the air thins and the haze
-//            stands further off, so the whole island shows.
+//            stands further off, so the whole island shows, and space opens round it (orbit.js).
 //   ground   engine/land.js's open country over the streamed island (stream-land.js T.material), and on it what people
 //            laid: asphalt roads with worn edge lines, a city's streets with curbs and slab sidewalks round every block,
 //            a town's setts, gravel yards. Where each lies is one picture of distances (streets.js planOf), sharp at your feet.
@@ -10,6 +10,7 @@ import { createCinema } from "../../engine/cinema.js";
 import { fairDice, landMaterial, scan } from "../../engine/land.js";
 import { seedOf, smooth } from "../../helpers.js";
 import { PLAZA, STREET } from "./map.js";
+import { createOrbit } from "./orbit.js";
 import { GREENS } from "./wild.js";
 import { PITCH, planOf, REACH, RING } from "./streets.js";
 
@@ -23,7 +24,7 @@ export const hourOf = (seed) => {
 // What the ground throws back up: paving, earth and dry grass mixed, not a lawn (nobody wants a green ceiling).
 const BOUNCE = { day: { ground: "#5d6350", hemi: ["#cfe6ff", "#77765c", 0.62] }, golden: { ground: "#6b6750", hemi: ["#dbe9ff", "#7d7256", 0.62] }, sunset: { ground: "#6b5f4a", hemi: ["#cfd4f2", "#7a6450", 0.56] }, night: { ground: "#3b4a48", hemi: ["#bcd0ea", "#4c5a52", 0.95] } };
 /** The island's light. → { light, update(dt, focus), dispose() }; meta.landSky tells the water (land-water.js). */
-export function createRoyaleLight({ meta, lights, sky, seed }) {
+export function createRoyaleLight({ meta, lights, sky, seed, map, low = false }) {
   for (const l of Object.values(lights ?? {})) (l.visible = false), (l.castShadow = false);
   for (const o of Object.values(sky ?? {})) if (o?.isObject3D) o.visible = false;
   meta.lamplit = true; // (its own light, whatever the hour: no aura)
@@ -31,19 +32,23 @@ export function createRoyaleLight({ meta, lights, sky, seed }) {
   if (cam.far < 4e4) (cam.far = 4e4), cam.updateProjectionMatrix(); // (the whole island and the sea to its horizon, from the rocket)
   const E = meta.engine, light = createCinema(E, { mood: hourOf(seed), patch: { ...BOUNCE[hourOf(seed)], fall: [-0.32, -0.05] }, at: [meta.player.pos.x, meta.player.pos.z], reach: 78 }), M = light.mood, haze = new THREE.Color(M.horizon).lerp(new THREE.Color(M.fog), 0.5);
   meta.landSky = { sunDir: light.dir, horizon: new THREE.Color(M.horizon), zenith: new THREE.Color(M.zenith), day: M.stars ? 0.25 : 1, twilight: 0 };
+  const orbit = createOrbit({ meta, scene: E.scene, map, light, haze, low }), edge = orbit.air.clone().multiplyScalar(0.9);
   return {
     light,
     /** What dust and smoke are lit by. */
     lit: (c) => c.set(M.sun[2]).lerp(new THREE.Color("#ffffff"), 0.6).multiplyScalar(M.stars ? 0.42 : Math.max(0.6, Math.min(1.05, 0.5 + M.sun[3] * 0.14))),
-    update(dt, focus, ground = 0) {
+    update(dt, focus, ground = 0, aboard = false) {
       const up = Math.max(0, E.camera.position.y - ground), k = smooth(150, 1500, up), f = E.scene.fog;
-      if (f) (f.near = 260 + up * 1.6), (f.far = 2300 + up * (5 + 6 * k)), f.color.copy(haze).multiplyScalar(1 - 0.55 * k); // (the haze is the sky's own edge, so the sea ends in it)
+      orbit.update(E.camera, up, dt);
+      if (f) (f.near = 260 + up * (1.6 + 0.9 * orbit.k)), (f.far = 2300 + up * (5 + 6 * k)), f.color.copy(haze).multiplyScalar(1 - 0.55 * k).lerp(edge, orbit.k); // (the haze is the sky's own edge, so the sea ends in it; from space the air's blue line)
+      if (f) f.far += (11000 - f.far) * orbit.k;
       E.scene.backgroundIntensity = 1 - 0.55 * k;
-      const near = up > 90 ? 1 : 0.25; // (high up nothing is that close, and the far sea and its bed need telling apart)
+      const near = aboard ? 0.3 : up > 90 ? 1 : 0.25; // (high up nothing is that close, and the far sea and its bed need telling apart; but the ship's own walls are close)
       if (cam.near !== near) (cam.near = near), cam.updateProjectionMatrix();
       light.update(dt, focus);
     },
-    dispose: () => light.dispose(),
+    orbit,
+    dispose: () => (orbit.dispose(), light.dispose()),
   };
 }
 
@@ -111,12 +116,12 @@ export function royaleGround(map, { low = false } = {}) {
       sh.vertexShader = sh.vertexShader.replace("attribute float aRd;", "").replace("vRd = aRd;", "vRd = 400.0;");
       sh.fragmentShader = fairDice(sh.fragmentShader)
         .replace("#include <common>", "#include <common>\nuniform sampler2D uPlan, uT, uC, uG, uMask; uniform float uPlanM; uniform vec4 uCity[2]; float gLaid = 0.0, gLaidR = 0.85;")
-        .replace("void main() {", `void main() {\n${mask.cut("vG")}\nif (vG.y < ${(map.SEA_Y - 5).toFixed(1)} && cameraPosition.y > 90.0) discard; // (from up there the sea hides its bed)\n`)
+        .replace("void main() {", `void main() {\n${mask.cut("vG", "clamp((cameraPosition.y - 60.0) * 0.02, 0.0, 8.0)")}\nif (vG.y < ${(map.SEA_Y - 5).toFixed(1)} && cameraPosition.y > 90.0) discard; // (from up there the sea hides its bed)\n`)
         .replace("diffuseColor.rgb = c;", LAID)
         .replace("gWet * (1.0 - gRock * 0.5));", "gWet * (1.0 - gRock * 0.5)); roughnessFactor = mix(roughnessFactor, gLaidR, gLaid);")
         .replace("* (1.0 - 0.75 * gWet);\n", "* (1.0 - 0.75 * gWet) * (1.0 - gLaid);\n");
     };
-    m.customProgramCacheKey = () => `royaleGround3:${level}:${low}`;
+    m.customProgramCacheKey = () => `royaleGround4:${level}:${low}`;
     made.push(m);
     return m;
   };

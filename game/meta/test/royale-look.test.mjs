@@ -81,14 +81,36 @@ const { DROP } = await import("../../public/js/meta/royale/rules.js");
 /** Every mesh in it is sound. → [triangles, meshes, its box] */
 const model = (o, reach, what) => { let tris = 0, n = 0; o.updateMatrixWorld(true), o.traverse((m) => { if (m.isMesh) (tris += sound(m.geometry, reach, what)), n++; }); return [tris, n, new THREE.Box3().setFromObject(o)]; };
 
-test("royale look: the rocket, on a computer and a phone, its deck where the server has you", () => {
+test("royale look: the ship, on a computer and a phone: its glass floor where the server has you, its hatch open over nothing", async () => {
+  const { G, rim, wide } = await import("../../public/js/meta/royale/gondola.js"), { inHall } = await import("../../public/js/meta/royale/cabin.js");
   const [big, n, box] = model(buildRocket(), 60, "rocket"), [small, m] = model(buildRocket({ low: true }), 60, "rocket on a phone");
-  assert.ok(n <= 16 && m <= 16 && small < big && big < 120000, `${n} meshes, ${big} triangles; a phone ${m}, ${small}`);
+  assert.ok(n <= 20 && m <= 20 && small < big && big < 130000 && small < 80000, `${n} meshes, ${big} triangles; a phone ${m}, ${small}`);
   assert.ok(box.max.z > 28 && box.max.z < 33 && box.max.x < 13, "its size");
-  const at = new THREE.Raycaster(new THREE.Vector3(1.27, DROP.deckY + 3, -3.3), new THREE.Vector3(0, -1, 0)), r = buildRocket({ low: true });
-  r.updateMatrixWorld(true);
-  const hit = at.intersectObject(r, true)[0];
-  assert.ok(Math.abs(hit.point.y - DROP.deckY) < 0.05, `the planks are at ${hit.point.y}, you stand at ${DROP.deckY}`);
+  for (const low of [false, true]) {
+    const r = buildRocket({ low });
+    r.updateMatrixWorld(true);
+    const under = (x, z) => new THREE.Raycaster(new THREE.Vector3(x, DROP.deckY + 1.5, z), new THREE.Vector3(0, -1, 0)).intersectObject(r, true).filter((h) => h.object.visible && h.object.parent.visible);
+    // under you, and under everyone aboard: the glass, where the server has your feet; and nothing solid under the middle
+    for (const [x, z] of [[G.you.x, G.you.z], ...G.crew]) { const h = under(x, z); assert.ok(h.length && Math.abs(h[0].point.y - DROP.deckY) < 0.05, `a floor at ${x}, ${z}: ${h[0]?.point.y}`); }
+    for (const [x, z] of [[0, 1], [-1.5, 3], [2.4, 6.6], [0, 8.4], [0.4, 11.5]]) assert.deepEqual(under(x, z).filter((h) => h.object.material.name !== "royale-pane"), [], `only glass between you and the island at ${x}, ${z}`);
+    // the hatch: glass while it's shut, nothing at all once it's open
+    r.userData.hatch(0, 0), r.updateMatrixWorld(true);
+    assert.ok(under(G.hatch.x + 0.4, G.hatch.z).length > 0, "shut");
+    r.userData.hatch(1, 0), r.updateMatrixWorld(true);
+    assert.equal(under(G.hatch.x + 0.4, G.hatch.z).length, 0, "open");
+  }
+  // everyone aboard stands inside its glass; and wherever a lens is asked for, it hangs inside too
+  for (const [x, z] of G.crew) assert.ok(Math.abs(x) < wide(1) && z > G.back + 1 && (z <= G.nose || Math.hypot(x / G.half[0], (z - G.nose) / (G.tip[0] - G.nose)) < 0.93), `${x}, ${z}`);
+  for (let i = 0; i < 400; i++) { const v = inHall(new THREE.Vector3((i % 20) - 10, G.floor + (i % 7), (i % 41) - 15)); assert.ok(Math.abs(v.x) < G.half[1] && v.z > G.back && v.z < G.tip[1] && v.y < G.top, `a lens at ${v.toArray()}`); }
+  assert.deepEqual(rim(0, 4, 14).map(Math.round), [-4, G.back]);
+});
+
+test("royale look: space: the sea bends away past the island, never under it, and its edge lies lower the higher you are", async () => {
+  const { BEND, bendAt, edgeAt } = await import("../../public/js/meta/royale/orbit.js"), M = createIsland(7, CAT);
+  let far = 0;
+  for (let a = 0; a < 360; a += 3) far = Math.max(far, M.coastR((a * Math.PI) / 180));
+  assert.ok(far < BEND.from + 60 && bendAt(far) < 0.5, `the shore (${far.toFixed(0)} m) stays level`);
+  assert.ok(bendAt(6000) > 800 && edgeAt(1490) > edgeAt(700) && edgeAt(1490) > 0.35 && edgeAt(1490) < 0.7, `the edge ${edgeAt(1490).toFixed(2)} rad down`);
 });
 
 test("royale look: the wing, yours and everyone's", () => {

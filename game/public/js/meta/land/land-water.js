@@ -77,9 +77,13 @@ const VERT = /* glsl */ `
   varying vec3 vDeep;
   varying vec2 vShore;
   varying vec2 vFlow;
+  uniform vec4 uBend; // (a world that curves, seen from far up: its middle x, z, where it starts, how much; 0: flat)
   #include <fog_pars_vertex>
   void main() {
     vec4 wp = modelMatrix * vec4(position, 1.0);
+    #ifdef SEA
+    float past = max(0.0, length(wp.xz - uBend.xy) - uBend.z); wp.y -= past * past * uBend.w;
+    #endif
     vW = wp.xyz;
     #ifdef SEA
     vShallow = vec3(0.0); vDeep = vec3(0.0); vShore = vec2(30.0); vFlow = vec2(0.0);
@@ -212,6 +216,7 @@ export function createWaterLook({ renderer, scene, camera, meta, farMesh = null,
     uOpen: { value: 0 },
     uLight: { value: 1 },
     uDetail: { value: 1 },
+    uBend: { value: new THREE.Vector4() },
   };
   const fogU = THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
   const mats = [];
@@ -295,6 +300,7 @@ export function createWaterLook({ renderer, scene, camera, meta, farMesh = null,
       U.uSunCol.value.copy(SUN_COL).multiplyScalar(Math.max(0, Math.min(1, (st.sunDir.y + 0.03) / 0.08)));
       U.uSkyLo.value.copy(st.horizon);
       U.uSkyHi.value.copy(st.zenith);
+      if (st.bend) U.uBend.value.set(st.bend.x, st.bend.z, st.bend.from, st.bend.k);
       U.uLight.value = 0.32 + 0.68 * Math.max(0, Math.min(1, st.day ?? 1)) + 0.12 * (st.twilight ?? 0);
     }
     // the sky in the water now and then (at once at first, and soon after a long trip: a waystone, a flight)

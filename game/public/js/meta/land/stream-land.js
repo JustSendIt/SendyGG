@@ -76,9 +76,18 @@ const NOISE_GLSL = `
 float lhash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float lnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(lhash(i), lhash(i + vec2(1.0, 0.0)), f.x), mix(lhash(i + vec2(0.0, 1.0)), lhash(i + vec2(1.0, 1.0)), f.x), f.y); }`;
-/** A level's cut: nothing of it drawn where a finer piece lies over it (v: its world place in the shader). */
-const maskCut = (level, CW, v = "vTW") => level < 2
-  ? `vec2 mc = floor(${v}.xz / ${NEAR.size.toFixed(1)});
+/**
+ * A level's cut: nothing of it drawn where a finer piece lies over it (v: its world place in the shader). lap: how far
+ * (m, in the shader's words) it still reaches in under that piece, for a land seen from high up, where the step between
+ * the two would open as a crack.
+ */
+const maskCut = (level, CW, v = "vTW", lap = null) => level < 2
+  ? lap ? `float lap = ${lap}, lv = 255.0;
+        for (int k = 0; k < 4; k++) {
+          vec2 mc = floor((${v}.xz + lap * vec2(k < 2 ? -1.0 : 1.0, k == 0 || k == 2 ? -1.0 : 1.0)) / ${NEAR.size.toFixed(1)});
+          lv = min(lv, (mc.x < 0.0 || mc.y < 0.0 || mc.x >= ${CW.toFixed(1)} || mc.y >= ${CW.toFixed(1)}) ? 0.0 : texture2D(uMask, (mc + 0.5) / ${CW.toFixed(1)}).r * 255.0);
+        }
+        if (lv > ${level}.5) discard;` : `vec2 mc = floor(${v}.xz / ${NEAR.size.toFixed(1)});
         float lv = (mc.x < 0.0 || mc.y < 0.0 || mc.x >= ${CW.toFixed(1)} || mc.y >= ${CW.toFixed(1)}) ? 0.0 : texture2D(uMask, (mc + 0.5) / ${CW.toFixed(1)}).r * 255.0;
         if (lv > ${level}.5) discard;`
   : "";
@@ -130,8 +139,8 @@ export function createStreamLand({ scene, meta, A, ground, phone = false, terrai
   maskTex.unpackAlignment = 1;
   maskTex.needsUpdate = true;
   const mask = { uniform: { value: maskTex } };
-  // (a land may bring its own ground: T.material(level, { uMask, cut(v) }), its cut at the top of the shader's main)
-  const groundOf = (l) => T.material?.(l, { uMask: mask.uniform, cut: (v) => maskCut(l, CW, v) }) ?? groundMaterial(l, mask, T, CW);
+  // (a land may bring its own ground: T.material(level, { uMask, cut(v, lap) }), its cut at the top of the shader's main)
+  const groundOf = (l) => T.material?.(l, { uMask: mask.uniform, cut: (v, lap) => maskCut(l, CW, v, lap) }) ?? groundMaterial(l, mask, T, CW);
   const MATS = { 0: groundOf(0), 1: groundOf(1), 2: groundOf(2) };
 
   /* ---------- pieces ---------- */
