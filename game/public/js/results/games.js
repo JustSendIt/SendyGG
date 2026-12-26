@@ -4,7 +4,7 @@
 // finishing order (a race, a golf party) says `order: "finish"`, and a round played alone `solo`: Sendy's celebration
 // reads them (rank.js celebrationOf: a podium is only a podium where there was a field to beat).
 //   colosseumSheet(res, { you })   sportsSheet(over, { you, members, rules })   golfSheet(view, { you })
-//   racingSheet(last, { you, members })   surfingSheet(last, { you, members })   circuitSheet(race, { you })
+//   racingSheet(last, { you, members })   surfingSheet(last, { you, members })   climbingSheet(last, { you, members, wallName })   circuitSheet(race, { you })
 import { MODES, TEAMS } from "../meta/colosseum/rules.js";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -141,6 +141,28 @@ export function surfingSheet(last, { you = null, members = [], spotName = "" } =
   });
   const mine = rows.find((r) => r.you);
   return { emoji: "🏄", title: mine ? (mine.winner ? "You win! 🏆" : `You finished ${ordinal(mine.place)}`) : "Heat over", sub: `${spotName ? `${spotName} · ` : ""}${{ heat: "your best two waves count", jam: "every wave counts", tubes: "the most seconds in the tube", airs: "your best three airs" }[last.format] ?? ""}`, rows, order: "finish" };
+}
+
+/**
+ * A Send Climbing race's end (climbing.mjs endRace: last.rows [{ id, name, place, done (s, or null), best (m), npc, late,
+ * left, xp }]): the order by time, then by height; each one's time up, or how far they got.
+ */
+export function climbingSheet(last, { you = null, members = [], wallName = "" } = {}) {
+  const look = (id) => members.find((m) => m.id === id)?.sendling ?? null, first = last.rows.find((r) => r.done != null);
+  const rows = last.rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    you: r.id === you,
+    winner: r.id === last.winner,
+    place: r.place,
+    npc: Boolean(r.npc),
+    look: lookOf(look(r.id)),
+    main: r.done != null ? fmtMs(r.done * 1000) : `${Math.round(r.best)} m`,
+    detail: [r.done != null ? (r === first ? "first to the bell" : `+${(r.done - first.done).toFixed(2)} s`) : r.left ? "" : "didn't reach the top", r.late ? "came in late" : "", r.left ? "left the race" : ""].filter(Boolean).join(" · "),
+    xp: r.xp ?? 0,
+  }));
+  const mine = rows.find((r) => r.you);
+  return { emoji: "🧗", title: mine ? (mine.winner ? "You win! 🏆" : `You finished ${ordinal(mine.place)}`) : "Race over", sub: `${wallName ? `${wallName} · ` : ""}first to the bell takes it`, rows, order: "finish" };
 }
 
 /**

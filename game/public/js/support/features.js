@@ -41,6 +41,7 @@ const GAMES = [
   ["racing", "🏎️", "Send Racing", "/racing"],
   ["skiing", "🎿", "Send Skiing", "/skiing"],
   ["surfing", "🏄", "Send Surfing", "/surfing"],
+  ["climbing", "🧗", "Send Climbing", "/climbing"],
   ["colosseum", "⚔️", "The Send Colosseum", "/colosseum"],
   ["royale", "🪂", "Send Royale", "/royale"],
   ["skate", "🛹", "Send Skate Park", "/skate"],

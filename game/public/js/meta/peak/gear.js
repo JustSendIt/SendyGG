@@ -37,7 +37,9 @@ const rgb = (hex) => {
 export const PEAK_GEAR = { helmet: "#ff2bd6", harness: "#00e5ff", shoes: "#ffb340", chalk: "#9ee81f", container: "#141a12", canopy: ["#ff2bd6", "#00e5ff", "#9ee81f"], wingsuit: "#ff8a3d" };
 
 const SIDE = { L: -1, R: 1 };
-export function createPeakGear(avatar) {
+/** colors: the gear's own in place of PEAK_GEAR's (a game's kit). bare: no helmet (a race up a wall: your own head and what you wear on it). stretch: how long an arm may grow at full reach. */
+export function createPeakGear(avatar, { colors = null, bare = false, stretch = 1.45 } = {}) {
+  const GEAR = { ...PEAK_GEAR, ...colors };
   const root = avatar.root;
   let F = null, built = false;
   const climbG = new THREE.Group(), baseG = new THREE.Group(), wingG = new THREE.Group();
@@ -69,7 +71,7 @@ export function createPeakGear(avatar) {
     const cellGeo = new THREE.ExtrudeGeometry(foil, { depth: w * 0.98, bevelEnabled: false, curveSegments: 6 }).rotateY(Math.PI / 2).translate(-w * 0.49, 0, 0);
     for (let i = 0; i < n; i++) {
       const a = ((i + 0.5) / n - 0.5) * (span / R); // its angle round the arc
-      const m = new THREE.Mesh(cellGeo, mat(PEAK_GEAR.canopy[i % 3], "fabric"));
+      const m = new THREE.Mesh(cellGeo, mat(GEAR.canopy[i % 3], "fabric"));
       m.position.set(Math.sin(a) * R, Math.cos(a) * R - R, 0);
       m.rotation.z = -a;
       m.castShadow = true;
@@ -117,8 +119,8 @@ export function createPeakGear(avatar) {
     const loopPts = (y, off) => Array.from({ length: 48 }, (_, i) => F.Q((i / 48) * TAU - Math.PI, y, off));
     const tube = (pts, r, m, closed = false) => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed, "centripetal"), Math.max(24, pts.length * 3), r / u, 6, closed), m);
     // --- the harness ---
-    climbG.add(tube(loopPts(waist, 0.012), 0.024, mat(PEAK_GEAR.harness), true));
-    const belay = new THREE.Mesh(new THREE.TorusGeometry(0.045 / u, 0.012 / u, 6, 16), mat(PEAK_GEAR.harness));
+    climbG.add(tube(loopPts(waist, 0.012), 0.024, mat(GEAR.harness), true));
+    const belay = new THREE.Mesh(new THREE.TorusGeometry(0.045 / u, 0.012 / u, 6, 16), mat(GEAR.harness));
     belay.position.copy(F.Q(0, waist - 0.04 / u, 0.04));
     climbG.add(belay);
     // quickdraws on the gear loops: two biners and a dogbone each, three a side
@@ -128,7 +130,7 @@ export function createPeakGear(avatar) {
         const qd = new THREE.Group();
         const biner = new THREE.Mesh(new THREE.TorusGeometry(0.022 / u, 0.005 / u, 5, 12), mat("#c0c7d2", "metal"));
         biner.scale.y = 1.5;
-        const bone = new THREE.Mesh(new THREE.BoxGeometry(0.018 / u, 0.07 / u, 0.008 / u), mat(PEAK_GEAR.canopy[k]));
+        const bone = new THREE.Mesh(new THREE.BoxGeometry(0.018 / u, 0.07 / u, 0.008 / u), mat(GEAR.canopy[k]));
         bone.position.y = -0.05 / u;
         const b2 = biner.clone();
         b2.position.y = -0.1 / u;
@@ -139,7 +141,7 @@ export function createPeakGear(avatar) {
       }
     // the chalk bag at the back, its chalk showing
     const bag = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.055 / u, 0.05 / u, 0.11 / u, 14), mat(PEAK_GEAR.chalk));
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.055 / u, 0.05 / u, 0.11 / u, 14), mat(GEAR.chalk));
     const top = new THREE.Mesh(new THREE.CircleGeometry(0.05 / u, 14).rotateX(-Math.PI / 2), mat("#f8f8f2"));
     top.position.y = 0.056 / u;
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.055 / u, 0.01 / u, 6, 16).rotateX(Math.PI / 2), mat("#eeeeee"));
@@ -149,7 +151,7 @@ export function createPeakGear(avatar) {
     climbG.add(bag);
     // the helmet: the body over its rim pushed out 3 cm, a headlamp at the front
     const hMesh = new THREE.Mesh(
-      overSurface(F, F.body, { thick: () => 0.028, paint: () => rgb(PEAK_GEAR.helmet), keep: (c) => c.y > F.rim(Math.atan2(c.x - F.cx, c.z - F.cz)) - 0.01 / u }),
+      overSurface(F, F.body, { thick: () => 0.028, paint: () => rgb(GEAR.helmet), keep: (c) => c.y > F.rim(Math.atan2(c.x - F.cx, c.z - F.cz)) - 0.01 / u }),
       wearMat("hard"),
     );
     hMesh.castShadow = true;
@@ -167,12 +169,12 @@ export function createPeakGear(avatar) {
       const hi = box.max.y, lo = box.min.y, isFoot = F.feet.includes(m);
       if (!isFoot && F.legs.includes(m)) {
         const r = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2 + 0.012 / u;
-        const loop = new THREE.Mesh(new THREE.TorusGeometry(r, 0.014 / u, 6, 18).rotateX(Math.PI / 2), mat(PEAK_GEAR.harness));
+        const loop = new THREE.Mesh(new THREE.TorusGeometry(r, 0.014 / u, 6, 18).rotateX(Math.PI / 2), mat(GEAR.harness));
         loop.position.set((box.min.x + box.max.x) / 2, Math.min(hi, waist) - 0.03 / u, (box.min.z + box.max.z) / 2);
         climbG.add(loop);
       }
       const cut = lo + (hi - lo) * (isFoot ? 1 : 0.38), rand = lo + (hi - lo) * (isFoot ? 0.35 : 0.12);
-      const g = overSurface(F, m, { thick: () => 0.012, paint: (v) => (v.y < rand ? [0.08, 0.08, 0.09] : rgb(PEAK_GEAR.shoes)), keep: (c) => c.y < cut, M: Mx });
+      const g = overSurface(F, m, { thick: () => 0.012, paint: (v) => (v.y < rand ? [0.08, 0.08, 0.09] : rgb(GEAR.shoes)), keep: (c) => c.y < cut, M: Mx });
       const shoe = new THREE.Mesh(g, wearMat("cloth"));
       shoe.castShadow = true;
       legGear.push([shoe, m]);
@@ -180,7 +182,7 @@ export function createPeakGear(avatar) {
     // --- BASE: the container on the back (a pillow over the body there), its straps, the pilot chute's handle ---
     {
       const ya = F.y0 + 0.26 * H, yb = F.y0 + 0.72 * H, nu = 16, nv = 14, pts = [], ix = [], cols = [];
-      const c0 = rgb(PEAK_GEAR.container), c1 = rgb("#ff2bd6");
+      const c0 = rgb(GEAR.container), c1 = rgb("#ff2bd6");
       for (let j = 0; j <= nv; j++)
         for (let i = 0; i <= nu; i++) {
           const su = i / nu, sv = j / nv, th = Math.PI + (su - 0.5) * 1.7, y = ya + (yb - ya) * sv;
@@ -219,7 +221,7 @@ export function createPeakGear(avatar) {
     }
     // --- a wingsuit's wings: shoulder to hip each side, and between the legs ---
     {
-      const W = mat(PEAK_GEAR.wingsuit, "fabric"), sh = F.y0 + 0.62 * H, hip = F.y0 + 0.1 * H;
+      const W = mat(GEAR.wingsuit, "fabric"), sh = F.y0 + 0.62 * H, hip = F.y0 + 0.1 * H;
       for (const s of [-1, 1]) {
         const a = F.Q(s * Math.PI / 2, sh, 0.01), b = F.Q(s * Math.PI / 2, hip, 0.01);
         const tip = a.clone().add(new THREE.Vector3(s * 0.42 / u, -0.04 / u, -0.06 / u));
@@ -253,7 +255,7 @@ export function createPeakGear(avatar) {
       }
     };
     put(legGear, climb);
-    put(helmet, climb || base); // (a helmet for BASE too)
+    put(helmet, !bare && (climb || base)); // (a helmet for BASE too)
     if (!base) {
       can.visible = pilot.visible = bridle.visible = false;
       if (pilotHandle) pilotHandle.visible = true;
@@ -288,7 +290,7 @@ export function createPeakGear(avatar) {
       const far = va.copy(p).sub(vw).length();
       aim(n, va, s);
       // the arm reaches for its hold: a little longer at full stretch, bent (shorter) close in, the mitten on the rock
-      if (s && armLen) node.scale.setScalar(1).setX(Math.max(0.82, Math.min(1.45, far / armLen)));
+      if (s && armLen) node.scale.setScalar(1).setX(Math.max(0.82, Math.min(stretch, far / armLen)));
     }
   }
   /** In freefall: belly to earth (0) the box position, tracking (1) arms back along you, legs straight. */

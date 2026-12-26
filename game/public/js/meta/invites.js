@@ -331,7 +331,7 @@ export async function findParty(raw) {
 }
 /** A party server's `elsewhere` (a code another game's): that game's page for it. */
 export function elsewhereHref(m) {
-  const word = ["golf", "colosseum", "racing", "skiing", "surfing", "royale", "skate", "tournaments"].includes(m.page) ? m.page : SPORT_PAGES[m.sport ?? m.page] ?? null;
+  const word = ["golf", "colosseum", "racing", "skiing", "surfing", "climbing", "royale", "skate", "tournaments"].includes(m.page) ? m.page : SPORT_PAGES[m.sport ?? m.page] ?? null;
   return word ? `/${word}?party=${m.code}` : null;
 }
 /** Shares a party's link: a phone's share sheet, else the clipboard, else the link in words. */
@@ -393,7 +393,7 @@ export function openJoinParty() {
     "div",
     { class: "inv-panel", role: "dialog", "aria-modal": "true", "aria-label": "Join a party" },
     el("div", { class: "inv-head" }, el("h2", {}, `${ICON.joinparty} Join a party`), el("button", { class: "inv-b sm", type: "button", "aria-label": "Close", "data-tip": "Close (Esc)", onclick: close }, "✕")),
-    el("p", { class: "inv-dim" }, "Type a party's code, or paste its link: Send Golf, any Send Sports game, Send Racing, Send Skiing, Send Surfing, Send Royale or the Colosseum. You go straight to its room."),
+    el("p", { class: "inv-dim" }, "Type a party's code, or paste its link: Send Golf, any Send Sports game, Send Racing, Send Skiing, Send Surfing, Send Climbing, Send Royale or the Colosseum. You go straight to its room."),
     box,
   );
   const back = el("div", { class: "inv-pick", onclick: (e) => e.target === back && close() }, panel);

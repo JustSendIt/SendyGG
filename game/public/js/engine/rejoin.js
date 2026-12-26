@@ -201,7 +201,7 @@ function drawBar(g) {
   css();
   bar?.remove();
   bar = document.createElement("div");
-  bar.className = `rj-bar${document.querySelector("#sports, #racing, #skiing, #surfing, #golf") ? " up" : ""}`;
+  bar.className = `rj-bar${document.querySelector("#sports, #racing, #skiing, #surfing, #climbing, #golf") ? " up" : ""}`;
   bar.dataset.code = g.code;
   bar.setAttribute("role", "status");
   const text = Object.assign(document.createElement("span"), { textContent: `${g.emoji} Your ${g.name} is still on` });

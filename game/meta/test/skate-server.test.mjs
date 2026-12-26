@@ -179,7 +179,7 @@ test("skate server: wired like the other game servers (its socket, its frames, i
   const index = read("meta/index.mjs");
   assert.match(index, /skate = createSkate\(\{[^\n]*\bscore\b[^\n]*codeTaken: takenBut\("skate"\)/);
   assert.match(index, /const holds = \{[^}]*skate: \(c\) => skate\?\.has\(c\)/, "the one list every other game asks");
-  for (const game of ["sports", "golf", "colosseum", "racing", "skiing", "royale", "surfing", "tournaments"]) assert.ok(index.includes(`takenBut("${game}")`), `${game} asks it`);
+  for (const game of ["sports", "golf", "colosseum", "racing", "skiing", "royale", "surfing", "climbing", "tournaments"]) assert.ok(index.includes(`takenBut("${game}")`), `${game} asks it`);
   assert.ok(GAME_SOCKETS.has("/api/rh/skate"));
   assert.match(read("server.mjs"), /!GAME_SOCKETS\.has\(url\.pathname\)/);
 });

@@ -64,6 +64,7 @@ import { golfRoute } from "./golf.mjs";
 import { kitRoute } from "./kitworlds.mjs";
 import { racingRoute } from "./racing.mjs";
 import { surfingRoute } from "./surfing.mjs";
+import { climbingRoute } from "./climbing.mjs";
 import { skiingRoute } from "./skiing.mjs";
 import { REGIONS } from "./world.mjs";
 import { islandOf } from "../public/js/meta/worlds.js";
@@ -119,6 +120,7 @@ export async function metaRoute(m, req, res, url) {
   if (await racingRoute(m, req, res, url, who)) return true;
   if (await skiingRoute(m, req, res, url, who)) return true;
   if (await surfingRoute(m, req, res, url, who)) return true;
+  if (await climbingRoute(m, req, res, url, who)) return true;
   if ((await kitRoute(m, req, res, url, who)) !== false) return true;
   const gf = await golfRoute(m, req, res, url, who);
   if (gf !== false) return gf;

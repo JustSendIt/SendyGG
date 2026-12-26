@@ -284,6 +284,7 @@ export const LIMIT = {
   racingGuests: "Send Racing's parties, the guests' share",
   skiingGuests: "Send Skiing's parties, the guests' share",
   surfingGuests: "Send Surfing's parties, the guests' share",
+  climbingGuests: "Send Climbing's parties, the guests' share",
 };
 export const REFUSALS = refusalTally();
 export const noteRefusal = (name) => REFUSALS.note(name);

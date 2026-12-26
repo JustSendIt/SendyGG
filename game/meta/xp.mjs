@@ -73,6 +73,7 @@ export const SCORE_XP = Object.freeze({
   racingLap: { xp: 8, cap: 15, what: "a lap of a Send Racing race (racing.mjs)" },
   skiingRun: { xp: 12, cap: 12, what: "a run finished in a Send Skiing race (skiing.mjs)" },
   surfingWave: { xp: 8, cap: 15, what: "a wave of 5 or better in a Send Surfing heat (surfing.mjs)" },
+  climbTop: { xp: 12, cap: 12, what: "a wall climbed to the top in a Send Climbing race (climbing.mjs)" },
   royaleMatch: { xp: 20, cap: 6, what: "a Send Royale match played (royale.mjs)" },
   royaleWin: { xp: 60, cap: 3, what: "a Send Royale match won: the last one, or team, standing (royale.mjs)" },
   arenaMatch: { xp: 12, cap: 8, what: "a Send Royale Arenas match played (royale.mjs)" },

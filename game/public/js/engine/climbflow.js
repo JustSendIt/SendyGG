@@ -25,6 +25,7 @@
 //   lip(a, y0, y1)     a ledge's edge (or the top) between those heights: { y, top } | null
 //   floor(a, y)        what's under your feet there (you step down onto it)
 //   pace, round        (optional) how fast this wall goes (1), m round a blank you're taken by yourself (FLOW.round)
+//   spring, g          (optional, the Moon) how much further a leap goes (1), gravity (1)
 import { pin, lerp } from "../helpers.js";
 
 export const FLOW = {
@@ -146,10 +147,13 @@ function rockAt(wall, a, y) {
 /** Where a leap from here the way (dx, dy) lands: the furthest good rock within reach, along it or a little aside. */
 export function leapTo(c, dx, dy, wall) {
   const m = Math.hypot(dx, dy) || 1, ux = dx / m, uy = dy / m, k = wall.k(c.a, c.y);
-  const far = Math.hypot(ux * FLOW.leap.side, uy * FLOW.leap.max) * (0.72 + 0.28 * Math.min(1, c.grip * 2.5));
-  // is there a gap on the way? then the near side of it is no landing: the first rock past it is
+  const J = wall.spring ?? 1, far = Math.hypot(ux * FLOW.leap.side, uy * FLOW.leap.max) * J * (0.72 + 0.28 * Math.min(1, c.grip * 2.5));
+  // is there a gap on the way? then the near side of it is no landing: the first rock past it is (a shelf, with more gap over it)
   let gap = 0;
-  for (let d = 0.3; d < far; d += 0.15) if (!rockAt(wall, c.a + (ux * d) / k, c.y + uy * d)) gap = d;
+  for (let d = 0.3; d < far; d += 0.15) {
+    if (!rockAt(wall, c.a + (ux * d) / k, c.y + uy * d)) gap = d;
+    else if (gap) break;
+  }
   let best = null, bs = -Infinity;
   for (let d = Math.max(FLOW.leap.min, gap + 0.1); d <= far + 1e-6; d += 0.15)
     for (const s of [0, 0.3, -0.3, 0.6, -0.6]) {
@@ -281,7 +285,7 @@ function one(c, dt, input, wall, ev) {
     return;
   }
   if (c.phase === "fall") {
-    c.vy = Math.max(-FLOW.fall.vMax, c.vy - FLOW.fall.g * dt);
+    c.vy = Math.max(-FLOW.fall.vMax * Math.sqrt(wall.g ?? 1), c.vy - FLOW.fall.g * (wall.g ?? 1) * dt);
     c.va *= 1 - dt;
     const k = wall.k(c.a, c.y);
     c.a += (c.va * dt) / k;
@@ -356,7 +360,7 @@ function leap(c, ix, iy, wall, ev) {
   c.leaps++;
   const d = Math.hypot((to.a - c.a) * k, to.y - c.y);
   c.phase = "leap";
-  c.leap = { a0: c.a, y0: c.y, a1: to.a, y1: to.y, T: pin(d / L.v, L.tMin, L.tMax), pressed: null };
+  c.leap = { a0: c.a, y0: c.y, a1: to.a, y1: to.y, T: pin(d / L.v, L.tMin, L.tMax) * (wall.spring ?? 1) ** 0.5, pressed: null };
   ev.push("leap");
 }
 /** Something knocks you off (falling rock, a gust): (va, vy) m/s, and down you go till your hands find rock again. */

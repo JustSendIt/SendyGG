@@ -7,8 +7,8 @@ export const WAITING = "Connecting… try again in a moment.";
 export const SURF_AWAY = "The surf isn't answering right now, though the rest of the game is. Try again in a few minutes.";
 export const NO_LINE = "This browser or its network blocks live connections, so heats can't start here. Try another browser or network.";
 
-/** o: { url (another live address of the game), say(words or ""), Socket, tries } */
-export function createReach({ url, say = () => {}, Socket = globalThis.WebSocket, tries = TRIES }) {
+/** o: { url (another live address of the game), away, noLine (the two answers, in the asking game's words: Send Climbing), say(words or ""), Socket, tries } */
+export function createReach({ url, away = SURF_AWAY, noLine = NO_LINE, say = () => {}, Socket = globalThis.WebSocket, tries = TRIES }) {
   let failed = 0, open = false, asked = false, why = "";
   const tell = (w) => w !== why && ((why = w), say(w));
   function knock() {
@@ -21,7 +21,7 @@ export function createReach({ url, say = () => {}, Socket = globalThis.WebSocket
       try {
         s?.close();
       } catch {}
-      if (!open) tell(yes ? SURF_AWAY : NO_LINE);
+      if (!open) tell(yes ? away : noLine);
     };
     const timer = setTimeout(() => answer(false), KNOCK_MS);
     try {

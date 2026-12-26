@@ -1033,7 +1033,7 @@ test("skiing: one code space with the other games; a code that's another game's 
     const index = read("meta/index.mjs");
     assert.match(index, /skiing = createSkiing\(\{[^\n]*codeTaken: takenBut\("skiing"\)/);
     assert.match(index, /const holds = \{[^}]*skiing: \(c\) => skiing\?\.has\(c\)/, "the one list every other game asks");
-    assert.match(index, /partyPeek\(\{ golf, sports, racing, skiing, colosseum, royale, skate, surfing, tournaments \}\)/);
+    assert.match(index, /partyPeek\(\{ golf, sports, racing, skiing, colosseum, royale, skate, surfing, climbing, tournaments \}\)/);
     assert.ok(GAME_SOCKETS.has("/api/rh/skiing"));
   } finally {
     env.st?.close();

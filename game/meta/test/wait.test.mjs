@@ -108,5 +108,5 @@ test("a page in the middle of something is never reloaded: a game's own page, or
   playing(false);
   // everything in the world with a beginning and an end says so
   for (const f of ["circuit/index.js", "ski/index.js", "peak/index.js", "jetski/course.js", "surf/index.js", "land/rooms-3d.js", "land/rooms/legends.js", "combat/index.js"]) assert.match(readFileSync(new URL(`../../public/js/meta/${f}`, import.meta.url), "utf8"), /busyWhile\(/, f);
-  for (const f of ["golf", "sports", "racing", "skiing", "surfing"]) assert.match(readFileSync(new URL(`../../public/js/${f}/main.js`, import.meta.url), "utf8"), /playing\(/, f);
+  for (const f of ["golf", "sports", "racing", "skiing", "surfing", "climbing"]) assert.match(readFileSync(new URL(`../../public/js/${f}/main.js`, import.meta.url), "utf8"), /playing\(/, f);
 });

@@ -42,6 +42,14 @@
   .rs-row { grid-template-columns: 1.6rem 38px 1fr auto; grid-template-areas: "rank face who main" "rank face detail xp"; column-gap: 8px; padding: 7px 8px; }
   .rs-face { width: 38px; height: 38px; }
 }
+/* A phone on its side: the buttons in one row, so the rows have the room, and the Support pair out of the way while it's up. */
+@media (max-height: 480px) and (min-width: 481px) {
+  .rs-sheet { padding: 8px; }
+  .rs-card { padding: 10px 12px; gap: 8px; max-height: calc(100dvh - 16px); }
+  .rs-actions { flex-wrap: nowrap; }
+  .rs-btn { flex: 1 1 0; min-width: 0; padding-inline: 0.4rem; }
+  html:has(.rs-sheet) .sg-dock { display: none; }
+}
 
 /* The game's board (showResults({ board })): beside the results on a wide screen, as tall as the card, its rows
    scrolling inside; on a narrow one behind the head's "🏆 Board" button, in the card's place, with "← Results". */

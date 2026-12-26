@@ -48,7 +48,7 @@ test("the games' pages and the world put their tests' hooks up only through test
       if (h !== "metaPeak") assert.doesNotMatch(s, new RegExp(`(window|globalThis)\\.${h}\\b`), `${f} reads ${h} itself`);
     }
   }
-  for (const [f, h] of [["racing/main.js", "sendRacing"], ["skiing/main.js", "sendSkiing"], ["surfing/main.js", "sendSurfing"], ["sports/main.js", "sendSports"]]) assert.match(src(f), new RegExp(`hookOf\\("${h}"\\)`), f);
+  for (const [f, h] of [["racing/main.js", "sendRacing"], ["skiing/main.js", "sendSkiing"], ["surfing/main.js", "sendSurfing"], ["climbing/main.js", "sendClimbing"], ["sports/main.js", "sendSports"]]) assert.match(src(f), new RegExp(`hookOf\\("${h}"\\)`), f);
 });
 
 test("every autopilot and speed-up asks for a test server", () => {

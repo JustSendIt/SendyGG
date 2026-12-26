@@ -19,6 +19,7 @@ const ENTRIES = {
   "sendgolf/index.html": { js: "public/js/golf/main.js", reads: (s) => CHOSEN.test(s) && /dressAvatar\(av, \{ sendling: look \}/.test(s) },
   "sendracing/index.html": { js: "public/js/racing/main.js", reads: (s) => CHOSEN.test(s) && /wrapVehicle\(root, myWrapKey\)/.test(s) },
   "sendskiing/index.html": { js: "public/js/skiing/main.js", reads: (s) => CHOSEN.test(s) && /dressAvatar\(av, \{ sendling: look \}/.test(s) },
+  "sendclimbing/index.html": { js: "public/js/climbing/main.js", reads: (s) => CHOSEN.test(s) },
   "sendsurfing/index.html": { js: "public/js/surfing/main.js", reads: (s) => CHOSEN.test(s) && /me\?\.dress\?\.\(l\)/.test(s) },
   "sendsports/index.html": { js: "public/js/sports/main.js", reads: (s) => /createLineup\(\)/.test(s) }, // (the room's members, the match's roster: the server's lookOf)
   "sendtournaments/index.html": { js: "public/js/tournaments/main.js", reads: (s) => /createStage\(/.test(s) && /dressAvatar\(p\.av, \{ sendling: s\.look/.test(read("public/js/tournaments/stage.js")) }, // (every seat's: the server's lookOf)

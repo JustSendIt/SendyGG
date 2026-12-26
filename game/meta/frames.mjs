@@ -11,6 +11,7 @@
  *   racing      a move 10 a second                                     60 a second, 600 at once
  *   skiing      a move 10 a second                                     60 a second, 600 at once
  *   surfing     a move 10 a second and a wave now and then            60 a second, 600 at once
+ *   climbing    a move 10 a second                                     60 a second, 600 at once
  *   colosseum   its lobby's buttons only (the fight is the realm's)    30 a second, 240 at once
  *   royale      a move 15 a second and a shot each round fired (≤ 20)  120 a second, 1,800 at once
  *   skate       a move 15 a second and a landed line now and then      60 a second, 600 at once
@@ -23,6 +24,7 @@ export const FRAMES = {
   racing: { perSec: 60, burst: 600 },
   skiing: { perSec: 60, burst: 600 },
   surfing: { perSec: 60, burst: 600 },
+  climbing: { perSec: 60, burst: 600 },
   colosseum: { perSec: 30, burst: 240 },
   royale: { perSec: 120, burst: 1800 },
   skate: { perSec: 60, burst: 600 },

@@ -38,7 +38,7 @@ const TABS = [
   ["diamond", "💎 Diamond"],
 ];
 // (the Playground's portal for @send alone: it's theirs alone on the public game, NET.playground)
-const PORTAL_TO = [["world", "Sendy Universe"], ["playground", "Playground"], ["worlds", "Worlds page"], ["citadel", "The Sendlands"], ["golf", "Send Golf"], ["racing", "Send Racing"], ["skiing", "Send Skiing"], ["surfing", "Send Surfing"], ["robinhoodworld", "Robinhood World"], ["arbitrumworld", "Arbitrum World"]].filter(([w]) => (w !== "playground" || NET.playground) && (w !== "citadel" || NET.ownerLands)); // (and the Sendlands: @send's alone too, the owner 2026-12-15)
+const PORTAL_TO = [["world", "Sendy Universe"], ["playground", "Playground"], ["worlds", "Worlds page"], ["citadel", "The Sendlands"], ["golf", "Send Golf"], ["racing", "Send Racing"], ["skiing", "Send Skiing"], ["surfing", "Send Surfing"], ["climbing", "Send Climbing"], ["robinhoodworld", "Robinhood World"], ["arbitrumworld", "Arbitrum World"]].filter(([w]) => (w !== "playground" || NET.playground) && (w !== "citadel" || NET.ownerLands)); // (and the Sendlands: @send's alone too, the owner 2026-12-15)
 const newId = (taken) => {
   for (;;) {
     const id = Math.random().toString(36).slice(2, 8);

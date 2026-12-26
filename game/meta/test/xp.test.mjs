@@ -323,12 +323,12 @@ test("universe xp: the scores pay a fixed XP up to each kind's daily cap; a gues
 });
 
 test("universe xp: every kind of the table is paid by the module that keeps that score", () => {
-  const src = Object.fromEntries(["rings", "progress", "ski", "golf", "circuit", "sports", "peak", "party", "quirks", "colosseum", "racing", "skiing", "surfing", "royale", "skate", "kitworlds"].map((f) => [f, readFileSync(path.join(HERE, "..", `${f}.mjs`), "utf8")]));
-  const payer = { ring: "rings", star: "progress", skiRun: "ski", skiTrick: "ski", golfRound: "golf", circuitLap: "circuit", sportsWin: "sports", baseJump: "peak", partyCatch: "party", quirkFind: "quirks", huntComplete: "quirks", colosseumMatch: "colosseum", colosseumWin: "colosseum", racingLap: "racing", skiingRun: "skiing", surfingWave: "surfing", royaleMatch: "royale", royaleWin: "royale", arenaMatch: "royale", arenaWin: "royale", skateLine: "skate", skateSession: "skate", skateWin: "skate", kitStep: "kitworlds", kitQuest: "kitworlds" };
+  const src = Object.fromEntries(["rings", "progress", "ski", "golf", "circuit", "sports", "peak", "party", "quirks", "colosseum", "racing", "skiing", "surfing", "climbing", "royale", "skate", "kitworlds"].map((f) => [f, readFileSync(path.join(HERE, "..", `${f}.mjs`), "utf8")]));
+  const payer = { ring: "rings", star: "progress", skiRun: "ski", skiTrick: "ski", golfRound: "golf", circuitLap: "circuit", sportsWin: "sports", baseJump: "peak", partyCatch: "party", quirkFind: "quirks", huntComplete: "quirks", colosseumMatch: "colosseum", colosseumWin: "colosseum", racingLap: "racing", skiingRun: "skiing", surfingWave: "surfing", climbTop: "climbing", royaleMatch: "royale", royaleWin: "royale", arenaMatch: "royale", arenaWin: "royale", skateLine: "skate", skateSession: "skate", skateWin: "skate", kitStep: "kitworlds", kitQuest: "kitworlds" };
   assert.deepEqual(Object.keys(payer).sort(), Object.keys(SCORE_XP).sort(), "every kind has its module");
   for (const [kind, f] of Object.entries(payer)) assert.match(src[f], new RegExp(`score\\([^)]*"${kind}"`), `${f}.mjs pays ${kind}`);
   const index = readFileSync(path.join(HERE, "..", "index.mjs"), "utf8");
-  for (const fn of ["createRingRace", "createProgress", "createSki", "createGolf", "createCircuit", "createSports", "createPeak", "createParties", "createQuirkHunt", "createColosseum", "createRacing", "createSkiing", "createSurfing", "createRoyale", "createSkate", "createKitWorlds"]) assert.match(index, new RegExp(`${fn}\\(\\{[^\\n]*\\bscore\\b`), `${fn} is given the score hook`);
+  for (const fn of ["createRingRace", "createProgress", "createSki", "createGolf", "createCircuit", "createSports", "createPeak", "createParties", "createQuirkHunt", "createColosseum", "createRacing", "createSkiing", "createSurfing", "createClimbing", "createRoyale", "createSkate", "createKitWorlds"]) assert.match(index, new RegExp(`${fn}\\(\\{[^\\n]*\\bscore\\b`), `${fn} is given the score hook`);
 });
 
 test("universe xp: the switch floors every Send ID at the higher of its on-chain level and its save's old level, once", async () => {

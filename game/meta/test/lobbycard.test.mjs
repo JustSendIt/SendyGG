@@ -118,6 +118,7 @@ test("lobby card: every game's lobby and ready room is built on it", () => {
     ["js/racing/main.js", ["racing.lobby", "racing.room"]],
     ["js/skiing/main.js", ["skiing.lobby", "skiing.room"]],
     ["js/surfing/main.js", ["surfing.lobby", "surfing.room"]],
+    ["js/climbing/main.js", ["climbing.lobby", "climbing.room"]],
     ["js/golf/ui.js", ["golf.lobby", "golf.room"]],
   ]) {
     const src = read(file);
@@ -205,7 +206,7 @@ test("every window in the games uses the one focus helper (engine/focus.js): non
   }
   // the sport and racing pages put their cards up through mountCard; golf's, built once, take focus the same way
   assert.match(read("js/sports/main.js"), /const sheet = \(o\) => mountCard\(el\.screen, o\);/);
-  for (const f of ["js/racing/main.js", "js/skiing/main.js", "js/surfing/main.js"]) assert.match(read(f), /mountCard\(el\.screen, \{ \.\.\.o, wrap: "(rc|sf)-lobby" \}\);/, f);
+  for (const f of ["js/racing/main.js", "js/skiing/main.js", "js/surfing/main.js", "js/climbing/main.js"]) assert.match(read(f), /mountCard\(el\.screen, \{ \.\.\.o, wrap: "(rc|sf|cl)-lobby" \}\);/, f);
   assert.match(read("js/golf/ui.js"), /takeFocus\(el\.lobby\);/);
   assert.match(read("js/golf/ui.js"), /takeFocus\(el\.room, \{ main: true \}\);/);
   // Sendy's scene and pop are never made inert by a window that opens under them (the press that skips the scene must land on it)
@@ -239,7 +240,7 @@ test("a party's lock: the host's toggle, \"Locked\" for everyone else, nothing o
   assert.equal(word.onclick, undefined, "not a control");
   // every ready room carries it, and asks the server the way its socket (golf: its POST) takes it
   assert.match(read("js/sports/main.js"), /lockOf\(\{ locked: Rm\.locked, host, onLock: \(on\) => send\(\{ op: "lock", on \}\) \}\)/);
-  for (const f of ["js/racing/main.js", "js/skiing/main.js", "js/surfing/main.js"]) assert.match(read(f), /lockOf\(\{ locked: R\.locked, host, onLock: \(on\) => send\(\{ op: "lock", on \}\) \}\)/, f);
+  for (const f of ["js/racing/main.js", "js/skiing/main.js", "js/surfing/main.js", "js/climbing/main.js"]) assert.match(read(f), /lockOf\(\{ locked: R\.locked, host, onLock: \(on\) => send\(\{ op: "lock", on \}\) \}\)/, f);
   assert.match(read("js/golf/ui.js"), /lockOf\(\{ locked: g\.locked, host: g\.host === me, onLock \}\)/);
   assert.match(read("js/golf/main.js"), /await api\("lock", \{ round: S\.round\.id, token: S\.token, on \}\);/);
   const co = read("js/meta/colosseum/lobby.js");
@@ -258,5 +259,5 @@ test("results sheet: the game's board beside it on a wide screen, behind a butto
   assert.match(sheet, /board = null \}\) \{/);
   assert.match(sheet, /"← Results"/);
   assert.match(sheet, /trapFocus\(el, \{ initial: "\.rs-actions \.rs-btn"/, "the first focus is still Play again, never the board's button");
-  for (const f of ["js/sports/main.js", "js/racing/main.js", "js/skiing/main.js", "js/surfing/main.js", "js/golf/main.js", "js/meta/colosseum/lobby.js"]) assert.match(read(f), /board(: resultsBoard\(\)|: \{|,)/, `${f} gives the results its board`);
+  for (const f of ["js/sports/main.js", "js/racing/main.js", "js/skiing/main.js", "js/surfing/main.js", "js/climbing/main.js", "js/golf/main.js", "js/meta/colosseum/lobby.js"]) assert.match(read(f), /board(: resultsBoard\(\)|: \{|,)/, `${f} gives the results its board`);
 });

@@ -16,7 +16,7 @@ import { resolve } from "../../public/js/routes.js";
 const PUB = path.resolve(import.meta.dirname, "../../public");
 const read = (f) => fs.readFileSync(path.join(PUB, f), "utf8");
 // where sounds are made, by name: sfx.js and its palette, meta/sounds.js, the sports, the Sky Circuit, golf, the realm's fights
-const SOURCES = ["js/sfx.js", "js/engine/audio/palette.js", "js/meta/sounds.js", "js/meta/sports/sound.js", "js/meta/circuit/chips.js", "js/skiing/sound.js", "js/surfing/sound.js", "js/meta/skate/sound.js", "js/golf/main.js", "realm/world3d/sfx.js"].map(read).join("\n");
+const SOURCES = ["js/sfx.js", "js/engine/audio/palette.js", "js/meta/sounds.js", "js/meta/sports/sound.js", "js/meta/circuit/chips.js", "js/skiing/sound.js", "js/surfing/sound.js", "js/climbing/sound.js", "js/meta/skate/sound.js", "js/golf/main.js", "realm/world3d/sfx.js"].map(read).join("\n");
 const defined = (name) => new RegExp(`(^|[\\s{,])${name}:\\s*\\(|"${name}":|define\\("${name}"`, "m").test(SOURCES);
 
 test("every page has music, game sounds that exist and the world around its music", () => {
@@ -53,7 +53,7 @@ test("every document carries the 🔊 (music, game sounds, mute all) and the pag
   const pm = read("js/engine/pagemenu.js");
   assert.match(pm, /audioButton\(\{ className: "ab-corner" \}\)/);
   assert.match(pm, /uiClicks\(\)/);
-  for (const k of ["golf", "racing", "skiing", "surfing", "sports"]) assert.match(html[k], /\/js\/engine\/pagemenu\.js/, k);
+  for (const k of ["golf", "racing", "skiing", "surfing", "climbing", "sports"]) assert.match(html[k], /\/js\/engine\/pagemenu\.js/, k);
   assert.match(read("js/golf/ui.js"), /audioButton\(\{ className: "gf-btn sm" \}\)/);
   // the realm's hub and sea: the corner 🔊 and the clicks
   for (const k of ["hub", "sea"]) assert.match(html[k], /\/js\/engine\/audiobtn\.js\?corner/, k);

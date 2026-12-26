@@ -6,7 +6,7 @@
 //   ♟️ Send Chess      a free board: play Sendy, or two of you on one screen (game/chess/board.js)
 //   🕹️ Send Arcade     the eleven games, from the game server's list (game/sendrh/links.json "arcade"), each opening
 //                      SendRH.com's Arcade in a new tab: they're played with the Send Power on your SendRH.com account
-//   💎 Sendy Universe  this game's own: Send Golf, the sports, Send Racing, Send Skiing, Send Surfing, Send Royale and the Send Colosseum (their own pages)
+//   💎 Sendy Universe  this game's own: Send Golf, the sports, Send Racing, Send Skiing, Send Surfing, Send Climbing, Send Royale and the Send Colosseum (their own pages)
 //   The machine       three reels on the site's 20-stop strip; each spin is a free eth_call
 //                     of the pure rhSpin(seed) with a seed from crypto.getRandomValues
 //   The paytable      the site's lines, their points and their exact chances (rhSpinPaytable)
@@ -88,7 +88,7 @@ export default {
         { id: "spin", label: "🎰 Just Spin It", tip: "Pull the lever: free here, nothing is sent", view: () => h("div.stack", banner, grid(m.station, paytable(), checker())) },
         { id: "chess", label: "♟️ Send Chess", tip: "Play Sendy, or two of you on one screen: free here, nothing is sent", view: () => (setTimeout(() => chess.board.scrollIntoView({ block: "nearest" }), 120), grid(chessStation((chess ??= chessTable())))) },
         { id: "send", label: "🕹️ Send Arcade", tip: "SendRH.com's eleven games, played with the Send Power on your SendRH.com account", view: () => grid(sendArcade()) },
-        { id: "universe", label: "💎 Sendy Universe", tip: "Play each other: Send Golf, the sports, Racing, Skiing, Surfing, Royale and the Colosseum", view: () => grid(universeGames()) },
+        { id: "universe", label: "💎 Sendy Universe", tip: "Play each other: Send Golf, the sports, Racing, Skiing, Surfing, Climbing, Royale and the Colosseum", view: () => grid(universeGames()) },
       ],
       { label: "The Send Arcade's games", start: "spin", cls: "pl-arcade-tabs" },
     );
@@ -382,6 +382,7 @@ const UNIVERSE_GAMES = [
   ["racing", "🏎️", "Send Racing", "Racing · up to 8 on ten tracks round the world, with NPC racers"],
   ["skiing", "🎿", "Send Skiing", "Ski races, park tricks, a ski jump, ice sleds, skating, curling and snow cross · up to 8, with NPCs"],
   ["surfing", "🏄", "Send Surfing", "Surfing · up to 8 on the same waves at ten spots, with tubes, airs and NPC surfers"],
+  ["climbing", "🧗", "Send Climbing", "Climbing races · up to 8 on ten walls, with leaps, falling rocks and NPC climbers"],
   ["colosseum", "⚔️", "The Send Colosseum", "Fights · parties of players and NPCs, rounds, hazards and a board"],
   ["royale", "🪂", "Send Royale", "Battle royale · 100 on a new island, loot, vehicles and a shrinking zone"],
 ];

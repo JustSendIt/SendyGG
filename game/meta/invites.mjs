@@ -36,6 +36,7 @@ import { SPORT_PAGES } from "../public/js/routes.js";
 import { RACING } from "./racing.mjs";
 import { SKIING } from "./skiing.mjs";
 import { SURFING } from "./surfing.mjs";
+import { CLIMBING } from "./climbing.mjs";
 import { MODES } from "../public/js/meta/colosseum/rules.js";
 import { RULES } from "../public/js/meta/sports/rules/index.js";
 
@@ -59,7 +60,7 @@ const lockOf = (room, P) => ({ ...P, taking: P.open && !room.cup, locked: Boolea
  * What a party code holds, from the five party servers' rooms: { game, label, page, accounts, count, max, open } or null.
  * Read only: each server keeps its own rooms (golf.peek; sports, racing, skiing and colosseum's `rooms` maps).
  */
-export function partyPeek({ golf, sports, racing, skiing = null, colosseum, royale = null, skate = null, surfing = null, tournaments = null }) {
+export function partyPeek({ golf, sports, racing, skiing = null, colosseum, royale = null, skate = null, surfing = null, climbing = null, tournaments = null }) {
   return (code) => {
     code = norm(code);
     if (!CODE.test(code)) return null;
@@ -89,6 +90,11 @@ export function partyPeek({ golf, sports, racing, skiing = null, colosseum, roya
     if (W) {
       const seats = [...W.seats.values()], count = seats.length, max = SURFING.max;
       return lockOf(W, { game: "surfing", label: "Send Surfing", page: "/surfing", accounts: ids(seats.map((s) => s.account)), count, max, open: W.phase !== "over" && count < max });
+    }
+    const L = climbing?.rooms?.get(code);
+    if (L) {
+      const seats = [...L.seats.values()], count = seats.length, max = CLIMBING.max;
+      return lockOf(L, { game: "climbing", label: "Send Climbing", page: "/climbing", accounts: ids(seats.map((s) => s.account)), count, max, open: L.phase !== "over" && count < max });
     }
     const G = golf?.peek?.(code);
     if (G) return lockOf(G, { game: "golf", label: "Send Golf", page: "/golf", ...G });
@@ -167,8 +173,8 @@ export function createInvites({ db, peek, bell = null, friends = null, nameOf = 
       const P = peek(c);
       if (!P) fail(404, isCode(c) ? `No party has the code ${c}: check the letters. (A party ends a little while after everyone's left it.)` : CODE_WORDS);
       const why = P.open ? null : P.locked ? "locked" : P.count >= P.max ? "full" : P.game === "golf" ? "finished" : "started";
-      // the Colosseum seats a latecomer in the stands, racing, skiing and surfing a full start's too: they go anyway
-      return { code: c, game: P.game, label: P.label, href: `${P.page}?party=${c}`, count: P.count, max: P.max, open: P.open, why, locked: Boolean(P.locked), watch: !P.open && !P.locked && (P.game === "colosseum" || ((P.game === "racing" || P.game === "skiing" || P.game === "surfing") && why === "full")) };
+      // the Colosseum seats a latecomer in the stands, racing, skiing, surfing and climbing a full start's too: they go anyway
+      return { code: c, game: P.game, label: P.label, href: `${P.page}?party=${c}`, count: P.count, max: P.max, open: P.open, why, locked: Boolean(P.locked), watch: !P.open && !P.locked && (P.game === "colosseum" || ((P.game === "racing" || P.game === "skiing" || P.game === "surfing" || P.game === "climbing") && why === "full")) };
     },
     /** A page's ask: yours still open, newest first; a Send ID on a page now. */
     list(account) {

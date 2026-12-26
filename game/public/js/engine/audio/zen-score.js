@@ -194,8 +194,8 @@ const ALIAS = {
   citadel: "castle", whisperwood: "bamboo", lakes: "lake", meadows: "meadow", hashrock: "stone", gorge: "dojo", spires: "stone",
   wood: "bamboo", hills: "stone", // the Sendlands' catalogue music names (land mode)
   fields: "meadow", woods: "bamboo", docks: "lake", city: "castle", workshop: "teahouse", arena: "colosseum", stands: "colosseum", clubhouse: "teahouse", monsterlair: "cave",
-  // the games' pages (routes.js words): the sports, Send Racing, Send Skiing, Send Surfing, Send Golf
-  racing: "circuit", skiing: "snow", surfing: "reef", soccer: "stadium", hockey: "stadium", tennis: "stadium", volley: "stadium", volleyball: "stadium", hoops: "stadium", basketball: "stadium",
+  // the games' pages (routes.js words): the sports, Send Racing, Send Skiing, Send Surfing, Send Climbing, Send Golf
+  racing: "circuit", skiing: "snow", surfing: "reef", climbing: "stone", soccer: "stadium", hockey: "stadium", tennis: "stadium", volley: "stadium", volleyball: "stadium", hoops: "stadium", basketball: "stadium",
   slugger: "stadium", baseball: "stadium", football: "stadium", bowling: "lanes", golf: "green", launch: "garden", worlds: "garden",
   royale: "dojo", // Send Royale (js/meta/land/royale.js)
   skate: "festival", // the Send Skate Park (js/meta/land/skate.js)

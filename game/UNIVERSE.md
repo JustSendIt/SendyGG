@@ -1347,7 +1347,7 @@ after The Ascension (`meta/loops.js`)
   on no board) meet in its room (each one's Sendling and Ready, live); it tees off when everyone there is ready,
   then they take turns (farthest from the pin first, WAIT till it's you), see each other's balls and shots, and the
   standings; at the end the winner is named. The board is each Send ID's best full 18 (no nines).
-- Every party (Send Sports, Send Golf, Send Racing, Send Skiing, Send Surfing, the Colosseum) can be locked by its host: `{ op: "lock", on: true |
+- Every party (Send Sports, Send Golf, Send Racing, Send Skiing, Send Surfing, Send Climbing, the Colosseum) can be locked by its host: `{ op: "lock", on: true |
   false }` (Send Golf's goes with the host's round and token), and the party's state carries `locked`. While it is
   locked nobody new gets in, to play or to watch, by its code or by an invite ("This party is locked. Ask the host to
   unlock it."); one of its own whose page dropped still comes back; the lock passes with the host. A wrong code is
@@ -1427,6 +1427,27 @@ after The Ascension (`meta/loops.js`)
   the legs over bumps and landings. `rider.js` `bump`: two surfers never share the same water; the server runs it for its
   NPCs, the page for you. The one inside hardly gives ground, so nobody is put in the foam by it.
 - Tests: `meta/test/surfing.test.mjs` (waves, rules), `surfing-look.test.mjs` (every shore builds, weight, bumps).
+
+**Send Climbing** (`/climbing`: `public/js/climbing/`, `game/meta/climbing.mjs`; 2026-12-26)
+- Races up a wall by party code (up to 8, NPCs fill in) at ten original places (`walls.js`): a floodlit arena, a red canyon,
+  sea cliffs, a jungle temple, a frozen waterfall, a big gray mountain, a neon skyscraper, a volcano, a crystal cave and a
+  crater on the Moon, 62 to 150 m high. First to the bell takes it.
+- One stick and one button on every device: hold the way you want to go and the hands and feet find the holds; JUMP leaps the
+  smooth parts (caught right at the end it's a perfect catch, and quicker climbing); let go to rest. The rope holds a fall.
+- **How climbing feels is one file, `engine/climbflow.js`** (grip, flow, leaps, the gait of hands and feet): the Send Spire in
+  Sendy Universe climbs with the same one, so a change there changes both. `climber.js` puts the race round it: the horn and
+  the flying start, chalk bags (fresh arms), what the wall throws. All pure: page, server and tests run the same climber.
+- A wall is maths (`wallOf(id)`): its shape, what holds, its lips and chalked lines. Its rocks, icicles, steam and wind come
+  from the race's seed and clock, so everyone meets the same ones and none is ever sent.
+- The server climbs the NPCs (`npc.js`: the quickest way up worked out once a wall, followed as well as the level lets
+  them) and checks everyone else: ten places a second, and a climb faster than anyone could, or over smooth rock, is put back
+  to where it last was. When every player is up the NPCs' climbs are finished at once, so each has a time. A Send ID's best
+  times are kept a wall (`climbing` board: today, this week, all time).
+- The look (on `engine/cinema.js`): `looks.js` ten places; `face.js` the wall as you see it at arm's length, one shader that
+  knows from the wall's own map what holds, and the holds in real shape; `places.js` the country round it, as far as the
+  mountains; `scene.js` the mats, bell, ropes, chalk and hazards; `climber3d.js` your own Sendling with its hands and feet on
+  the very holds; `cam.js` looks out past the edge you're nearest, and swings up to show the drop when you rest.
+- Tests: `meta/test/climbing.test.mjs` (every wall can be climbed from every start, by every level; the server's checks).
 
 **Send Tournaments** (`/tournaments`: `public/js/tournaments/`, `public/js/party/cup.js`, `game/meta/tournaments.mjs`; 2026-12-23)
 - Two to eight players (computer players if the host adds them), 3, 5 or 10 different games, one table of points. Under
@@ -1950,7 +1971,7 @@ Universe all points earned go towards their level in the game".)
 - **The level** (`game/meta/xp.mjs`, `public/js/meta/levels.js`): a Send ID's Universe XP is every
   `RhPointsAwarded` amount for it (summed by a walker with its own cursor, so decay never lowers it) plus the
   scores the server keeps (`SCORE_XP`: sky rings, stars, ski runs and tricks, golf rounds, Sky Circuit laps,
-  Send Sports wins, BASE jumps, AirDrop Party catches, Quirk Hunt finds, Send Colosseum matches, Send Racing laps, Send Surfing waves;
+  Send Sports wins, BASE jumps, AirDrop Party catches, Quirk Hunt finds, Send Colosseum matches, Send Racing laps, Send Surfing waves, Send Climbing tops;
   a fixed XP each, a daily cap per kind), plus what its Sendlings earn (`EXTRA_XP`: ride-along, treats, XP drops and
   workshop builds, one for one, to the Send ID that earned it; a Sendling keeps its own XP and level) and the Season
   Hall's challenges. Send-offs never count (moved XP), nor the level a Sendling was adopted at. The level is the

@@ -14,6 +14,7 @@ import { CUPGAME, NOT_YOURS, cupOf, cupOver, cupRank, cupSides } from "../cupgam
 import { createRacing } from "../racing.mjs";
 import { createSkiing } from "../skiing.mjs";
 import { createSurfing } from "../surfing.mjs";
+import { createClimbing } from "../climbing.mjs";
 import { createSports } from "../sports.mjs";
 import { createColosseum } from "../colosseum.mjs";
 import { createSkate } from "../skate.mjs";
@@ -278,6 +279,7 @@ const run = (srv, extra = () => {}) => (clock, ms, step, done) => {
 const PLAYS = {
   racing: { make: createRacing, step: 100, mins: 9, extra: (s) => s.driveAll?.() },
   skiing: { make: createSkiing, step: 100, mins: 12, extra: (s) => s.driveAll?.() },
+  climbing: { make: createClimbing, step: 100, mins: 5, extra: (s) => s.driveAll?.() },
   surfing: { make: createSurfing, step: 100, mins: 5, extra: (s) => s.driveAll?.() },
   colosseum: { make: (o) => createColosseum({ ...o, realm: null }), step: 100, mins: 10 },
   skate: { make: createSkate, step: 100, mins: 5, t: true },
@@ -313,7 +315,7 @@ test("every game on the launch pad can be played in a tournament, so one added t
   const known = new Set([...Object.keys(PLAYS), "golf", "royale"]);
   for (const g of LAUNCH_SPORTS) assert.ok(known.has(g.id), `${g.id} is on the launch pad: give its server a cup (meta/cupgame.mjs) and play one here`);
   const clock = clockAt(), st = store(clock), o = { db: st.db, clock };
-  const servers = [createGolf(o), createSports(o), createColosseum(o), createRacing(o), createSkiing(o), createRoyale(o), createSkate(o), createSurfing(o)];
+  const servers = [createGolf(o), createSports(o), createColosseum(o), createRacing(o), createSkiing(o), createRoyale(o), createSkate(o), createSurfing(o), createClimbing(o)];
   const T = createTournaments({ ...o, servers });
   for (const g of LAUNCH_SPORTS) assert.ok(T.games().includes(g.id), `${g.id}: its server has no cup`);
   for (const s of servers) for (const id of s.cup.games) assert.ok(LAUNCH_SPORTS.some((g) => g.id === id) && s.cup.most(id) >= 2, id);
@@ -460,7 +462,7 @@ test("every game's page brings its pass: its socket's address goes through cupUr
     assert.equal((src.match(/new WebSocket\(cupUrl\(/g) ?? []).length, all.length, f);
   }
   // (a game page opens no socket of its own but by one of those)
-  for (const f of ["racing", "skiing", "surfing", "sports", "golf"]) assert.doesNotMatch(read(`js/${f}/main.js`), /new WebSocket\(/, f);
+  for (const f of ["racing", "skiing", "surfing", "climbing", "sports", "golf"]) assert.doesNotMatch(read(`js/${f}/main.js`), /new WebSocket\(/, f);
   assert.match(read("js/golf/main.js"), /cupHere\(\)\?\.pass/);
   assert.match(read("js/engine/rejoin.js"), /cupHere\(\)\) import\("\.\.\/party\/cup\.js"\)/);
   // a guest in a tournament is never asked at a page's door who they are (engine/title.js, main.js: the same key)

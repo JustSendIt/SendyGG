@@ -200,7 +200,7 @@ export function openLaunch({ to = null, host = null } = {}) {
               "section.lp-sec.lp-go",
               h("h3", "🌍 Play anything"),
               wGroup("sendy", "🚀 Sendy Worlds", worlds),
-              wGroup("sports", "🏟️ Sports", sports, h("div.lp-joinparty", h("small", { "data-tip": "A party's code from a fren: golf, any sport, racing, skiing, surfing, Royale or the Colosseum" }, "🎟️ Got a party's code?"), partyCodeBox())),
+              wGroup("sports", "🏟️ Sports", sports, h("div.lp-joinparty", h("small", { "data-tip": "A party's code from a fren: golf, any sport, racing, skiing, surfing, climbing, Royale or the Colosseum" }, "🎟️ Got a party's code?"), partyCodeBox())),
               wGroup("community", "🏘️ Community Worlds", commEl, guideBtn),
             ),
           ),

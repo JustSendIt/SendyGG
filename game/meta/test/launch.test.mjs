@@ -35,9 +35,9 @@ test("guests and worlds without Sendlings get the pad too, never the present", (
   assert.equal(arrival(null), null);
 });
 
-test("the pad offers golf, every sport's page, the Send Colosseum, Send Racing, Send Skiing, Send Surfing, Send Royale and Sendy Skate, by its word", () => {
-  assert.deepEqual(LAUNCH_SPORTS.map((s) => s.id), ["golf", ...Object.keys(SPORT_PAGES), "colosseum", "racing", "skiing", "surfing", "royale", "skate"]);
-  assert.deepEqual(LAUNCH_SPORTS.map((s) => s.word), [GOLF, ...Object.values(SPORT_PAGES), "colosseum", "racing", "skiing", "surfing", "royale", "skate"]);
+test("the pad offers golf, every sport's page, the Send Colosseum, Send Racing, Send Skiing, Send Surfing, Send Climbing, Send Royale and Sendy Skate, by its word", () => {
+  assert.deepEqual(LAUNCH_SPORTS.map((s) => s.id), ["golf", ...Object.keys(SPORT_PAGES), "colosseum", "racing", "skiing", "surfing", "climbing", "royale", "skate"]);
+  assert.deepEqual(LAUNCH_SPORTS.map((s) => s.word), [GOLF, ...Object.values(SPORT_PAGES), "colosseum", "racing", "skiing", "surfing", "climbing", "royale", "skate"]);
   for (const s of LAUNCH_SPORTS) {
     assert.ok(WORDS.includes(s.word), `/${s.word} is a page`);
     assert.ok(s.icon && s.name, `${s.id} has an icon and a name`);

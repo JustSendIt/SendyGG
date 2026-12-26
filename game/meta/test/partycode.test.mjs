@@ -39,8 +39,8 @@ test("party codes: six letters from 24 (no I or O), read from what was typed or 
 });
 
 test("party codes: every game and page reads codes with the one module (no four-letter rule left behind)", () => {
-  const server = ["meta/sports.mjs", "meta/colosseum.mjs", "meta/racing.mjs", "meta/skiing.mjs", "meta/surfing.mjs", "meta/golf.mjs", "meta/invites.mjs"];
-  const pages = ["public/js/sports/main.js", "public/js/golf/ui.js", "public/js/racing/main.js", "public/js/skiing/main.js", "public/js/surfing/main.js", "public/js/meta/colosseum/lobby.js", "public/js/meta/invites.js"];
+  const server = ["meta/sports.mjs", "meta/colosseum.mjs", "meta/racing.mjs", "meta/skiing.mjs", "meta/surfing.mjs", "meta/climbing.mjs", "meta/golf.mjs", "meta/invites.mjs"];
+  const pages = ["public/js/sports/main.js", "public/js/golf/ui.js", "public/js/racing/main.js", "public/js/skiing/main.js", "public/js/surfing/main.js", "public/js/climbing/main.js", "public/js/meta/colosseum/lobby.js", "public/js/meta/invites.js"];
   for (const f of [...server, ...pages]) {
     const src = read(f);
     assert.match(src, /from "(?:\.\.\/)+(?:public\/js\/)?partycode\.js"/, `${f} imports partycode.js`);

@@ -1,12 +1,12 @@
 // The first Sendling and the launch pad, as plain data (no DOM, no chain: tests import it as is). Which screen a
 // player gets on arriving (arrive.js), the sports the pad offers (each its own page: routes.js SPORT_PAGES and golf)
 // and the places it can warp you to (the Menu's own Places list: built places, by region, and the Moon club).
-import { ADMIN_PAGE, GOLF, KIT_HUB, LANDS, RACING, SKIING, SURFING, TOURNAMENTS, REALM_AREAS, REALM_AREA_NAMES, REALM_HUB, REALM_SEA, SPORT_PAGES, isKitWord, placeOf, sportOfPage } from "../../routes.js";
+import { ADMIN_PAGE, GOLF, KIT_HUB, LANDS, RACING, SKIING, SURFING, CLIMBING, TOURNAMENTS, REALM_AREAS, REALM_AREA_NAMES, REALM_HUB, REALM_SEA, SPORT_PAGES, isKitWord, placeOf, sportOfPage } from "../../routes.js";
 
 /** The sports the launch pad offers, in the Menu's order: { id, word (its page), icon, name }. */
 export const SPORT_ICONS = { soccer: "⚽", hockey: "🏒", tennis: "🎾", volley: "🏐", bowling: "🎳", hoops: "🏀", slugger: "⚾", football: "🏈" };
 const SPORT_NAMES = { soccer: "Soccer", hockey: "Hockey", tennis: "Tennis", volley: "Volleyball", bowling: "Bowling", hoops: "Basketball", slugger: "Baseball", football: "Football" };
-export const LAUNCH_SPORTS = [{ id: "golf", word: GOLF, icon: "⛳", name: "Golf" }, ...Object.keys(SPORT_PAGES).map((id) => ({ id, word: SPORT_PAGES[id], icon: SPORT_ICONS[id] ?? "🏟️", name: SPORT_NAMES[id] ?? id })), { id: "colosseum", word: REALM_AREAS.arena, icon: "⚔️", name: "Colosseum" }, { id: "racing", word: RACING, icon: "🏎️", name: "Racing" }, { id: "skiing", word: SKIING, icon: "🎿", name: "Skiing" }, { id: "surfing", word: SURFING, icon: "🏄", name: "Surfing" }, { id: "royale", word: "royale", icon: "🪂", name: "Royale" }, { id: "skate", word: "skate", icon: "🛹", name: "Skate" }];
+export const LAUNCH_SPORTS = [{ id: "golf", word: GOLF, icon: "⛳", name: "Golf" }, ...Object.keys(SPORT_PAGES).map((id) => ({ id, word: SPORT_PAGES[id], icon: SPORT_ICONS[id] ?? "🏟️", name: SPORT_NAMES[id] ?? id })), { id: "colosseum", word: REALM_AREAS.arena, icon: "⚔️", name: "Colosseum" }, { id: "racing", word: RACING, icon: "🏎️", name: "Racing" }, { id: "skiing", word: SKIING, icon: "🎿", name: "Skiing" }, { id: "surfing", word: SURFING, icon: "🏄", name: "Surfing" }, { id: "climbing", word: CLIMBING, icon: "🧗", name: "Climbing" }, { id: "royale", word: "royale", icon: "🪂", name: "Royale" }, { id: "skate", word: "skate", icon: "🛹", name: "Skate" }];
 /** Send Tournaments: 3, 5 or 10 of the games above, one after another (tournaments/rules.js). Beside the list, never in
  *  it: the list is what a tournament's players pick from, so a game added there is in every tournament too. */
 export const TOURNAMENT = { id: "tournaments", word: TOURNAMENTS, icon: "🏆", name: "Send Tournaments" };
@@ -27,8 +27,8 @@ export function arrival(s) {
   return "launch";
 }
 
-/** The game's pages outside the app (their own documents, loading padgate.js with `data-away`): golf, the sports, racing, skiing, surfing, the realm's hub and sea. */
-export const AWAY_PAGES = [GOLF, ...Object.values(SPORT_PAGES), RACING, SKIING, SURFING, TOURNAMENTS, REALM_HUB, REALM_SEA];
+/** The game's pages outside the app (their own documents, loading padgate.js with `data-away`): golf, the sports, racing, skiing, surfing, climbing, the realm's hub and sea. */
+export const AWAY_PAGES = [GOLF, ...Object.values(SPORT_PAGES), RACING, SKIING, SURFING, CLIMBING, TOURNAMENTS, REALM_HUB, REALM_SEA];
 
 /** The World Kit's showcases by name on the pad's button (any other world: its address). */
 const KIT_NAMES = { robinhoodworld: "Robinhood World (unofficial)", arbitrumworld: "Arbitrum World (unofficial)" };

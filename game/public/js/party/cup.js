@@ -128,7 +128,7 @@ export function showCup() {
       const own = e.childElementCount === 0 || e.tagName === "BUTTON" || e.tagName === "svg" || e.tagName === "CANVAS";
       if (!own || !e.checkVisibility?.({ opacityProperty: true, visibilityProperty: true })) continue;
       const r = e.getBoundingClientRect();
-      if (r.width < 2 || r.height < 2 || r.width > W * 0.7 || r.height > H * 0.7 || r.right < 0 || r.left > W || r.bottom < 0 || r.top > H) continue;
+      if (r.width < 2 || r.height < 2 || r.width > W * 0.7 || (r.height > H * 0.7 && r.width > W * 0.1) || r.right < 0 || r.left > W || r.bottom < 0 || r.top > H) continue;
       busy.push(r);
     }
     const rect = ([side, y]) => ({ x: side === "left" ? 10 : side === "right" ? W - w - 10 : (W - w) / 2, y: y * H });
