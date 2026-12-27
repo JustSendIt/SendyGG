@@ -226,7 +226,7 @@ export const MODES = [
     id: "royale",
     name: "Send Royale (/royale)",
     base: "foot",
-    over: ["Mouse:click", "Space", "Pad:A", "Touch:⤒", "KeyM", "KeyV", "Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "KeyR", "KeyQ", "Pad:X", "Pad:Y", "Pad:LT", "Pad:RT"],
+    over: ["Mouse:click", "Space", "Pad:A", "Touch:⤒", "KeyM", "KeyV", "Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "KeyR", "KeyQ", "Pad:X", "Pad:Y", "Pad:LT", "Pad:RT", "Space×2", "Pad:A×2", "Touch:⤒×2"],
     takes: ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "KeyR", "KeyZ", "KeyX", "KeyF", "KeyQ", "Pad:Y", "Pad:LB", "Pad:LT", "Pad:RT", "Pad:Dpad"],
     bind: [
       [["Mouse:click", "KeyF", "Pad:RT", "Touch:🔫"], "shoot (held: an automatic keeps firing; aiming down the sights or not)"],
@@ -242,7 +242,8 @@ export const MODES = [
       [["KeyX", "Touch:🛡"], "shield: your best for your shield, the same way"],
       [["Pad:Dpad"], "left: heal; right: shield"],
       [["Digit6", "Digit7", "Digit8", "Digit9", "Digit0"], "a Bandage, a Med Kit, a Shield Cell, a Big Shield, a Crystal Brew"],
-      [["Space", "Pad:A", "Touch:⤒"], "jump; in the drop (by touch, the gold button): out of the hatch, the glider open, the glider away; with a jetpack, fly (held)"],
+      [["Space", "Pad:A", "Touch:⤒"], "jump; in the drop (by touch, the gold button): out of the hatch, the glider open, the glider away"],
+      [["Space×2", "Pad:A×2", "Touch:⤒×2"], "with a jetpack: fly 🚀, with the Universe's own flying keys (Flying, above), while its fuel lasts"],
       [["KeyV"], "camera: third person ↔ first person"],
       [["KeyM"], "the island's map (the zone now and next, the rocket's line)"],
     ],

@@ -46,7 +46,9 @@ export async function landSpec() {
     portals: [],
   });
   layout.terrain = true; // (no island slab: the ground is the heightfield)
-  layout.noFly = true; // (only a jetpack flies: royale/gear.js)
+  layout.noFly = true; // (until you wear a jetpack with something in its tank: royale/jetpack.js)
+  layout.thinAir = false; // (and it climbs the same at any height)
+  layout.ownFly = true; // (its own words on how: world.js keeps its toast)
   layout.lift = 0.6; // (a correction upstairs puts you back on that floor, not the one over it)
   layout.views = ["shoulder", "first"]; // (third person over the shoulder, V for first person: world.js)
   layout.version = `royale-${seed}`; // (a spot saved on another island isn't one here)
@@ -64,11 +66,11 @@ export async function landSpec() {
     ground,
     colliders(c) {
       hookColliders(c, ground);
-      // every building's body (hollow where its room and the way in are), every place's boxes (their tops floors: w), and
+      // every building's body (hollow where its room and the way in are), every place's boxes (their tops floors: w; a building's roof holds whoever comes down on it), and
       // the Crystal Palace features' and the places' posts
       for (const o of map.solids) {
         const lx = (o.x0 + o.x1) / 2, lz = (o.z0 + o.z1) / 2;
-        c.box({ x: o.x + lx * o.c + lz * o.s, z: o.z - lx * o.s + lz * o.c, ry: Math.atan2(o.s, o.c), hw: (o.x1 - o.x0) / 2, hd: (o.z1 - o.z0) / 2, y0: o.y0, y1: o.y1, walk: Boolean(o.w), roof: Boolean(o.w), tag: `royale:${o.b}` });
+        c.box({ x: o.x + lx * o.c + lz * o.s, z: o.z - lx * o.s + lz * o.c, ry: Math.atan2(o.s, o.c), hw: (o.x1 - o.x0) / 2, hd: (o.z1 - o.z0) / 2, y0: o.y0, y1: o.y1, walk: Boolean(o.w), roof: Boolean(o.w || o.roof), tag: `royale:${o.b}` });
       }
       for (const p of map.posts) c.circle({ x: p.x, z: p.z, r: p.r, y0: p.y0, y1: p.y1, tag: "royale:crystal" });
     },

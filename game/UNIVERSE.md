@@ -1576,6 +1576,23 @@ after The Ascension (`meta/loops.js`)
   third-person camera sits further back and higher (`camera.js` RIDE_OUT).
 - Tests: `royale-look.test.mjs`, `royale-match.test.mjs`, `royale-rides.test.mjs`, `royale-map.test.mjs`.
 
+**Send Royale: jetpack, roofs, vehicle shields** (2026-12-27)
+
+- **The jetpack flies the Universe's own flight** (`royale/jetpack.js`; `player.js` untouched but for `layout.thinAir` and
+  the `flyNot` event). A double-tap of jump starts it and stops it, on keys, pad and touch. The land says `noFly` until a pack
+  with 1.5 s in it is on. The tank (`arsenal.js ITEMS.jetpack`, `tank()`: page and server share it) holds 12 s and refills in
+  8 s on the ground, a roof, water or a ride. The gauge is `.ry-jet`; on touch the seconds are on ⤒.
+- **The server's side** (`royale-match.mjs move`): a page says how long it flew (`j`); that buys height and distance, never
+  more than the time that passed or the fuel. A jump may arrive all in one bunch (`RISE_SLACK`), and a page that freezes in
+  flight hangs there while its tank lasts, so neither is pulled back.
+- **Roofs are solid as drawn**: `tools/royale-shells.mjs` bakes each building's height grid into `royale-shells.json`;
+  `map.js` turns it into boxes over the walls. `map.standAt(x, z, y)` is the floor there, roofs included; gliders land on them.
+- **Vehicles carry a shield** (`rules.js VEHICLE`: 100, 30 s, 10 m, 50). It takes the damage before the rider, a shot at the
+  vehicle counts, and it never refills. At nothing the rider is put off, it burns, nobody rides it again, and 30 s later it
+  takes 50 health from everyone within 10 m, past their own shield (a vehicle under you takes it first). Whoever broke it has
+  the kill. Computer players run from it. The page's fire, ring, countdown and blast are `royale/wrecks.js`, three draws.
+- **On touch, E never sits under the aim stick** (`.meta-touch:has(.ry-aimstick) .meta-act`), in the arenas too.
+
 **Send Royale Arenas** (`public/js/meta/land/arenas.js`, `public/js/meta/royale/arena*.js`; look 2026-12-23)
 - Ten maps, each laid out by hand in `royale/arenas/<id>.js` as boxes, posts and marks. The match server traces shots and
   walks its computer players on the same boxes, so the look never moves one: `arena-dress.js` (market, quarter, suburb,

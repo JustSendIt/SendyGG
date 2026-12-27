@@ -4,10 +4,12 @@
  * the floor (a gun into a free slot, ammo and gear up to what's carried). The match keeps its people and its floor; this
  * reads and changes them, and calls the match's own die() when someone's health runs out.
  *
- *   const core = createCore(M, { all, say, W, map, rand, drops, takenIds, bots: () => bots, die })
+ *   const core = createCore(M, { all, say, W, map, rand, drops, takenIds, bots: () => bots, die, wreck })
+ *     (wreck(v, by): the vehicle v's shield is spent; royale-match.mjs)
  */
 import { AMMO, GUNS, ITEMS, damageAt, shotGap } from "../public/js/meta/royale/arsenal.js";
-import { bodyHit } from "../public/js/meta/royale/trace.js";
+import { HULL } from "../public/js/meta/royale/rules.js";
+import { bodyHit, hullHit } from "../public/js/meta/royale/trace.js";
 import { coneOf, cool, heatAfter, seedOf, spreadDir as spreadOf } from "../public/js/meta/royale/aim.js";
 
 export const REWIND_MS = 250;
@@ -18,7 +20,7 @@ const num = (v) => (typeof v === "number" ? v : typeof v === "string" && v.lengt
 const vec3 = (a) => (Array.isArray(a) && a.length === 3 ? a.map(num) : null);
 const r2 = (v) => Math.round(v * 100) / 100, r3 = (v) => Math.round(v * 1000) / 1000;
 
-export function createCore(M, { all, say, W, map, rand, drops, takenIds, bots: botsOf, die }) {
+export function createCore(M, { all, say, W, map, rand, drops, takenIds, bots: botsOf, die, wreck = null }) {
   let dropN = 0;
   const bots = { heard: (p, o) => botsOf().heard(p, o), hurt: (q, by) => botsOf().hurt(q, by) };
   function pick(p, id, k = null) {
@@ -116,7 +118,7 @@ export function createCore(M, { all, say, W, map, rand, drops, takenIds, bots: b
       const f = L2 ? Math.max(0, Math.min(1, ((o[0] - p.x) * ax + (o[2] - p.z) * az) / L2)) : 0;
       if (Math.abs(o[1] - eye.y) > 3.5 || Math.hypot(o[0] - p.x - ax * f, o[2] - p.z - az * f) > RIDE_AIM) return;
       if (Math.hypot(o[0] - p.x, o[2] - p.z) > 0.5 && !W.clear(eye, { x: o[0], y: o[1], z: o[2] })) return;
-    } else if (Math.hypot(o[0] - p.x, o[1] - (p.y + EYE), o[2] - p.z) > 3.5) return; // (from where it is)
+    } else if (Math.hypot(o[0] - p.x, o[1] - (p.y + EYE), o[2] - p.z) > 3.5 + (p.jet ? 0.06 * Math.min(ITEMS.jetpack.top, p.spd ?? 0) : 0)) return; // (from where it is; flying, from a move further on)
     const L = Math.hypot(d[0], d[1], d[2]);
     if (L < 0.5) return;
     const lag = Math.max(0, Math.min(REWIND_MS, num(msg.lag) || 0)) / 1000;
@@ -181,8 +183,12 @@ export function createCore(M, { all, say, W, map, rand, drops, takenIds, bots: b
       if (!q.alive || q === p || q.team === p.team || q.state === "rocket") continue;
       const b = at(q, lag), dx = b.x - o.x, dz = b.z - o.z;
       const along = dx * d.x + dz * d.z + (b.y + 1 - o.y) * d.y;
-      if (along < -1 || along > far + 1) continue;
-      const h = bodyHit(o, d, far, b);
+      const wide = q.ride ? 3 : 1;
+      if (along < -wide || along > far + wide) continue;
+      let h = bodyHit(o, d, far, b);
+      // (riding: what they ride is as good a mark; its shield takes it)
+      const t = q.ride ? hullHit(o, d, far, b, q.ride.yaw, HULL[q.ride.kind]) : null;
+      if (t != null && (!h || t < h.t)) h = { t, head: false };
       if (h && (!best || h.t < best.t)) best = { q, t: h.t, head: h.head };
     }
     return best;
@@ -219,19 +225,23 @@ export function createCore(M, { all, say, W, map, rand, drops, takenIds, bots: b
   }
   function strike(p, s, G, q, dist, head) {
     const n = damageAt(G, s.rarity, dist, head);
-    if (!p.bot) p.out.push({ t: "hit", pid: q.pid, n, head: head ? 1 : 0, sh: q.sh > 0 ? 1 : 0 });
+    if (!p.bot) p.out.push({ t: "hit", pid: q.pid, n, head: head ? 1 : 0, sh: q.sh > 0 || q.ride?.sh > 0 ? 1 : 0, ...(q.ride?.sh > 0 ? { v: 1 } : {}) }); // (v: on their vehicle)
     hurt(q, n, p, s.id, head);
   }
-  function hurt(q, n, by, how, head = false) {
+  /** n damage to q, by someone (or null), with what. A vehicle's shield takes it first, then theirs. o.raw: past their own
+   *  shield, straight to their health; o.at [x, y, z]: where it came from, when that isn't where `by` is. */
+  function hurt(q, n, by, how, head = false, { raw = false, at: from = null } = {}) {
     if (!q.alive || n <= 0 || q.safe > M.t) return; // (an arena's respawn is safe for a moment: q.safe)
     q.hurtAt = M.t; // (an arena's health comes back a while after the last hurt)
-    const onShield = Math.min(q.sh, n);
+    const v = q.ride, onRide = v ? Math.min(v.sh, n) : 0, left = n - onRide, onShield = raw ? 0 : Math.min(q.sh, left);
+    if (v) v.sh -= onRide;
     q.sh -= onShield;
-    q.hp -= n - onShield;
+    q.hp -= left - onShield;
     if (by) by.dmg += n;
     q.dirty = true;
-    if (!q.bot) q.out.push({ t: "hurt", n, by: by?.pid ?? null, from: by ? [r2(by.x), r2(by.y), r2(by.z)] : null });
-    bots.hurt(q, by);
+    if (!q.bot) q.out.push({ t: "hurt", n: left, ...(onRide ? { v: r2(onRide) } : {}), by: by?.pid ?? null, from: from ?? (by ? [r2(by.x), r2(by.y), r2(by.z)] : null) });
+    if (!from) bots.hurt(q, by);
+    if (v && v.sh <= 0) wreck?.(v, by);
     if (q.hp <= 0) die(q, by, how, head);
   }
   return { pick, take, gunItem, gunScore, dropSlot, dropItems, reload, humanShot, fire, spreadDir, rangeOf, at, firstBody, hitscan, projectiles, blast, strike, hurt, launched };

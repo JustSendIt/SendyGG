@@ -16,8 +16,8 @@
  * and traces the shot against everyone as they stood when it was fired (rewound up to REWIND_MS).
  */
 import { createIsland } from "../public/js/meta/royale/map.js";
-import { DROP, ROYALE, canStow, matchPlan, outsideDps, rocketAt, zoneAt } from "../public/js/meta/royale/rules.js";
-import { AMMO, GUNS, ITEMS, chestLoot, spotLoot } from "../public/js/meta/royale/arsenal.js";
+import { DROP, ROYALE, VEHICLE, canStow, matchPlan, outsideDps, rocketAt, zoneAt } from "../public/js/meta/royale/rules.js";
+import { AMMO, GUNS, ITEMS, tank, chestLoot, spotLoot } from "../public/js/meta/royale/arsenal.js";
 import { BODY, worldOf } from "../public/js/meta/royale/trace.js";
 import { mulberry, seedOf } from "../public/js/helpers.js";
 import { createBots } from "./royale-bots.mjs";
@@ -26,15 +26,15 @@ import { RIDE, createCore } from "./royale-core.mjs";
 export { REWIND_MS, RIDE } from "./royale-core.mjs";
 const SLOTS = 5, NEAR = 360, FAR_SEE = 900, OPEN_R = 3.2;
 const RUN = 8.8, NITRO = 14; // m/s (player.js TUNE)
-// how a page may rise: stairs and jumps on foot, the jetpack's thrust, nothing in the drop; how far over its last footing
+// how a page may rise: stairs and jumps on foot, a jetpack's climb, nothing in the drop; how far over its last footing
 // a jump reaches (player.js TUNE: jump 9.2 m/s, gravity 26 m/s²: 1.6 m, and slack), how fast it must come down after
-const CLIMB_UP = 10, JET_UP = 16, RISE_SLACK = 1.5, HOP = 4.5, SINK = 3, HOP_T = 1;
+const CLIMB_UP = 10, JET_UP = 16, HOP = 4.5, RISE_SLACK = HOP, SINK = 3, HOP_T = 1; // (the slack a whole jump: a phone's network may send all of it at once)
 // a launch pad (royale/pois.js): up as fast as it throws (its up, m/s, under the page's gravity), for as long as that lasts
 const PAD_UP = 36, PAD_SLACK = 8, PAD_T = 3, PAD_G = 26;
-// metres of rise a second of the jetpack's thrust can buy: climbing at its top speed, then coasting up on the speed it
-// gave (each second of the push gives at most thrust + gravity m/s), with a tenth's slack; the page's ground pulls 26 m/s²
-const GRAVITY = 26, JP = ITEMS.jetpack;
-const JET_RISE = (JP.climb + ((JP.thrust + GRAVITY) * JP.climb) / (2 * GRAVITY)) * 1.1;
+// the jetpack: the page flies the Universe's own flight (player.js) and says how long it flew since its last move. A second
+// of it buys JET_RISE m of height (its climb, and a quarter over) and carries it as far as JP.top m/s goes
+const JP = ITEMS.jetpack, JET_RISE = JP.climb * 1.25;
+const FLYING = new Set([6, 9]); // (a page's anim: flying, and at nitro)
 const BANK = 2.5; // s of horizontal slack (a page's moves come in bunches: a phone's network holds them back, then sends them all)
 const SLOW_IN = 0.6; // s a runner has to slow to a walk after they start to heal, before running puts it away
 const SNAP_WAIT = 2; // s a snap waits for its page to hear it (its moves sent before then are let by, unheard: move())
@@ -46,7 +46,7 @@ const SNAP_WAIT = 2; // s a snap waits for its page to hear it (its moves sent b
  * its speed covers in a moment (a moving page's shot left from where it was), in sight of its eye (royale-core.mjs).
  */
 const RIDE_WADE = 1.2; // m of water a land ride rolls through (deeper: its rider is off it)
-const RIDE_SLACK = 1.12, RIDE_REACH = 4.5, RIDE_SEAT = 1.6, RIDE_HOP = 14, RIDE_HOP_T = 2.5, RIDE_RISE = 30;
+const RIDE_SLACK = 1.12, RIDE_REACH = 4.5, RIDE_SEAT = 1.6, RIDE_HOP = 14, RIDE_HOP_T = 2.5, RIDE_RISE = 30, RIDE_UP = 3;
 const DROP_LAG = 0.75; // s: how far a page's drop may run ahead of the server's clock, or behind it (its lag, its frames)
 /** A page's number or string as itself, never an object (whose own toString would throw in String() or Number()). */
 const num = (v) => (typeof v === "number" ? v : typeof v === "string" && v.length < 32 ? Number(v) : NaN);
@@ -91,8 +91,10 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
   const drops = new Map(); // id → { id, x, y, z, items }
   map.loot.forEach((s, i) => drops.set(s.id, { id: s.id, x: s.x, y: s.y, z: s.z, items: spotLoot(seed, i) }));
   const chests = map.chests.map((c, i) => ({ ...c, i, open: false }));
-  // the rides, parked as the seed put them; `by` is its rider's pid while ridden
-  const vehs = new Map(map.rides.map((v) => [v.id, { ...v, by: null }]));
+  // the rides, parked as the seed put them; `by` is its rider's pid while ridden, `sh` what its shield has left, `boomAt`
+  // when a broken one goes up (0: it runs), `broke` who broke it, `gone` once it has
+  const vehs = new Map(map.rides.map((v) => [v.id, { ...v, by: null, sh: VEHICLE.shield, boomAt: 0, broke: null, gone: false }]));
+  const burning = new Set();
 
   /* ---------- the broadcast: what everyone hears (kills, chests, loot taken or dropped) ---------- */
   const say = (msg, to = null) => { for (const p of to ? [to] : all) if (!p.bot) p.out.push(msg); };
@@ -100,7 +102,7 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
   const aliveTeams = () => new Set(all.filter((p) => p.alive).map((p) => p.team));
 
   const M = {
-    id, seed, mode, map, plan, W, t: 0, over: null, players, drops, chests, rand, vehs,
+    id, seed, mode, map, plan, W, t: 0, over: null, players, drops, chests, rand, vehs, burning,
     /* ---------- the people's pages ---------- */
     input(pid, msg) {
       const p = players.get(pid);
@@ -136,11 +138,16 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
         // a person's page that has said nothing for a while: falls as the drop does, else stands
         if (M.t - p.lastMv > 1.5 && (p.state === "fall" || p.state === "glide")) (fallStep(p, dt, null), (p.y = Math.min(p.y, dropBand(p)[1])));
         // (on foot in the air with no word, or held up by nothing: it comes down to its floor)
-        else if (p.state === "ground" && M.t - p.lastMv > 1.5 && !hasFooting(p.x, p.y, p.z)) toFloor(p);
+        // (flying a jetpack it hangs there while the tank lasts: a page that froze for a moment goes on from where it was)
+        else if (p.state === "ground" && M.t - p.lastMv > 1.5 && !hasFooting(p.x, p.y, p.z)) {
+          if (p.jet?.fuel > 0 && FLYING.has(p.anim)) (p.jet.fuel = Math.max(0, p.jet.fuel - dt)), (p.jetIdle = 0), (p.dirty = true);
+          else toFloor(p);
+        }
       }
       bots.tick(dt);
       for (const p of all) if (p.alive && p.bot && (p.state === "fall" || p.state === "glide")) fallStep(p, dt, p.goal);
       projectiles(dt);
+      wrecks();
       zone(dt);
       timers(dt);
       for (const p of all) if (p.alive) (p.hist.push([M.t, p.x, p.y, p.z]), p.hist.length > 12 && p.hist.shift());
@@ -163,7 +170,7 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
       if (p) p.dirty = true; // (a page back: its own state with the next snapshot)
       if (p?.ride) getOff(p); // (and on foot: a page that comes back starts off any ride)
       if (p && !p.alive && p.final) p.out.push(p.final); // (out already: its results again, after this "match")
-      return { t: "match", id, seed, mode, you: pid, team: p?.team ?? null, mates: p ? teamOf(p).map((q) => ({ pid: q.pid, name: q.name, bot: q.bot })) : [], clock: M.t, players: all.length, roster: all.map((q) => [q.pid, q.name, q.bot ? 1 : 0, q.team, q.look ?? null]), opened: chests.filter((c) => c.open).map((c) => c.i), taken: [...takenIds], dropped: [...drops.values()].filter((d) => d.dropped).map((d) => ({ id: d.id, x: d.x, y: d.y, z: d.z, items: d.items })) , rides: [...vehs.values()].map((v) => [v.id, v.by, v.x, v.y, v.z, v.yaw]) };
+      return { t: "match", id, seed, mode, you: pid, team: p?.team ?? null, mates: p ? teamOf(p).map((q) => ({ pid: q.pid, name: q.name, bot: q.bot })) : [], clock: M.t, players: all.length, roster: all.map((q) => [q.pid, q.name, q.bot ? 1 : 0, q.team, q.look ?? null]), opened: chests.filter((c) => c.open).map((c) => c.i), taken: [...takenIds], dropped: [...drops.values()].filter((d) => d.dropped).map((d) => ({ id: d.id, x: d.x, y: d.y, z: d.z, items: d.items })) , rides: [...vehs.values()].map((v) => [v.id, v.by, v.x, v.y, v.z, v.yaw, Math.ceil(v.sh), r2(v.boomAt), v.gone ? 1 : 0]) };
     },
     // (for the bots and the tests)
     shoot: (p, d, ads) => fire(p, d, ads, null),
@@ -180,7 +187,7 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
   };
   const takenIds = new Set();
   // the shots, the damage and the loot's pick-ups (royale-core.mjs: the arenas share them)
-  const { pick, take, gunItem, dropSlot, dropItems, reload, humanShot, fire, hurt, projectiles } = createCore(M, { all, say, W, map, rand, drops, takenIds, bots: () => bots, die: (q, by, how, head) => die(q, by, how, head) });
+  const { pick, take, gunItem, dropSlot, dropItems, reload, humanShot, fire, hurt, projectiles } = createCore(M, { all, say, W, map, rand, drops, takenIds, bots: () => bots, die: (q, by, how, head) => die(q, by, how, head), wreck: (v, by) => wreck(v, by) });
 
   /* ---------- moving: the page's word, kept honest ---------- */
   function move(p, msg) {
@@ -204,30 +211,33 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
     if (p.ride) return rideMove(p, msg, x, y, z, el);
     // on foot (the drop has its own: dropMove)
     const flat = Math.hypot(x - p.x, z - p.z), dy = y - p.y, ground = map.heightAt(x, z);
-    // how fast it may go: the run (or the nitro); the slack banks only the time that passed, and pays for the whole distance
-    const bank = Math.min(BANK, p.bank + el) - flat / (NITRO * 1.1);
+    // the jetpack: how long its page says it flew since its last move, never more in all than the time that passed (banked:
+    // a phone's network sends its moves in bunches), nor than what's in the tank
+    const fuel = p.jet ? p.jet.fuel : 0, air = Math.min(BANK, (p.jetBank ?? BANK) + el);
+    const said = Math.max(0, Math.min(air, fuel, num(msg.j) || 0));
+    // how fast it may go: the run (or the nitro), a second of flight worth as much more as it's faster; the slack banks only
+    // the time that passed, and pays for the whole distance
+    const bank = Math.min(BANK, p.bank + el + said * (JP.top / NITRO - 1)) - flat / (NITRO * 1.1);
     // how fast it may rise (its own slack), and how high: never under the ground, and never hanging in the air on nothing:
-    // a hop over its last footing (or its last burst of the jetpack), then down at least SINK m/s
-    const fuel = p.jet ? p.jet.fuel : 0;
+    // a hop over its last footing (or where its jetpack left it), then down at least SINK m/s
     const pad = map.padAt(p.x, p.y, p.z) ?? map.padAt(x, y, z);
     if (pad) (p.padTo = pad.y + (pad.up * pad.up) / (2 * PAD_G) + 1.5), (p.padUntil = M.t + PAD_T);
     const padOn = p.padUntil > M.t;
-    const ub = Math.min(padOn ? PAD_SLACK : RISE_SLACK, p.ub + el * (padOn ? PAD_UP : fuel > 0 ? JET_UP : CLIMB_UP)) - Math.max(0, dy);
+    const ub = Math.min(padOn ? PAD_SLACK : RISE_SLACK, p.ub + el * (padOn ? PAD_UP : CLIMB_UP) + said * JET_UP) - Math.max(0, dy);
     const footing = hasFooting(x, y, z);
-    // the jetpack: what its page says it burned since its last move (Space held, game.js), never more than the time passed
-    const said = fuel > 0 ? Math.max(0, Math.min(el + 0.1, num(msg.j) || 0)) : 0;
-    // how high it may be: a hop over its last footing, and JET_RISE m more for each second of thrust since
-    let ceil = p.ceil, airT = (p.airT ?? 0) + el, burn = said;
+    // how high it may be: a hop over its last footing, and JET_RISE m more for each second flown since. airT: how long it
+    // has been up on nothing (flying gives it back)
+    let ceil = p.ceil, airT = Math.max(0, (p.airT ?? 0) + el - 2 * said), burn = said;
     if (footing) (ceil = Infinity), (airT = 0);
     else {
       if (ceil === Infinity) ceil = (p.floorY ?? ground) + HOP;
       if (padOn) ceil = Math.max(ceil, p.padTo);
-      if (said > 0) (ceil += said * JET_RISE), (airT = 0);
-      else if (airT > HOP_T) ceil -= SINK * el;
-      // higher than its thrust explains, with fuel left: the rest is burned, at the held climb's rate (a page that never
-      // says what it burned pays all the same)
+      ceil += said * JET_RISE;
+      if (airT > HOP_T) ceil -= SINK * Math.min(Math.max(0, el - said), airT - HOP_T);
+      // higher than its flight explains, with fuel left: the rest is burned, at the climb's rate (a page that never says
+      // how long it flew pays all the same), and its page hears what's left
       const owe = y > ceil ? Math.min(fuel - said, (y - ceil) / JP.climb + 0.02) : 0;
-      if (owe > 0) (burn += owe), (ceil += owe * JP.climb), (airT = 0);
+      if (owe > 0) (burn += owe), (ceil += owe * JP.climb), (airT = 0), (p.dirty = true);
     }
     if (
       bank < 0 || ub < 0 || y > DROP.rocketY + 60 || y < ground - 3 ||
@@ -236,12 +246,14 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
     ) return snap(p);
     p.bank = bank;
     p.ub = ub;
-    p.ceil = ceil;
+    p.ceil = footing || padOn || !p.jet ? ceil : Math.min(ceil, y + HOP); // (height given up isn't kept for later)
     p.airT = airT;
+    p.stands = footing;
+    p.jetBank = air - said;
     if (footing) p.floorY = y;
     if (p.jet) {
       if (burn > 0) (p.jet.fuel = Math.max(0, p.jet.fuel - burn)), (p.jetIdle = 0);
-      else p.jetIdle += el;
+      else p.jetIdle = (p.jetIdle ?? 0) + el;
     }
     p.vx = (x - p.x) / dt; p.vy = dy / dt; p.vz = (z - p.z) / dt;
     p.x = x; p.y = y; p.z = z;
@@ -254,7 +266,7 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
   function getOn(p, id) {
     const v = vehs.get(id);
     if (!v || p.ride || p.state !== "ground" || p.using) return void (v && p.out.push(vehMsg(v)));
-    if (v.by || Math.hypot(v.x - p.x, v.z - p.z) > RIDE_REACH || Math.abs(v.y - p.y) > 3) return void p.out.push(vehMsg(v)); // (its page hears where it really is)
+    if (v.by || v.sh <= 0 || Math.hypot(v.x - p.x, v.z - p.z) > RIDE_REACH || Math.abs(v.y - p.y) > 3) return void p.out.push(vehMsg(v)); // (its page hears where it really is)
     v.by = p.pid;
     p.ride = v;
     p.ceil = Infinity; // (the run it has, it keeps: in seconds, so it carries from foot to ride, never fresh for getting on)
@@ -274,7 +286,36 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
     v.x = r2(p.x); v.z = r2(p.z); v.yaw = r3(p.yaw); v.y = r2(v.kind === "jetski" || g < map.SEA_Y ? Math.max(map.SEA_Y, g) : g);
     say(vehMsg(v));
   }
-  const vehMsg = (v) => ({ t: "veh", id: v.id, by: v.by, p: [v.x, v.y, v.z], r: v.yaw });
+  // (s: its shield; b: when it goes up, on the match's clock; k: who broke it; x: it's gone)
+  const vehMsg = (v) => ({ t: "veh", id: v.id, by: v.by, p: [v.x, v.y, v.z], r: v.yaw, s: Math.ceil(v.sh), ...(v.boomAt ? { b: r2(v.boomAt), k: v.broke?.pid ?? null } : {}), ...(v.gone ? { x: 1 } : {}) });
+  /** Its shield spent (core hurt): it stops for good, its rider off it, and burns till it goes up (rules.js VEHICLE). */
+  function wreck(v, by) {
+    if (v.boomAt || v.gone) return;
+    v.sh = 0;
+    v.boomAt = M.t + VEHICLE.fuse;
+    v.broke = by ?? null;
+    burning.add(v);
+    const p = v.by == null ? null : players.get(v.by) ?? all.find((q) => q.pid === v.by);
+    if (p?.ride === v) getOff(p); // (that tells everyone)
+    else say(vehMsg(v));
+  }
+  /** The burning ones whose time is up: everyone within the blast loses their health to it, whoever's side they're on and
+   *  whatever's between (a vehicle of their own takes it first). Whoever broke it has it to their name. */
+  function wrecks() {
+    for (const v of burning) {
+      if (M.t < v.boomAt) continue;
+      burning.delete(v);
+      v.boomAt = 0;
+      v.gone = true;
+      const at = [r2(v.x), r2(v.y + 0.6), r2(v.z)];
+      say({ t: "boom", p: at, g: "vehicle", r: VEHICLE.blast });
+      say(vehMsg(v));
+      for (const q of all) {
+        if (!q.alive || q.state === "rocket" || Math.hypot(q.x - v.x, q.y - v.y, q.z - v.z) > VEHICLE.blast) continue;
+        hurt(q, VEHICLE.hurt, v.broke && v.broke !== q && v.broke.team !== q.team ? v.broke : null, "vehicle", false, { raw: true, at });
+      }
+    }
+  }
   /**
    * A rider's move: its ride's top speed (banked as a run is), up any slope it can climb at speed, into the air off a
    * crest for a while, never through a wall. A jet ski stays on the sea; anything else wades no deeper than RIDE_WADE
@@ -284,7 +325,7 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
     const v = p.ride, dt = Math.max(1 / 60, el), flat = Math.hypot(x - p.x, z - p.z), dy = y - p.y, g = map.heightAt(x, z);
     const bank = Math.min(BANK, p.bank + el) - flat / (RIDE[v.kind] * RIDE_SLACK);
     const climb = Math.min(RIDE_RISE, Math.max(CLIMB_UP, (0.9 * flat) / dt));
-    const ub = Math.min(RISE_SLACK * 2, p.ub + el * climb) - Math.max(0, dy);
+    const ub = Math.min(RIDE_UP, p.ub + el * climb) - Math.max(0, dy);
     const water = g < map.SEA_Y;
     const footing = y - Math.max(g, water ? map.SEA_Y : g) <= RIDE_SEAT;
     let ceil = p.ceil, airT = (p.airT ?? 0) + el;
@@ -323,7 +364,7 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
     if (across) (p.bank = bank), (p.vx = (x - p.x) / dt), (p.vz = (z - p.z) / dt), (p.x = x), (p.z = z), (p.spd = flat / dt);
     // inside its band: where it says; outside: put on its fall's own line (not the band's edge, where the next move, a
     // round trip late, would be outside again)
-    const g = map.floorAt(p.x, p.z, Math.max(y, p.y - 40)), [lo, hi, fast, slow] = dropBand(p); // (a place's deck stops it too)
+    const g = (p.bot ? map.floorAt : map.standAt)(p.x, p.z, Math.max(y, p.y - 40)), [lo, hi, fast, slow] = dropBand(p); // (a place's deck stops it too, and a roof)
     const held = Math.max(g, y > hi ? slow : y < lo ? fast : y);
     p.vy = (held - p.y) / dt;
     p.y = held;
@@ -352,15 +393,14 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
     return t <= tc ? v0 * t + (G / 2) * t * t : v0 * tc + (G / 2) * tc * tc + vmax * (t - tc);
   }
   /** Is something under its feet here (the ground, a place's deck or step, or the water: it swims, as on swim.js)? */
-  // (a building's top is no footing, as on the page: its colliders are walls only, roof: false, land/royale.js; a place's
-  // boxes are floors, walk: true)
+  // (a building's roof and a post's top too, as on the page: its colliders' roof, land/royale.js)
   function hasFooting(x, y, z) {
-    const g = map.floorAt(x, z, y);
+    const g = map.standAt(x, z, y);
     return y - g <= 0.6 || (g < map.SEA_Y && y <= map.SEA_Y + 0.6);
   }
   /** Down to the floor under it (over water, the water's top, where it swims): a page held up by nothing is put there. */
   function toFloor(p) {
-    const g = map.floorAt(p.x, p.z, p.y);
+    const g = map.standAt(p.x, p.z, p.y);
     p.y = g < map.SEA_Y ? map.SEA_Y : g;
     p.vy = 0;
     p.ceil = Infinity;
@@ -408,7 +448,7 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
   }
   /** The glider put away by hand (over DROP.stowAt m up): it falls on from here, and only its own hand opens it again. */
   function stow(p) {
-    if (p.state !== "glide" || !canStow(p.y - Math.max(map.SEA_Y, map.floorAt(p.x, p.z, p.y)), p.stows ?? 0)) return void (p.dirty = true); // (refused: its page hears the glider is open)
+    if (p.state !== "glide" || !canStow(p.y - Math.max(map.SEA_Y, map.standAt(p.x, p.z, p.y)), p.stows ?? 0)) return void (p.dirty = true); // (refused: its page hears the glider is open)
     p.state = "fall";
     p.stowed = true;
     p.stows = (p.stows ?? 0) + 1;
@@ -418,9 +458,9 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
   }
   function land(p) {
     p.state = "ground";
-    // on a place's deck or step, where it came down; never inside a building (a drop onto a roof slides off it, as the
-    // page's does): the nearest free ground
-    const deck = map.floorAt(p.x, p.z, p.y + 0.3), pad = BODY.r + 0.1;
+    // on a place's deck or step, or a roof, where it came down (a computer player only where it can walk on from); never
+    // inside a building: the nearest free ground
+    const deck = (p.bot ? map.floorAt : map.standAt)(p.x, p.z, p.y + 0.3), pad = p.bot ? BODY.r + 0.1 : 0.05;
     if (deck > map.heightAt(p.x, p.z) + 0.05 && !map.solidAt(p.x, deck + 0.9, p.z, pad) && !map.postAt(p.x, deck + 0.9, p.z, pad)) {
       p.y = deck;
       p.vx = p.vy = p.vz = 0;
@@ -458,7 +498,7 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
     p.x += sx * dt; p.z += sz * dt; p.y += p.vy * dt;
     p.spd = Math.hypot(sx, sz);
     if (sx || sz) p.yaw = Math.atan2(sx, sz);
-    const under = map.floorAt(p.x, p.z, p.y - p.vy * dt); // (the floor it passed: a place's deck, or the ground)
+    const under = (p.bot ? map.floorAt : map.standAt)(p.x, p.z, p.y - p.vy * dt); // (the floor it passed: a place's deck, a roof, or the ground)
     if (p.y <= under) (p.y = under), land(p);
     if (map.heightAt(p.x, p.z) < 0 && p.state === "ground") { const near = nearestLand(p.x, p.z); p.x = near[0]; p.z = near[1]; p.y = map.heightAt(p.x, p.z); }
   }
@@ -510,8 +550,8 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
           p.dirty = true;
         }
       }
-      // (the page's rule: it fills again once the thrust has been off a moment, in the air too)
-      if (p.jet && (p.jetIdle > 0.2 || p.y <= map.floorAt(p.x, p.z, p.y) + 0.3)) p.jet.fuel = Math.min(ITEMS.jetpack.fuel, p.jet.fuel + (dt * ITEMS.jetpack.fuel) / ITEMS.jetpack.recharge);
+      // (the page's rule, jetpack.js: it fills again once you're off it a moment, on your feet, swimming or riding)
+      if (p.jet) p.jet.fuel = tank(p.jet.fuel, dt, { flying: false, stands: Boolean(p.ride) || p.stands, idle: p.ride ? 1 : p.jetIdle });
     }
   }
 
@@ -538,8 +578,10 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
       for (const [k, v] of Object.entries(q.items)) if (v > 0) items.push({ kind: "item", id: k, n: v });
       if (q.jet) items.push({ kind: "item", id: "jetpack", n: 1 });
       // (on the floor under it, or the roof it stood on: never hanging where it fell in the air)
+      // (and off a roof, where only a jetpack reaches: down to the street by it)
       const g = map.floorAt(q.x, q.z, q.y + 0.1);
-      dropItems(q.x, q.y - g > 2.5 && !map.solidAt(q.x, q.y - 0.4, q.z, 0.35) ? g : Math.max(q.y, g), q.z, items);
+      if (!q.bot && map.standAt(q.x, q.z, q.y + 0.1) > g + 2.5) { const [x, z] = freeNear(q.x, q.z); dropItems(x, map.heightAt(x, z), z, items); }
+      else dropItems(q.x, q.y - g > 2.5 && !map.solidAt(q.x, q.y - 0.4, q.z, 0.35) ? g : Math.max(q.y, g), q.z, items);
     }
     say({ t: "kill", pid: q.pid, by: by?.pid ?? null, how: how ?? null, head: head ? 1 : 0, left: M.alive() });
     // (out while the team fights on: its place comes with the team's, in a "you"; wait says so)
@@ -603,12 +645,12 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
       if (q.team !== p.team && d > FAR_SEE && q.state !== "rocket") continue;
       if (d > NEAR && q.team !== p.team && Math.round(M.t * ROYALE.sendHz) % 3) continue; // (far off: a third as often)
       const s = q.slots[q.cur];
-      near.push([q.pid, r2(q.x), r2(q.y), r2(q.z), r2(q.yaw), STATE[q.state] ?? 0, r2(q.spd), s ? s.id : 0, q.anim | 0, q.team === p.team ? Math.round(q.hp + q.sh) : -1]);
+      near.push([q.pid, r2(q.x), r2(q.y), r2(q.z), r2(q.yaw), STATE[q.state] ?? 0, r2(q.spd), s ? s.id : 0, q.anim | 0, q.team === p.team ? Math.round(q.hp + q.sh) : -1, q.jet ? 1 : 0]); // (the last: a jetpack on their back)
     }
     const msg = { t: "s", c: r2(M.t), n: M.alive(), p: near };
     if (p.dirty || p.alive === false) {
       p.dirty = false;
-      msg.me = { hp: Math.max(0, Math.round(p.hp)), sh: Math.round(p.sh), sn: p.shotN ?? 0, st: p.state, p: [r2(p.x), r2(p.y), r2(p.z)], slots: p.slots, cur: p.cur, ammo: p.ammo, items: p.items, jet: p.jet ? r2(p.jet.fuel) : null, using: p.using, reload: p.reloadAt ? r2(p.reloadAt - M.t) : 0, kills: p.kills, alive: p.alive, out: r2(p.tOut) };
+      msg.me = { hp: Math.max(0, Math.round(p.hp)), sh: Math.round(p.sh), sn: p.shotN ?? 0, st: p.state, p: [r2(p.x), r2(p.y), r2(p.z)], slots: p.slots, cur: p.cur, ammo: p.ammo, items: p.items, jet: p.jet ? r2(p.jet.fuel) : null, vs: p.ride ? Math.ceil(p.ride.sh) : null, using: p.using, reload: p.reloadAt ? r2(p.reloadAt - M.t) : 0, kills: p.kills, alive: p.alive, out: r2(p.tOut) };
       if (p.state !== "ground") msg.me.p = [r2(p.x), r2(p.y), r2(p.z)];
     }
     return msg;

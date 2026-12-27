@@ -946,7 +946,7 @@ async function mount(LAND = null, WORLD = null) {
     fx.thrust(p.x, p.y, p.z, true);
     if (!reducedMotion()) fx.liftoff(p.x, p.y, p.z);
     avatar.squash(0.7);
-    if (!P.meta3d?.flySeen) {
+    if (!P.meta3d?.flySeen && !layout.ownFly) {
       P.meta3d = { ...(P.meta3d ?? {}), flySeen: 1 };
       save();
       const how = controls.state.touch ? "⤒ up · ⤓ down · double-tap ⤒ to land" : controls.state.pad ? "A up · B down · double-tap A to land" : "Space up · S or ↓ dives · double-tap Space to land";

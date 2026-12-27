@@ -67,10 +67,19 @@ export const ITEMS = {
   shieldcell: { name: "Shield Cell", kind: "shield", sh: 25, cap: 50, use: 2, stack: 6 },
   shieldjar: { name: "Big Shield", kind: "shield", sh: 50, cap: 100, use: 5, stack: 3 },
   crystalbrew: { name: "Crystal Brew", kind: "both", hp: 50, sh: 50, cap: 100, use: 6, stack: 2 }, // (a crystal flask: the Palace's touch)
-  // s of flight, s to refill from empty; thrust: m/s² up past the pull of the ground (26 m/s², player.js TUNE.gravity), up to climb m/s
-  jetpack: { name: "Jetpack", kind: "jetpack", fuel: 4, recharge: 7, thrust: 17, climb: 10, stack: 1 },
+  // the Universe's own flight (player.js: a double-tap of jump), for as long as its tank lasts: fuel s of it, recharge s to
+  // refill from empty (standing, swimming or riding: never in the air), start: the least that lifts off, reserve: what a
+  // page leaves in it (so the server's never runs dry first); climb and top: the fastest it goes up and along, m/s
+  jetpack: { name: "Jetpack", kind: "jetpack", fuel: 12, recharge: 8, start: 1.5, reserve: 0.25, climb: 8, top: 36, stack: 1 },
 };
 export const ITEM_IDS = Object.keys(ITEMS);
+export const JET_IDLE = 0.2; // s off a jetpack before its tank fills again
+/** What's in a jetpack's tank after dt s: flying burns it, standing (or swimming, or riding) fills it, falling does neither. */
+export function tank(f, dt, { flying, stands, idle }) {
+  const J = ITEMS.jetpack;
+  if (flying) return Math.max(0, f - dt);
+  return stands && idle > JET_IDLE ? Math.min(J.fuel, f + (dt * J.fuel) / J.recharge) : f;
+}
 
 // how often each turns up (weights), the guns by class so the common ones are common
 const GUN_W = { service: 10, compact: 8, machinepistol: 5, revolver: 4, handcannon: 2, compactsmg: 8, tacticalsmg: 7, assault: 10, carbine: 9, bullpup: 6, burst: 6, battle: 4, pump: 9, autoshotgun: 4, doublebarrel: 5, marksman: 4, bolt: 3, heavysniper: 1.5, magnum: 1.5, beltlmg: 2, drumlmg: 3, rocket: 1, grenadelauncher: 1.5, crossbow: 2 };

@@ -4,6 +4,7 @@
 //   const W = worldOf(map)                 the island's solids in 32 m cells, for rays
 //   W.ray(o, d, far)                       { t, what: "ground" | "wall" | null } the first thing a ray meets within far
 //   W.clear(a, b)                          can a see b (nothing between)?
+//   hullHit(o, d, far, p, yaw, hull)       a ridden vehicle's body at p: m to it | null
 //   bodyHit(o, d, far, p)                  a body standing at p ({ x, y, z }, its feet): { t, head } | null
 export const BODY = { r: 0.42, h: 1.75, headR: 0.3, headY: 1.42 }; // the Universe's player (player.js TUNE): its head's ball
 
@@ -55,6 +56,7 @@ export function worldOf(map) {
     let best = Infinity;
     hitO = null;
     far = Math.min(far, FAR_MAX);
+    const lo = Math.min(oy, oy + dy * far), hi = Math.max(oy, oy + dy * far);
     // (the cells are walked across the ground: a steep ray covers few of them, a straight-up one only its own)
     const h = Math.hypot(dx, dz), step = h > 1e-6 ? Math.min(far + CELL, CELL / 2 / h) : far + CELL;
     for (let s = 0; s <= far + step && s < best + CELL / Math.max(h, 1e-6); s += step) {
@@ -65,6 +67,7 @@ export function worldOf(map) {
         for (const o of list) {
           if (o._s === stamp) continue;
           o._s = stamp;
+          if (o.y0 > hi || o.y1 < lo) continue; // (a roof over a street fight: nothing to meet)
           const t = hitSolid(o, ox, oy, oz, dx, dy, dz, Math.min(far, best));
           if (t < best) (best = t), (hitO = o);
         }
@@ -104,6 +107,20 @@ export function worldOf(map) {
       return rayGround(a.x, a.y, a.z, ux, uy, uz, L - 0.2) === Infinity && raySolids(a.x, a.y, a.z, ux, uy, uz, L - 0.2) === Infinity;
     },
   };
+}
+
+/** A ray against a ridden vehicle's body (its hull [half width, half length, height] at { x, y, z }, turned yaw): m to it, or null. */
+export function hullHit(o, d, far, p, yaw, [w, l, tall]) {
+  const c = Math.cos(yaw), s = Math.sin(yaw), rx = o.x - p.x, rz = o.z - p.z;
+  let t0 = 0, t1 = far;
+  for (const [q, v, lo, hi] of [[rx * c - rz * s, d.x * c - d.z * s, -w, w], [o.y - p.y, d.y, 0.1, tall], [rx * s + rz * c, d.x * s + d.z * c, -l, l]]) {
+    if (Math.abs(v) < 1e-9) { if (q < lo || q > hi) return null; continue; }
+    const a = (lo - q) / v, b = (hi - q) / v;
+    t0 = Math.max(t0, Math.min(a, b));
+    t1 = Math.min(t1, Math.max(a, b));
+    if (t0 > t1) return null;
+  }
+  return t0;
 }
 
 /** A ray against a body standing at p: its head's ball first (a headshot), else its upright capsule. */

@@ -20,6 +20,14 @@ export const ROYALE = {
 };
 export const MODES = Object.keys(ROYALE.teams);
 
+/**
+ * A vehicle in a match (owner, 2026-12-27): riding it is worth a shield of `shield` damage, taken before yours; at nothing it
+ * breaks down for good and catches fire, and `fuse` s later it goes up: everyone within `blast` m loses `hurt` health.
+ */
+export const VEHICLE = { shield: 100, fuse: 30, blast: 10, hurt: 50 };
+/** Each kind's body, half its width and length, and its height: solid to you on foot (you walk round it, not through), and a
+ *  shot's mark while it's ridden; and a chest's (loot3d.js). */
+export const HULL = { bike: [0.22, 0.85, 1], moto: [0.3, 0.95, 1.1], atv: [0.55, 0.95, 1.1], sled: [0.5, 1.35, 1.1], jetski: [0.5, 1.4, 1], car: [0.92, 2.15, 1.35], chest: [0.56, 0.38, 0.95] };
 /** The drop: from the rocket, free fall (the reentry's fireball the first part of it), then a glider to the ground. */
 export const DROP = {
   rocketY: 1500, // m over the sea

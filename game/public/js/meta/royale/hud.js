@@ -16,7 +16,8 @@ const el = (tag, cls, html) => {
   return e;
 };
 // how you went out, when nobody did it (the server's word for it)
-const HOW = { zone: "The zone got you", time: "Time ran out on you", left: "You left the match" };
+const HOW = { zone: "The zone got you", time: "Time ran out on you", left: "You left the match", vehicle: "A burning vehicle got you" };
+const RIDE_ICON = { bike: "🚲", moto: "🏍️", atv: "🚙", sled: "🛷", jetski: "🚤", car: "🚗" };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const mmss = (s) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, "0")}`;
 const HEALS = ["bandage", "medkit", "shieldcell", "shieldjar", "crystalbrew"];
@@ -48,8 +49,8 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
     ${arena
       ? `<p class="ry-keys ry-keys-touch">Right stick aims · AUTO shoots when you're on a foe · 🔫 on both sides, drag it to aim · 🎯 sights · 🔄 reload · E pick up, plant, defuse</p>
     <p class="ry-keys ry-keys-mouse">WASD move · Mouse aim · Click or F shoot · Right click or Q sights · R reload · 1–5 weapons · E pick up · hold E plant or defuse · Tab scoreboard · K kit · Space jump · V first person · Controller: RT shoot, LT sights</p>`
-      : `<p class="ry-keys ry-keys-touch">Right stick aims · AUTO shoots when you're on a foe · 🔫 on both sides, drag it to aim · ❤️ heal · 🛡 shield · E pick up and ride · ⤒ jump · Gold button: drop, glider open or away</p>
-    <p class="ry-keys ry-keys-mouse">WASD move · Mouse aim · Click or F shoot · Right click or Q sights · Z heal · X shield · R reload · 1–5 weapons · E pick up, open, ride · Space jump, drop, put your glider away · V first person · M map · Controller: RT shoot, LT sights, D-pad heals</p>`}`;
+      : `<p class="ry-keys ry-keys-touch">Right stick aims · AUTO shoots when you're on a foe · 🔫 on both sides, drag it to aim · ❤️ heal · 🛡 shield · E pick up and ride · ⤒ jump, twice with a jetpack: fly · Gold button: drop, glider open or away</p>
+    <p class="ry-keys ry-keys-mouse">WASD move · Mouse aim · Click or F shoot · Right click or Q sights · Z heal · X shield · R reload · 1–5 weapons · E pick up, open, ride · Space jump, drop, put your glider away; twice with a jetpack: fly · V first person · M map · Controller: RT shoot, LT sights, D-pad heals</p>`}`;
   root.append(card);
   // what's picked is kept in this tab (a match's start reloads the page: Play again queues the same one): the game
   // (battle royale or arenas), the battle royale's mode, the arena's mode, its map and whether to fill
@@ -107,14 +108,22 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
     slotsEl.append(li);
   }
   const items = el("div", "ry-items");
-  for (const id of [...HEALS, "jetpack"]) {
-    const b = el(id === "jetpack" ? "span" : "button", "ry-item", `${ITEM_KEYS[id] ? `<i>${ITEM_KEYS[id]}</i>` : ""}<b>${esc(ITEMS[id].name)}</b><small></small>`); // (the jetpack's fuel: a readout)
+  for (const id of HEALS) {
+    const b = el("button", "ry-item", `<i>${ITEM_KEYS[id]}</i><b>${esc(ITEMS[id].name)}</b><small></small>`);
     b.dataset.id = id;
-    if (id !== "jetpack") (b.type = "button"), (b.dataset.tip = `Use it (${ITEM_KEYS[id]})`);
+    b.type = "button";
+    b.dataset.tip = `Use it (${ITEM_KEYS[id]})`;
     b.hidden = true;
-    if (id !== "jetpack") b.addEventListener("click", () => on.use?.(id));
+    b.addEventListener("click", () => on.use?.(id));
     items.append(b);
   }
+  // your jetpack: its tank, and what to press (jetpack.js); by touch ⤒ wears it too
+  const jetEl = el("div", "ry-jet", `<b aria-hidden="true">🚀</b><div class="ry-bar" role="meter" aria-label="Jetpack fuel" aria-valuemin="0" aria-valuemax="100"><span></span></div><small></small>`);
+  // the vehicle you're on: its shield, in the jetpack's place
+  const rideEl = el("div", "ry-jet ry-ride", `<b aria-hidden="true"></b><div class="ry-bar" role="meter" aria-label="Vehicle shield" aria-valuemin="0" aria-valuemax="100"><span></span></div><small></small>`);
+  // inside a burning vehicle's blast: get out of it, and how long you have
+  const fireEl = el("p", "ry-fire");
+  fireEl.setAttribute("role", "status");
   // the two keys that matter in a fight, either side of your bars: Z your health, X your shield, and how many you have
   // (by touch the ❤️ and 🛡 buttons wear the count: quick())
   const quick = {};
@@ -140,8 +149,8 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
   results.setAttribute("role", "dialog");
   results.setAttribute("aria-label", "Your match");
   const mapEl = el("div", "ry-map", `<canvas width="720" height="720" aria-label="The island's map"></canvas><p>Tap or press M to close</p>`);
-  root.append(top, feed, vit, quick.hp, quick.sh, slotsEl, items, hint, dropEl, using, hitX, hurtEl, arrow, outside, results, mapEl);
-  for (const e of [top, feed, vit, quick.hp, quick.sh, slotsEl, items, hint, dropEl, using, results, mapEl]) e.hidden = true;
+  root.append(top, feed, vit, quick.hp, quick.sh, slotsEl, items, jetEl, rideEl, fireEl, hint, dropEl, using, hitX, hurtEl, arrow, outside, results, mapEl);
+  for (const e of [top, feed, vit, quick.hp, quick.sh, slotsEl, items, jetEl, rideEl, fireEl, hint, dropEl, using, results, mapEl]) e.hidden = true;
   mapEl.addEventListener("click", () => (mapEl.hidden = true));
 
   // ---- the island's map: drawn once, the zone and you each time it's open ----
@@ -221,7 +230,7 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
 
   // ---- the minimap: the zone now (white) and next (gold dashes) ----
   // in the drop: the whole island under you, the ship's line, the ring you can still reach and the spot you'd come down on
-  let mini = null, dropMap = null;
+  let mini = null, dropMap = null, jumpBtn = null;
   const offMini = hud?.layers?.add?.({
     labels(g, v) {
       const M = dropMap;
@@ -324,12 +333,40 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
         });
       });
     },
-    items(have, jet) {
-      put("items", JSON.stringify([have, jet == null ? null : Math.round(jet * 10)]), () => {
+    /** The jetpack: { k (0..1 of its tank), left (s), state: ready | fly | low | fill | empty, word }, or null (none). */
+    jet(j) {
+      put("jet", j ? `${j.state}|${j.word}` : "", () => {
+        jetEl.hidden = !j;
+        jumpBtn ??= document.querySelector(".meta-touch .meta-jump");
+        if (jumpBtn) j ? (jumpBtn.dataset.jet = j.state === "fly" || j.state === "low" ? `${j.left} s` : "🚀") : delete jumpBtn.dataset.jet;
+        if (!j) return;
+        jetEl.dataset.state = j.state;
+        jetEl.querySelector("small").textContent = j.word;
+      });
+      if (j) put("jetk", Math.round(j.k * 100), (v) => ((jetEl.querySelector(".ry-bar > span").style.transform = `scaleX(${v / 100})`), jetEl.querySelector(".ry-bar").setAttribute("aria-valuenow", v)));
+    },
+    /** The vehicle you ride: { kind, sh: what's left of its shield (0 … 100) }, or null (on foot). */
+    ride(r) {
+      put("ride", r ? `${r.kind}|${r.sh}` : "", () => {
+        rideEl.hidden = !r;
+        if (!r) return;
+        rideEl.dataset.state = r.sh <= 35 ? "low" : "ready";
+        rideEl.querySelector("b").textContent = RIDE_ICON[r.kind] ?? "🚗";
+        rideEl.querySelector("small").textContent = `Shield ${r.sh}`;
+        rideEl.querySelector(".ry-bar > span").style.transform = `scaleX(${r.sh / 100})`;
+        rideEl.querySelector(".ry-bar").setAttribute("aria-valuenow", r.sh);
+      });
+    },
+    /** You're inside a burning vehicle's blast: the seconds left to get out of it, or null; down: yours has just broken. */
+    fire(n, down = false) {
+      put("fire", n == null ? "" : `${n}${down}`, () => ((fireEl.hidden = n == null), n != null && ((fireEl.innerHTML = `🔥 ${down ? "Vehicle down! Run!" : "Get clear!"} <b>${n}</b>`), fireEl.classList.toggle("last", n < 6))));
+    },
+    items(have) {
+      put("items", JSON.stringify(have), () => {
         for (const b of items.children) {
-          const id = b.dataset.id, n = id === "jetpack" ? (jet == null ? 0 : 1) : have[id] ?? 0;
+          const n = have[b.dataset.id] ?? 0;
           b.hidden = !n;
-          b.querySelector("small").textContent = id === "jetpack" ? (jet == null ? "" : `${Math.round((jet / ITEMS.jetpack.fuel) * 100)}%`) : `×${n}`;
+          b.querySelector("small").textContent = `×${n}`;
         }
       });
     },

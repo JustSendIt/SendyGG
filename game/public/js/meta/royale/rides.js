@@ -6,14 +6,20 @@
 // - one someone else rides is taken off your screen (theirs draws them on it: entities.js, from their anim), and one
 //   let go is parked where the server says (its spot moved there: a module's "home" is that spot, kept live);
 // - one parked is solid to you on foot;
-// - you shoot from any of them (the crosshair's views work as on foot; game.js), but loot, chests and heals wait.
+// - you shoot from any of them (the crosshair's views work as on foot; game.js), but loot, chests and heals wait;
+// - each is worth a shield while you ride it, and burns once that's spent: nobody rides it again (rules.js VEHICLE; the
+//   fire and the blast: wrecks.js).
 //
 //   const rides = createRides({ meta, map, send, me, can, ui })   send(msg): to the match;  me(): your pid;  can(): you may get
-//     on one now (not out of the match);  ui.flash(text): a tip
+//     on one now (not out of the match);  ui.flash(text): a tip;  ui.wreck(veh, mine): one just caught fire (mine: you rode it);
+//     ui.gone(id): it's blown up
 //   rides.update(dt, t, reduced)   every frame, before your move goes (it tells the server what you got on or off)
-//   rides.sync(list)   the hello's [[id, by, x, y, z, yaw]];  rides.veh(msg)   the server's { t: "veh", id, by, p, r }
-//   rides.getOff()   (out, the match over);  rides.on   the id you ride, or null;  rides.dispose()
+//   rides.sync(list)   the hello's [[id, by, x, y, z, yaw, shield, boomAt, gone]];  rides.veh(msg)   the server's { t: "veh", id,
+//     by, p, r, s: its shield, b: when it blows up, k: who broke it, x: it's gone }
+//   rides.getOff()   (out, the match over);  rides.on   the id you ride, or null;  rides.kind   what it is
+//   rides.shield   what's left of its shield (0 … 100);  rides.dispose()
 import { CENTER } from "./map.js";
+import { HULL, VEHICLE } from "./rules.js";
 
 /** The rides by kind: where each module lives and what makes them. */
 const MODS = {
@@ -26,9 +32,6 @@ const MODS = {
 };
 /** The mountains as the rides ask of them, on the island: summer everywhere, no plazas, no trails, no ski runs. */
 const ISLAND_M = { center: [CENTER, CENTER], areas: [], inPlaza: () => false, summerAt: () => true, bikeHillAt: () => false, trailAt: () => ({ trail: null, groomed: 0 }), onMountains: () => false, sandAt: () => 0, quad: null };
-/** Each kind's body, half its width and length, and its height: solid to you on foot (you walk round it, not through); and a
- *  chest's (loot3d.js). */
-const HULL = { bike: [0.22, 0.85, 1], moto: [0.3, 0.95, 1.1], atv: [0.55, 0.95, 1.1], sled: [0.5, 1.35, 1.1], jetski: [0.5, 1.4, 1], car: [0.92, 2.15, 1.35], chest: [0.56, 0.38, 0.95] };
 const YOU = 0.34; // m: your own radius
 export const OUT = 12; // m/s: how fast one puts you out of it
 const GONE = -20000; // (a ride someone else is on: parked here, out of sight and reach)
@@ -57,6 +60,7 @@ export function createRides({ meta, map, send, me, can = () => true, ui = null }
   // the open sea as a jet ski asks of it: flat, never near a rock (the island's ground says where land is)
   const OCEAN = { surfaceAt: () => SEA, fieldMin: () => 99, splash() {}, ripple() {}, swim: null };
   const taken = new Map(); // id → the pid riding it (not you)
+  const shields = new Map(), broken = new Set(); // id → its shield, when it isn't whole; the ones that ride no more
   const groups = []; // { kind, list (its spots, live), mod }
   const where = new Map(); // id → { g, i }
   const waiting = []; // what the server said before a kind had loaded
@@ -65,7 +69,7 @@ export function createRides({ meta, map, send, me, can = () => true, ui = null }
   for (const [kind, [path, make]] of Object.entries(MODS)) {
     const list = map.rides.filter((r) => r.kind === kind).map((r) => ({ id: r.id, x: r.x, y: r.y, z: r.z, yaw: r.yaw }));
     if (!list.length) continue;
-    const free = (i) => can() && !taken.has(list[i]?.id); // (and you in a state to ride: not out of the match)
+    const free = (i) => can() && !taken.has(list[i]?.id) && !broken.has(list[i]?.id); // (and you in a state to ride: not out of the match)
     import(path).then((M) => {
       if (dead) return;
       const mod =
@@ -92,6 +96,16 @@ export function createRides({ meta, map, send, me, can = () => true, ui = null }
     const at = where.get(m.id);
     if (!at) return void (map.rides.some((r) => r.id === m.id) && waiting.push(m));
     const { g, i } = at, mine = me();
+    if (m.s != null) shields.set(m.id, m.s);
+    if (m.x || m.b) {
+      const yours = on === m.id, news = !broken.has(m.id);
+      broken.add(m.id);
+      taken.delete(m.id);
+      if (yours) (on = null), g.mod.getOff();
+      if (m.x) park(g, i, GONE - i * 8, 0, GONE, 0), ui?.gone?.(m.id);
+      else park(g, i, m.p[0], m.p[1], m.p[2], m.r ?? g.list[i].yaw), news && ui?.wreck?.(m, yours);
+      return;
+    }
     if (m.by && m.by !== mine) {
       taken.set(m.id, m.by);
       if (on === m.id) (on = null), g.mod.getOff(); // (it went to someone else first)
@@ -111,6 +125,18 @@ export function createRides({ meta, map, send, me, can = () => true, ui = null }
     get on() {
       return on;
     },
+    get kind() {
+      return on ? where.get(on)?.g.kind ?? null : null;
+    },
+    get shield() {
+      return on ? shields.get(on) ?? VEHICLE.shield : 0;
+    },
+    /** What kind of vehicle that is. */
+    kindOf: (id) => where.get(id)?.g.kind ?? null,
+    /** The server's word on the one you're on (your own snapshot's). */
+    hurt(sh) {
+      if (on && sh != null) shields.set(on, sh);
+    },
     update(dt, t, reduced) {
       let now = null;
       for (const g of groups) {
@@ -122,7 +148,7 @@ export function createRides({ meta, map, send, me, can = () => true, ui = null }
       if (now !== on) (on = now), send(now ? { t: "ride", v: now } : { t: "ride" }); // (off one and on another: the one you're on now)
     },
     sync(list = []) {
-      for (const [id, by, x, y, z, yaw] of list) veh({ id, by, p: [x, y, z], r: yaw });
+      for (const [id, by, x, y, z, yaw, s, b, gone] of list) veh({ id, by, p: [x, y, z], r: yaw, s, ...(b ? { b } : {}), ...(gone ? { x: 1 } : {}) });
     },
     veh,
     getOff() {

@@ -254,6 +254,7 @@ export function createPlayer({ colliders, layout, bus, edge = null }) {
   const inRock = (x, z, y) => !layout.terrain && y < (layout.groundAt ? Math.min(0, layout.groundAt(x, z)) : 0) - 0.05 && y + TUNE.height > -TUNE.rock && Boolean(layout.islandAt(x, z));
   // the thin air: 0 up to thinFrom, 1 from thinTo (eased)
   const thinK = (y) => {
+    if (layout.thinAir === false) return 0;
     const k = Math.max(0, Math.min(1, (y - TUNE.thinFrom) / (TUNE.thinTo - TUNE.thinFrom)));
     return k * k * (3 - 2 * k);
   };
@@ -382,11 +383,13 @@ export function createPlayer({ colliders, layout, bus, edge = null }) {
     let toggled = false;
     if (input.jump) {
       const at = input.jumpAt ?? s.clock;
+      if (input.jumpAt0 != null) s.lastTap = input.jumpAt0; // (both taps in one slow frame: still a pair)
       if (at - s.lastTap <= TUNE.doubleTap) {
         toggled = true;
         s.lastTap = -Infinity; // a third press starts a new pair
         if (s.flying) stopFlying(false);
         else if (!layout.noFly) startFlying(); // (a land under the ground, indoors or in a pit has no flight: land/realm.js)
+        else bus.emit("flyNot", { p: pos }); // (asked for, and there's none here now: an empty jetpack says so, royale/jetpack.js)
       } else s.lastTap = at;
     }
 

@@ -81,7 +81,7 @@ export async function install({ meta, spec, hud, layer, lights, sky }) {
   }
   function rescue(dt) {
     const p = player.pos;
-    if (!player.grounded || player.flying || player.state.ride) return void (offT = 0); // (riding: the ride keeps you where it goes)
+    if (!player.grounded || player.flying || player.state.ride || player.state.roof) return void (offT = 0); // (riding: the ride keeps you where it goes; a roof holds you)
     colliders.ground(p.x, p.z, p.y + 0.3, 0.6);
     if (!colliders.onField?.() || ground.walkable(p.x, p.z) || map.heightAt(p.x, p.z) < map.SEA_Y) return void (offT = 0); // (water, sea or lake: you swim)
     if ((offT += dt) < 0.6) return;

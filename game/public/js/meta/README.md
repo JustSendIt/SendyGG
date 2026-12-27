@@ -552,7 +552,8 @@ the world's controls swallow. The car's E (out, the start line's Race and Go, th
 | X, touch 🛡 | shield: your best for your shield, the same way |
 | pad Dpad | left: heal; right: shield |
 | 6, 7, 8, 9, 0 | a Bandage, a Med Kit, a Shield Cell, a Big Shield, a Crystal Brew |
-| Space, pad A, touch ⤒ | jump; in the drop (by touch, the gold button): out of the hatch, the glider open, the glider away; with a jetpack, fly (held) |
+| Space, pad A, touch ⤒ | jump; in the drop (by touch, the gold button): out of the hatch, the glider open, the glider away |
+| Space Space, pad A twice, touch ⤒ twice | with a jetpack: fly 🚀, with the Universe's own flying keys (Flying, above), while its fuel lasts |
 | V | camera: third person ↔ first person |
 | M | the island's map (the zone now and next, the rocket's line) |
 

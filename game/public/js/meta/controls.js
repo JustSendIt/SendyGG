@@ -70,6 +70,7 @@ export function createControls({ canvas, layer, active, onAction }) {
     jumpHeld: false,
     jump: false,
     jumpAt: 0, // when the last jump press happened (s, the event's own time stamp): flight's double-tap is timed by it
+    jumpAt0: null, // the press before it, when one slow frame had both
     pound: false,
     interact: false,
     interactHeld: false, // E (or Act, or X) is still down
@@ -93,6 +94,8 @@ export function createControls({ canvas, layer, active, onAction }) {
     useItem: false, // a press this frame: Q, gamepad R3 or the 🫱 button (itemuse.js reads and clears it)
     stance: false, // a press this frame: G, gamepad L3 or the 🥊 button (stance.js)
   };
+  /** A press of jump, at its own time (s). */
+  const hop = (at) => ((s.jumpAt0 = s.jump ? s.jumpAt : null), (s.jump = true), (s.jumpAt = at));
   // combat's presses: downs only while the world has the controls, ups always (a hold never sticks)
   const fq = (act, src, up = false) => {
     const f = s.fight;
@@ -159,8 +162,7 @@ export function createControls({ canvas, layer, active, onAction }) {
     else if (code === "Space") {
       if (!e.repeat) {
         if (keys.has("KeyS") || keys.has("ArrowDown")) s.pound = true;
-        s.jump = true;
-        s.jumpAt = e.timeStamp / 1000; // when it happened, not when a busy frame got to it
+        hop(e.timeStamp / 1000); // when it happened, not when a busy frame got to it
       }
       s.jumpHeld = true;
     } else if (code === "KeyC") {
@@ -421,7 +423,7 @@ export function createControls({ canvas, layer, active, onAction }) {
     });
     return b;
   };
-  const jumpBtn = tbtn(".meta-jump", (e) => ((s.jump = true), (s.jumpHeld = true), (s.jumpAt = e.timeStamp / 1000)), () => (s.jumpHeld = false));
+  const jumpBtn = tbtn(".meta-jump", (e) => (hop(e.timeStamp / 1000), (s.jumpHeld = true)), () => (s.jumpHeld = false));
   const actBtn = tbtn(".meta-act", (e) => ((s.interact = true), (actHeld = e.type === "pointerdown"), held()), () => ((actHeld = false), held()));
   const altBtn = tbtn(".meta-act2", () => (s.interactAlt = true));
   const poundBtn = tbtn(".meta-pound", () => (s.pound = true));
@@ -452,7 +454,7 @@ export function createControls({ canvas, layer, active, onAction }) {
     if (edge(8) && live() && !modalUp()) onAction("aura"); // Back: your aura, off or on
     if (live() && !modalUp()) s.padB = b;
     if (live()) {
-      if (edge(0)) (s.jump = true), (s.jumpAt = (pad.timestamp || performance.now()) / 1000);
+      if (edge(0)) hop((pad.timestamp || performance.now()) / 1000);
       s.jumpHeld = s.jumpHeld || b[0];
       if (edge(1)) s.pound = true;
       padDown = b[1]; // held in flight: down
@@ -522,6 +524,7 @@ export function createControls({ canvas, layer, active, onAction }) {
     /** Clears the one-press inputs after the frame used them. */
     consume() {
       s.jump = s.pound = s.interact = s.interactAlt = s.nitro = false;
+      s.jumpAt0 = null;
       s.dodge = 0;
       s.orbit.dx = s.orbit.dy = 0;
       s.zoom = 0;

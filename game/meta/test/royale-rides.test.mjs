@@ -9,6 +9,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { catalogueOf, createIsland, SEA_Y } from "../../public/js/meta/royale/map.js";
+import { GUNS } from "../../public/js/meta/royale/arsenal.js";
+import { VEHICLE } from "../../public/js/meta/royale/rules.js";
 import { createMatch, RIDE } from "../royale-match.mjs";
 
 const GAME = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -176,7 +178,7 @@ test("royale rides: the page hears every ride at hello, and 'ride' crosses to th
   const { M } = onRoad();
   const h = M.hello("me");
   assert.equal(h.rides.length, M.vehs.size);
-  assert.deepEqual(h.rides[0].length, 6);
+  assert.deepEqual(h.rides[0].slice(6), [100, 0, 0], "its shield whole, not burning, not gone");
   const src = readFileSync(path.join(GAME, "meta/royale.mjs"), "utf8");
   assert.match(src, /const MATCH_OPS = new Set\(\["mv", "ride",/);
 });
@@ -360,4 +362,108 @@ test("royale rides: a chest is solid too, still in reach to open, and never puts
   const p = { x: 10, y: 2, z: 10.2 };
   assert.equal(roundHull(p, h, "chest", 1, () => true), true);
   assert.deepEqual(p, { x: 10, y: 2, z: 10.2 }, "a wall there: you stay where you were");
+});
+
+/** `you` shoots at `me` (a gun with no spread to speak of, aimed for the first time), n times; at: what's aimed at. */
+function shootAt(M, you, me, n, at = [0, 0.7, 0]) {
+  const id = Object.keys(GUNS).find((k) => !GUNS[k].speed && GUNS[k].pellets === 1 && GUNS[k].burst <= 1 && GUNS[k].dmg < 40);
+  Object.assign(you, { slots: [{ id, rarity: 0, mag: 99 }, null, null, null, null], cur: 0, reloadAt: 0, using: null });
+  let hits = 0;
+  for (let k = 0; k < n && me.alive; k++) {
+    M.t += 3;
+    you.nextShot = 0, you.heat = 0, you.spd = 0;
+    const o = { x: you.x, y: you.y + 1.5, z: you.z }, d = [me.x + at[0] - o.x, me.y + at[1] - o.y, me.z + at[2] - o.z], L = Math.hypot(...d);
+    const h0 = me.hp + me.sh + (me.ride?.sh ?? 0);
+    M.shoot(you, { x: d[0] / L, y: d[1] / L, z: d[2] / L }, true);
+    if (me.hp + me.sh + (me.ride?.sh ?? 0) < h0) hits++;
+  }
+  return hits;
+}
+
+test("royale vehicles: riding is worth a 100 shield, taken before yours; at nothing it breaks down, burns, and nobody rides it again", () => {
+  assert.deepEqual(VEHICLE, { shield: 100, fuse: 30, blast: 10, hurt: 50 }, "the owner's numbers");
+  const { M, me, you, v } = onRoad("car");
+  Object.assign(me, { hp: 100, sh: 50 });
+  M.input("me", { t: "ride", v: v.id });
+  assert.equal(me.ride, v);
+  me.out = [], you.out = [];
+  // a hit on the car itself, clear of its driver, counts
+  const side = [Math.sin(me.yaw) * 1.7, 0.6, Math.cos(me.yaw) * 1.7];
+  v.yaw = me.yaw;
+  assert.equal(shootAt(M, you, me, 1, side), 1, "its body's a mark as good as its driver");
+  assert.ok(v.sh < 100 && v.sh > 0, `the car's shield took it (${v.sh})`);
+  assert.deepEqual([me.hp, me.sh], [100, 50], "you didn't");
+  assert.ok(me.out.some((m) => m.t === "hurt" && m.n === 0 && m.v > 0) && you.out.some((m) => m.t === "hit" && m.v === 1), "both pages hear what took it");
+  // the zone goes past it, as it does past your own shield
+  let shots = 0;
+  while (me.ride && shots++ < 20) shootAt(M, you, me, 1);
+  assert.equal(me.ride, null, "spent: you're off it");
+  assert.equal(v.sh, 0);
+  assert.equal(v.by, null);
+  assert.ok(me.hp + me.sh > 60, `only what was left over reached you (${me.hp} + ${me.sh})`);
+  assert.ok(Math.abs(v.boomAt - (M.t + 30)) < 1e-6, "thirty seconds");
+  const told = me.out.filter((m) => m.t === "veh" && m.id === v.id).at(-1);
+  assert.ok(told.b > M.t && told.by == null && told.k === "you" && told.s === 0, "everyone hears it burns, and who broke it");
+  for (const p of [me, you]) { p.x = v.x + 1, p.z = v.z; M.input(p.pid, { t: "ride", v: v.id }); assert.equal(p.ride ?? null, null, "nobody rides it now"); }
+  assert.ok(M.hello("me").rides.find((r) => r[0] === v.id)[7] === Math.round(v.boomAt * 100) / 100, "a page that comes back hears it too");
+});
+
+test("royale vehicles: it goes up after thirty seconds: 50 health from everyone within 10 m, past their shield; a vehicle takes it for its rider; then it's gone", () => {
+  const { M, me, you, v } = onRoad("moto");
+  const spare = [...M.vehs.values()].find((r) => r.kind === "atv");
+  const ground = (p, dx) => Object.assign(p, { x: v.x + dx, z: v.z, y: M.map.heightAt(v.x + dx, v.z), hp: 100, sh: 100, vx: 0, vz: 0, spd: 0 });
+  M.input("you", { t: "ride", v: v.id });
+  for (let k = 0; k < 20 && you.ride; k++) shootAt(M, me, you, 1);
+  // (whatever got through is healed: the blast alone from here)
+  assert.ok(v.boomAt > 0, "it burns");
+  const at = v.boomAt;
+  const hold = (secs) => { for (let i = 0; i < Math.round(secs / DT); i++) { M.tick(DT); for (const p of [me, you]) p.lastMv = M.t, p.tOut = 0; } };
+  ground(me, 4), ground(you, 12);
+  M.t = at - 1;
+  hold(0.9);
+  assert.deepEqual([me.hp, you.hp], [100, 100], "not a moment early");
+  me.out = [];
+  hold(0.3);
+  assert.deepEqual([me.hp, me.sh], [50, 100], "4 m off: 50 health, whatever your shield");
+  assert.deepEqual([you.hp, you.sh], [100, 100], "12 m off: nothing");
+  assert.ok(me.out.some((m) => m.t === "boom" && m.g === "vehicle" && m.r === 10) && me.out.some((m) => m.t === "veh" && m.id === v.id && m.x === 1), "heard and gone");
+  assert.equal(M.burning.size, 0);
+  ground(me, 1);
+  M.input("me", { t: "ride", v: v.id });
+  assert.equal(me.ride ?? null, null, "and there's nothing left to ride");
+  // on a vehicle of your own, it takes the blast; and one that was nearly done catches fire in turn
+  const w = [...M.vehs.values()].find((r) => r.kind === "moto" && r !== v);
+  Object.assign(w, { x: me.x + 2, z: me.z, y: me.y, sh: 0, boomAt: M.t + 0.2, broke: you }), M.burning.add(w);
+  Object.assign(spare, { x: me.x, z: me.z, y: me.y, sh: 40 });
+  Object.assign(me, { hp: 100, sh: 100 });
+  M.input("me", { t: "ride", v: spare.id });
+  assert.equal(me.ride, spare);
+  hold(0.4);
+  assert.deepEqual([me.hp, me.sh, spare.sh], [90, 100, 0], "40 on the vehicle, the last 10 on you");
+  assert.equal(me.ride, null);
+  assert.ok(M.burning.has(spare), "and now that one burns");
+  // whoever broke it has the kill
+  Object.assign(me, { hp: 20 }), (you.kills = 0), (spare.broke = you);
+  ground(you, 40);
+  M.t = spare.boomAt;
+  hold(0.1);
+  assert.equal(me.alive, false);
+  assert.equal(you.kills, 1);
+});
+
+test("royale vehicles: computer players keep clear of one that's burning", () => {
+  const M = createMatch({ id: "fire", seed: 4242, catalogue: CAT, people: [{ pid: "me", name: "Me" }] });
+  const me = M.players.get("me"), v = [...M.vehs.values()].find((r) => r.kind === "car"), bots = M.all.filter((p) => p.bot).slice(0, 12);
+  for (const p of M.all) if (!bots.includes(p) && p !== me) p.alive = false;
+  M.t = 200;
+  Object.assign(me, { state: "ground", x: v.x + 300, z: v.z, y: M.map.heightAt(v.x + 300, v.z), lastMv: 1e9 });
+  bots.forEach((b, i) => {
+    const a = (i / bots.length) * 6.28, [x, z] = M.freeNear(v.x + Math.cos(a) * 5, v.z + Math.sin(a) * 5);
+    Object.assign(b, { state: "ground", x, z, y: M.map.heightAt(x, z), hp: 100, sh: 0, team: 7, slots: b.slots.map(() => null) });
+  });
+  Object.assign(v, { sh: 0, boomAt: M.t + 30 }), M.burning.add(v);
+  for (let i = 0; i < 31 / DT; i++) M.tick(DT);
+  assert.ok(v.gone);
+  const hurt = bots.filter((b) => b.hp < 100 && b.alive).length + bots.filter((b) => !b.alive).length;
+  assert.ok(hurt <= 1, `${hurt} of ${bots.length} caught by it`);
 });

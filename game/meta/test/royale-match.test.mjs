@@ -9,7 +9,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { catalogueOf } from "../../public/js/meta/royale/map.js";
 import { DROP, ROYALE, outsideDps, rocketAt, zoneAt } from "../../public/js/meta/royale/rules.js";
-import { GUNS, ITEMS } from "../../public/js/meta/royale/arsenal.js";
+import { GUNS, ITEMS, tank } from "../../public/js/meta/royale/arsenal.js";
+import { TUNE } from "../../public/js/meta/player.js";
 import { createMatch } from "../royale-match.mjs";
 
 const GAME = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -442,71 +443,133 @@ test("royale match: a person out before their computer teammates still gets a pl
   assert.equal(you.played, true);
 });
 
-test("royale match: a jetpack page that says what it burned is never pulled down, taps or holds; a silent one over a building comes down beside it and walks off", () => {
+test("royale match: a jump sent all at once is a jump, and a page that freezes in flight goes on from where it was", () => {
   const { M, me, bot } = duel(30);
-  const g = (x, z) => M.map.heightAt(x, z);
+  Object.assign(bot, { x: me.x + 400, z: me.z + 400, y: M.map.heightAt(me.x + 400, me.z + 400), slots: bot.slots.map(() => null), hist: [] });
+  const snaps = () => me.out.filter((m) => m.t === "snap").length, g = me.y;
+  for (let i = 0; i < 20; i++) M.tick(DT), M.input("me", { t: "mv", p: [me.x, g, me.z], r: 0, a: 0 });
+  const s0 = snaps();
+  // up and over in five moves, all in one tick (the network held them back)
+  for (let i = 0; i < 12; i++) M.tick(DT);
+  for (let k = 1; k <= 5; k++) { const t = k * 0.075; M.input("me", { t: "mv", p: [me.x, g + TUNE.jump * t - (TUNE.gravity * t * t) / 2, me.z], r: 0, a: 3 }); }
+  assert.equal(snaps(), s0, "a jump in one bunch");
+  M.input("me", { t: "mv", p: [me.x, g, me.z], r: 0, a: 0 });
+  // up on the jetpack, then nothing from the page for two seconds
+  me.jet = { fuel: 12 };
+  let y = g;
+  for (let i = 0; i < 40; i++) M.tick(DT), (y += 8 * DT), M.input("me", { t: "mv", p: [me.x, y, me.z], r: 0, a: 6, j: DT });
+  const f0 = me.jet.fuel;
+  for (let i = 0; i < 60; i++) M.tick(DT);
+  assert.equal(me.y, y, "it hangs where it was");
+  assert.ok(me.jet.fuel < f0 - 0.4 && me.jet.fuel > f0 - 2, "and the tank burns meanwhile");
+  M.input("me", { t: "mv", p: [me.x, y - 0.2, me.z], r: 0, a: 6, j: DT });
+  assert.equal(snaps(), s0, "back: it goes on from there");
+  assert.equal(me.y, y - 0.2);
+  // gone for good: down once the tank's dry
+  me.jet.fuel = 0.5;
+  for (let i = 0; i < 75; i++) M.tick(DT);
+  assert.ok(Math.abs(me.y - M.map.standAt(me.x, me.z, y)) < 0.01, "a page that's gone comes down with its tank dry");
+});
+
+test("royale match: the Universe's flight on a jetpack: up, along at nitro, let go, low over the ground, in bunches; never pulled back, and the tanks agree", () => {
+  const { M, me, bot } = duel(30);
+  const g = (x, z) => M.map.standAt(x, z, 1e4);
   // the other one stays in the match (the clock runs), far off and unarmed
   Object.assign(bot, { x: me.x + 400, z: me.z + 400, slots: bot.slots.map(() => null), hist: [] });
-  bot.y = g(bot.x, bot.z);
+  bot.y = M.map.heightAt(bot.x, bot.z);
   const snaps = () => me.out.filter((m) => m.t === "snap").length;
-  const GRAV = 26, PUSH = ITEMS.jetpack.thrust + GRAV, CLIMB = ITEMS.jetpack.climb, FUEL = ITEMS.jetpack.fuel, REFILL = FUEL / ITEMS.jetpack.recharge;
-  /** The page's jetpack (game.js), at 60 fps, sending a move 15 times a second with what it burned since the last. */
-  function fly(pattern, seconds) {
-    const page = { y: me.y, vy: 0, jet: FUEL, held: 0, burned: 0 };
-    me.jet = { fuel: FUEL };
+  // out in the country: 130 m each way along x with nothing standing on it
+  const open = (x, z) => { for (let d = -130; d <= 130; d += 4) if (M.map.heightAt(x + d, z) < 1 || [0.5, 4, 9].some((h) => M.map.solidAt(x + d, M.map.heightAt(x + d, z) + h, z, 2) || M.map.postAt(x + d, M.map.heightAt(x + d, z) + h, z, 2))) return false; return true; };
+  let home = null;
+  for (let z = 1200; z < 2900 && !home; z += 23) for (let x = 1200; x < 2900 && !home; x += 23) if (open(x, z)) home = [x, z];
+  Object.assign(me, { x: home[0], z: home[1], y: M.map.heightAt(...home) });
+  const J = ITEMS.jetpack;
+  assert.ok(J.climb === TUNE.climb && J.top >= Math.hypot(TUNE.nitroFly, TUNE.dodgeFly) - 0.1, "the server allows what the page's flight does");
+  /** The page (player.js flight, jetpack.js tank) at 60 fps, a move 15 times a second; hold(t): the network keeps them back. */
+  function fly(how, seconds, hold = () => false) {
+    const page = { x: me.x, y: me.y, z: me.z, vy: 0, jet: J.fuel, burned: 0, idle: 9, on: false, late: [] };
+    Object.assign(me, { jet: { fuel: J.fuel }, jetIdle: 9 });
     const DT = 1 / 60;
     for (let f = 0; f < seconds * 60; f++) {
-      const t = f * DT, space = pattern(t), grounded = page.y <= g(me.x, me.z) + 0.01 && page.vy <= 0;
-      if (space && grounded) page.vy = 9; // (a jump)
-      const holding = space && !grounded;
-      if (holding && page.jet > 0) {
-        if (page.vy < CLIMB) page.vy = Math.min(CLIMB, page.vy + PUSH * DT);
-        const b = Math.min(page.jet, DT);
-        (page.jet -= b), (page.burned += b), (page.held = 0.2);
-      } else if (!holding && (page.held -= DT) < 0) page.jet = Math.min(FUEL, page.jet + REFILL * DT);
-      page.vy -= GRAV * DT;
-      page.y = Math.max(g(me.x, me.z), page.y + page.vy * DT);
-      if (page.y <= g(me.x, me.z)) page.vy = 0;
+      const t = f * DT, c = how(t), floor = Math.max(0, g(page.x, page.z)), stands = !page.on && page.y <= floor + 0.01;
+      const on = Boolean(c) && page.jet > J.reserve && (page.on || page.jet >= J.start);
+      if (on && !page.on) page.vy = Math.max(page.vy, TUNE.kick);
+      page.on = on;
+      const was = page.jet;
+      page.jet = tank(page.jet, DT, { flying: on, stands, idle: page.idle });
+      page.idle = on ? 0 : page.idle + DT;
+      if (on) {
+        page.burned += was - page.jet;
+        const want = c.up ? TUNE.climb : c.down ? -TUNE.descend : -TUNE.sink;
+        page.vy += Math.max(-TUNE.climbAccel * DT, Math.min(TUNE.climbAccel * DT, want - page.vy));
+        page.x += (c.v ?? 0) * DT * (c.back ? -1 : 1);
+      } else page.vy = Math.max(-TUNE.float, page.vy - TUNE.gravity * DT);
+      page.y += page.vy * DT;
+      const under = Math.max(0, g(page.x, page.z));
+      if (page.y <= under) (page.y = under), (page.vy = 0);
       if (f % 2 === 0) M.tick(DT * 2);
-      if (f % 4 === 0) M.input("me", { t: "mv", p: [me.x, page.y, me.z], ...(page.burned > 0 ? { j: page.burned } : {}) }), (page.burned = 0);
+      if (f % 4 === 0) page.late.push({ t: "mv", p: [page.x, page.y, page.z], ...(page.burned > 0 ? { j: Math.round(page.burned * 100) / 100 } : {}) }), (page.burned = 0);
+      if (!hold(t)) for (const m of page.late.splice(0)) M.input("me", m);
     }
     return page;
   }
-  const s0 = snaps();
-  // taps and pulses (the page burns only while Space is down): never pulled down, and the tanks agree
-  let page;
-  for (const [name, on] of [["taps", (t) => t % 0.65 < 0.12], ["pulses", (t) => t % 1 < 0.6], ["quick taps", (t) => t % 0.1 < 0.034]]) {
-    page = fly(on, 6);
-    assert.equal(snaps(), s0, `${name}: never pulled down`);
-    assert.ok(Math.abs(me.jet.fuel - page.jet) < 0.4, `${name}: the server's tank (${me.jet.fuel.toFixed(2)} s) follows the page's (${page.jet.toFixed(2)} s)`);
-    page = fly(() => false, 3); // (down, and refilled)
+  for (const [name, how, secs, hold] of [
+    ["up and let go", (t) => t < 5 && { up: t < 3 }, 12],
+    ["up, then nitro there and back", (t) => t < 8 && { up: t < 2, v: t > 1 ? TUNE.nitroFly : 0, back: t > 4.5 }, 14],
+    ["low over the ground", (t) => t < 6 && { up: t < 0.4, down: t > 3, v: 12, back: t > 3 }, 9],
+    ["a dodge at nitro", (t) => t < 3 && { up: t < 1.5, v: t % 0.7 < 0.18 ? J.top : TUNE.nitroFly, back: t > 1.5 }, 9],
+    ["till it's empty", () => ({ up: true }), 16],
+    ["in bunches (0.6 s held back)", (t) => t < 6 && { up: t < 3, v: 20, back: t > 3 }, 12, (t) => t % 0.7 < 0.6],
+  ]) {
+    const s0 = snaps(), page = fly(how, secs, hold);
+    assert.equal(snaps(), s0, `${name}: never pulled back`);
+    assert.ok(Math.abs(me.jet.fuel - page.jet) < 0.6, `${name}: the server's tank (${me.jet.fuel.toFixed(2)} s) follows the page's (${page.jet.toFixed(2)} s)`);
+    assert.ok(Math.hypot(me.x - page.x, me.y - page.y, me.z - page.z) < 0.6, `${name}: where its page is, but for the last move`);
+    Object.assign(me, { x: home[0], z: home[1], y: M.map.heightAt(...home), ceil: Infinity, bank: 2.5 });
   }
-  // held through an empty tank: up, then down, never refilled mid-air
-  page = fly((t) => t < 6, 7);
-  assert.equal(snaps(), s0, "held past empty: never pulled down");
-  assert.ok(page.y - g(me.x, me.z) < 0.1, "and back on the ground");
-  // a page that never says it burned climbs on its own tank: the server burns it anyway
-  me.jet = { fuel: FUEL };
-  for (let k = 0; k < 30; k++) M.tick(1 / 30), M.input("me", { t: "mv", p: [me.x, me.y + 0.34, me.z] });
-  assert.ok(me.jet.fuel < FUEL - 0.4, `climbing without a word still burns (${me.jet.fuel.toFixed(2)} s left)`);
-  // silent over a building: down to the ground in it (no roofs on the page: walls only), and it can walk out
+  // the tank fills on your feet, never in the air
+  me.jet = { fuel: 5 };
+  fly((t) => t < 2 && { up: true }, 4);
+  assert.ok(me.jet.fuel < J.fuel - 1.8, `no refill on the way down (${me.jet.fuel.toFixed(2)} s)`);
+  // a page that flies without a word burns all the same; one that says less than it flew goes no faster for it
+  Object.assign(me, { x: home[0], z: home[1], y: M.map.heightAt(...home), ceil: Infinity, airT: 0, jet: { fuel: J.fuel } });
+  for (let k = 0; k < 30; k++) M.tick(1 / 30), M.input("me", { t: "mv", p: [me.x, me.y + 0.28, me.z] });
+  assert.ok(me.jet.fuel < J.fuel - 0.4, `climbing without a word still burns (${me.jet.fuel.toFixed(2)} s left)`);
+  Object.assign(me, { x: home[0], z: home[1], y: M.map.heightAt(...home) + 30, ceil: Infinity, airT: 0, bank: 2.5, jetBank: 2.5, jet: { fuel: J.fuel } });
+  const s2 = snaps(), x2 = me.x;
+  for (let k = 0; k < 90; k++) M.tick(1 / 30), M.input("me", { t: "mv", p: [me.x + 1, me.y - 0.1, me.z], j: 0.001 });
+  assert.ok(snaps() > s2 && me.x - x2 < 95, `30 m/s on a tank it won't own up to: held (${(me.x - x2).toFixed(0)} m in 3 s)`);
+  // and a claim of flight can't be saved up: a hundred in one tick go no further than the time that passed
+  Object.assign(me, { x: home[0], z: home[1], y: M.map.heightAt(...home) + 30, ceil: Infinity, airT: 0, bank: 0, jetBank: 0, snapAt: null, jet: { fuel: J.fuel } });
+  const x3 = me.x;
+  M.tick(1 / 30);
+  for (let k = 0; k < 100; k++) M.input("me", { t: "mv", p: [me.x + 3, me.y, me.z], j: 0.1 });
+  assert.ok(me.x - x3 < 8, `no leap (${(me.x - x3).toFixed(1)} m)`);
+});
+
+test("royale match: a roof holds who comes down on it, and they walk off it", () => {
+  const { M, me, bot } = duel(30);
+  const g = (x, z) => M.map.heightAt(x, z), snaps = () => me.out.filter((m) => m.t === "snap").length;
+  Object.assign(bot, { x: me.x + 400, z: me.z + 400, slots: bot.slots.map(() => null), hist: [] });
+  bot.y = g(bot.x, bot.z);
+  // silent over a building: down to its roof, and over the edge to the street
   const b = M.map.buildings.find((q) => M.map.solidAt(q.x, g(q.x, q.z) + 1, q.z, 0.05));
   Object.assign(me, { x: b.x, z: b.z, y: g(b.x, b.z) + 30, state: "ground", ceil: Infinity, hist: [] });
   for (let k = 0; k < 60; k++) M.tick(1 / 30); // (2 s without a word)
-  assert.ok(Math.abs(me.y - g(b.x, b.z)) < 0.01, "silent over a building: down to the ground under it");
+  assert.ok(Math.abs(me.y - M.map.standAt(b.x, b.z, 1e4)) < 0.01 && me.y > g(b.x, b.z) + 3, `silent over a building: down to its roof (${(me.y - g(b.x, b.z)).toFixed(1)} m up)`);
+  for (let k = 0; k < 90; k++) M.tick(1 / 30), M.input("me", { t: "mv", p: [me.x, me.y, me.z] });
+  assert.ok(me.y > g(b.x, b.z) + 3 && !snaps(), "and stands there");
   const s1 = snaps();
-  let out = null;
-  for (let r = 1; r < 30 && !out; r++) for (let a = 0; a < 6.3 && !out; a += 0.3) {
-    const x = b.x + Math.cos(a) * r, z = b.z + Math.sin(a) * r;
-    if (!M.map.solidAt(x, g(x, z) + 1, z, 0.05)) out = [x, z];
-  }
+  // straight off its front, three meters out into the street (a building's own frame: map.js local)
+  const front = b.body[3] + 3, out = [b.x + front * Math.sin(b.ry), b.z + front * Math.cos(b.ry)];
+  assert.equal(M.map.standAt(...out, 1e4), g(...out), "open street");
   me.bank = 1.5;
   for (let k = 1; k <= 20; k++) {
     const x = b.x + ((out[0] - b.x) * k) / 20, z = b.z + ((out[1] - b.z) * k) / 20;
     M.tick(1 / 30);
-    M.input("me", { t: "mv", p: [x, g(x, z), z] });
+    M.input("me", { t: "mv", p: [x, Math.max(M.map.standAt(x, z, me.y), me.y - 0.3), z] });
   }
-  assert.equal(snaps(), s1, "and walks out of the wall it was put in");
+  assert.equal(snaps(), s1, "and walks off its edge");
 });
 
 test("royale match: no rubber band: one snap back, its page's moves already on the way are let by unheard, and the run from the snap goes on", () => {

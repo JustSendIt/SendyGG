@@ -12,7 +12,7 @@
  * - Their shots are real shots (royale-match.mjs fire): the same guns, spread, walls and damage as anyone's.
  */
 import { GUNS, ITEMS } from "../public/js/meta/royale/arsenal.js";
-import { rocketAt, zoneAt } from "../public/js/meta/royale/rules.js";
+import { VEHICLE, rocketAt, zoneAt } from "../public/js/meta/royale/rules.js";
 import { BODY } from "../public/js/meta/royale/trace.js";
 
 export const BOT = {
@@ -215,7 +215,7 @@ export function createBots(M, api) {
     const B = p.brain;
     let best = null, bd = Infinity;
     const W2 = B.wary && M.t < B.wary.until && B.wary.q.alive ? B.wary : null;
-    const near = (x, z) => W2 && Math.hypot(x - W2.x, z - W2.z) < 35; // (someone it won't take on is there: elsewhere)
+    const near = (x, z) => (W2 && Math.hypot(x - W2.x, z - W2.z) < 35) || byFire(x, z); // (someone it won't take on is there, or a vehicle about to go up: elsewhere)
     const wantGun = !p.slots.some((s) => s && s.mag + p.ammo[GUNS[s.id].ammo] > 0);
     const up = (q) => q.y > p.y + 1.2 && q.y > map.heightAt(q.x, q.z) + 1.2; // (up on a place's deck: it walks the ground)
     for (const c of M.chests) {
@@ -261,9 +261,28 @@ export function createBots(M, api) {
     return [w(lx, V[3] - 0.3), w(lx, V[3] + 2.5), ...path];
   }
 
+  /** The burning vehicle whose blast reaches (x, z), or null. */
+  function byFire(x, z) {
+    for (const v of M.burning) if (Math.hypot(v.x - x, v.z - z) < VEHICLE.blast + 3) return v;
+    return null;
+  }
+
   function think(p) {
     const B = p.brain, Z = zoneAt(M.plan, M.t), target = Z.next ?? Z;
     const hpAll = p.hp + p.sh;
+    // a vehicle burning by it: clear of it before it goes up, some sooner than others
+    const fire = M.burning.size ? byFire(p.x, p.z) : null;
+    if (fire && fire.boomAt - M.t < (B.nerve ??= between(8, 20))) {
+      if (B.mode !== "flee" || !B.path.length) {
+        const a = Math.atan2(p.x - fire.x, p.z - fire.z) + between(-0.4, 0.4), r = VEHICLE.blast + between(6, 14), x = fire.x + Math.sin(a) * r, z = fire.z + Math.cos(a) * r;
+        const [fx, fz] = M.blocked(x, z) ? M.freeNear(x, z) : [x, z];
+        B.mode = "flee";
+        B.goalLoot = null;
+        B.path = leaveFirst(p, [{ x: fx, z: fz }]);
+      }
+      return;
+    }
+    if (B.mode === "flee") (B.mode = "loot"), (B.path = []);
     // the zone: in the next circle in good time (the closer its close, the sooner)
     // (never a circle under 8 m to make for: the last one closes to a point; and a foe in its sights comes first)
     const dz = Math.hypot(p.x - target.x, p.z - target.z), margin = Math.max(8, target.r * 0.85);
@@ -387,7 +406,7 @@ export function createBots(M, api) {
     const G = B.goalLoot;
     if (G && (G.kind === "chest" ? G.c.open : !M.drops.has(G.dr.id))) { B.done.add(G.kind === "chest" ? `c${G.c.i}` : G.dr.id); B.goalLoot = null; B.path = []; return void (p.spd = 0); }
     if (!B.path.length) return void (p.spd = 0);
-    const w = B.path[0], speed = B.mode === "zone" || B.mode === "break" || B.hurry ? BOT.run : B.mode === "hunt" ? BOT.walk * 1.4 : BOT.run * 0.8;
+    const w = B.path[0], speed = B.mode === "zone" || B.mode === "break" || B.mode === "flee" || B.hurry ? BOT.run : B.mode === "hunt" ? BOT.walk * 1.4 : BOT.run * 0.8;
     B.hurry = false;
     if (step(p, w.x, w.z, speed, dt)) {
       B.path.shift();

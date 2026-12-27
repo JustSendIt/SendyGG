@@ -19,12 +19,14 @@ import { ITEM_KEYS, bestFor, nextFor, quick, usable, whyNot } from "./heal.js";
 import { createLoot3d, itemName } from "./loot3d.js";
 import { createRoyaleHud, mmss } from "./hud.js";
 import { GUNS, ITEMS, shotGap, spotLoot } from "./arsenal.js";
-import { DROP, ROYALE, ZONE, matchPlan, rocketAt, zoneAt } from "./rules.js";
+import { DROP, ROYALE, VEHICLE, ZONE, matchPlan, rocketAt, zoneAt } from "./rules.js";
 import { createZoneWall } from "./zonewall.js";
+import { createWrecks } from "./wrecks.js";
+import { haptic } from "./haptics.js";
 import { worldOf } from "./trace.js";
 import { animOf } from "../social/link.js";
 import { takes } from "../bindings.js";
-import { TUNE } from "../player.js";
+import { createJetpack } from "./jetpack.js";
 import { hash01 } from "../layout.js";
 import { wrapOfLook } from "../wrap.js";
 import { playing } from "../../engine/rejoin.js";
@@ -47,8 +49,15 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
   const drop = createDrop({ meta, scene, map, plan, low: slim }), sight = createDropSight({ scene, map, plan, root: H.root });
   // the island's rides (rides.js): the server says who's on what; you shoot from any of them
   const coarse = matchMedia("(pointer: coarse)"); // (a touch screen: its own words for the keys)
-  const rides = createRides({ meta, map, send: (m) => net.send(m), me: () => S.pid, can: () => S.phase !== "match" || Boolean(S.me?.alive), ui: { flash: (text) => brief(`${[...String(text)][0]} ${coarse.matches ? "the stick drives · 🔫 shoots · E gets off" : "W go · S brake · A/D steer · aim and click to shoot · E gets off"}`, 5000) } }); // (each ride's own long key list is the Universe's: here, one short line)
+  const rides = createRides({ meta, map, send: (m) => net.send(m), me: () => S.pid, can: () => S.phase !== "match" || Boolean(S.me?.alive), ui: { wreck: (m, mine) => onFire(m, mine), gone: (id) => wrecks.out(id), flash: (text) => brief(`${[...String(text)][0]} ${coarse.matches ? "the stick drives · 🔫 shoots · E gets off" : "W go · S brake · A/D steer · aim and click to shoot · E gets off"}`, 5000) } }); // (each ride's own long key list is the Universe's: here, one short line)
 
+  const wrecks = createWrecks({ meta, scene, map, H, low: slim }); // (the vehicles that broke down: wrecks.js)
+  /** A vehicle just caught fire: yours, one you broke, or somebody's. */
+  function onFire(m, mine) {
+    wrecks.light(m.id, { x: m.p[0], y: m.p[1], z: m.p[2], yaw: m.r ?? 0, kind: rides.kindOf(m.id) }, m.b, mine);
+    if (mine) snd.impact(null, "metal"), haptic("land", 2), clearTimeout(briefT), H.hint(null); // (its warning says the rest: wrecks.js)
+    else if (m.k && m.k === S.pid) feel.hit(false, true), brief(`🔥 You broke it!<small>It blows in ${VEHICLE.fuse} s</small>`, 3000);
+  }
   const wall = createZoneWall(scene); // (the zone's: zonewall.js)
 
   /** Would a step to (x, z) put you into a wall you're not in now? */
@@ -155,6 +164,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
   }
   function toLobby() {
     rides.getOff();
+    wrecks.clear();
     S.phase = "lobby";
     S.queued = false;
     S.pid = null;
@@ -197,11 +207,11 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
       case "opened": loot.opened(m.i); snd.open(map.chests[m.i] ? { ...map.chests[m.i], d: dist(map.chests[m.i]) } : null); return;
       case "shot": return otherShot(m);
       case "spark": g3.spark({ x: m.p[0], y: m.p[1], z: m.p[2] }, m.w); return;
-      case "boom": g3.boom({ x: m.p[0], y: m.p[1], z: m.p[2] }); snd.boom({ x: m.p[0], y: m.p[1], z: m.p[2], d: dist({ x: m.p[0], z: m.p[2] }) }); return;
-      case "hit": H.hit(m.head); snd.hit(m.head, m.sh); feel.hit(m.head); return;
+      case "boom": m.g === "vehicle" ? wrecks.blast({ x: m.p[0], y: m.p[1], z: m.p[2] }) : g3.boom({ x: m.p[0], y: m.p[1], z: m.p[2] }, m.r); snd.boom({ x: m.p[0], y: m.p[1], z: m.p[2], d: dist({ x: m.p[0], z: m.p[2] }) }); return;
+      case "hit": H.hit(m.head); m.v ? snd.impact(null, "metal") : snd.hit(m.head, m.sh); feel.hit(m.head); return; // (v: their vehicle took it)
       case "hurt": {
-        snd.hurt();
-        feel.hurt(m.n);
+        if (m.v) snd.impact(null, "metal"), haptic("step", 1.5); // (your vehicle's shield took it, or some of it)
+        if (m.n > 0) snd.hurt(), feel.hurt(m.n);
         if (m.from) {
           const a = Math.atan2(m.from[0] - player.pos.x, m.from[2] - player.pos.z), cy = meta.cam.yaw ?? player.yaw;
           H.hurt(-(a - cy - Math.PI));
@@ -211,7 +221,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
       case "kill": {
         const mine = m.by === S.pid || m.pid === S.pid;
         if (m.by === S.pid && m.pid !== S.pid) feel.hit(m.head, true);
-        H.feed(`${m.by ? `<b class="${m.by === S.pid ? "me" : ""}">${esc(nameOf(m.by))}</b> ${m.head ? "headshot" : "took out"} ` : ""}<b class="${m.pid === S.pid ? "me" : ""}">${esc(nameOf(m.pid))}</b>${m.by ? "" : m.how === "zone" ? " (the zone)" : m.how === "left" ? " left" : ""} · ${m.left} left`);
+        H.feed(`${m.by ? `<b class="${m.by === S.pid ? "me" : ""}">${esc(nameOf(m.by))}</b> ${m.how === "vehicle" ? "blew up" : m.head ? "headshot" : "took out"} ` : ""}<b class="${m.pid === S.pid ? "me" : ""}">${esc(nameOf(m.pid))}</b>${m.by ? "" : m.how === "zone" ? " (the zone)" : m.how === "vehicle" ? " (a burning vehicle)" : m.how === "left" ? " left" : ""} · ${m.left} left`);
         const r = S.roster.get(m.pid);
         if (r) (r.st = "dead"), meta.entities.remove(r.eid), (r.e = null);
         void mine;
@@ -230,7 +240,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     S.clockAt = performance.now();
     S.left = m.n;
     const now = performance.now();
-    for (const [pid, x, y, z, yaw, st, spd, gun, anim, teamHp] of m.p) {
+    for (const [pid, x, y, z, yaw, st, spd, gun, anim, teamHp, pack] of m.p) {
       if (pid === S.pid) continue;
       const r = S.roster.get(pid);
       if (!r) continue;
@@ -242,6 +252,8 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
       r.st = state;
       r.gun = gun;
       r.teamHp = teamHp;
+      r.jet = pack === 1;
+      r.anim = anim;
       if (state === "rocket" || state === "dead") { if (r.e) meta.entities.remove(r.eid), (r.e = null); continue; }
       if (!r.e) {
         const c = TINTS[Math.floor(hash01(pid, seed) * TINTS.length) % TINTS.length];
@@ -252,7 +264,8 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     }
     if (m.me) {
       const me = m.me, was = S.me.using, had = S.me.items;
-      Object.assign(S.me, me);
+      Object.assign(S.me, me, { jet: jet.told(me.jet) });
+      rides.hurt(me.vs);
       healStep(was, had);
       me.slots.forEach((s, i) => (S.mags[i] = s ? s.mag : 0));
       drop.serverSays(me.st, me.p);
@@ -397,10 +410,8 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
   const offFoot = meta.controls?.claim?.("royale-foot", takes("royale").filter((c) => ROLL_KEYS.has(c)), () => S.phase === "match" && !rides.on) ?? (() => {});
   const offClaim0 = meta.controls?.claim?.("royale", takes("royale").filter((c) => !ROLL_KEYS.has(c)), () => S.phase === "match") ?? (() => {});
   const offClaim = () => (offClaim0(), offFoot());
-  let space = false;
   const onKey = (e) => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName ?? "")) return;
-    if (e.code === "Space") space = true;
     if (S.phase !== "match") return;
     const d = /^Digit([1-5])$/.exec(e.code);
     if (d) return void slot(Number(d[1]) - 1);
@@ -411,9 +422,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     else if (e.code === "KeyZ") heal("hp");
     else if (e.code === "KeyX") heal("sh");
   };
-  const onKeyUp = (e) => { if (e.code === "Space") space = false; };
   addEventListener("keydown", onKey);
-  addEventListener("keyup", onKeyUp);
   // ---- the trigger and the sights, on every device (trigger.js), with ❤️ and 🛡 after its own touch buttons ----
   const TOUCH = coarse;
   const canFight = () => S.phase === "match" && Boolean(S.me?.alive) && drop.state === "ground";
@@ -484,7 +493,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     if (can === "open") return { main: `${key}Open the glider`, sub: drop.stowed ? `${up} m up · shut till you open it` : `${up} m up · opens itself at ${DROP.glideAt} m`, can: true };
     return { main: "Landing", sub: at, can: false };
   }
-  let jetHeld = 0;
+  const jet = createJetpack({ meta, S, H, brief, low: slim });
   let tgtT = 0, targets = [];
   function seenFoes(dt) {
     if ((tgtT -= dt) > 0) return targets;
@@ -518,6 +527,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
       if (inMatch && !rocketAt(plan, T).gone) for (const r of S.roster.values()) if (r.pid !== S.pid && r.st === "rocket" && r.seen && performance.now() - r.seen < 1500) aboard.push({ pid: r.pid, tint: TINTS[Math.floor(hash01(r.pid, seed) * TINTS.length) % TINTS.length] });
       drop.cabin.crew(aboard);
       rides.update(dt, t, reduced);
+      wrecks.update(dt, t, T, reduced);
       {
         const gm = GUNS[S.me.slots?.[S.me.cur]?.id], fired = now - (S.firedAt ?? -9) < 1.6;
         g3.update(dt, t, camera, meta.cam.view === "first" && drop.state === "ground" && S.phase === "match", { ads: S.ads && meta.cam.aiming, speed: player.state.speed ?? 0, grounded: player.state.grounded, yaw: meta.cam.state?.yaw ?? 0, pitch: meta.cam.state?.pitch ?? 0, reload: S.me.reload > 0 && gm ? 1 - S.me.reload / gm.reload : 0 });
@@ -549,7 +559,8 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
       const me = S.me;
       H.vitals(me.hp, me.sh);
       H.slots(me.slots, me.cur, me.ammo, S.mags);
-      H.items(me.items, me.jet);
+      H.items(me.items);
+      H.ride(rides.on ? { kind: rides.kind, sh: rides.shield } : null);
       for (const [i, kind] of ["hp", "sh"].entries()) H.quick(kind, quick(kind, me), trig.extra[i], S.healing, meta.controls?.state?.pad);
       H.left(S.left || S.roster.size, me.kills);
       const n = drop.state === "ground" && S.phase === "match" && !rides.on ? loot.near(player.pos) : null; // (riding: loot waits)
@@ -562,16 +573,9 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
       // ADS: the gun's zoom
       const want = S.ads && meta.cam.aiming && me.slots[me.cur] ? GUNS[me.slots[me.cur].id].zoom ?? 1.25 : 1;
       if (Math.abs(camera.zoom - want) > 0.001) (camera.zoom += (want - camera.zoom) * Math.min(1, dt * 12)), camera.updateProjectionMatrix();
-      // the jetpack: Space held in the air, while it has fuel
-      const holding = me.jet != null && space && drop.state === "ground" && !player.grounded;
-      if (holding && me.jet > 0) {
-        // (a push, not a set speed: what you climb is what you burn, so the server can follow it)
-        if (player.vel.y < ITEMS.jetpack.climb) player.vel.y = Math.min(ITEMS.jetpack.climb, player.vel.y + (ITEMS.jetpack.thrust + TUNE.gravity) * dt);
-        const b = Math.min(me.jet, dt);
-        me.jet -= b;
-        S.burned += b; // (told with the next move: the server burns what you did)
-        jetHeld = 0.2;
-      } else if (me.jet != null && !holding && (jetHeld -= dt) < 0) me.jet = Math.min(ITEMS.jetpack.fuel, me.jet + (ITEMS.jetpack.fuel / ITEMS.jetpack.recharge) * dt); // (it refills once you let go)
+      // the jetpack: a double-tap of jump flies as in the Universe, while its tank lasts (jetpack.js)
+      jet.step(dt, t, { can: S.phase === "match" && drop.state === "ground" && !rides.on, stands: rides.on || player.grounded || player.state.swim > 0, hide: Boolean(rides.on) });
+      jet.wear(meta.avatar, me.jet != null && me.alive ? { fly: player.flying, nitro: player.state.nitroT > 0 } : null, dt, t);
       // tell the server where you are (15 a second), off the rocket
       if (drop.state !== "rocket" && me.alive && S.phase === "match" && now - S.sentAt >= 1 / SEND_HZ) {
         S.sentAt = now;
@@ -583,10 +587,12 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
       others.length = 0;
       for (const r of S.roster.values()) {
         if (r.e && r.wrap !== undefined) r.e.wrap = r.wrap; // (their Vehicle wrap: on their ride and their guns)
+        if (r.e?.avatar && r.jet && r.st === "ground" && performance.now() - r.seen < 1000) jet.wear(r.e.avatar, { fly: r.anim === 6 || r.anim === 9, nitro: r.anim === 9 }, dt, t); // (their jetpack, and its flames)
         if (r.e?.avatar) g3.hold(r.e.avatar, "royale-gun", r.gun && r.st === "ground" ? { id: r.gun, rarity: 0 } : null, r.wrap ?? null);
         // (not in a snapshot for a second: out of sight; a wing goes where their Sendling is drawn)
         if ((r.st === "fall" || (r.st === "glide" && r.e?.avatar)) && performance.now() - r.seen < 1000) others.push({ id: r.pid, p: r.st === "glide" ? r.e.root.position : r.p, v: r.v, state: r.st, yaw: r.e?.root.rotation.y ?? 0, avatar: r.e?.avatar });
       }
+      jet.sweep(t);
       drop.others(others);
       loot.update(dt, t, player.pos);
       if (drop.state === "ground" && !rides.on) loot.walkRound(dt, player.pos, shut);
@@ -609,11 +615,11 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
       offLoot();
       playing(false);
       removeEventListener("keydown", onKey);
-      removeEventListener("keyup", onKeyUp);
       net.close();
       sight.dispose();
       drop.dispose();
       rides.dispose();
+      wrecks.dispose();
       loot.dispose();
       g3.dispose();
       feel.dispose();

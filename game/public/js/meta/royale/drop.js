@@ -57,7 +57,7 @@ export function createDrop({ meta, scene, map, plan, low = false }) {
   let still = false, clock = 0, said = null; // (said: the server's last word on your state)
   const D = { jump: null, glide: null, stow: null }; // callbacks: tell the server
   const ground = (x, z) => map.heightAt(x, z);
-  const upNow = () => pos.y - Math.max(map.SEA_Y, map.floorAt ? map.floorAt(pos.x, pos.z, pos.y) : ground(pos.x, pos.z));
+  const upNow = () => pos.y - Math.max(map.SEA_Y, map.standAt ? map.standAt(pos.x, pos.z, pos.y) : ground(pos.x, pos.z));
   const secs = () => performance.now() / 1000;
   /** The ship where it is at tm, swaying a little. */
   function setShip(tm, t) {
@@ -124,7 +124,7 @@ export function createDrop({ meta, scene, map, plan, low = false }) {
     pos.addScaledVector(vel, dt);
     if (Math.hypot(vel.x, vel.z) > 1) ps.yaw = Math.atan2(vel.x, vel.z);
     ps.grounded = ps.flying = ps.floating = false;
-    const floor = map.floorAt ? map.floorAt(pos.x, pos.z, y0) : g; // (a place's deck or roof under it stops the fall too)
+    const floor = map.standAt ? map.standAt(pos.x, pos.z, y0) : g; // (a place's deck or a roof under it stops the fall too)
     if (pos.y <= floor + 0.05) land(floor);
     return true;
   };

@@ -9,6 +9,7 @@
 //   map.places                    [{ id, name, kind: city | town | landmark | poi | hamlet, x, z, r, y, ang }]
 //   map.pois                      the places to fight over (kind poi; poi: its id in royale/pois.js), each built there
 //   map.floorAt(x, z, footY)      the floor a body at footY stands on: a place's deck, roof or step, else the ground
+//   map.standAt(x, z, footY)      the same for a person on foot or flying: a building's roof and a post's top hold them too
 //   map.pads, map.padAt(x, y, z)  the launch pads [{ x, y, z, r, up, fwd, yaw }]: up (m/s), fwd (m/s toward yaw)
 //   map.roads                     [{ id, pts: [[x, z]…], ys: […], w }]   (densified every ROAD_STEP m)
 //   map.buildings                 [{ id, key, place, x, z, ry, w, d, h, y, door: [x, z], room }]
@@ -47,12 +48,39 @@ export const PAVILION = { n: 8, r: 7, h: 6.2 }; // a city's crystal pavilion: it
 const smoothstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
 
+/** How a roof's heights are written (tools/royale-shells.mjs): a character a cell, so many `unit` m up. */
+export const ROOF = { unit: 0.4, code: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_" };
+const OVER = 3, SLAB = 0.6; // m: past its walls only what's this far overhead is solid, and this thick
+/**
+ * A building's roof as boxes in its own frame, from its shell's grid: { eave, boxes: [[x0, x1, z0, z1, y0, y1]] }. Its walls
+ * go up to the eave (the lowest its roof comes down to over them, clear of its room's ceiling); the boxes are what stands
+ * higher, cells of one height taken together, and what hangs out past its walls.
+ */
+function roofOf({ n, m, out, top }, [bx0, bx1, bz0, bz1], ceiling) {
+  const W = n + 2 * out, D = m + 2 * out, cw = (bx1 - bx0) / n, cd = (bz1 - bz0) / m, H = top.map((row) => [...row].map((ch) => ROOF.code.indexOf(ch) * ROOF.unit));
+  const inside = (i, j) => i >= out && i < W - out && j >= out && j < D - out;
+  let eave = Infinity;
+  for (let j = 0; j < D; j++) for (let i = 0; i < W; i++) if (inside(i, j)) eave = Math.min(eave, H[j][i]);
+  eave = Math.max(eave, ceiling);
+  const boxes = [], done = H.map((row) => row.map(() => false));
+  for (let j = 0; j < D; j++) for (let i = 0; i < W; i++) {
+    const h = H[j][i], own = inside(i, j), same = (a, b) => a < W && b < D && !done[b][a] && H[b][a] === h && inside(a, b) === own;
+    if (done[j][i] || h <= (own ? eave + 0.05 : OVER)) continue;
+    let a = i + 1, b = j + 1;
+    while (same(a, j)) a++;
+    for (let ok = true; ok; ) { for (let k = i; k < a; k++) if (!same(k, b)) ok = false; if (ok) b++; }
+    for (let q = j; q < b; q++) for (let k = i; k < a; k++) done[q][k] = true;
+    boxes.push([bx0 + (i - out) * cw, bx0 + (a - out) * cw, bz0 + (j - out) * cd, bz0 + (b - out) * cd, own ? eave : Math.max(OVER, h - SLAB), h]);
+  }
+  return { eave, boxes };
+}
+
 /** The building catalogue from the manifest's landmarks, their rooms and their shells: sorted, so the page and server
  *  agree. A building with no measured body is left out. */
 export function catalogueOf(landmarks, rooms = {}, shells = {}) {
   return Object.keys(landmarks).sort().filter((key) => shells[key]?.body).map((key) => {
     const L = landmarks[key], [w, d] = L.footprint, S = shells[key];
-    return { key, file: L.file, w, d, h: S.top ?? L.height, door: S.door ?? L.door ?? [0, d / 2], body: S.body, doorway: L.doorway ?? null, category: L.category ?? null, room: rooms[key] ?? null };
+    return { key, file: L.file, w, d, h: S.top ?? L.height, door: S.door ?? L.door ?? [0, d / 2], body: S.body, doorway: L.doorway ?? null, category: L.category ?? null, room: rooms[key] ?? null, roof: S.roof ? roofOf(S.roof, S.body, (rooms[key]?.h ?? 2.7) + 0.3) : null };
   });
 }
 
@@ -247,7 +275,7 @@ export function createIsland(seed, catalogue) {
     const b = pickIn(pool);
     used.add(b.key);
     const [dx, dz] = rot(b.door[0], b.door[1], ry);
-    buildings.push({ id: `b${buildings.length}`, key: b.key, place: p.id, x: cx, z: cz, ry, w: b.w, d: b.d, h: b.h, y: p.y, door: [cx + dx, cz + dz], body: b.body, room: b.room, doorway: b.doorway });
+    buildings.push({ id: `b${buildings.length}`, key: b.key, place: p.id, x: cx, z: cz, ry, w: b.w, d: b.d, h: b.h, y: p.y, door: [cx + dx, cz + dz], body: b.body, room: b.room, roof: b.roof, doorway: b.doorway });
   }
   const inside = (p, x, z, half) => Math.hypot(x - p.x, z - p.z) + half < p.r;
   const street = []; // [{ place, x, z }]: open street spots (loot and chests out in the open)
@@ -305,10 +333,12 @@ export function createIsland(seed, catalogue) {
   /* ---------- the buildings as boxes: the body, hollow where its room and its way in are ---------- */
   // The body's plan is cut on every edge of the room and the vestibule; each cell is solid from the ground to the roof,
   // or (in the room or the way in) only above its ceiling; a row's neighbouring cells of one kind merge into one box.
+  // Up to its eave, that is; over it, its roof as its model has it (roofOf). A top with no more building over it holds you.
   const solids = [];
   for (const b of buildings) {
-    const [bx0, bx1, bz0, bz1] = b.body, R = b.room, top = b.h;
-    const box = (x0, x1, z0, z1, y0, y1) => { if (x1 - x0 > 0.05 && z1 - z0 > 0.05 && y1 - y0 > 0.05) solids.push({ b: b.id, x0, x1, z0, z1, y0: b.y + y0, y1: b.y + y1, c: Math.cos(b.ry), s: Math.sin(b.ry), x: b.x, z: b.z }); };
+    const [bx0, bx1, bz0, bz1] = b.body, R = b.room, top = b.roof?.eave ?? b.h;
+    const box = (x0, x1, z0, z1, y0, y1) => { if (x1 - x0 > 0.05 && z1 - z0 > 0.05 && y1 - y0 > 0.05) solids.push({ b: b.id, x0, x1, z0, z1, y0: b.y + y0, y1: b.y + y1, roof: y1 === top, c: Math.cos(b.ry), s: Math.sin(b.ry), x: b.x, z: b.z }); };
+    for (const r of b.roof?.boxes ?? []) box(...r), (solids[solids.length - 1].roof = true);
     if (!R) { box(bx0, bx1, bz0, bz1, 0, top); continue; }
     const [rx0, rx1, rz0, rz1] = R.box, [vx0, vx1, vz0, vz1] = R.vest ?? [rx0, rx1, rz1, bz1], dh = b.doorway?.[1] ?? 3.5;
     const cut = (list, a, z) => [...new Set(list.map((v) => Math.max(a, Math.min(z, v))))].sort((p, q) => p - q);
@@ -373,6 +403,15 @@ export function createIsland(seed, catalogue) {
   function floorAt(x, z, footY = -Infinity, step = 0.6) {
     let best = heightAt(x, z);
     for (const o of nearOf(x, z, 0)) if (o.w && o.y1 > best && o.y1 <= footY + step) { const [lx, lz] = local(o, x, z); if (lx >= o.x0 && lx <= o.x1 && lz >= o.z0 && lz <= o.z1) best = o.y1; }
+    return best;
+  }
+  /** floorAt, with the roofs and the posts' tops: what someone with a jetpack comes down on (the page's colliders: roof). */
+  function standAt(x, z, footY = -Infinity, step = 0.6) {
+    let best = floorAt(x, z, footY, step);
+    for (const o of nearOf(x, z, 0)) {
+      if (o.y1 <= best || o.y1 > footY + step) continue;
+      if (o.r !== undefined ? Math.hypot(x - o.x, z - o.z) <= o.r : o.roof && inBox(o, x, z, 0)) best = o.y1;
+    }
     return best;
   }
   /** The launch pad (x, y, z) stands on, or null. */
@@ -485,7 +524,7 @@ export function createIsland(seed, catalogue) {
     seed, size: [SIZE, SIZE], center: [CENTER, CENTER], SEA_Y, coastR, minCoast,
     peaks, places, roads, buildings, solids, chests, loot, features, posts, rides, pads,
     pois: places.filter((p) => p.kind === "poi"),
-    country, heightAt, roadAt, placeAt, solidAt, postAt, floorAt, padAt, seaAt, scatter, local,
+    country, heightAt, roadAt, placeAt, solidAt, postAt, floorAt, standAt, padAt, seaAt, scatter, local,
     /** Can a body stand at (x, z) (not in the sea)? */
     landAt: (x, z) => heightAt(x, z) > SEA_Y + 0.2,
   };

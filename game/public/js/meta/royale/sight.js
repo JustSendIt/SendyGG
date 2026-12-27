@@ -21,12 +21,33 @@ export function landAt(pos, vel, up, state, stowed = false) {
   return [pos.x + vel.x * (t + wing * k), pos.z + vel.z * (t + wing * k)];
 }
 
+const flat = (o = {}) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide, vertexColors: true, ...o });
+/** A ring laid on the land, soft inside, a sharp edge: `inner` and `edge` how strong each is; its userData.lay puts it down. */
+export function landRing(map, color, inner, edge) {
+  const top = (x, z) => Math.max(map.SEA_Y, map.heightAt(x, z));
+  const g = new THREE.BufferGeometry(), at = new Float32Array((SEGS + 1) * 4 * 3), col = new Float32Array((SEGS + 1) * 4 * 4), idx = [], c = new THREE.Color(color);
+  for (let i = 0; i <= SEGS; i++) for (let k = 0; k < 4; k++) col.set([c.r, c.g, c.b, [0, inner, edge, 0][k]], (i * 4 + k) * 4);
+  for (let i = 0; i < SEGS; i++) for (let k = 0; k < 3; k++) { const a = i * 4 + k, b = a + 4; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  g.setAttribute("position", new THREE.BufferAttribute(at, 3).setUsage(THREE.DynamicDrawUsage)), g.setAttribute("color", new THREE.BufferAttribute(col, 4)), g.setIndex(idx);
+  const m = new THREE.Mesh(g, flat());
+  m.frustumCulled = false;
+  /** At (x, z), r m wide, its line w m thick, `lift` m over the land; `soft` m of shade inside it. */
+  m.userData.lay = (x, z, r, w, soft, lift) => {
+    for (let i = 0; i <= SEGS; i++) {
+      const a = (i / SEGS) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), y = top(x + ca * r, z + sa * r) + lift, y1 = top(x + ca * Math.max(0, r - soft), z + sa * Math.max(0, r - soft)) + lift, o = i * 12;
+      at[o] = x + ca * Math.max(0, r - soft), at[o + 1] = y1, at[o + 2] = z + sa * Math.max(0, r - soft);
+      for (const [k, q] of [[1, r - w], [2, r], [3, r + w * 0.35]]) (at[o + k * 3] = x + ca * q), (at[o + k * 3 + 1] = y), (at[o + k * 3 + 2] = z + sa * q);
+    }
+    g.attributes.position.needsUpdate = true;
+  };
+  return m;
+}
+
 export function createDropSight({ scene, map, plan, root }) {
   const group = new THREE.Group(), SEA = map.SEA_Y, top = (x, z) => Math.max(SEA, map.heightAt(x, z));
   group.name = "royale-sight";
   group.visible = false;
   scene.add(group);
-  const flat = (o = {}) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide, vertexColors: true, ...o });
 
   // ---- the ship's way: arrows along it, lime over the island, faint out at sea ----
   const R = plan.rocket, dx = R.to[0] - R.from[0], dz = R.to[1] - R.from[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
@@ -41,25 +62,8 @@ export function createDropSight({ scene, map, plan, root }) {
   wayG.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)), wayG.setAttribute("color", new THREE.Float32BufferAttribute(C, 4)), wayG.setIndex(I);
   const way = new THREE.Mesh(wayG, flat());
 
-  // ---- a ring laid on the land: soft inside, a sharp edge ----
-  const ring = (color, inner, edge) => {
-    const g = new THREE.BufferGeometry(), at = new Float32Array((SEGS + 1) * 4 * 3), col = new Float32Array((SEGS + 1) * 4 * 4), idx = [], c = new THREE.Color(color);
-    for (let i = 0; i <= SEGS; i++) for (let k = 0; k < 4; k++) col.set([c.r, c.g, c.b, [0, inner, edge, 0][k]], (i * 4 + k) * 4);
-    for (let i = 0; i < SEGS; i++) for (let k = 0; k < 3; k++) { const a = i * 4 + k, b = a + 4; idx.push(a, b, a + 1, a + 1, b, b + 1); }
-    g.setAttribute("position", new THREE.BufferAttribute(at, 3).setUsage(THREE.DynamicDrawUsage)), g.setAttribute("color", new THREE.BufferAttribute(col, 4)), g.setIndex(idx);
-    const m = new THREE.Mesh(g, flat());
-    m.frustumCulled = false;
-    /** At (x, z), r m wide, its line w m thick, `lift` m over the land; `soft` m of shade inside it. */
-    m.userData.lay = (x, z, r, w, soft, lift) => {
-      for (let i = 0; i <= SEGS; i++) {
-        const a = (i / SEGS) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), y = top(x + ca * r, z + sa * r) + lift, y1 = top(x + ca * Math.max(0, r - soft), z + sa * Math.max(0, r - soft)) + lift, o = i * 12;
-        at[o] = x + ca * Math.max(0, r - soft), at[o + 1] = y1, at[o + 2] = z + sa * Math.max(0, r - soft);
-        for (const [k, q] of [[1, r - w], [2, r], [3, r + w * 0.35]]) (at[o + k * 3] = x + ca * q), (at[o + k * 3 + 1] = y), (at[o + k * 3 + 2] = z + sa * q);
-      }
-      g.attributes.position.needsUpdate = true;
-    };
-    return m;
-  };
+  // ---- rings laid on the land (landRing) ----
+  const ring = (color, inner, edge) => landRing(map, color, inner, edge);
   const reach = ring(GOLD, 0.5, 1), spot = ring(LIME, 0.55, 1), beat = ring(LIME, 0.12, 0.8);
   group.add(way, reach, spot, beat);
   [way, reach, spot, beat].forEach((m, i) => (m.renderOrder = 2.2 + i * 0.1)); // (over the sea and its weather, under the glass)
