@@ -528,6 +528,7 @@ export function createHud3d(layer, { layout, onMinimap, onWarpTo, onWalkTo, coar
     promptHold = it?.hold ?? null;
     if (!it) {
       prompt.classList.remove("on");
+      promptHtml = ""; // (the same door again is said again)
       return;
     }
     const cat = it.place ? CAT_OF[it.place] : null;

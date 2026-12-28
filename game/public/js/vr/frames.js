@@ -6,6 +6,12 @@
 const FIRST = 2 ** 20; // (our ids start here: a smaller one was given out before we were)
 const live = new Map(); // id → { fn, nid: the browser's own id, 0 while VR runs it }
 let n = FIRST, inVr = false, native = null, cancel = null;
+let still = 0, beating = false; // headset frames since the browser last had one of its own
+const beat = () => {
+  still = 0;
+  beating = inVr;
+  if (inVr) native(beat);
+};
 
 const ask = (id, e) => {
   e.nid = native((t) => {
@@ -42,14 +48,21 @@ export const frames = {
   get waiting() {
     return live.size;
   },
+  /** Whether the browser has stopped drawing the page while the headset draws (about a quarter of a second of it). */
+  get quiet() {
+    return inVr && still > 18;
+  },
   /** The headset has the clock: what was waiting on the browser waits on run() now. */
   start() {
     if (inVr || !native) return;
     inVr = true;
     for (const e of live.values()) if (e.nid) cancel(e.nid), (e.nid = 0);
+    still = 0;
+    if (!beating) (beating = true), native(beat);
   },
   /** One headset frame: everything that was waiting when it began (what those ask for is the next frame's). */
   run(t) {
+    still++;
     for (const id of [...live.keys()]) {
       const e = live.get(id);
       if (!e) continue; // (cancelled by one before it)

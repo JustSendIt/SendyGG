@@ -2,6 +2,10 @@
 // the page navigator.xr with a Quest-like headset and two "xr-standard" controllers a script can move and press. It draws
 // into its own framebuffer, as a real one does, so what's checked is the page's own VR code. How it feels on a face, and
 // how fast it runs there, only a real headset can say.
+// It is as strict as a real one where a page can get stuck: no frame comes until the session has a layer to show, a
+// layer takes only a context made ready for a headset, and a frame's poses are only good inside that frame. And while it
+// draws, the page itself gets no frames: its own requestAnimationFrame, animations, scroll events and size watchers all
+// wait (HEADSET.still = false: a browser that goes on drawing both).
 //
 //   HEADSET.head.yaw = 0.4;  HEADSET.right.trigger = 1;  HEADSET.left.stick = [0, -1];  HEADSET.right.pos = [0.2, 1.3, -0.5]
 //   await HEADSET.press("right", "a")        a button for 120 ms (a b click menu, or trigger, grip)
@@ -27,6 +31,7 @@
   };
   const hand = (side) => ({ pos: [side * 0.22, 1.15, -0.35], yaw: 0, pitch: -0.35, roll: 0, trigger: 0, grip: 0, stick: [0, 0], a: 0, b: 0, click: 0, menu: 0, on: true, buzz: 0 });
   const HEADSET = (window.HEADSET = {
+    still: true,
     head: { pos: [0, 1.6, 0], yaw: 0, pitch: 0, roll: 0 },
     left: hand(-1),
     right: hand(1),
@@ -62,9 +67,38 @@
     clear: () => document.getElementById("headset-view")?.remove(),
   });
   let want = null;
+  const READY = new WeakSet(); // (contexts made ready for a headset)
+
+  // the page stands still while the headset draws
+  const held = new Map(), off = window.cancelAnimationFrame.bind(window);
+  let hushed = false, ids = 1e9;
+  const hush = (on) => {
+    if (hushed === on) return;
+    hushed = on;
+    window.__still?.(on ? "1" : "0");
+    if (!on) for (const [id, fn] of held) held.delete(id), raf(fn);
+  };
+  window.requestAnimationFrame = (fn) => {
+    // (one asked for just before the headset took over waits too)
+    if (!hushed) return raf((t) => (hushed ? held.set(++ids, fn) : fn(t)));
+    held.set(++ids, fn);
+    return ids;
+  };
+  window.cancelAnimationFrame = (id) => (held.delete(id) ? undefined : off(id));
+  for (const k of ["ResizeObserver", "IntersectionObserver"]) {
+    const Native = window[k];
+    if (Native) window[k] = class extends Native {
+      constructor(fn, o) {
+        super((list, me) => !hushed && fn(list, me), o);
+      }
+    };
+  }
+  for (const k of ["scroll", "animationend", "transitionend"]) window.addEventListener?.(k, (e) => hushed && e.isTrusted && e.stopImmediatePropagation(), true);
 
   class Layer {
     constructor(session, gl) {
+      if (session.over) throw new DOMException("The session has ended", "InvalidStateError");
+      if (!READY.has(gl)) throw new DOMException("This context isn't XR compatible", "InvalidStateError");
       const was = [gl.getParameter(gl.FRAMEBUFFER_BINDING), gl.getParameter(gl.RENDERBUFFER_BINDING)], rb = (f) => {
         const b = gl.createRenderbuffer();
         gl.bindRenderbuffer(gl.RENDERBUFFER, b);
@@ -109,10 +143,15 @@
     #calls = new Map();
     #n = 0;
     #over = false;
+    get over() {
+      return this.#over;
+    }
     async requestReferenceSpace(type) {
+      if (this.#over) throw new DOMException("The session has ended", "InvalidStateError");
       return Object.assign(new EventTarget(), { type });
     }
     updateRenderState(s) {
+      if (this.#over) throw new DOMException("The session has ended", "InvalidStateError");
       this.#next = { ...(this.#next ?? this.renderState), ...s }; // (as in a real one: from the next frame)
     }
     requestAnimationFrame(fn) {
@@ -125,13 +164,16 @@
     async end() {
       if (this.#over) return;
       this.#over = true;
+      hush(false);
       HEADSET.session = null;
       this.dispatchEvent(new Event("end"));
     }
-    run = (t) => {
+    run = () => {
       if (this.#over) return;
       raf(this.run);
+      const t = performance.now(); // (a headset has a clock of its own: the browser's frame time stands still with the page's animations)
       if (this.#next) (this.renderState = this.#next), (this.#next = null);
+      if (!this.renderState.baseLayer) return; // (a real one runs nothing until there's a layer to show)
       for (const src of this.inputSources) {
         const h = HEADSET[src.handedness], b = src.gamepad.buttons;
         [h.trigger, h.grip, 0, h.click, h.a, h.b].forEach((k, i) => ((b[i].value = k), (b[i].pressed = k > 0.05), (b[i].touched = k > 0)));
@@ -150,10 +192,15 @@
           requestViewportScale() {},
         };
       };
-      const frame = { session: this, getViewerPose: () => ({ transform: at, views: [eye(-1), eye(1)] }), getPose: ({ side }) => { const h = HEADSET[side]; return h.on ? { transform: rigid(h.pos, quat(h.yaw, h.pitch, h.roll)) } : null; } };
+      let open = true;
+      const now = () => {
+        if (!open) throw new DOMException("This frame is over", "InvalidStateError");
+      };
+      const frame = { session: this, getViewerPose: () => (now(), { transform: at, views: [eye(-1), eye(1)] }), getPose: ({ side }) => { now(); const h = HEADSET[side]; return h.on ? { transform: rigid(h.pos, quat(h.yaw, h.pitch, h.roll)) } : null; } };
       const list = [...this.#calls.values()], t0 = performance.now();
       this.#calls.clear();
       for (const fn of list) fn(t, frame);
+      open = false;
       HEADSET.ms += (performance.now() - t0 - HEADSET.ms) * 0.05;
       HEADSET.frames++;
       if (want && this.renderState.baseLayer) want(this.renderState.baseLayer.read()), (want = null);
@@ -163,6 +210,7 @@
     isSessionSupported: async (mode) => mode === "immersive-vr",
     requestSession: async () => {
       const s = (HEADSET.session = new Session());
+      hush(HEADSET.still);
       raf(s.run);
       return s;
     },
@@ -171,5 +219,7 @@
   const on = xr.addEventListener.bind(xr);
   xr.addEventListener = (type, fn) => (on(type, fn), type === "sessiongranted" && sessionStorage.getItem("send.vr.on") === "1" && setTimeout(() => xr.dispatchEvent(new Event(type)), 30));
   Object.defineProperty(Navigator.prototype, "xr", { configurable: true, get: () => xr });
-  WebGL2RenderingContext.prototype.makeXRCompatible = async () => {};
+  WebGL2RenderingContext.prototype.makeXRCompatible = async function () {
+    READY.add(this);
+  };
 })();

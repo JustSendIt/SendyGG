@@ -116,6 +116,7 @@ const hash = (s) => {
 };
 const pics = new Map(); // address → Image
 let news = 0; // (bumped as a picture lands)
+const asked = new WeakSet(); // the page's own pictures we wait for
 function pic(url) {
   let i = pics.get(url);
   if (!i) {
@@ -378,7 +379,11 @@ export function createPainter({ skip = () => false, clear = () => false } = {}) 
     const at = { x: b.left, y: b.top, w: b.width, h: b.height };
     if (tag === "IMG" || tag === "VIDEO") {
       const p = tag === "VIDEO" ? el : el.complete && el.naturalWidth ? el : null;
-      if (!p) return;
+      if (!p) {
+        // (one that waits till it's scrolled to waits on the browser's own drawing, which may be off: fetched now)
+        if (tag === "IMG" && !asked.has(el)) asked.add(el), el.addEventListener("load", () => news++, { once: true }), el.loading === "lazy" && (el.loading = "eager");
+        return;
+      }
       const nw = p.naturalWidth || p.videoWidth, nh = p.naturalHeight || p.videoHeight, r = nw / nh, rad = Math.min(b.width, b.height, num(cs.borderTopLeftRadius) * k), fit = cs.objectFit;
       put({ ...at, sig: `i${el.currentSrc || el.src}${fit}`, draw: (c) => {
         let { x, y, w, h } = at;

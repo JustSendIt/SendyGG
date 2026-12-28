@@ -3,6 +3,7 @@
 // your look lazily and only its words are there (the rest is clear); with a menu open it stands still to be pointed at.
 import * as THREE from "three";
 import { createPainter, paint, sum } from "./paint.js";
+import { frames } from "./frames.js";
 import { createKeys } from "./keys.js";
 import { pressed } from "./map.js";
 
@@ -223,6 +224,7 @@ export function createScreen() {
       for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
         if (e.scrollHeight <= e.clientHeight + 2 || !/auto|scroll/.test(getComputedStyle(e).overflowY)) continue;
         e.scrollTop += h.y * 900 * dt;
+        if (frames.quiet) e.dispatchEvent(new Event("scroll")); // (the browser says so only with a frame of its own)
         stir();
         break;
       }

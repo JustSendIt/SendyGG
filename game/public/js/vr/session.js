@@ -12,6 +12,7 @@ import { frames } from "./frames.js";
 import { createHands } from "./hands.js";
 import { HELD, LAYOUTS, MODE_LAYOUT, PAGE_LAYOUT, createTurn, emptyPad, padOf, pressed, raw } from "./map.js";
 import { VP, onPref } from "./prefs.js";
+import { createQuiet } from "./quiet.js";
 import { createScreen } from "./screen.js";
 import { SEE } from "./see.js";
 import { createView } from "./view.js";
@@ -39,6 +40,7 @@ export async function begin(session, { ended = () => {} } = {}) {
     view: createView(),
     drawer: createDrawer(session),
     screen: createScreen(),
+    quiet: createQuiet({ quiet: () => frames.quiet }),
     hands: createHands(),
     visor: createVisor(),
     floats: createFloats(),
@@ -55,6 +57,8 @@ export async function begin(session, { ended = () => {} } = {}) {
     age: 0,
     n: 0,
     drawn: 0,
+    posed: false,
+    lost: false,
     yHeld: 0,
     yTap: 0,
     lobby: null,
@@ -68,12 +72,12 @@ export async function begin(session, { ended = () => {} } = {}) {
     keyWas: {},
     anyWas: false,
   };
+  session.addEventListener("end", stop); // (first of all: whatever goes wrong from here on, the page gets its own things back)
   S.acts = createActs({ leave, recenter: () => S?.view.recenter(), turnAround: () => S && (S.view.turn(Math.PI), S.visor.blink(1)) });
   S.view.rig.add(S.screen.root, S.hands.root, S.visor.mesh);
   S.pad.vibrationActuator = { type: "dual-rumble", playEffect: (_, o = {}) => (rumble(o), Promise.resolve("complete")), reset: () => Promise.resolve("complete") };
   S.screen.keys.system = Boolean(session.isSystemKeyboardSupported);
   take();
-  session.addEventListener("end", stop);
   session.addEventListener("selectstart", (e) => press(e, true));
   session.addEventListener("selectend", (e) => press(e, false));
   ref.addEventListener?.("reset", () => S?.view.recenter()); // (the headset's own Recenter)
@@ -87,8 +91,36 @@ export async function begin(session, { ended = () => {} } = {}) {
   document.documentElement.classList.add("in-vr");
   frames.start();
   S.screen.start();
+  // (a headset sends no frame at all until it has a picture to show: it's given one here, never first in a frame)
+  picture();
   session.requestAnimationFrame(tick);
+  watch(S);
   dispatchEvent(new Event("vr:on"));
+}
+
+/** What the headset draws now: the page's own 3D, or a place to stand while there's none. */
+function picture() {
+  const E = SEE.engine ?? (S.lobby ??= lobby());
+  if (E) S.drawer.use(E, dark);
+  return E;
+}
+/** No picture for the headset: out of it, and the page says so. */
+function dark(e) {
+  if (!S || S.lost) return;
+  S.lost = true;
+  console.error("VR can't draw this", e);
+  leave();
+  toast("Your headset got no picture, so we left VR. Press Enter VR to try again", { ms: 9000 });
+}
+/** Nobody is left in the dark: awake for this many seconds with nothing drawn, and VR ends by itself. */
+const DARK = 10;
+function watch(s) {
+  let t = 0;
+  const id = setInterval(() => {
+    if (S !== s || s.drawn) return clearInterval(id);
+    // (a headset that's off your head, or can't see the room yet, has nothing to draw: that's no fault)
+    if (s.session.visibilityState !== "hidden" && (!s.n || s.posed) && ++t >= DARK) clearInterval(id), dark(new Error(`${s.n} frames, none drawn`));
+  }, 1000);
 }
 
 /** The page's own things that VR stands in for, each put back at the end. */
@@ -99,6 +131,7 @@ function take() {
     S.undo.push(() => (was ? Object.defineProperty(o, k, was) : delete o[k]));
   };
   own(navigator, "getGamepads", { value: () => list });
+  S.quiet.take(own);
   // (a headset's browser may call the page hidden while its picture is up: the games would pause)
   own(document, "hidden", { get: () => false });
   own(document, "visibilityState", { get: () => "visible" });
@@ -228,6 +261,7 @@ function tick(t, frame) {
   if (pose) {
     const at = pose.transform;
     head.p.copy(at.position), head.q.copy(at.orientation), facing(head.q, head);
+    S.posed = true;
   }
   if (S.age < 0.7) view.recenter(); // (the headset is still settling on your head: ahead is where you look once it has)
   readHands(frame);
@@ -278,6 +312,7 @@ function tick(t, frame) {
   const how = document.querySelector(".bc-how, .bc-lu"), any = S.pad.buttons.some((b) => b.pressed);
   S.howT = how ? S.howT + dt : 0;
   if (how && any && !S.anyWas && S.howT > (how.matches(".bc-lu") ? 0.6 : 2.5)) hush();
+  else if (how && S.screen.menu && SEE.world && how.matches(".bc-how")) hush(); // (a menu's come up: the card is never over it)
   S.anyWas = any;
   const d = view.stickTurn(head), ax = S.pad.axes;
   if (d) {
@@ -303,12 +338,12 @@ function tick(t, frame) {
   see();
   // the page's own frame: the game, its HUD, its menus
   frames.run(t);
-  const E = SEE.engine ?? (S.lobby ??= lobby());
+  if (S.quiet.step(performance.now())) S.screen.stir();
+  const E = picture();
   if (E) SEE.engine ? view.after(dt, head, eyes, S.visor.blink) : inLobby(dt, head);
   aimNow(main);
   SEE.held?.position.add(WAS.subVectors(GUN.p, WAS)); // (you moved in the game's frame: your gun with you)
   see();
-  if (E) S.drawer.use(E, (e) => (console.error("VR can't draw this", e), leave()));
   // your hands, the names over people, where you aim
   const show = S.age > 0.5;
   S.hands.place("left", S.left, dt, show), S.hands.place("right", S.right, dt, show);
@@ -394,7 +429,12 @@ function wear(w, name, main) {
 function lobby() {
   if (S.lobbyAsked) return S.lobby;
   S.lobbyAsked = true;
-  import("./lobby.js").then((m) => S && (S.lobby = m.createLobby())).catch((e) => console.error(e));
+  const s = S;
+  import("./lobby.js").then((m) => {
+    if (S !== s) return;
+    s.lobby = m.createLobby();
+    picture();
+  }).catch((e) => S === s && dark(e));
   return null;
 }
 function inLobby(dt, head) {
@@ -419,9 +459,9 @@ function stop() {
     }
   }
   if (s.own) SEE.page?.eyes?.(false);
-  s.acts.close();
+  s.acts?.close();
   if (document.querySelector(".bc-how")) hush(); // (its buttons are the controllers')
-  s.screen.stop(), s.floats.dispose(), s.hands.dispose(), s.drawer.stop(), s.lobby?.dispose();
+  s.quiet.stop(), s.screen.stop(), s.floats.dispose(), s.hands.dispose(), s.drawer.stop(), s.lobby?.dispose();
   frames.stop();
   SEE.engine?.resize?.(true);
   dispatchEvent(new Event("vr:off"));

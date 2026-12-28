@@ -4,13 +4,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { runInNewContext } from "node:vm";
 import { MODES, resolve } from "../../public/js/meta/bindings.js";
 import { createArms } from "../../public/js/vr/arms.js";
-import { around, finished } from "../../public/js/vr/draw.js";
+import { around, createDrawer, finished } from "../../public/js/vr/draw.js";
+import { handheld } from "../../public/js/vr/boot.js";
 import { frames, installFrames } from "../../public/js/vr/frames.js";
 import { LAYOUTS, MODE_LAYOUT, PAGE_LAYOUT, createTurn, emptyPad, padOf, pressed, raw } from "../../public/js/vr/map.js";
 import { shadows, split, stops } from "../../public/js/vr/paint.js";
 import { CHOICES, DEFAULTS, clean } from "../../public/js/vr/prefs.js";
+import { createQuiet } from "../../public/js/vr/quiet.js";
 import { lowered } from "../../public/js/vr/view.js";
 import { PAGE_KEYS, actions, keyWay, named, namesFor, opens, phrase, rowsOf, sayRows, wayIn } from "../../public/js/vr/words.js";
 
@@ -209,13 +212,19 @@ test("vr: one frame queue, run by the browser or by the headset", () => {
   const gone = win.requestAnimationFrame(() => ran.push(["never"]));
   win.cancelAnimationFrame(gone);
   frames.start();
-  assert.equal(native.size, 0, "the browser waits for nothing while the headset has the clock");
+  assert.equal(native.size, 1, "the browser runs nothing of the page while the headset has the clock (one of ours sees whether it still draws)");
   frames.run(2);
   frames.run(3);
+  for (let i = 0; i < 20; i++) go(1.5), frames.run(3.5);
+  assert.equal(frames.quiet, false, "a browser that draws both");
+  for (let i = 0; i < 20; i++) frames.run(3.5);
+  assert.equal(frames.quiet, true, "one that draws only the headset");
+  go(3.6);
+  assert.equal(frames.quiet, false);
   frames.stop();
-  assert.equal(native.size, 1, "and the loop goes on in the browser after");
+  assert.equal(native.size, 2, "and the loop goes on in the browser after");
   go(4);
-  assert.deepEqual(ran.slice(1), [["loop", 2], ["loop", 3], ["loop", 4]]);
+  assert.deepEqual(ran.slice(1), [["loop", 2], ["loop", 3], ...Array(40).fill(["loop", 3.5]), ["loop", 4]]);
 });
 
 test("vr: your choices: whatever was stored, a whole valid set", () => {
@@ -252,4 +261,77 @@ test("vr: the page's painter reads CSS as the browser does", () => {
 
 test("vr: the site lets its own pages use a headset, and nobody else's", () => {
   assert.match(fs.readFileSync(new URL("../../gate/http.mjs", import.meta.url), "utf8"), /xr-spatial-tracking=\(self\)/);
+});
+
+test("vr: a headset is given its picture before its first frame: a real one sends none until it has one", async () => {
+  // the pretend headset keeps that rule, so a playtest stays as dark as a real one would
+  const waiting = [], win = { requestAnimationFrame: (fn) => waiting.push(fn), cancelAnimationFrame() {} }, frame = () => waiting.splice(0).forEach((fn) => fn(0));
+  class Navigator {}
+  class Gl {}
+  const box = { window: win, Navigator, WebGL2RenderingContext: Gl, sessionStorage: { getItem: () => null }, performance, setTimeout, Event, EventTarget, DOMException, Object, Map, WeakSet, Float32Array };
+  runInNewContext(fs.readFileSync(new URL("../../tools/vr-headset.js", import.meta.url), "utf8"), box);
+  const session = await new Navigator().xr.requestSession("immersive-vr");
+  let ran = 0;
+  session.requestAnimationFrame(() => ran++);
+  frame(), frame();
+  assert.equal(ran, 0);
+  assert.throws(() => new win.XRWebGLLayer(session, new Gl()), /XR compatible/);
+  // the drawer hands it over with no frame at all
+  const was = globalThis.XRWebGLLayer;
+  globalThis.XRWebGLLayer = class {
+    framebufferWidth = 8;
+    framebufferHeight = 8;
+  };
+  try {
+    const gl = new Gl(), drawer = createDrawer(session);
+    drawer.use({ renderer: { getContext: () => gl }, camera: { far: 500 } }, (e) => assert.fail(e));
+    await new Promise((r) => setTimeout(r, 20));
+    frame();
+    assert.equal(ran, 1);
+    assert.ok(drawer.ready());
+    drawer.stop();
+  } finally {
+    globalThis.XRWebGLLayer = was;
+  }
+  // and the session asks for it as it begins, not in a frame
+  const src = read("js/vr/session.js"), begin = src.slice(src.indexOf("export async function begin"), src.indexOf("\n}\n", src.indexOf("export async function begin")));
+  assert.match(begin, /\n {2}picture\(\);\n {2}session\.requestAnimationFrame\(tick\);\n {2}watch\(S\);/);
+});
+
+test("vr: while the browser is quiet, the page's fades go on and end, and what waits for that hears of it", () => {
+  let now = 0, quiet = true;
+  const heard = [], target = { dispatchEvent: (e) => heard.push(e.type) };
+  const make = (o) => ({ playState: "running", playbackRate: 1, currentTime: null, effect: { target, getComputedTiming: () => ({ endTime: o.end }) }, finish() { (this.currentTime = o.end), (this.playState = "finished"); }, dispatchEvent: (e) => heard.push(e.type), ...o });
+  class Ev {
+    constructor(type, o) {
+      Object.assign(this, o, { type });
+    }
+  }
+  const fade = make({ end: 300 }), css = make({ end: 200, animationName: "meta-in" }), glide = make({ end: 100, transitionProperty: "opacity", currentTime: 40 }), glow = make({ end: Infinity, animationName: "pulse" }), held = make({ end: 100, playState: "paused" }), fast = make({ end: 400, playbackRate: 2 });
+  const all = [fade, css, glide, glow, held, fast], q = createQuiet({ quiet: () => quiet, doc: { getAnimations: () => all.filter((a) => a.playState !== "finished") }, win: { AnimationEvent: Ev, TransitionEvent: Ev, AnimationPlaybackEvent: Ev } });
+  const to = (t) => { let any = false; for (; now < t; now += 14) any = q.step(now) || any; return any; };
+  assert.equal(to(150), true);
+  assert.ok(fade.currentTime > 90 && fade.currentTime < 150, `${fade.currentTime}`);
+  assert.equal(glide.playState, "finished", "one half way goes on from there");
+  assert.equal(to(420), true);
+  assert.deepEqual(heard, ["transitionend", "finish", "animationend", "finish"].sort((a, b) => heard.indexOf(a) - heard.indexOf(b)));
+  assert.ok([fade, css, fast].every((a) => a.playState === "finished") && held.currentTime === null);
+  assert.ok(glow.currentTime > 250);
+  assert.equal(to(500), false, "only what ends makes the screen read the page again");
+  quiet = false;
+  const at = glow.currentTime;
+  to(700);
+  assert.equal(glow.currentTime, at, "a browser that draws moves its own");
+});
+
+test("vr: a headset is offered VR, a phone or a tablet never is", () => {
+  const at = (userAgent, touch = 0, on = []) => handheld({ userAgent, maxTouchPoints: touch }, (q) => on.includes(q));
+  const finger = ["(pointer: coarse)"];
+  assert.equal(at("Mozilla/5.0 (X11; Linux x86_64; Quest 3S) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/41.0 VR Safari/537.36", 5, finger), false);
+  assert.equal(at("Mozilla/5.0 (Linux; Android 14; A9210) AppleWebKit/537.36 (KHTML, like Gecko) PicoBrowser/3.3 Chrome/105 VR Safari/537.36", 5, finger), false);
+  assert.equal(at("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/143 Safari/537.36", 10, finger), false, "a computer with a headset plugged in");
+  assert.equal(at("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/143 Safari/537.36", 10, [...finger, "(any-pointer: fine)"]), false, "a Linux laptop you can touch");
+  assert.equal(at("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/143 Mobile Safari/537.36", 5, finger), true, "a phone");
+  assert.equal(at("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/143 Safari/537.36", 5, finger), true, "a tablet");
+  assert.equal(at("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/143 Safari/537.36", 5, finger), true, "one that asks for the desktop site");
 });

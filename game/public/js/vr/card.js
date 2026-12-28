@@ -49,9 +49,12 @@ export function vrSettings() {
 export function openVr() {
   if (document.querySelector(".vr-card")) return;
   let free = null;
-  const close = () => (free?.(), veil.remove());
+  // (the game behind it reads the same keys: Enter on a button here is no swing there)
+  const mine = (e) => e.key !== "Escape" && e.key !== "Tab" && (e.stopPropagation(), card.contains(e.target) || e.preventDefault());
+  const close = () => (free?.(), removeEventListener("keydown", mine, true), veil.remove());
   const card = h("div.vr-acts.vr-card", { role: "dialog", "aria-modal": "true", "aria-label": "VR view" }, h("div.va-top", h("b.vr-title", "🥽 VR view"), h("button.va-x", { type: "button", "data-tip": "Close this card", onclick: () => close() }, "Close")), vrSettings());
   const veil = h("div.vr-veil", { onclick: (e) => e.target === veil && close() }, card);
   document.body.append(veil);
+  addEventListener("keydown", mine, true);
   free = trapFocus(card, { onEscape: close, initial: card.querySelector(".va-x") });
 }

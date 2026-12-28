@@ -6,8 +6,10 @@
 /* (the launch pad: in its own top row; the title: its top corner) */
 .lp-head .vr-enter { position: static; margin-left: auto; min-height: 44px; padding: 0.4rem 1.2rem; box-shadow: none; }
 body:has(> .title-screen) > .vr-enter { left: calc(env(safe-area-inset-left, 0px) + 76px); top: calc(env(safe-area-inset-top, 0px) + 16px); }
+/* (golf: under its tools, clear of the hole and the wind) */
+body:has(.gf-hole:not([hidden])) > .vr-enter { left: 50%; top: calc(env(safe-area-inset-top, 0px) + 66px); transform: translateX(-50%); }
 /* (never over an open Menu, a card or somebody talking) */
-body:has(:is(.meta-menu, .meta-sheet, .sheet, .dlg, .pm-panel).open, > .modal, > .vr-veil) .vr-enter { display: none; }
+body:has(:is(.meta-menu, .meta-sheet, .sheet, .dlg, .pm-panel).open, > .modal, > .vr-veil, .gf-modal) .vr-enter, html.ui-off .vr-enter { display: none; }
 .vr-enter:hover { background: #d8ff2e; }
 .vr-enter:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
 .vr-enter:disabled { opacity: 0.75; cursor: default; }
@@ -43,7 +45,8 @@ body:has(:is(.meta-menu, .meta-sheet, .sheet, .dlg, .pm-panel).open, > .modal, >
 .vr-ctl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 14px; margin: 0; font-size: max(var(--text-floor, 13px), 0.88rem); }
 .vr-ctl dt { font-weight: 800; }
 .vr-ctl dd { margin: 0; }
-@media (min-width: 760px) { .vr-ctl { grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr); } }
+/* (as wide as the card it's on, not the page: Settings is narrow on a middling screen) */
+@container vr (min-width: 640px) { .vr-ctl { grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr); } }
 
 .vr-keys, .vr-list { position: fixed; left: 50%; bottom: 3vh; transform: translateX(-50%); z-index: 2147482600; display: grid; gap: 6px; width: min(760px, 96vw); box-sizing: border-box; padding: 12px; border-radius: 18px; border: 2px solid #3f7a2a; background: #0b2014; box-shadow: 0 14px 50px rgba(0, 0, 0, 0.6); }
 .vr-list { top: 0; bottom: 0; margin: auto; height: fit-content; max-height: 88vh; overflow: auto; width: min(420px, 92vw); }
@@ -62,7 +65,7 @@ body:has(:is(.meta-menu, .meta-sheet, .sheet, .dlg, .pm-panel).open, > .modal, >
 .vr-go p { margin: 0; min-width: 0; }
 .vr-go .btn { flex: 0 0 auto; }
 .vr-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
-.vr-half { display: grid; gap: 10px; }
+.vr-half { display: grid; gap: 10px; container: vr / inline-size; }
 .vr-half .field { margin: 0; }
 /* (a small screen: the tip is the row's own, so all seven choices fit) */
 @media (max-width: 1100px), (max-height: 820px) { .vr-set .vr-choices small { display: none; } .vr-set .vr-choices { gap: 6px 28px; } }

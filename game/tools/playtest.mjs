@@ -134,6 +134,10 @@ ws.onmessage = (m) => {
     cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: small ? 2 : 1, mobile: small })
       .then(() => cdp("Emulation.setTouchEmulationEnabled", small ? { enabled: true, maxTouchPoints: 5 } : { enabled: false }))
       .catch(() => {});
+  } else if (msg.method === "Runtime.bindingCalled" && msg.params.name === "__still") {
+    // the pretend headset (tools/vr-headset.js) has the picture: the page's own animations stand still, as they may
+    // where a browser draws only the headset ("1"), and run again after ("0")
+    cdp("Animation.setPlaybackRate", { playbackRate: msg.params.payload === "1" ? 0 : 1 }).catch(() => {});
   } else if (msg.method === "Runtime.exceptionThrown") {
     const d = msg.params.exceptionDetails;
     errors.push(`exception: ${d.exception?.description ?? d.text}`.slice(0, 400));
@@ -158,6 +162,8 @@ if (SAFE.length === 4) {
 await cdp("Runtime.addBinding", { name: "__shot" });
 await cdp("Runtime.addBinding", { name: "__press" });
 await cdp("Runtime.addBinding", { name: "__size" });
+await cdp("Runtime.addBinding", { name: "__still" });
+if (arg("init")) await cdp("Animation.enable");
 // (main.js lets a guest who chose "Play as a guest" this visit past the title: title.guest, since 90dbf939; title.seen alone
 // no longer does, and a world page sat on the title, "never ready")
 if (!flag("title")) await cdp("Page.addScriptToEvaluateOnNewDocument", { source: "try { sessionStorage.setItem('title.seen', '1'); sessionStorage.setItem('title.guest', '1') } catch {}" });

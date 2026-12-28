@@ -10,9 +10,17 @@ const ASK = { optionalFeatures: ["local-floor", "bounded-floor", "hand-tracking"
 const heard = new Set();
 let here = false, wanted = false, btn = null, watch = 0, load = null, mod = null, starting = false;
 
-/** A phone says it does VR too (held in a cardboard box, with nothing to press): no button for it. */
-const phone = () => /Android/.test(navigator.userAgent) && /Mobile/.test(navigator.userAgent) && !/OculusBrowser|Quest|Pico|Wolvic|VR\b/i.test(navigator.userAgent);
-const xr = () => (phone() ? null : globalThis.navigator?.xr);
+/**
+ * A phone or a tablet says it does VR too (held in a cardboard box, with nothing to press): no button for it. "Desktop
+ * site" on one calls itself a plain Linux computer, but it's still touched with a finger and has no mouse.
+ */
+export function handheld(nav = navigator, match = (q) => matchMedia(q).matches) {
+  const ua = nav.userAgent;
+  if (/OculusBrowser|Quest|Pico|Wolvic|VR\b/i.test(ua)) return false;
+  return /Android/.test(ua) || (/Linux/.test(ua) && nav.maxTouchPoints > 1 && match("(pointer: coarse)") && !match("(any-pointer: fine)"));
+}
+let real = false; // (one of those that says it's a headset after all: Android's own headsets)
+const xr = () => (!real && handheld() ? null : globalThis.navigator?.xr);
 const say = () => heard.forEach((fn) => fn());
 const kept = (v) => {
   try {
@@ -46,15 +54,20 @@ export function vrStyles() {
   document.head.append(l);
 }
 
-const ready = () => (load ??= import("./session.js").then((m) => (mod = m)));
+// (one that didn't load is asked for again: a dropped connection isn't for good)
+const ready = () => (load ??= import("./session.js").then((m) => (mod = m), (e) => {
+  load = null;
+  throw e;
+}));
 
 /** Into VR. From a press (the browser insists), or its own go-ahead from the page before. */
 async function enter() {
   if (starting || vr.on || !xr()) return false;
   starting = true;
   say();
+  let s = null;
   try {
-    const s = await xr().requestSession(MODE, ASK); // (first: the press that asked is only good for a moment)
+    s = await xr().requestSession(MODE, ASK); // (first: the press that asked is only good for a moment)
     kept(true);
     await queue(); // (VR carried on from the page before may be quicker than look())
     const m = await ready();
@@ -62,8 +75,10 @@ async function enter() {
     return true;
   } catch (e) {
     console.warn("VR didn't start", e);
+    // (the headset is already ours: given back, never left dark)
+    if (s) kept(false), s.end().catch(() => {});
     const { toast } = await import("../ui.js");
-    toast(here ? "Your headset didn't answer. Put it on, wake it, then press Enter VR" : "No headset here yet");
+    toast(s ? "VR didn't start. Press Enter VR to try again" : here ? "Your headset didn't answer. Put it on, wake it, then press Enter VR" : "No headset here yet");
     return false;
   } finally {
     starting = false;
@@ -115,10 +130,11 @@ async function look() {
 
 let begun = false;
 /** This page has something to stand in: look for a headset, and offer it. */
-export function offer() {
+export async function offer() {
   wanted = true;
   if (begun) return void draw();
   begun = true;
+  if (handheld()) real = Boolean((await navigator.userAgentData?.getHighEntropyValues?.(["formFactors"]).catch(() => null))?.formFactors?.includes("XR"));
   if (!xr()) return;
   xr().addEventListener?.("devicechange", look);
   xr().addEventListener?.("sessiongranted", () => enter());
