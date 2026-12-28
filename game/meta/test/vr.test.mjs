@@ -467,6 +467,32 @@ test("vr: a picture that stands still is asked for again, all visit long; a dark
   assert.equal(visit(() => {}), "again ask dark");
 });
 
+test("vr: nobody starts in the dark: the place stands still while the headset settles, and no blink lies over it", (t) => {
+  const was = { ...SEE }, cam = new THREE.PerspectiveCamera();
+  t.after(() => Object.assign(SEE, was));
+  Object.assign(SEE, { engine: { camera: cam }, world: null, page: { me: () => ({ x: 5, y: 1.4, z: -3, yaw: 0.4 }) } });
+  const src = read("js/vr/session.js"), V = createView(), dt = 1 / 72, head = { p: new THREE.Vector3(), yaw: 0, pitch: 0 }, S = { age: 0, view: V }, eye = () => head.p.clone().applyMatrix4(V.rig.matrixWorld);
+  const settle = runInNewContext(`${src.match(/const SETTLE = [^\n]*\n/)[0]}(S, view, head, blink) => {\n${src.match(/ {2}if \(S\.age < SETTLE\) [\s\S]*?view\.recenter\(\);\n {2}else if [^\n]*\n/)[0]}\n  return ${src.match(/S\.age < SETTLE \? calm : S\.visor\.blink/)[0].replace("S.visor.blink", "blink")};\n}`);
+  let dark = 0, moved = 0;
+  for (let i = 0; i < 72; i++) {
+    // (its first words: on the floor. Then where your head is, never quite still)
+    if (i === 6) head.p.set(0.3, 1.6, 0.1), (head.yaw = 1);
+    (head.p.x += 0.0004), (head.yaw += 0.0005), (S.age += dt);
+    const at = V.rig.position.clone();
+    V.after(dt, head, true, settle(S, V, head, () => dark++));
+    if (i > 7) moved = Math.max(moved, at.distanceTo(V.rig.position));
+    assert.ok(eye().distanceTo(new THREE.Vector3(5, 1.4, -3)) < 0.16, `${i}`);
+  }
+  assert.equal(dark, 0);
+  assert.ok(moved < 0.01, `the place stood still: ${moved}`);
+  // moved a good deal while it settled: put right once, in one blink, once it's done
+  (S.age = 0), (S.settled = false), (dark = 0), V.recenter();
+  for (let i = 0; i < 90; i++) (head.yaw += i < 45 ? 0.0045 : 0), (S.age += dt), V.after(dt, head, true, settle(S, V, head, () => dark++));
+  assert.equal(dark, 1);
+  assert.ok(Math.abs(wrapped(V.look(head).yaw - 0.4)) < 1e-6, "ahead is where you look");
+  assert.match(src, /S\.visor\.update\(S\.gap,/);
+});
+
 test("vr: whatever goes wrong in a frame, the headset still gets a picture, and never stays dark", () => {
   const src = read("js/vr/session.js"), tick = src.slice(src.indexOf("function tick("), src.indexOf("\n}\n", src.indexOf("function tick(")));
   assert.match(tick, /^function tick\(t, frame\) \{\n {2}const s = S;\n {2}if \(!s\) return;\n {2}ask\(s\);\n/, "the next frame is asked for before anything else, whatever the frame looks like");

@@ -90,6 +90,11 @@ export function createView() {
       homed = false;
       flat();
     },
+    /** Your head is out of the middle it was given: by 15 cm or 15 degrees, or k times that. */
+    strays(head, k = 1) {
+      const p = head.p;
+      return !base.set || Math.hypot(p.x - base.x, p.y - base.y, p.z - base.z) > 0.15 * k || Math.abs(wrap(head.yaw - base.yaw)) > 0.26 * k;
+    },
     /** To face the other way, as level as you are. */
     about() {
       yaw = wrap(yaw + Math.PI);

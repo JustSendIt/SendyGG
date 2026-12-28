@@ -402,6 +402,7 @@ function tick(t, frame) {
   ask(s);
   const gap = Math.max(0, s.last ? (t - s.last) / 1000 : 1 / 72) || 0, dt = Math.min(0.05, gap);
   s.last = t;
+  s.gap = Math.min(0.25, gap); // (a blink is over in the time it takes, however few pictures that is)
   s.age += dt;
   if (!s.n++) s.report.at("frame");
   s.report.came();
@@ -456,10 +457,14 @@ function tick(t, frame) {
   s.report.frame(gap, E === s.lobby); // (the time it really took: a game's own step is never more than 0.05 s)
 }
 
+const SETTLE = 0.7, calm = () => {}; // s
 /** All of a frame but its picture. Answers what's to be drawn (null: the last picture stands). */
 function act(t, dt, frame) {
   const { view, head } = S;
-  if (S.age < 0.7) view.recenter(); // (the headset is still settling on your head: ahead is where you look once it has)
+  // (the headset is still settling on your head as VR starts: ahead is where you look once it has. The place stands still
+  // meanwhile, put right only when your head really was elsewhere, and never through the dark: nobody starts in black)
+  if (S.age < SETTLE) view.strays(head) && view.recenter();
+  else if (!S.settled) (S.settled = true), view.strays(head, 0.5) && view.recenter();
   readHands(frame);
   const main = VP.hand === "left" ? S.left : S.right, off = main === S.left ? S.right : S.left;
   S.mode = SEE.world ? modeOf(SEE.world) : null;
@@ -579,7 +584,7 @@ function act(t, dt, frame) {
   } else S.hands.aimAt(null);
   wear(world ? w : null, eyes ? name : "", main);
   S.floats.update();
-  S.visor.update(dt, view.kind === "ride" || view.kind === "you" ? view.rush : view.rush * 0.6, VP.tunnel);
+  S.visor.update(S.gap, view.kind === "ride" || view.kind === "you" ? view.rush : view.rush * 0.6, VP.tunnel);
   return E;
 }
 
@@ -651,7 +656,7 @@ function wear(w, name, main) {
 /** What's to be drawn, and where in it you stand. */
 function placed(dt, head, eyes) {
   const E = picture();
-  if (E) E === SEE.engine ? S.view.after(dt, head, eyes, S.visor.blink) : inLobby(dt, head);
+  if (E) E === SEE.engine ? S.view.after(dt, head, eyes, S.age < SETTLE ? calm : S.visor.blink) : inLobby(dt, head);
   return E;
 }
 /** In the room: a page with nothing in 3D of its own (the launch pad, a party's lobby), or one that's being made ready. */
