@@ -682,12 +682,12 @@ the world's controls swallow. The car's E (out, the start line's Race and Go, th
 
 | Input | Does |
 | --- | --- |
-| Space, Enter | swing (the meter) |
+| Space, Enter, pad A | swing (the meter) |
 | ←, → | aim |
 | Shift | aim finely (held) |
-| Q, [ | a club down |
-| E, ] | a club up |
-| C | the caddy |
+| Q, [, pad LB | a club down |
+| E, ], pad RB | a club up |
+| C, pad X | the caddy |
 | S | the shot's shape |
 | D | spin |
 | M | the hole's map |

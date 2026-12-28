@@ -130,6 +130,14 @@ function pic(url) {
   return i.complete && i.naturalWidth ? i : null;
 }
 const CASE = { uppercase: (s) => s.toUpperCase(), lowercase: (s) => s.toLowerCase(), capitalize: (s) => s.replace(/(^|\s)\S/g, (c) => c.toUpperCase()) };
+/** Which side of a card a transform shows: 1, or -1 once it's turned past its edge (rotateY, rotateX). */
+export const turned = (t) => {
+  const m = /^matrix3d\(([^)]+)\)/.exec(t ?? "")?.[1].split(",").map(Number);
+  return m && m[10] < 0 ? -1 : 1;
+};
+/** A pseudo element's content as words: its strings, and the attributes it reads. */
+export const spoken = (content, attr) => (content.match(/"(?:[^"\\]|\\.)*"|attr\([^)]*\)/g) ?? []).map((p) => (p[0] === '"' ? p.slice(1, -1).replace(/\\(.)/g, "$1") : attr(p.slice(5, -1).trim().split(/[\s,]/)[0]))).join("");
+let meter = null; // (measures a mark's words)
 const lines = new WeakMap(); // text node → { key, list: [{ s, x, y, w, h } from its box's corner] }
 const range = typeof document === "undefined" ? null : document.createRange();
 
@@ -197,6 +205,9 @@ export function createPainter({ skip = () => false, clear = () => false } = {}) 
     if (cs.display === "none") return;
     const op = S.a * num(cs.opacity === "" ? "1" : cs.opacity);
     if (op < 0.02) return;
+    // (a card that turns over: only the side that faces you)
+    const face = (S.face ?? 1) * turned(cs.transform);
+    if (face < 0 && cs.backfaceVisibility === "hidden") return;
     const fixed = cs.position === "fixed", b = el.getBoundingClientRect(), W = innerWidth, H = innerHeight;
     let clip = fixed ? null : S.clip;
     const off = b.right < 0 || b.bottom < 0 || b.left > W || b.top > H || (clip && (b.right < clip.x || b.left > clip.x + clip.w || b.bottom < clip.y || b.top > clip.y + clip.h));
@@ -221,7 +232,7 @@ export function createPainter({ skip = () => false, clear = () => false } = {}) 
       o.sig = hash(`${o.sig}|${Math.round(o.x * 2)},${Math.round(o.y * 2)},${Math.round(o.w)},${Math.round(o.h)}|${op.toFixed(2)}|${clip ? `${clip.x | 0},${clip.y | 0},${clip.w | 0},${clip.h | 0}` : ""}|${S.filter}`);
       mine.flow.push(o);
     };
-    const S2 = { a: op, clip, filter: S.filter };
+    const S2 = { a: op, clip, filter: S.filter, face };
     if (cs.filter !== "none" && !/blur|url/.test(cs.filter)) S2.filter = S.filter === "none" ? cs.filter : `${S.filter} ${cs.filter}`;
     const masked = cs.maskImage && cs.maskImage !== "none" && b.width * b.height > W * H * 0.4; // (a wide veil with a hole: left out)
     if (seen && !masked && !off && b.width > 0.5 && b.height > 0.5) {
@@ -243,7 +254,7 @@ export function createPainter({ skip = () => false, clear = () => false } = {}) 
       }
       S2.filter !== S.filter && (S = { ...S, filter: S2.filter });
       own(el, tag, cs, b, k, put);
-      for (const w of ["::before", "::after"]) pseudo(el, w, b, k, put);
+      for (const w of ["::before", "::after"]) pseudo(el, w, b, k, put, cs);
     }
     if (hides) {
       const r = num(cs.borderTopLeftRadius) * k, c = { x: b.left, y: b.top, w: b.width, h: b.height, r };
@@ -355,10 +366,36 @@ export function createPainter({ skip = () => false, clear = () => false } = {}) 
     };
   }
 
+  /** ::before and ::after in the line of the words (a ✓, a ▸, "🔒 "): right before the first thing in there, or after the last. */
+  function mark(el, which, cs, b, k, put, home) {
+    const text = spoken(cs.content, (a) => el.getAttribute(a) ?? ""), op = num(cs.opacity === "" ? "1" : cs.opacity);
+    if (!/\S/.test(text) || op < 0.03) return;
+    const after = which === "::after", font = fontOf(cs, k), color = cs.color, flex = /flex/.test(home.display);
+    meter ??= document.createElement("canvas").getContext("2d");
+    meter.font = font;
+    const w = meter.measureText(text).width, gap = (num(after ? cs.marginLeft : cs.marginRight) + num(after ? cs.paddingLeft : cs.paddingRight) + (flex ? num(home.columnGap) : 0)) * k;
+    const kids = [...el.childNodes].filter((n) => (n.nodeType === 1 ? n.getClientRects().length : n.nodeType === 3 && /\S/.test(n.data))), near = after ? kids[kids.length - 1] : kids[0];
+    let at = null;
+    if (near?.nodeType === 1) at = near.getBoundingClientRect();
+    else if (near) {
+      const all = linesOf(near, b), l = all[after ? all.length - 1 : 0];
+      if (l) at = { left: b.left + l.x, right: b.left + l.x + l.w, top: b.top + l.y, height: l.h };
+    }
+    const from = b.left + (num(home.borderLeftWidth) + num(home.paddingLeft)) * k, to = b.right - (num(home.borderRightWidth) + num(home.paddingRight)) * k;
+    const x = !at ? (home.textAlign === "center" ? (from + to - w) / 2 : from) : !after ? Math.max(from, at.left - gap - w) : flex && (home.justifyContent === "space-between" || num(cs.marginLeft) > 16) ? to - w : at.right + gap;
+    const y = at ? at.top + at.height / 2 : b.top + b.height / 2, M = cs.transform !== "none" ? cs.transform.match(/matrix\(([^)]+)\)/)?.[1].split(",").map(Number) : null;
+    put({ x: x - 4, y: y - w - 8, w: w + 8, h: 2 * w + 16, sig: `m${text}${font}${color}${cs.transform}${op}`, draw: (c) => {
+      c.globalAlpha *= op;
+      if (M) c.translate(x + w / 2, y), c.transform(M[0], M[1], M[2], M[3], 0, 0), c.translate(-x - w / 2, -y);
+      (c.font = font), (c.fillStyle = color), (c.textAlign = "left"), (c.textBaseline = "middle"), c.fillText(text, x, y);
+    } });
+  }
+
   /** ::before and ::after that are set by hand (a shine, a bar, a mark): where their own top, left and size say. */
-  function pseudo(el, which, b, k, put) {
+  function pseudo(el, which, b, k, put, home) {
     const cs = getComputedStyle(el, which);
-    if (cs.content === "none" || cs.content === "normal" || cs.display === "none" || cs.position !== "absolute") return;
+    if (cs.content === "none" || cs.content === "normal" || cs.display === "none" || cs.position === "fixed") return;
+    if (cs.position !== "absolute") return mark(el, which, cs, b, k, put, home);
     const w = num(cs.width) * k, h = num(cs.height) * k, op = num(cs.opacity === "" ? "1" : cs.opacity);
     if (!(w > 0.5) || !(h > 0.5) || op < 0.03 || (cs.maskImage && cs.maskImage !== "none")) return;
     const x = b.left + (cs.left === "auto" ? b.width - num(cs.right) * k - w : num(cs.left) * k), y = b.top + (cs.top === "auto" ? b.height - num(cs.bottom) * k - h : num(cs.top) * k);
@@ -392,11 +429,11 @@ export function createPainter({ skip = () => false, clear = () => false } = {}) 
         c.drawImage(p, x, y, w, h);
       } });
     } else if (tag === "CANVAS") {
-      if (!el.width || !el.height) return;
+      if (!el.width || !el.height || (el.id === "fx-canvas" && !("on" in el.dataset))) return; // (the page's confetti, while none falls)
       // (a canvas says nothing when it changes: it's copied four times a second)
       put({ ...at, live: true, sig: `c${Math.floor(performance.now() / 250)}`, draw: (c) => c.drawImage(el, at.x, at.y, at.w, at.h) });
     } else if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
-      const type = tag === "INPUT" ? el.type : tag, accent = cs.accentColor && cs.accentColor !== "auto" ? cs.accentColor : "#8fd400";
+      const type = tag === "INPUT" ? el.type : tag, accent = el.disabled ? "#93a19a" : cs.accentColor && cs.accentColor !== "auto" ? cs.accentColor : "#8fd400";
       if (type === "range") {
         const v = (el.value - (el.min || 0)) / ((el.max || 100) - (el.min || 0) || 1), y = b.top + b.height / 2;
         put({ ...at, sig: `g${v}${accent}`, draw: (c) => {

@@ -3,7 +3,7 @@
 import { h } from "../ui.js";
 import { offer, vr, vrStyles } from "./boot.js";
 import { trapFocus } from "../engine/focus.js";
-import { LAYOUTS } from "./map.js";
+import { layoutOf } from "./map.js";
 import { CHOICES, VP, onPref, setPref } from "./prefs.js";
 import { opens, sayRows } from "./words.js";
 
@@ -36,7 +36,7 @@ export function vrSettings() {
   paint();
   const off = vr.change(() => (say.isConnected ? paint() : off()));
   const list = h("div.vr-ctls"), more = h("small.dim"), pick = h("select", { "aria-label": "Controls for", "data-tip": "What your controllers do in each game", onchange: () => tell() }, ...SHOW.map(([v, t]) => h("option", { value: v }, t)));
-  const tell = () => (list.replaceChildren(controls(LAYOUTS[pick.value])), (more.textContent = `In VR, ${opens(pick.value, VP.hand, "press the ☰ on your wrist")} for everything else.`));
+  const tell = () => (list.replaceChildren(controls(layoutOf(pick.value, VP))), (more.textContent = `In VR, ${opens(pick.value, VP.hand, "press the ☰ on your wrist")} for everything else.`));
   // (two short halves, so neither needs a scroll: your choices, and what your controllers do)
   const halves = [["Your view", "How you see, turn and swing in VR", vrChoices()], ["Your controllers", "What every button does, game by game", h("div.vr-half", h("label.field", pick), list, more)]];
   const tabs = halves.map(([name, tip], i) => h("button", { type: "button", role: "tab", "data-tip": tip, onclick: () => show(i) }, name));

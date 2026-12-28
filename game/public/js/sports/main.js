@@ -1160,6 +1160,7 @@ SEE.page = {
     const o = S.live && !S.over && !intro && S.idx >= 0 && !view?.replaying(FIELD) ? view?.drawnAt(FIELD, S.idx) : null;
     return o && { x: o.position.x, y: o.position.y + 1.5, z: o.position.z, yaw: o.rotation.y + Math.PI, fixed: SPORT === "bowling", who: S.idx };
   },
+  charge: () => (S.snap?.ph === "serve" || S.snap?.ph === "pitch" ? 0.72 : 0), // (s: a serve or a pitch swung by arm is held as long as it's hard)
   gear: () => (GEAR_VR && S.live && !S.over && (SPORT !== "slugger" || S.snap?.bat === S.idx) ? { key: GEAR_VR, make: () => new THREE.Mesh(gearGeometry(GEAR_VR), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.4, side: THREE.DoubleSide })) } : null),
 };
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), FOCUS = new THREE.Vector3();

@@ -3,10 +3,10 @@
 // (and what they do, with its button named). Drawn from the game's own table of controls (meta/bindings.js), so a new
 // key shows up here by itself. Open it with the ☰ on your other wrist, or hold that hand's top button (words.js opens).
 import { h } from "../ui.js";
-import { LAYOUTS } from "./map.js";
+import { LAYOUTS, layoutOf } from "./map.js";
 import { vrChoices } from "./card.js";
 import { VP } from "./prefs.js";
-import { actions, named, rowsOf } from "./words.js";
+import { actions, named, namesFor, rowsOf } from "./words.js";
 
 /** Which of bindings.js's modes you're in, from the world itself. */
 export function modeOf({ api, player, controls, cam }) {
@@ -51,8 +51,10 @@ export function createActs({ leave, recenter, turnAround }) {
     if (own) own.click();
     else pressKey("Tab");
   }
-  function open(mode, layout) {
-    const L = LAYOUTS[layout === "menu" ? "foot" : layout] ?? LAYOUTS.foot, page = location.pathname.split("/")[1], list = actions(rowsOf(mode, page), L, VP.hand);
+  function open(mode, layout, hand) {
+    const L = layoutOf(layout === "menu" ? "foot" : layout, VP) ?? LAYOUTS.foot, page = location.pathname.split("/")[1], list = actions(rowsOf(mode, page), L, hand);
+    // (golf's swing is timed: the card's quick press would only nudge the ball)
+    if (page === "golf") for (const a of list) if (a.key === "Space") (a.key = null), (a.way ??= namesFor(hand).RT);
     const item = (a) => {
       const [name, line] = named(a.does), held = /\bheld\b|\bhold\b/.test(a.does);
       if (a.keys) return h("div.va-many", h("b", name), h("div", ...a.keys.map((k) => btn("va-n", `${name}: ${word(k)}`, go(() => pressKey(k)), word(k)))));
@@ -72,6 +74,7 @@ export function createActs({ leave, recenter, turnAround }) {
       return Boolean(card);
     },
     close,
-    toggle: (mode, layout) => (card ? close() : open(mode, layout)),
+    /** hand: whose names the buttons go by ("bare": your own hands, which have only a pinch). */
+    toggle: (mode, layout, hand = VP.hand) => (card ? close() : open(mode, layout, hand)),
   };
 }

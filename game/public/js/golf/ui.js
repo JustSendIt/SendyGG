@@ -4,6 +4,7 @@
 // Easy: hold and let go; Pro: the expert three clicks, go, power, then the accuracy window: early hooks, late slices,
 // missing it mishits), the scorecard, the hole's map, the board. Keyboard, gamepad (main.js) and touch.
 import { SEE, keyed } from "../vr/see.js";
+import { VP } from "../vr/prefs.js";
 import { SPANS } from "../results/rank.js";
 import { PARTY_LINE } from "../party/stakes.js";
 import { getManifest, loadManifest } from "../meta/assets.js";
@@ -514,9 +515,14 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
       h(
         "div.gf-steps",
         {},
-        ...(SEE.on ? [
+        ...(SEE.on && !(mode === "swipe" && VP.arms === "on") ? [
         step("1", "Aim", `${keyed("A D")}: turn along the course. The dotted arc is the ball's flight and 🎯 is where it lands; the glowing ⛳ is the pin.`),
-        step("2", "Pull back", `Hold your ${(keyed("Space") === "Space" ? "right trigger" : keyed("Space")).toLowerCase()} and draw your hand back like a club: the further you draw it, the further the ball goes. 🎯 moves out as you go.`),
+        step("2", "Swing", mode === "easy" ? `Hold your ${VP.hand} trigger and the power climbs: 🎯 moves out with it. Let go to hit.` : `Press your ${VP.hand} trigger to start, and again at the power you want: the caddy's 🧢 mark on the meter is the right distance.`),
+        ...(mode === "easy" ? [] : [step("3", "Hit it straight", "Press once more as the meter comes back to its line. Early or late, it hooks or slices.")]),
+        h("p.gf-dim", {}, "Your caddy picks the club; the grips change it. Rather swing your arm? ☰, VR view, Use your arms: On, and Swing: Swipe."),
+        ] : SEE.on ? [
+        step("1", "Aim", `${keyed("A D")}: turn along the course. The dotted arc is the ball's flight and 🎯 is where it lands; the glowing ⛳ is the pin.`),
+        step("2", "Pull back", `Hold your ${VP.hand} trigger and draw your hand back like a club: the further you draw it, the further the ball goes. 🎯 moves out as you go.`),
         step("3", "Swing through", "Swing your hand forward past where you started. Straight flies straight; a slow swing comes up short. The ball is on your right side, the flag to your left."),
         h("p.gf-dim", {}, "Your caddy picks the club; the grips change it. On the green, draw back a little for a short putt. Arms tired? ☰, VR view, Use your arms: Off, and it's the button swing."),
         ] : [
@@ -750,7 +756,9 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
     group,
     room,
     roomOff,
-    click,
+    /** A pad's A, or a headset's trigger: Easy's hold and let go, else the meter's presses. */
+    padDown: () => (mode === "easy" ? hold() : click()),
+    padUp: () => mode === "easy" && letGo(),
     clubStep: (d) => onClub(d),
     aimHeld: () => aimTouch,
     news,

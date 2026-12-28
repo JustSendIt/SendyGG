@@ -10,8 +10,8 @@ import { createArms } from "../../public/js/vr/arms.js";
 import { around, createDrawer, finished } from "../../public/js/vr/draw.js";
 import { handheld } from "../../public/js/vr/boot.js";
 import { frames, installFrames } from "../../public/js/vr/frames.js";
-import { LAYOUTS, MODE_LAYOUT, PAGE_LAYOUT, createTurn, emptyPad, padOf, pressed, raw } from "../../public/js/vr/map.js";
-import { shadows, split, stops } from "../../public/js/vr/paint.js";
+import { LAYOUTS, MODE_LAYOUT, PAGE_LAYOUT, createTurn, emptyPad, layoutOf, padOf, pressed, raw } from "../../public/js/vr/map.js";
+import { shadows, split, spoken, stops, turned } from "../../public/js/vr/paint.js";
 import { CHOICES, DEFAULTS, clean } from "../../public/js/vr/prefs.js";
 import { createQuiet } from "../../public/js/vr/quiet.js";
 import { lowered } from "../../public/js/vr/view.js";
@@ -334,4 +334,66 @@ test("vr: a headset is offered VR, a phone or a tablet never is", () => {
   assert.equal(at("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/143 Mobile Safari/537.36", 5, finger), true, "a phone");
   assert.equal(at("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/143 Safari/537.36", 5, finger), true, "a tablet");
   assert.equal(at("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/143 Safari/537.36", 5, finger), true, "one that asks for the desktop site");
+});
+
+test("vr: a layout as you have it: a left main hand, arms off, bare hands", () => {
+  const way = (label, page, name, o = {}) => keyWay(label, rowsOf(null, page), layoutOf(name, o), { hand: o.hand ?? "right", mode: page });
+  // left stays left: the grip that turns the bowler left is on the left hand, whichever hand is the main one
+  for (const hand of ["right", "left"]) {
+    const L = layoutOf("bowl", { hand }), say = Object.fromEntries(sayRows(L, hand));
+    assert.equal(say["Left grip"], "Aim left", hand);
+    assert.equal(say["Right grip"], "Aim right", hand);
+    const pad = emptyPad(), left = hand2({ grip: 1 }), none = hand2({});
+    padOf(pad, L, hand === "left" ? left : none, hand === "left" ? none : left);
+    assert.deepEqual(down(pad), [LAYOUTS.bowl.LG], `${hand}: the left hand's grip aims left`);
+  }
+  // with your arms off nothing asks for them, and the stick climbs
+  for (const name of Object.keys(LAYOUTS)) assert.ok(!/arm|hand over hand/.test(JSON.stringify(layoutOf(name, { arms: "off" }).say)) || name === "swing", name);
+  assert.equal(way("W A S D", "climbing", "wall", { arms: "off" }), "Left stick");
+  assert.equal(way("W A S D", "climbing", "wall"), "Both grips");
+  assert.ok(sayRows(layoutOf("climb", { arms: "off" })).some(([k, v]) => k === "Left stick" && v === "Climb"));
+  // a bare hand has a pinch and nothing else to name
+  assert.equal(keyWay("E", rowsOf("foot"), LAYOUTS.foot, { hand: "bare" }), "Pinch");
+  assert.equal(keyWay("Space", rowsOf("foot"), LAYOUTS.foot, { hand: "bare" }), null);
+  for (const name of Object.keys(LAYOUTS)) for (const [k] of sayRows(LAYOUTS[name], "bare")) assert.match(k, /inch/);
+  assert.equal(opens("foot", "bare"), "☰");
+  // a land has no other stance to change to, and an arena nothing to heal with
+  assert.ok(!("L3" in LAYOUTS.land.say) && LAYOUTS.land.L3 === null && !Array.isArray(LAYOUTS.arena.rs));
+});
+const hand2 = (o) => ({ on: true, x: 0, y: 0, trigger: 0, grip: 0, a: false, b: false, click: false, ui: false, ...o });
+
+test("vr: headsets that differ: a thumb at rest is no menu, a touchpad has the buttons a controller lacks", () => {
+  const bt = (n, on) => Array.from({ length: n }, (_, i) => btn(on.includes(i) ? 1 : 0));
+  const at = (profile, n, on, axes = [0, 0, 0, 0]) => raw({ profiles: [profile], gamepad: { axes, buttons: bt(n, on) } }, false, {});
+  assert.equal(at("meta-quest-touch-plus", 8, [6]).menu, false, "a thumb at rest");
+  assert.equal(at("meta-quest-touch-plus", 8, [7]).menu, true);
+  assert.equal(at("oculus-touch-v3", 7, [6]).menu, false);
+  // a Windows headset's: a stick and a touchpad, and no A or B
+  assert.deepEqual([at("windows-mixed-reality", 4, [2], [0, 0.7, 0, 0]).a, at("windows-mixed-reality", 4, [2], [0, -0.7, 0, 0]).b], [true, true]);
+  assert.equal(at("htc-vive", 3, [2], [0, 0]).click, true, "a wand's middle is the stick's own press");
+});
+
+test("vr: a harder swing holds a serve longer", () => {
+  const served = (speed) => {
+    const A = createArms(), h = [{ on: true, p: [0, 1, 0] }, { on: false, p: [0, 0, 0] }], dt = 1 / 72;
+    let on = 0;
+    for (let i = 0; i < 120; i++) {
+      if (i > 10 && i < 26) h[0].p[2] -= speed * dt;
+      if (A.update(dt, h, "swing", { hit: 0, charge: 0.85 }).hit !== null) on += dt;
+    }
+    return on;
+  };
+  const soft = served(2.8), hard = served(6);
+  assert.ok(soft > 0.3 && soft < 0.6, `${soft}`);
+  assert.ok(hard > 0.75 && hard < 0.95, `${hard}`);
+});
+
+test("vr: the painter's small print: a card's back, and a mark in the line", () => {
+  assert.equal(turned("none"), 1);
+  assert.equal(turned("matrix3d(-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1)"), -1);
+  assert.equal(turned("matrix3d(0.7, 0, -0.7, 0, 0, 1, 0, 0, 0.7, 0, 0.7, 0, 0, 0, 0, 1)"), 1);
+  const at = (c) => spoken(c, (a) => ({ "data-unit": "ETH" })[a] ?? "");
+  assert.equal(at('"🔒 "'), "🔒 ");
+  assert.equal(at('" " attr(data-unit) " ·"'), " ETH ·");
+  assert.equal(at("counter(step)"), "");
 });

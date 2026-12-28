@@ -21,11 +21,14 @@ export function raw(src, held = false, out = zero()) {
   out.click = Boolean(b[3]?.pressed);
   out.a = Boolean(b[4]?.pressed);
   out.b = Boolean(b[5]?.pressed);
-  out.menu = Boolean(b[6]?.pressed && b.length > 7); // (seven is a thumb rest; a menu button comes after it)
-  // a wand: its touchpad pressed low is the lower button, high the upper one, in the middle the stick's own press
-  if (touch && b[2]?.pressed) {
-    if (out.y > 0.35) out.a = true;
-    else if (out.y < -0.35) out.b = true;
+  // (the seventh is where a thumb rests; on Quest's own newer ones a menu button comes after it)
+  out.menu = Boolean(b[7]?.pressed && src.profiles?.some((p) => /touch-(plus|pro)/.test(p)));
+  // a wand: its touchpad pressed low is the lower button, high the upper one, in the middle the stick's own press (with
+  // a stick beside it, as on a Windows headset's, only the two buttons it has no others for)
+  if (b[2]?.pressed) {
+    const y = ax[1] || 0;
+    if (y > (touch ? 0.35 : 0)) out.a = true;
+    else if (y < (touch ? -0.35 : 0) || !touch) out.b = true;
     else out.click = true;
   }
   return out;
@@ -34,12 +37,16 @@ export function raw(src, held = false, out = zero()) {
 // The pad's buttons by number: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 back, 9 start, 10 L3, 11 R3, 12 to 15 the
 // D-pad (up, down, left, right). RT, LT, RG, LG: which of them each trigger and grip is; "+" and "-": the stick's
 // up and down (the gas and the brake). rs: what the right stick does: "turn" you, "look" (the game's own), or its up and
-// down as two buttons. arms: the gesture your hands make (arms.js).
+// down as two buttons. arms: the gesture your hands make (arms.js). aims: your main hand points at the world, not the page.
 const FACE = { A: 0, B: 1, X: 2, Y: 3, L3: 10, R3: 11 };
 export const LAYOUTS = {
   foot: { ...FACE, RT: 2, RG: 2, LT: 5, LG: 4, rs: "turn", say: { RT: "Use what's in front of you", RG: "Grab", LT: "Nitro", LG: "The other prompt", A: "Jump, twice to fly", B: "Down", X: "Use", Y: "Your objective", L3: "Fight stance", R3: "Use what you hold" } },
-  fight: { ...FACE, RT: 7, RG: 2, LT: 6, LG: 4, rs: "turn", arms: "swing", hit: 7, say: { RT: "Swing (or swing your arm)", RG: "Use", LT: "Cast", LG: "Guard", A: "Jump", B: "Roll", X: "Use", Y: "Your objective", L3: "Fight stance", R3: "Lock on" } },
-  guns: { ...FACE, RT: 7, RG: 2, LT: 6, LG: 4, rs: [14, 15], turn: true, say: { RT: "Shoot where you point", RG: "Pick up, open, get in", LT: "Aim down the sights", LG: "The weapon before", A: "Jump, twice to fly", B: "Down", X: "Use, or reload", Y: "The next weapon", RS: "Turn; up heals, down shields" } },
+  fight: { ...FACE, aims: true, RT: 7, RG: 2, LT: 6, LG: 4, rs: "turn", arms: "swing", hit: 7, say: { RT: "Swing (or swing your arm)", RG: "Use", LT: "Cast", LG: "Guard", A: "Jump", B: "Roll", X: "Use", Y: "Your objective", L3: "Fight stance", R3: "Lock on" } },
+  guns: { ...FACE, aims: true, RT: 7, RG: 2, LT: 6, LG: 4, rs: [14, 15], turn: true, say: { RT: "Shoot where you point", RG: "Pick up, open, get in", LT: "Aim down the sights", LG: "The weapon before", A: "Jump, twice to fly", B: "Down", X: "Use, or reload", Y: "The next weapon", RS: "Turn; up heals, down shields" } },
+  // (an arena keeps its hands on the guns: nothing to heal with, so the stick only turns you)
+  arena: null,
+  // (a land's fight: no other stance to change to)
+  land: null,
   drive: { ...FACE, RT: "+", RG: 5, LT: "-", LG: 4, rs: "turn", lean: true, say: { RT: "Go", LT: "Slow down", RG: "Nitro", LG: "The other prompt", A: "Hop", B: "Grab (in the air)", X: "Get off", LS: "Steer" } },
   // (a car's item is a key of its own, with no pad button: B presses it)
   car: { ...FACE, B: "KeyQ", RT: "+", RG: 5, LT: "-", LG: 4, rs: "turn", lean: true, say: { RT: "Go", LT: "Brake, then reverse", RG: "Nitro", LG: "Race, or a pit stop", A: "Handbrake", B: "Use your item", X: "Get out", LS: "Steer" } },
@@ -52,16 +59,36 @@ export const LAYOUTS = {
   sport: { ...FACE, RT: 0, RG: 5, LT: 2, LG: 1, rs: "turn", say: { RT: "The main move", LT: "The second move", LG: "The third move", RG: "Run", A: "The main move", X: "The second move", B: "The third move", Y: "Ready" } },
   bat: { ...FACE, RT: 0, RG: 5, LT: 2, LG: 1, rs: "turn", arms: "swing", hit: 0, say: { RT: "Swing (or swing your arm)", LT: "The second move", LG: "The third move", RG: "Run", Y: "Ready" } },
   soccer: { ...FACE, RT: 1, RG: 5, LT: 0, LG: 4, rs: "look", turn: true, say: { RT: "Shoot (hold), or tackle", LT: "Pass", RG: "Sprint", LG: "Next player", A: "Pass", B: "Shoot", X: "Lob", Y: "Ball into space", RS: "Turn; up and down zoom" } },
-  bowl: { ...FACE, RT: 0, RG: 2, LT: 0, LG: 1, rs: "turn", say: { RT: "Hold for power, let go to bowl", LG: "Aim left", RG: "Aim right", LS: "Line up, and spin" } },
-  putt: { ...FACE, RT: 0, RG: 1, LT: 0, LG: 2, rs: "turn", say: { RT: "Hold for the stroke, let go to putt", LG: "Aim left", RG: "Aim right", LS: "Aim" } },
-  golf: { A: 0, X: 2, Y: 9, B: null, L3: null, R3: null, RT: 0, RG: 5, LT: 2, LG: 4, rs: "look", turn: true, say: { RT: "Press at the top, press again at the ball", A: "The same", LS: "Aim", LG: "A club down", RG: "A club up", X: "The caddy", Y: "The scorecard" } },
+  bowl: { ...FACE, sides: true, RT: 0, RG: 2, LT: 0, LG: 1, rs: "turn", say: { RT: "Hold for power, let go to bowl", LG: "Aim left", RG: "Aim right", LS: "Line up, and spin" } },
+  putt: { ...FACE, sides: true, RT: 0, RG: 1, LT: 0, LG: 2, rs: "turn", say: { RT: "Hold for the stroke, let go to putt", LG: "Aim left", RG: "Aim right", LS: "Aim" } },
+  golf: { A: 0, X: 2, Y: 9, B: null, L3: null, R3: null, RT: 0, RG: 5, LT: 2, LG: 4, rs: "look", turn: true, say: { RT: "Swing, as the meter says", A: "The same", LS: "Aim", LG: "A club down", RG: "A club up", X: "The caddy", Y: "The scorecard" } },
   // (golf with the pulled swing: the trigger is your grip on the club, not the meter's press)
-  swing: { A: 0, X: 2, Y: 9, B: null, L3: null, R3: null, RT: null, RG: 5, LT: 2, LG: 4, rs: "look", turn: true, arms: "club", say: { RT: "Hold, pull your hand back, swing through", LS: "Aim", LG: "A club down", RG: "A club up", X: "The caddy", Y: "The scorecard" } },
+  swing: { A: null, X: 2, Y: 9, B: null, L3: null, R3: null, RT: null, RG: 5, LT: 2, LG: 4, rs: "look", turn: true, arms: "club", say: { RT: "Hold, pull your hand back, swing through", LS: "Aim", LG: "A club down", RG: "A club up", X: "The caddy", Y: "The scorecard" } },
   race: { ...FACE, RT: 7, RG: 5, LT: 6, LG: 0, rs: "turn", lean: true, say: { RT: "Gas", LT: "Brake", RG: "Nitro", LG: "Handbrake", A: "Handbrake", B: "Back on the road", LS: "Steer" } },
   snow: { ...FACE, RT: 7, RG: 2, LT: 6, LG: 2, rs: "turn", lean: true, say: { RT: "Tuck", LT: "Brake", A: "Jump", RG: "Grab (in the air)", LG: "Grab (in the air)", B: "Back on the course", LS: "Carve" } },
   wave: { ...FACE, RT: 7, RG: 5, LT: 6, LG: 5, rs: "turn", lean: true, say: { RT: "Paddle, then pump", LT: "Stall", A: "Stand up, and launch", RG: "Grab the rail", LG: "Grab the rail", B: "Let this wave go", LS: "Carve" } },
   menu: { A: null, B: null, X: null, Y: null, L3: null, R3: null, RT: null, RG: null, LT: null, LG: null, rs: "turn", up: true, say: { RT: "Press what you point at", B: "Back", LS: "Scroll" } },
 };
+const less = (say, k, more) => ({ ...Object.fromEntries(Object.entries(say).filter(([n]) => n !== k)), ...more });
+LAYOUTS.arena = { ...LAYOUTS.guns, rs: "turn", say: less(LAYOUTS.guns.say, "RS") };
+LAYOUTS.land = { ...LAYOUTS.fight, L3: null, say: less(LAYOUTS.fight.say, "L3") };
+const made = new Map();
+/**
+ * A layout as you have it: with your left hand as the main one, "left" and "right" stay on the hands of that side (sides);
+ * with your arms off, the stick climbs and nothing asks you to swing.
+ */
+export function layoutOf(name, { hand = "right", arms = "on" } = {}) {
+  const L = LAYOUTS[name], swap = hand === "left" && L?.sides, still = arms === "off" && L?.arms;
+  if (!swap && !still) return L;
+  const key = `${name}|${swap}|${still}`;
+  if (made.has(key)) return made.get(key);
+  let to = { ...L };
+  if (swap) to = { ...to, RG: L.LG, LG: L.RG, say: { ...L.say, RG: L.say.LG, LG: L.say.RG } };
+  if (still === "pull") to = { ...to, arms: null, say: { LS: "Climb", ...less(less(L.say, "grips"), "LS") } };
+  else if (still) to = { ...to, arms: null, say: Object.fromEntries(Object.entries(to.say).map(([k, v]) => [k, v.replace(/ \(or swing your arm\)$/, "")])) };
+  made.set(key, to);
+  return to;
+}
 /** Layouts where you hold Y for the game itself (a grab, a rest): there only the ☰ opens the Actions card. */
 export const HELD = new Set(["board", "climb"]);
 /** A game's own page → its layout (the sports by their page's name). */
@@ -74,7 +101,7 @@ export const PAGE_LAYOUT = {
 export const MODE_LAYOUT = {
   world: "foot", foot: "foot", fly: "foot", swim: "foot", zero: "foot", portal: "foot", stops: "foot", talk: "foot", freefall: "foot",
   ride: "drive", ski: "slope", surf: "swell", skate: "board", car: "car", climb: "climb",
-  royale: "guns", arenas: "guns", land: "fight", stance: "fight", farm: "fight", "farm-build": "fight",
+  royale: "guns", arenas: "arena", land: "land", stance: "fight", farm: "land", "farm-build": "land",
   sports: "sport", basketball: "sport", soccer: "soccer", bowling: "bowl", golf: "golf",
 };
 

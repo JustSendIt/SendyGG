@@ -1127,7 +1127,8 @@ function frame(now) {
     if (pad) {
       pturn = Math.abs(pad.axes[0]) > 0.2 ? -pad.axes[0] : 0;
       const press = (i) => pad.buttons[i]?.pressed && !padPrev[i];
-      if (press(0)) ui.click();
+      if (press(0)) ui.padDown();
+      if (padPrev[0] && !pad.buttons[0]?.pressed) ui.padUp();
       if (press(4)) ui.clubStep(-1);
       if (press(5)) ui.clubStep(1);
       if (press(2)) askCaddy(true);

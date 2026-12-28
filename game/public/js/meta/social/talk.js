@@ -14,6 +14,7 @@
 // turned to its colours. It greets you as the land's, and its brain answers from the land's own knowledge.
 import { NET } from "../../chain.js";
 import { did } from "../../engine/did.js";
+import { SEE } from "../../vr/see.js";
 import { SIGN_UP_LABEL, SIGN_UP_TIP } from "../../engine/guest-words.js";
 import { SFX, audioCore } from "../../sfx.js";
 import { getManifest } from "../assets.js";
@@ -470,7 +471,7 @@ export function createTalk({ meta, npcs, who, toIdOffice }) {
       drawHist(false);
       speak(n.home?.land ? `${cap(n.called ?? n.name)} here, ${n.title ?? "at your service"}! Ask me anything about the Sendlands.` : `${n.name} here, ${n.title ?? "at your service"}! Ask me anything about Sendy Universe.`, "happy");
     }
-    if (!matchMedia("(pointer: coarse)").matches) focusField();
+    if (!matchMedia("(pointer: coarse)").matches && !SEE.on) focusField(); // (a headset's keyboard comes up with the focus: only when you pick the box)
   }
   function focusField() {
     setTimeout(() => input.focus({ preventScroll: true }), 30);

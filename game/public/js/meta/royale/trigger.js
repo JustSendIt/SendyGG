@@ -11,6 +11,7 @@
 //               its range, by the server's own hit test (trace.js bodyHit): your thumb only has to aim
 //
 // A trigger still held after a reload or a change of weapon goes on firing an automatic.
+import { SEE as VR } from "../../vr/see.js";
 import { shotGap } from "./arsenal.js";
 import { createAimStick } from "./aimstick.js";
 import { bodyHit } from "./trace.js";
@@ -181,7 +182,7 @@ export function createTrigger({ meta, S, W, layer, fight, gun, foes, fire, press
       if (extraOn !== (f && also)) (extraOn = f && also), kit?.buttons.slice(MAIN).forEach((b) => (b.hidden = !extraOn));
       stick?.show(f && touch());
       const say = f && meta.cam.aiming && !document.pointerLockElement && !st.touch && !st.pad && !coarse.matches && hint();
-      if (line.hidden === say) line.hidden = !say;
+      if (line.hidden === (say && !VR.on)) line.hidden = !(say && !VR.on); // (in VR you point and pull)
       padStep();
       if (!f) return;
       autoStep(dt, t, G);

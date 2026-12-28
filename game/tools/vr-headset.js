@@ -32,6 +32,7 @@
   const hand = (side) => ({ pos: [side * 0.22, 1.15, -0.35], yaw: 0, pitch: -0.35, roll: 0, trigger: 0, grip: 0, stick: [0, 0], a: 0, b: 0, click: 0, menu: 0, on: true, buzz: 0 });
   const HEADSET = (window.HEADSET = {
     still: true,
+    bare: false, // (true: no controllers, your own two hands)
     head: { pos: [0, 1.6, 0], yaw: 0, pitch: 0, roll: 0 },
     left: hand(-1),
     right: hand(1),
@@ -132,8 +133,8 @@
   }
   window.XRWebGLLayer = Layer;
 
-  const pad = (h) => ({ id: "", index: -1, connected: true, mapping: "xr-standard", axes: [0, 0, 0, 0], buttons: Array.from({ length: 7 }, () => ({ pressed: false, touched: false, value: 0 })), hapticActuators: [{ pulse: (k, ms) => ((h.buzz = Math.max(h.buzz, k)), (h.buzzes = (h.buzzes ?? 0) + 1), Promise.resolve(true, ms)) }] });
-  const source = (side) => ({ handedness: side, targetRayMode: "tracked-pointer", profiles: ["meta-quest-touch-plus", "generic-trigger-squeeze-thumbstick"], targetRaySpace: { side }, gripSpace: { side }, gamepad: pad(HEADSET[side]) });
+  const pad = (h) => ({ id: "", index: -1, connected: true, mapping: "xr-standard", axes: [0, 0, 0, 0], buttons: Array.from({ length: 8 }, () => ({ pressed: false, touched: false, value: 0 })), hapticActuators: [{ pulse: (k, ms) => ((h.buzz = Math.max(h.buzz, k)), (h.buzzes = (h.buzzes ?? 0) + 1), Promise.resolve(true, ms)) }] });
+  const source = (side) => ({ handedness: side, targetRayMode: "tracked-pointer", profiles: ["meta-quest-touch-plus", "generic-trigger-squeeze-thumbstick"], get hand() { return HEADSET.bare ? {} : undefined; }, targetRaySpace: { side }, gripSpace: { side }, gamepad: pad(HEADSET[side]) });
 
   class Session extends EventTarget {
     inputSources = [source("left"), source("right")];
@@ -176,7 +177,7 @@
       if (!this.renderState.baseLayer) return; // (a real one runs nothing until there's a layer to show)
       for (const src of this.inputSources) {
         const h = HEADSET[src.handedness], b = src.gamepad.buttons;
-        [h.trigger, h.grip, 0, h.click, h.a, h.b].forEach((k, i) => ((b[i].value = k), (b[i].pressed = k > 0.05), (b[i].touched = k > 0)));
+        [h.trigger, h.grip, 0, h.click, h.a, h.b, 0, h.menu].forEach((k, i) => ((b[i].value = k), (b[i].pressed = k > 0.05), (b[i].touched = k > 0)));
         (src.gamepad.axes[2] = h.stick[0]), (src.gamepad.axes[3] = h.stick[1]);
         const down = h.trigger > 0.5;
         if (down !== Boolean(h.was)) (h.was = down), this.dispatchEvent(Object.assign(new Event(down ? "selectstart" : "selectend"), { inputSource: src }));

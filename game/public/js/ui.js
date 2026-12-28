@@ -175,6 +175,7 @@ export function confetti(x = innerWidth / 2, y = innerHeight / 3, opts = {}) {
   }
   if (!running) {
     running = true;
+    canvas.dataset.on = ""; // (VR draws it only then: vr/paint.js)
     requestAnimationFrame(tick);
   }
 }
@@ -205,6 +206,7 @@ function tick() {
   if (parts.length) requestAnimationFrame(tick);
   else {
     running = false;
+    delete canvas.dataset.on;
     ctx.clearRect(0, 0, innerWidth, innerHeight);
   }
 }

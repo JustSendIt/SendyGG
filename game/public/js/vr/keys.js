@@ -2,7 +2,7 @@
 // them): a keyboard for a code or a name, and a list for a menu of choices.
 import { h } from "../ui.js";
 
-const ROWS = ["1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+const ROWS = ["1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM", ".,?!'@-_/:"];
 
 export function createKeys() {
   let card = null, field = null, low = false, list = null;

@@ -10,7 +10,7 @@ import { createDrawer } from "./draw.js";
 import { createFloats } from "./floats.js";
 import { frames } from "./frames.js";
 import { createHands } from "./hands.js";
-import { HELD, LAYOUTS, MODE_LAYOUT, PAGE_LAYOUT, createTurn, emptyPad, padOf, pressed, raw } from "./map.js";
+import { HELD, LAYOUTS, MODE_LAYOUT, layoutOf, PAGE_LAYOUT, createTurn, emptyPad, padOf, pressed, raw } from "./map.js";
 import { VP, onPref } from "./prefs.js";
 import { createQuiet } from "./quiet.js";
 import { createScreen } from "./screen.js";
@@ -202,19 +202,24 @@ function playing() {
 }
 
 const page = () => location.pathname.split("/")[1];
+/** Which names your buttons go by: your main hand's, or none at all (bare hands). */
+const naming = () => ((VP.hand === "left" ? S.left : S.right).hand ? "bare" : VP.hand);
 /** A key's name on a hint → your controllers' button for it now (words.js). */
 function words(label) {
   if (!S) return null;
   const key = `${S.mode}|${S.play}`;
   if (S.rows.key !== key) S.rows = { key, list: rowsOf(S.mode, page()) };
-  return keyWay(label, S.rows.list, LAYOUTS[S.play] ?? LAYOUTS.foot, { hand: VP.hand, mode: S.mode ?? page() });
+  const hand = naming(), way = keyWay(label, S.rows.list, layoutOf(S.play, VP) ?? LAYOUTS.foot, { hand, mode: S.mode ?? page() });
+  return way ?? (hand === "bare" ? "☰" : null); // (with no button at all, the card on your wrist has it)
 }
-const TIP = { bat: "Swing your arm and you swing.", fight: "Swing your arm to strike.", climb: "Hold a grip, pull, and reach on with the other hand.", guns: "Your hand is the gun: it shoots where you point it.", ...Object.fromEntries(["drive", "car", "board", "slope", "swell"].map((k) => [k, "Tip your head to steer, if you like: ☰, VR view."])) };
+// (said only while your arms are on)
+const ARMS_TIP = { bat: "Swing your arm and you swing.", fight: "Swing your arm to strike.", land: "Swing your arm to strike.", climb: "Hold a grip, pull, and reach on with the other hand." };
+const TIP = { guns: "Your hand is the gun: it shoots where you point it.", arena: "Your hand is the gun: it shoots where you point it.", ...Object.fromEntries(["drive", "car", "board", "slope", "swell"].map((k) => [k, "Tip your head to steer, if you like: ☰, VR view."])) };
 /** The first time you do something new in the world in VR: its controls, once (a game's own page has its own card). */
 function teach(name) {
   if (S.age < 2 || S.taught === name || S.screen.menu || !SEE.world || document.querySelector(".bc-how, .bc-lu")) return;
   S.taught = name;
-  firstTime(`world.${name}`, { named: true, title: "🥽 Your controllers", rows: [...sayRows(LAYOUTS[name], VP.hand).slice(0, 9), [opens(name, VP.hand), "Everything else"]], note: `${TIP[name] ?? ""} The ☰ is on your other wrist.`.trim() });
+  firstTime(`world.${name}`, { named: true, title: naming() === "bare" ? "🥽 Your hands" : "🥽 Your controllers", rows: [...sayRows(layoutOf(name, VP), naming()).slice(0, 9), [opens(name, naming()), "Everything else"]], note: `${TIP[name] ?? (VP.arms === "on" ? ARMS_TIP[name] ?? "" : "")} The ☰ is on your other wrist.`.trim() });
 }
 
 /** Any key at all puts a how-to card away. */
@@ -239,9 +244,10 @@ function inBody(h) {
 
 /** The ☰ on the other hand's wrist: touched, or pointed at and pressed. */
 function wrist(main, off) {
-  const b = S.hands.wrist(off.side, off.on && !off.hand);
+  const b = S.hands.wrist(off.side, off.on);
   if (!b || !main.on) return false;
-  const near = b.distanceTo(main.p) < REACH, to = V.copy(b).sub(main.aim.o), along = to.dot(main.aim.d), miss = to.addScaledVector(main.aim.d, -along).length();
+  // (a bare hand's place is its palm: its fingertips count too)
+  const near = b.distanceTo(main.p) < REACH || (main.hand && b.distanceTo(main.aim.o) < REACH * 1.4), to = V.copy(b).sub(main.aim.o), along = to.dot(main.aim.d), miss = to.addScaledVector(main.aim.d, -along).length();
   const over = near || (along > 0.05 && along < 1.2 && miss < 0.035), fire = over && !S.wristWas && (pressed(main.trigger, false) || main.a);
   S.wristWas = main.trigger > 0.5 || main.a;
   S.hands.lit(over);
@@ -268,16 +274,16 @@ function tick(t, frame) {
   const main = VP.hand === "left" ? S.left : S.right, off = main === S.left ? S.right : S.left;
   S.mode = SEE.world ? modeOf(SEE.world) : null;
   S.play = playing();
-  const name = S.screen.menu || S.acts.isOpen ? "menu" : S.play, L = LAYOUTS[name], aiming = name === "guns" || name === "fight", eyes = VP.view === "eyes";
+  const name = S.screen.menu || S.acts.isOpen ? "menu" : S.play, L = layoutOf(name, VP), aiming = Boolean(L.aims), eyes = VP.view === "eyes";
   if (name !== S.layout) (S.layout = name), S.arms.reset(), document.documentElement.classList.toggle("vr-menu", name === "menu");
   if (name !== "menu") teach(name);
   // what you point at: the page in front of you, the wrist's button
   S.screen.canvas = SEE.engine?.canvas ?? null;
   S.screen.update(dt, head, [main, off], { aiming, ms: S.age < 2 ? 5 : 2.2, pulse });
-  if (wrist(main, off)) pulse(main, 0.6), S.acts.toggle(S.mode, S.play);
+  if (wrist(main, off)) pulse(main, 0.6), S.acts.toggle(S.mode, S.play, naming());
   // the pad: your thumbs and fingers, your arms, your lean
   pinchStick(off);
-  const add = S.arms.update(dt, [inBody(main), inBody(off)], VP.arms === "on" ? L.arms : null, { hit: L.hit, line: SEE.page?.line ?? 0 });
+  const add = S.arms.update(dt, [inBody(main), inBody(off)], VP.arms === "on" ? L.arms : null, { hit: L.hit, line: SEE.page?.line ?? 0, charge: SEE.page?.charge?.() ?? 0 });
   if (add.hit != null && !S.hitWas) pulse(main, 0.35 + add.power * 0.5, 40);
   S.hitWas = add.hit != null;
   if (VP.lean === "on" && L.lean) {
@@ -288,13 +294,14 @@ function tick(t, frame) {
   const y = off.b, holds = HELD.has(MODE_LAYOUT[S.mode]); // (Y is held there: the grab, the rest)
   if (!holds) {
     // Y held opens the Actions card; a tap is the game's own Y, given as you let go
-    if (y) (S.yHeld += dt), S.yHeld > YHOLD && S.yHeld - dt <= YHOLD && (pulse(off, 0.6), S.acts.toggle(S.mode, S.play));
+    if (y) (S.yHeld += dt), S.yHeld > YHOLD && S.yHeld - dt <= YHOLD && (pulse(off, 0.6), S.acts.toggle(S.mode, S.play, naming()));
     else if (S.yHeld > 0) (S.yTap = S.yHeld < YHOLD ? 0.09 : 0), (S.yHeld = 0);
     S.yTap = Math.max(0, S.yTap - dt);
     off.b = S.yTap > 0;
   }
-  if ((main.menu || off.menu) && !S.menuWas) S.acts.toggle(S.mode, S.play);
+  if ((main.menu || off.menu) && !S.menuWas) S.acts.toggle(S.mode, S.play, naming());
   S.menuWas = main.menu || off.menu;
+  if (name === "swing" && main.trigger > 0.3) main.grip = off.grip = 0; // (a hand squeezed round the club never changes it)
   padOf(S.pad, L, main, off, add, t);
   // (a layout's button that is a key, not one of the pad's)
   for (const [k, down] of [["A", main.a], ["B", main.b]]) {
@@ -314,7 +321,8 @@ function tick(t, frame) {
   if (how && any && !S.anyWas && S.howT > (how.matches(".bc-lu") ? 0.6 : 2.5)) hush();
   else if (how && S.screen.menu && SEE.world && how.matches(".bc-how")) hush(); // (a menu's come up: the card is never over it)
   S.anyWas = any;
-  const d = view.stickTurn(head), ax = S.pad.axes;
+  // (the stick walks the way you look; on wheels, snow, a wave or a wall it steers, wherever your head is)
+  const d = L.lean || name === "wall" || name === "climb" ? 0 : view.stickTurn(head), ax = S.pad.axes;
   if (d) {
     const c = Math.cos(d), s = Math.sin(d), x = ax[0], v = ax[1];
     (ax[0] = x * c + v * s), (ax[1] = -x * s + v * c);
@@ -408,7 +416,7 @@ function hook(eyes) {
 /** What your Sendling holds, in your own hands (guns are guns3d.js's own: it reads SEE.gun). */
 function wear(w, name, main) {
   const mine = !w && SEE.eyes ? SEE.page?.gear?.() : null; // (a racket, a bat, a club)
-  const key = mine ? `${main.side}|${mine.key}` : w && (name === "fight" || name === "foot") ? `${main.side}|${w.avatar.handsN}` : "";
+  const key = mine ? `${main.side}|${mine.key}` : w && /^(fight|land|foot)$/.test(name) ? `${main.side}|${w.avatar.handsN}` : "";
   if (key === S.wear.key) return;
   S.wear.key = key;
   S.hands.hold("left", null), S.hands.hold("right", null);

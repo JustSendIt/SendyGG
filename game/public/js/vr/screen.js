@@ -203,7 +203,7 @@ export function createScreen() {
       const box = el.closest?.("input, textarea, select, button, a, [tabindex]");
       const ok = fire(el, "pointerdown", p) && fire(el, "mousedown", p);
       if (box && ok && !box.closest(".vr-keys")) box.focus?.({ preventScroll: true });
-      p.range = el.matches?.("input[type=range]") ? el : null;
+      p.range = el.matches?.("input[type=range]:enabled") ? el : null;
     }
     if (p.down) {
       const to = caught.get(990 + p.i) ?? el ?? p.down;
@@ -220,10 +220,15 @@ export function createScreen() {
     } else if (el && it) fire(it, "pointermove", p);
     p.was = now;
     // the stick scrolls what you point at
-    if (used && el && Math.abs(h.y) > 0.2) {
-      for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
-        if (e.scrollHeight <= e.clientHeight + 2 || !/auto|scroll/.test(getComputedStyle(e).overflowY)) continue;
-        e.scrollTop += h.y * 900 * dt;
+    const side = Math.abs(h.x) > Math.abs(h.y), push = side ? h.x : h.y;
+    if (used && el && Math.abs(push) > 0.2 && (menu || !side)) {
+      const page = document.scrollingElement;
+      for (let e = el; e; e = e.parentElement) {
+        // (up and down, or along a row that runs off its side; the page itself last, where it's longer than the picture)
+        if (side ? e.scrollWidth <= e.clientWidth + 2 : e.scrollHeight <= e.clientHeight + 2) continue;
+        const flow = getComputedStyle(e)[side ? "overflowX" : "overflowY"];
+        if (e === page ? flow === "hidden" : e === document.body || !/auto|scroll/.test(flow)) continue;
+        e[side ? "scrollLeft" : "scrollTop"] += push * 900 * dt;
         if (frames.quiet) e.dispatchEvent(new Event("scroll")); // (the browser says so only with a frame of its own)
         stir();
         break;

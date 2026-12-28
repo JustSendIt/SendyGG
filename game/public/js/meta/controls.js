@@ -449,7 +449,7 @@ export function createControls({ canvas, layer, active, onAction }) {
     const dz = (v) => (Math.abs(v) < 0.18 ? 0 : (v - Math.sign(v) * 0.18) / 0.82);
     const lx = dz(pad.axes[0] ?? 0), ly = dz(pad.axes[1] ?? 0), rx = dz(pad.axes[2] ?? 0), ry = dz(pad.axes[3] ?? 0);
     let px = lx, py = -ly;
-    if (!claimed("Pad:Dpad")) (px += (b[15] ? 1 : 0) - (b[14] ? 1 : 0)), (py += (b[12] ? 1 : 0) - (b[13] ? 1 : 0));
+    if (!claimed("Pad:Dpad") && !SEE.on) (px += (b[15] ? 1 : 0) - (b[14] ? 1 : 0)), (py += (b[12] ? 1 : 0) - (b[13] ? 1 : 0));
     for (let i = 0; i < b.length; i++) if (edge(i)) bus.emit("padPress", { code: PAD_CODE[i] ?? "other", button: i });
     if (edge(9)) onAction("menu");
     if (edge(8) && live() && !modalUp()) onAction("aura"); // Back: your aura, off or on

@@ -11,9 +11,9 @@ export function createArms() {
   return {
     /**
      * hands: [main, off], each { on, p: [x, y, z], trigger, grip, ui }; kind: the layout's arms (or null); hit: the
-     * button a swing presses; swipe: the golf swing is the pulled one; line: how far left of ahead it goes (rad). Answers { x, y, ry, hit, power }, one object.
+     * button a swing presses; swipe: the golf swing is the pulled one; line: how far left of ahead it goes (rad); charge: s a press is held for full pace (a serve), 0: a tap. Answers { x, y, ry, hit, power }, one object.
      */
-    update(dt, hands, kind, { hit = 0, swipe = true, line = 0 } = {}) {
+    update(dt, hands, kind, { hit = 0, swipe = true, line = 0, charge = 0 } = {}) {
       out.x = out.y = out.ry = 0;
       out.hit = null;
       if (!(dt > 0)) return out;
@@ -30,10 +30,15 @@ export function createArms() {
       rest = Math.max(0, rest - dt);
       hold = Math.max(0, hold - dt);
       if (kind === "swing") {
+        // (a serve is held for its pace: a harder swing holds it longer, up to `charge` seconds)
+        if (hold > 0 && charge) {
+          const p = Math.max(power, Math.min(1, Math.max(...vel.map((q) => Math.hypot(...q))) / 5));
+          (hold += (p - power) * charge), (power = p);
+        }
         for (let i = 0; i < 2; i++) {
           const s = Math.hypot(...vel[i]);
           if (s < SWING.slow) ready[i] = true;
-          else if (ready[i] && s > SWING.fast && rest <= 0) (ready[i] = false), (rest = SWING.rest), (hold = SWING.hold), (power = Math.min(1, s / 5));
+          else if (ready[i] && s > SWING.fast && rest <= 0) (ready[i] = false), (rest = SWING.rest), (power = Math.min(1, s / 5)), (hold = Math.max(SWING.hold, power * charge));
         }
         if (hold > 0) out.hit = hit;
       } else if (kind === "pull") {

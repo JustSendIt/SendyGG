@@ -900,6 +900,8 @@ function sample(o, at, out) {
 const keys = new Set();
 const HELD = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "KeyE"]);
 let jumpTap = false, padWas = [];
+/** Held on the keyboard, the screen's buttons or a pad: the push (a skater's sprint, a sweep), and the grab. */
+const pushing = () => keys.has("Space") || touch.has("jump") || Boolean(padWas[0]), grabbing = () => keys.has("KeyE") || touch.has("grab") || Boolean(padWas[2]);
 addEventListener("keydown", (e) => {
   if (e.target?.tagName === "INPUT" || e.target?.tagName === "SELECT") return;
   const code = e.code;
@@ -984,7 +986,7 @@ function curlFrame(dt, sNow) {
   if (!G) return world.stones([]), world.broom(null), (curl.list = []), (curl.broomAt = null), curlUi(null), null;
   const mine = Boolean(me) && !me.preview && G.by === S.seat, tag = `${S.race.n}:${G.n}`, aiming = mine && G.phase === "aim" && curl.sent !== tag;
   if (aiming) {
-    const inp = me.inp, grab = keys.has("KeyE") || touch.has("grab");
+    const inp = me.inp, grab = grabbing();
     curl.aim = clamp(curl.aim - inp.steer * 0.8 * dt, -SHEET.aim, SHEET.aim); // (right on the stick is right on the sheet: −x)
     curl.v = clamp(curl.v + inp.fwd * 0.6 * dt, SHEET.v[0], SHEET.v[1]);
     if (grab && !curl.grabWas) (curl.turn = -curl.turn), Chip.play("skrGate");
@@ -992,7 +994,7 @@ function curlFrame(dt, sNow) {
     if (inp.jump) (curl.sent = tag), send({ op: "throw", aim: round2(curl.aim), v: Math.round(curl.v * 1000) / 1000, turn: curl.turn }), Chip.play("skrGate");
   }
   if (me) me.inp.jump = false;
-  const sweep = mine && G.phase === "slide" && (keys.has("Space") || touch.has("jump"));
+  const sweep = mine && G.phase === "slide" && pushing();
   if (sweep !== curl.sweeping) (curl.sweeping = sweep), send({ op: "sweep", on: sweep });
   // the stones, a little behind the server's newest word so there are always two to draw between
   const at = sNow - 120, list = [], A = curl.prev, B = curl.now;
@@ -1070,7 +1072,7 @@ function curlUi(G, mine = false, aiming = false, sNow = 0) {
 function skateFrame(step, auto) {
   const s = me.ride.s, inp = me.inp, rink = K.rink;
   inp.jump = false;
-  const evs = me.ride.step(step, inp, me.legs, auto ? Boolean(inp.sprint) : keys.has("Space") || touch.has("jump"));
+  const evs = me.ride.step(step, inp, me.legs, auto ? Boolean(inp.sprint) : pushing());
   if (!me.home) {
     const lap = lapOf(me.laps, rink), f = lapStep(me.laps, rink, s.x, s.z), now = lapOf(me.laps, rink);
     if (f >= 0) (me.home = true), !me.done && flash("🏁 Finish!", true);
@@ -1104,7 +1106,7 @@ function nordicFrame(step, auto) {
     if (!b.told && !b.done && r.z - s.z < 50 && r.z - s.z > 0) (b.told = 1), toast(`🎯 Range ${r.i + 1} ahead: slow down and stop on the mat`, 3200);
     else if (b.done && !b.shots && b.told === 1) (b.told = 2), toast(`Skied past the range: ${RANGE.shots} misses, +${(RANGE.shots * RANGE.missMs) / 1000} s`, 3200);
   }
-  let sprint = auto ? Boolean(inp.sprint) : keys.has("Space") || touch.has("jump");
+  let sprint = auto ? Boolean(inp.sprint) : pushing();
   if (at) {
     if (!auto) {
       me.aim[0] = clamp(me.aim[0] + inp.steer * RANGE.aim * step, -RANGE.reach[0], RANGE.reach[0]);

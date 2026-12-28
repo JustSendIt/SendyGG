@@ -19,7 +19,9 @@ export const rowsOf = (mode, page) => (mode ? resolve(mode) : PAGE_MODE[page] ? 
 /** The controls a layout names (map.js), as they're printed on them: for a right hand that aims, and for a left one. */
 const RIGHT = { RT: "Right trigger", RG: "Right grip", LT: "Left trigger", LG: "Left grip", A: "A", B: "B", X: "X", Y: "Y", L3: "Left stick pressed", R3: "Right stick pressed", LS: "Left stick", RS: "Right stick", grips: "Both grips" };
 const LEFT = { RT: "Left trigger", RG: "Left grip", LT: "Right trigger", LG: "Right grip", A: "X", B: "Y", X: "A", Y: "B", L3: "Right stick pressed", R3: "Left stick pressed", LS: "Right stick", RS: "Left stick", grips: "Both grips" };
-export const namesFor = (hand = "right") => (hand === "left" ? LEFT : RIGHT);
+/** Bare hands: a pinch, and the other hand pinched and drawn. Everything else is on the ☰'s card. */
+const BARE = { RT: "Pinch", LS: "Other hand: pinch and draw" };
+export const namesFor = (hand = "right") => (hand === "bare" ? BARE : hand === "left" ? LEFT : RIGHT);
 const ORDER = ["RT", "RG", "LT", "LG", "A", "B", "X", "Y", "L3", "R3"];
 const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, Back: 8, Start: 9, L3: 10, R3: 11, RSpress: 11 };
 
@@ -27,15 +29,15 @@ const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, Back: 8, Start
 export function wayIn(input, L, hand = "right") {
   if (!input.startsWith("Pad:")) {
     const own = ORDER.find((n) => L[n] === input); // (a key this layout presses by itself: a car's item)
-    return own ? namesFor(hand)[own] : null;
+    return (own && namesFor(hand)[own]) || null;
   }
   const N = namesFor(hand), [k, how = ""] = input.slice(4).split(/(?=×|·)/);
   if (k === "LS") return N.LS;
-  if (k === "RS") return L.rs === "look" ? N.RS : "Your own head";
-  if (k === "Dpad") return Array.isArray(L.rs) ? `${N.RS} up, down` : null;
+  if (k === "RS") return (L.rs === "look" && N.RS) || "Your own head";
+  if (k === "Dpad") return Array.isArray(L.rs) && N.RS ? `${N.RS} up, down` : null;
   // (the gas and the brake, where a trigger is the stick's own up and down)
   const at = (k === "RT" && L.RT === "+" && "RT") || (k === "LT" && L.LT === "-" && "LT") || ORDER.find((n) => L[n] === PAD[k]);
-  return at ? N[at] + (how === "×2" ? " twice" : how ? " (hold)" : "") : null;
+  return at && N[at] ? N[at] + (how === "×2" ? " twice" : how ? " (hold)" : "") : null;
 }
 
 /** Keys with a pad button of another name's: what they do is on it all the same. */
@@ -47,7 +49,8 @@ const STEER = /^(WASD|W A S D|A D|◀ ▶|← →|A\/D|Arrows)$/i;
 /** A key as it's written ("E", "W / ↑", "W W", "A D", "Click / J") → what does it on your controllers, or null. */
 export function keyWay(label, rows, L, { hand = "right", mode = null } = {}) {
   const say = label.trim(), N = namesFor(hand);
-  if (STEER.test(say)) return L.arms === "pull" ? N.grips : N.LS;
+  const steer = (L.arms === "pull" && N.grips) || N.LS;
+  if (STEER.test(say)) return steer;
   const does = (input) => rows.filter((x) => x.input === input).flatMap((x) => rows.filter((y) => y.does === x.does).map((y) => wayIn(y.input, L, hand))).find(Boolean) ?? null;
   // (a key that's only ever held, bowling's Space: its button, and the words round it say "hold")
   const by = (code) => does(code) ?? (SAME[mode]?.[code] ? wayIn(SAME[mode][code], L, hand) : null) ?? does(`${code}·hold`)?.replace(/ \(hold\)$/, "") ?? null;
@@ -57,7 +60,7 @@ export function keyWay(label, rows, L, { hand = "right", mode = null } = {}) {
       // (where a trigger is the stick's own up or down, that's the gas and the brake)
       const w = /^w$/i.test(part) && L.RT === "+" ? N.RT : /^s$/i.test(part) && L.LT === "-" ? N.LT : by(whole);
       if (w) return w;
-      if (/^[ws]$/i.test(part)) return L.arms === "pull" ? N.grips : N.LS;
+      if (/^[ws]$/i.test(part)) return steer;
       continue;
     }
     const keys = part.split(/\s+/).map(codeOf);
@@ -101,10 +104,10 @@ export function phrase(text, say) {
 }
 
 /** What opens the Actions card: the ☰ on your other wrist, or its top button held (where a layout has no hold of its own on it). */
-export const opens = (layout, hand = "right", menu = "☰") => (HELD.has(layout) ? menu : `${menu} or hold ${namesFor(hand).Y}`);
+export const opens = (layout, hand = "right", menu = "☰") => (HELD.has(layout) || hand === "bare" ? menu : `${menu} or hold ${namesFor(hand).Y}`);
 
 /** A layout's controls as rows for a card: [["Right trigger", "Use what's in front of you"], …]. */
-export const sayRows = (L, hand = "right") => Object.entries(L.say).map(([k, v]) => [namesFor(hand)[k] ?? k, v]);
+export const sayRows = (L, hand = "right") => Object.entries(L.say).filter(([k]) => hand !== "bare" || BARE[k]).map(([k, v]) => [namesFor(hand)[k] ?? k, v]);
 
 const KEYED = /^(Key|Digit|Space|Enter|Tab|Escape|Shift|Arrow|Bracket)/;
 /** On the card's own top row already, or your own head's. */
