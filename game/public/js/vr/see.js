@@ -8,6 +8,7 @@ export const SEE = {
   eyes: false, // you look from your own Sendling's eyes on a game's page (so it isn't drawn)
   who: -1, // which player of a match those eyes are
   gun: null, // the hand that aims, in the world: { p, q, o, d } (its grip, and its ray)
+  arms: false, // your arms play (Settings: Use your arms, from your own eyes)
   held: null, // the gun drawn in it (meta/royale/guns3d.js)
   words: null, // a key as it's written ("E", "Space") → your controllers' own button for it now, or null (vr/words.js)
   engine: null, // the engine that drew last (meta/engine.js); .film: its light is the cinematic one (engine/cinema.js)
@@ -15,8 +16,11 @@ export const SEE = {
   // a game's own page, each part optional:
   //   eyes(on)   its own view from your eyes, asked for and given back
   //   me()       your eyes there: { x, y, z, yaw (three.js's: 0 looks down -z), goes (it carries you: its turns are yours),
+  //              turn (changed: you face yaw again, on the same spot),
   //              fixed (the stick isn't turned by your look), hide (your Sendling, not drawn), who (which player of the match you are) }, or null: seen from outside
-  //   gear()     what the hand that plays holds: { key, make() → an Object3D along +y from its grip }, or null
+  //   gear()     what the hand that plays holds: { key, make() → an Object3D along +y from its grip, roll (rad, about it) }, or null
+  //   hands(dt, main, off)  it's played by hand: both of yours each frame, in the world (vr/motion.js), once its own picture is
+  //              set; what they do is the page's to say, so no gesture presses a button for them
   //   swipe()    golf: the swing is the pulled one; line: rad, how far left of ahead the target is
   //   ground()   the height the game is played at (0 unless it says)
   page: null,

@@ -7,8 +7,12 @@
 // pushes it down the line) and the stick aims. Standing still, you drift toward the ball (a Wii-style help: steering
 // takes over). Serving: hold A for pace, the stick aims wide or down the T. NPCs track the ball after their reaction
 // time, hit away from you, lob a net rusher, and miss by their level.
+//
+// By hand (VR, hand.js): your racket is where your arm has it. You run to where the ball comes past your racket's side by
+// yourself; what you do to it there is yours. A serve is tossed with the other hand.
 import { A, B, C, G, athlete, ball, ballStep, clamp, gauss, len, levelOf, moveAthlete, r2, raceP, readInput, roster, seek, shown } from "../core.js";
 import { mulberry } from "./goalgame.js";
+import { near, sent } from "./hand.js";
 
 export const SPORT = {
   id: "tennis", name: "Send Tennis", emoji: "🎾", sizes: [1, 2], real: 2, minutes: 12, draws: false,
@@ -16,7 +20,7 @@ export const SPORT = {
   help: { A: "Swing (time it) · Serve (hold for pace)", B: "Lob", C: "Slice / drop", RUN: "Run" },
 };
 export const COURT = { L: 23.77, base: 11.885, single: 4.115, double: 5.485, service: 6.4, net: 0.914, postNet: 1.07 };
-const BALL = { r: 0.033, g: G, drag: 0.012, rest: 0.74, grip: 0.82, roll: 1.2, stick: 0.4 }; // drag: a felt ball loses about a third of its pace across the court
+export const BALL = { r: 0.033, g: G, drag: 0.012, rest: 0.74, grip: 0.82, roll: 1.2, stick: 0.4 }; // drag: a felt ball loses about a third of its pace across the court
 const SPEC = { walk: 4, run: 7, accel: 9, decel: 10, turn: 14 };
 const REACH = 1.9, SWING = 0.3;
 
@@ -76,9 +80,9 @@ function fly(p, v, ux, uz) {
   }
   return { d: 99, net };
 }
-/** Launches the ball from where it is to land at (tx, tz) at horizontal speed `vh`, over the net by `clear` m. */
-function launch(S, tx, tz, vh, clear = 0.15) {
-  const b = S.ball, dx = tx - b.x, dz = tz - b.z, D = len(dx, dz) || 1, ux = dx / D, uz = dz / D;
+/** The launch from ball b that lands it at (tx, tz) at horizontal speed `vh`, over the net by `clear` m. */
+function launchOf(b, tx, tz, vh, clear = 0.15) {
+  const dx = tx - b.x, dz = tz - b.z, D = len(dx, dz) || 1, ux = dx / D, uz = dz / D;
   let v = [ux * vh, 0, uz * vh];
   for (let k = 0; k < 8; k++) {
     // the launch's lift that lands it D away (a longer flight goes further at these angles)
@@ -92,7 +96,11 @@ function launch(S, tx, tz, vh, clear = 0.15) {
     if (Math.sign(b.z) === Math.sign(tz) || fly(b, v, ux, uz).net > COURT.net + BALL.r + clear) break;
     vh *= 0.9; // not over the net at that pace: slower, so it can go higher
   }
-  Object.assign(b, { vx: v[0], vy: v[1], vz: v[2] });
+  return v;
+}
+function launch(S, tx, tz, vh, clear) {
+  const [vx, vy, vz] = launchOf(S.ball, tx, tz, vh, clear);
+  Object.assign(S.ball, { vx, vy, vz });
 }
 function hit(S, a, kind, timing, aimX) {
   const lv = a.lvl, f = facing(a.side), hw = halfW(S) - 0.5, noise = (k) => gauss(S.rnd) * lv.aim * k;
@@ -105,13 +113,17 @@ function hit(S, a, kind, timing, aimX) {
   tx += noise(10);
   tz += noise(7);
   launch(S, tx, tz, vh, clear);
-  a.anim = S.ball.x > a.x === f > 0 ? 2 : 3;
+  struck(S, a, kind);
+}
+/** The ball's off their racket. `hand`: their own arm's (its page has heard it already). */
+function struck(S, a, kind, hand) {
+  a.anim = S.ball.x > a.x === facing(a.side) > 0 ? 2 : 3;
   a.act = 0.35;
   S.rally.last = a.side;
   S.rally.bounces = 0;
   S.rally.hits++;
   S.rally.at = S.t;
-  S.events.push({ e: "hit", by: a.i, kind });
+  S.events.push({ e: "hit", by: a.i, kind, ...(hand ? { hand } : {}) });
 }
 function serve(S, a, power, aimX) {
   const f = facing(a.side), lv = a.lvl;
@@ -125,11 +137,54 @@ function serve(S, a, power, aimX) {
   tz += gauss(S.rnd) * err * 4;
   Object.assign(S.ball, { x: a.x, y: 2.75, z: a.z + f * 0.3 });
   launch(S, tx, tz, (a.human ? 17 + 15 * clamp(power, 0, 1.1) : 17 + 9 * lv.smart) * (S.fault ? 0.82 : 1), 0.08);
+  served(S, a, boxSide);
+}
+function served(S, a, boxSide, hand) {
   a.anim = 8;
   a.act = 0.5;
   S.ph = "rally";
   S.rally = { serve: true, last: a.side, bounces: 0, hits: 0, at: S.t, box: { x: boxSide, zMax: COURT.service } };
-  S.events.push({ e: "serve", by: a.i, second: Boolean(S.fault) });
+  S.events.push({ e: "serve", by: a.i, second: Boolean(S.fault), ...(hand ? { hand } : {}) });
+}
+
+// --- by hand ------------------------------------------------------------------------------------------------------
+/** What a ball gives back off the strings, and the fastest it leaves them (m/s). */
+export const STRINGS = 0.45, FASTEST = 42;
+/**
+ * A ball off a racket swung by hand at `v`, from ball b, by `side` (hw: half the court's width). It goes where the swing
+ * sent it, as hard: only its lift is helped, so a swing that was nearly right is in (nobody feels a ball's weight in a
+ * headset). One hit well long, well wide, down into the net or the wrong way does just that.
+ */
+export function offRacket(b, v, side, hw) {
+  const f = facing(side), flat = Math.hypot(v[0], v[2]);
+  if (v[2] * f < 0.35 * flat || flat < 1) return v; // (across the court or back)
+  const ux = v[0] / flat, uz = v[2] / flat, up = Math.atan2(v[1], flat), vh = clamp(flat * 1.15, up > 0.7 ? 7 : 10, 34);
+  const net = Math.max(0, -b.z * f) / (uz * f), far = net + (COURT.base - 0.7) / (uz * f), D0 = fly(b, v, ux, uz).d;
+  if (D0 < net && up < -0.32) return v;
+  let D = D0 < net + 2 ? net + 2 + 2 * clamp((D0 / (net + 2)), 0, 1) : D0;
+  if (D > far) D = D - far < 10 ? far - Math.min(1.5, (D - far) * 0.2) : far + (D - far - 10) * 0.5 + 0.8;
+  let tx = b.x + ux * D;
+  if (Math.abs(tx) > hw && Math.abs(tx) < hw + 1.5) tx = Math.sign(tx) * (hw - 0.25);
+  return launchOf(b, tx, b.z + uz * D, vh, 0.12);
+}
+/** A serve off the racket, struck at `v` from b by a server at x: helped two thirds of the way to the middle of its box. */
+export function offServe(b, v, side, x) {
+  const f = facing(side), flat = Math.hypot(v[0], v[2]);
+  if (v[2] * f < 0.5 * flat || flat < 3) return v;
+  const box = -Math.sign(x || 1), D = fly(b, v, v[0] / flat, v[2] / flat).d, mx = box * COURT.single * 0.52, mz = f * (COURT.service - 1.5);
+  const pull = (n, to, room) => to + clamp((n - to) * 0.34, -room, room);
+  return launchOf(b, pull(b.x + (v[0] / flat) * D, mx, 3.4), pull(b.z + (v[2] / flat) * D, mz, 3.2), clamp(flat * 1.3, 15, 36), 0.08);
+}
+/** A move of somebody's own arm: the serve they struck, or the ball they met. */
+function byHand(S, a, m) {
+  if (m.s === "serve") {
+    if (S.ph !== "serve" || serverOf(S) !== a || Math.hypot(m.b[0] - a.x, m.b[2] - a.z) > 3) return;
+    sent(S.ball, m, FASTEST);
+    return served(S, a, -Math.sign(a.x || 1), true);
+  }
+  if (m.s !== "hit" || S.ph !== "rally" || S.rally.last === a.side || (S.rally.serve && !S.rally.bounces) || S.ball.z * facing(a.side) > 0.6 || !near(a, S.ball, m.b)) return;
+  sent(S.ball, m, FASTEST);
+  struck(S, a, m.v[1] > 0.9 * Math.hypot(m.v[0], m.v[2]) ? "lob" : "drive", true);
 }
 
 // --- the point ----------------------------------------------------------------------------------------------------
@@ -253,14 +308,16 @@ function humanStep(S, h, raw, dt) {
   const a = S.ath[h.ath], inp = readInput(h, raw, dt);
   a.wish = [inp.x, inp.z];
   a.run = inp.run;
+  if (raw?.m) byHand(S, a, raw.m);
   if (S.ph === "serve" && serverOf(S) === a) {
     a.wish = [inp.x * 0.3, 0];
     S.waitT += dt;
-    if (inp.up & A || S.waitT > 9) serve(S, a, inp.up & A ? inp.held[A] / 0.8 : 0.6, inp.x); // (nobody waits forever)
+    if (inp.up & A || S.waitT > (raw?.hv ? 25 : 9)) serve(S, a, inp.up & A ? inp.held[A] / 0.8 : 0.6, inp.x); // (nobody waits forever)
     return;
   }
   if (S.ph !== "rally") return;
   // the help: standing still, drift to the ball's spot
+  if (raw?.hv) return len(inp.x, inp.z) < 0.1 && S.rally.last !== a.side && S.t - S.rally.at > 0.15 ? besideIt(S, a, raw.hv === 2 ? -1 : 1) : undefined;
   if (len(inp.x, inp.z) < 0.1 && S.rally.last !== a.side && S.t - S.rally.at > 0.15 && closest(S, a)) {
     const p = predictHit(S, a);
     a.wish = seek(a, p.x - facing(a.side) * 0.0 + 0.6, p.z - facing(a.side) * 0.4, 1.5).map((v) => v * 0.8);
@@ -272,6 +329,16 @@ function humanStep(S, h, raw, dt) {
     hit(S, a, a.kind, -timing, a.aim);
     a.swing = 0;
   }
+}
+/** By hand: to where the ball comes past at your racket's reach, on your forehand unless your backhand is much nearer. */
+function besideIt(S, a, hand) {
+  const p = predictHit(S, a), far = (o) => len(o.x - p.x, o.z - p.z);
+  if (S.ath.some((o) => o.side === a.side && o !== a && closest(S, o) && far(o) < far(a) - 1.5)) return; // (your partner's ball)
+  const right = -facing(a.side) * hand, fore = p.x - right * 0.72, back = p.x + right * 0.62;
+  if (a.shot !== S.rally.at) (a.shot = S.rally.at), (a.fore = Math.abs(fore - a.x) < Math.abs(back - a.x) + 1.4);
+  const x = a.fore ? fore : back, z = p.z - facing(a.side) * 0.42;
+  a.wish = seek(a, x, z, 0.9);
+  a.run = len(x - a.x, z - a.z) > 1.2;
 }
 const closest = (S, a) => S.ath.filter((o) => o.side === a.side).sort((p, q) => len(p.x - S.ball.x, p.z - S.ball.z) - len(q.x - S.ball.x, q.z - S.ball.z))[0] === a;
 function npcStep(S, a, dt) {
@@ -353,7 +420,7 @@ export function step(S, inputs = {}, dt) {
 export function snap(S) {
   const a = [];
   for (const p of S.ath) a.push(r2(p.x), r2(p.z), r2(p.ry), p.anim | 0, 0);
-  return { ph: S.ph, sc: S.games, pt: S.pts, tb: S.tb, srv: S.srv, f: S.fault, a, b: [r2(S.ball.x), r2(S.ball.y), r2(S.ball.z)], h: Object.fromEntries(S.humans.map((h) => [h.key, h.ath])) };
+  return { ph: S.ph, sc: S.games, pt: S.pts, ry: S.rally ? [S.rally.last, S.rally.serve && !S.rally.bounces ? 0 : 1] : null, tb: S.tb, srv: S.srv, f: S.fault, a, b: [r2(S.ball.x), r2(S.ball.y), r2(S.ball.z)], h: Object.fromEntries(S.humans.map((h) => [h.key, h.ath])) };
 }
 export function result(S) {
   return { over: S.over, winner: S.winner, score: [...S.games], line: `${S.games[0]}–${S.games[1]}${S.tb || S.games.includes(4) && Math.min(...S.games) === 3 ? " (tiebreak)" : ""}` };

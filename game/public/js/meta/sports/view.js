@@ -55,6 +55,7 @@ function aimTexture() {
 export function createSportsView(meta) {
   const scene = meta.scene, athletes = createAthletes(scene, { cap: 48 });
   const shown = new Map(); // fieldId → its drawing
+  const hers = new Map(); // fieldId → who says where the ball is (mine())
   const sideTint = (side) => athletes.tint({ primary: TEAM[side].p, secondary: TEAM[side].s, accent: TEAM[side].a });
   const root = new THREE.Group();
   root.name = "sports-view";
@@ -67,7 +68,7 @@ export function createSportsView(meta) {
     const f = fieldOf(id);
     if (!f) return;
     if (!D) {
-      D = { id, f, sport: info?.sport ?? f.stadium.sport, snaps: [], g: new THREE.Group(), labels: [], motion: [], ballMesh: null, info: null };
+      D = { id, f, sport: info?.sport ?? f.stadium.sport, snaps: [], g: new THREE.Group(), labels: [], motion: [], ballMesh: null, info: null, mine: hers.get(id) ?? null };
       root.add(D.g);
       D.ballMesh = ballMesh(D.sport, D.sport === "bowling" ? ballTexture() : null);
       D.ballShadow = new THREE.Mesh(shadowGeo, shadowMat);
@@ -249,6 +250,7 @@ export function createSportsView(meta) {
       if (!fr || !D.info) continue;
       const { a, b, k, next = null, lead = 0 } = fr, n = D.info.roster.length, hz = D.hz ?? 15;
       D.drawn = b;
+      D.pair = fr;
       if (b.sc && a.sc && b.sc !== a.sc) for (const e of [0, 1]) if (b.sc[e] > a.sc[e]) D.scored = e; // (whose cheer it is)
       const tapK = D.tap ? Math.max(0, 1 - (now - D.tap.at) / 180) : 0;
       let rings = 0;
@@ -293,7 +295,7 @@ export function createSportsView(meta) {
       D.rings.count = rings;
       D.rings.instanceMatrix.needsUpdate = true;
       // the ball (and its shadow on the ground under it)
-      const bx = a.b[0] + (b.b[0] - a.b[0]) * k, bz = a.b[2] + (b.b[2] - a.b[2]) * k;
+      let bx = a.b[0] + (b.b[0] - a.b[0]) * k, bz = a.b[2] + (b.b[2] - a.b[2]) * k;
       let by = a.b[1] + (b.b[1] - a.b[1]) * k;
       // a dribble: the bounce drawn from the server's phase (hand to floor, smooth between snapshots, the same for all)
       if (D.sport === "hoops" && b.o >= 0 && a.o === b.o && a.dp != null && b.dp != null) {
@@ -302,12 +304,16 @@ export function createSportsView(meta) {
         // (wound up for a shot it's in both hands, rising over the head; else it's bouncing)
         by = floor + (w ? 1.15 + 0.5 * w : 0.12 + 0.85 * Math.abs(Math.sin(a.dp + (b.dp - a.dp) * k)));
       }
+      // (played by hand, in VR: where your own hand has it, or sent it, till the server's picture has that too)
+      const hand = D.mine && !D.replay ? D.mine(fr, dt, [bx, by, bz]) : null;
+      D.at = [bx, by, bz];
+      if (hand) [bx, by, bz] = hand;
       const wb = fieldToWorld(D.f, bx, bz);
       // (a bowling ball rolls on the lane's bed, down in the gutter's pipe once it's in it)
       const base = D.sport === "bowling" ? DECK_Y - (Math.abs(bx) > LANE.half + 0.05 && bz > LANE.foul ? 0.118 : 0) : 0.04;
       D.ballMesh.position.set(wb.x, by + base, wb.z);
       // (in somebody's hands: where the hands are)
-      const carried = carrier(D, b, winds, overhead, inHands);
+      const carried = hand ? null : carrier(D, b, winds, overhead, inHands);
       if (carried) D.ballMesh.position.copy(carried);
       const now3 = D.ballMesh.position, dtb = Math.max(dt, 1e-3);
       (D.bv ??= new THREE.Vector3()).lerp(P.copy(now3).sub(D.last3 ?? now3).divideScalar(dtb), 1 - Math.exp(-dt * 22));
@@ -539,7 +545,16 @@ export function createSportsView(meta) {
     if (!s || s.a[i * 5] === undefined) return null;
     return fieldToWorld(D.f, s.a[i * 5], s.a[i * 5 + 1]);
   }
-  return { show, hide, push, update, camFor, athleteAt, drawnAt, ballAt, you, replay, stopReplay, replaying, tap, shown, athletes, dispose: () => (scene.remove(root), athletes.dispose()) };
+  /** The ball is yours to say (sports/hands.js): fn(the two snapshots drawn, dt, where they have it) → [x, y, z] in the field, or null. */
+  const mine = (id, fn) => void (hers.set(id, fn), shown.get(id) && (shown.get(id).mine = fn));
+  /** The match as it's drawn: { s (the snapshot), t (the server's time, once it tells it), b (its ball), v (how that goes, m/s) }, or null. */
+  function drawn(id) {
+    const D = shown.get(id), f = D?.pair;
+    if (!f || !D.at || D.replay) return null;
+    const { a, b, k } = f, T = a.vr && b.vr ? b.vr.t - a.vr.t : 0, h = T > 0.001 ? T : 1 / 30;
+    return { s: b, t: b.vr ? (a.vr ? a.vr.t + T * k : b.vr.t) : null, b: D.at, v: b.b.map((c, i) => (c - a.b[i]) / h) };
+  }
+  return { show, hide, push, mine, drawn, update, camFor, athleteAt, drawnAt, ballAt, you, replay, stopReplay, replaying, tap, shown, athletes, dispose: () => (scene.remove(root), athletes.dispose()) };
 }
 function pinMesh(g) {
   // a pin: its real turned profile, white with its two red neck stripes (alley.js pinGeometry)

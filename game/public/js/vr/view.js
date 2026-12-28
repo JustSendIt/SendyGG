@@ -32,7 +32,7 @@ export function createView() {
   const rig = new THREE.Group();
   rig.name = "vr-rig";
   const base = { x: 0, y: 1.6, z: 0, yaw: 0, set: false }; // your head when you started (or pressed Recenter), in the room
-  let yaw = 0, homed = false, kind = "", engine = null, wasYaw = null, rideYaw = null, camYaw = null, set = null, speed = 0, spin = 0, hid = null, still = false;
+  let yaw = 0, homed = false, kind = "", engine = null, wasYaw = null, rideYaw = null, camYaw = null, turn = null, set = null, speed = 0, spin = 0, hid = null, still = false;
   const at = new THREE.Vector3(), was = new THREE.Vector3(), F = new THREE.Vector3(), low = {};
   const tilt = new THREE.Quaternion(); // what the stick's up and down has done to the room, on top of its yaw
   const Q = new THREE.Quaternion(), wasQ = new THREE.Quaternion(), K = new THREE.Quaternion(), H = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, "YXZ"), U = new THREE.Vector3(), X = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
@@ -191,7 +191,8 @@ export function createView() {
         }
       } else if (now === "field") {
         // (put somewhere else, a kickoff, your turn to bat: you face what they face)
-        if (snap || at.distanceTo(was) > 4) want = me.yaw ?? look;
+        if (snap || at.distanceTo(was) > 4 || (me.turn && me.turn !== turn)) want = me.yaw ?? look;
+        turn = me.turn ?? null;
       } else {
         // aboard something: its heading is yours, and the stick looks round from there
         const head0 = w ? wrap((ride ?? look - Math.PI) + Math.PI) : me?.yaw ?? look;

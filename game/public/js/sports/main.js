@@ -9,12 +9,14 @@
 //   (keys, a pad, or a touch stick and buttons), the score at the top; then the result and the room again.
 import { gearGeometry } from "../meta/athlete/parts.js";
 import { SEE, keyed, seeing } from "../vr/see.js";
+import { createHands } from "./hands.js";
 import * as THREE from "three";
 import { RULES } from "../meta/sports/rules/index.js";
 import { A, B, C, RUN, SWITCH, THRU, LEVELS, LEVEL_IDS } from "../meta/sports/core.js";
-import { fieldOf, stadiumOfSport } from "../meta/sports/stadiums.js";
+import { fieldOf, fieldToWorld, stadiumOfSport } from "../meta/sports/stadiums.js";
 import { buildStadiums } from "../meta/sports/scene.js";
 import { createVenue } from "../meta/sports/venue.js";
+import { DECK_Y } from "../meta/sports/alley.js";
 import { createEngine } from "../meta/engine.js";
 import { createCinema } from "../engine/cinema.js";
 import { createSportsView } from "../meta/sports/view.js";
@@ -215,6 +217,7 @@ function onMsg(m) {
     }
     case "snap":
       if (!S.live) return;
+      if (m.vr) m.s.vr = m.vr; // (somebody plays by hand: the server's time, and which of whose moves are in it)
       view?.push(FIELD, m.s);
       tape.push(m.s, performance.now());
       // the athlete you play now (a football carrier after the catch, a switched player)
@@ -229,7 +232,7 @@ function onMsg(m) {
       const score = bugOf(SPORT, m.s, { names: sideNames(), roster: S.live.roster });
       bug.set(score);
       venue?.board(score); // (and on the stadium's big screens)
-      if (m.ev) events(m.ev), snd.events(m.ev), S.evlog.push(...m.ev.map((e) => ({ ...e, at: Math.round(performance.now()) }))), S.evlog.splice(0, Math.max(0, S.evlog.length - 60));
+      if (m.ev) events(m.ev), snd.events(m.ev.filter((e) => !(e.hand && e.by === S.idx))), S.evlog.push(...m.ev.map((e) => ({ ...e, at: Math.round(performance.now()) }))), S.evlog.splice(0, Math.max(0, S.evlog.length - 60));
       hud();
       return;
     case "calls": {
@@ -341,6 +344,7 @@ function walkOut() {
     if (S.room?.phase !== "live" || S.over) return;
     // (the keys' own names: in VR the card itself says your controllers')
     const g = GLYPH[S.input], H = R.SPORT.help, row = (k, t) => (t && t !== NONE ? [[g[k], t]] : []);
+    if (byHand()) return firstTime(`sport.${SPORT}.hands`, { title: `${R.SPORT.emoji} ${R.SPORT.name}, by hand`, rows: createHands.how(SPORT), note: "It feels your real swing: how hard, and which way. (Settings → VR view → Use your arms turns this off.)" });
     firstTime(`sport.${SPORT}.${S.input === "touch" ? "touch" : "keys"}`, {
       title: `${R.SPORT.emoji} How to play ${R.SPORT.name}`,
       rows: [[SPORT === "bowling" ? LINE_UP[S.input] : g.move, R.SPORT.move ?? "Move"], ...row("A", H.A), ...row("B", H.B), ...row("C", H.C), ...row("RUN", H.RUN), ...(cam ? [[{ keys: "V", pad: "R3", touch: "🎥" }[S.input], "Change the camera"], [{ keys: "Scroll", pad: "R-stick ▲▼", touch: "Pinch" }[S.input], "Zoom"]] : [])],
@@ -553,7 +557,8 @@ function bowlEvent(e) {
   const mine = e.by === S.idx;
   if (e.e === "bowl" && mine) {
     const p = e.power ?? 0, [lo, hi] = R.METER.band;
-    G.said = `${(e.speed * R.MPH).toFixed(1)} mph · ${p >= lo && p <= hi ? "✓ a clean release" : p < lo ? "soft: a little wild" : "full power: a little wild"}`;
+    el.gauge.classList.toggle("said", Boolean(e.hand)); // (swung by hand, there's no meter: only how fast)
+    G.said = `${(e.speed * R.MPH).toFixed(1)} mph${e.hand ? "" : ` · ${p >= lo && p <= hi ? "✓ a clean release" : p < lo ? "soft: a little wild" : "full power: a little wild"}`}`;
     G.saidAt = performance.now();
   } else if (e.e === "foul") {
     pop("FOUL!");
@@ -724,13 +729,14 @@ let hudKey = "";
 function hud() {
   if (S.room?.phase !== "live") return;
   const c = S.calls?.c, canCall = Boolean(c && S.calls.mine && (c.open || c.any));
-  const a = actions(), key = S.input + JSON.stringify(a) + canCall;
+  const arm = byHand() ? createHands.say(SPORT, S.snap, S.idx, mySide()) : null;
+  const a = arm != null ? { A: NONE, B: NONE, C: NONE, RUN: NONE } : actions(), key = (arm ?? "") + S.input + JSON.stringify(a) + canCall;
   if (key === hudKey) return;
   hudKey = key;
   const g = GLYPH[S.input]; // (in VR the screen puts your controllers' names on them: vr/screen.js)
   if (el.hints) {
     const chip = (k, t) => (t && t !== NONE ? h("span.sp-key", { title: R.SPORT.help[k] ?? "" }, h("kbd", {}, g[k]), firstWord(t)) : "");
-    el.hints.replaceChildren(h("span.sp-key", {}, h("kbd", {}, SPORT === "bowling" ? LINE_UP[S.input] : g.move), R.SPORT.move ?? "Move"), chip("A", a.A), ...(SPORT === "bowling" ? [chip("C", a.C), chip("B", a.B)] : [chip("B", a.B), chip("THRU", a.THRU), chip("C", a.C), chip("SWITCH", a.SWITCH)]), chip("RUN", a.RUN), cam ? h("span.sp-key", {}, h("kbd", {}, S.input === "pad" ? "R3" : "V"), "Camera") : "", cam ? h("span.sp-key", {}, h("kbd", {}, S.input === "pad" ? "R-stick ▲▼" : "Scroll"), "Zoom") : "", canCall ? h("span.sp-key", {}, h("kbd", {}, SEE.words ? "Point" : S.input === "pad" ? "D-pad" : "1–9"), c.open ? "Call · " : "Change plan", c.open ? h("kbd", {}, g.go) : "", c.open ? c.go : "") : "");
+    el.hints.replaceChildren(h("span.sp-key", {}, h("kbd", {}, SPORT === "bowling" ? LINE_UP[S.input] : g.move), R.SPORT.move ?? "Move"), arm ? h("span.sp-key", {}, h("kbd", {}, "🙌"), arm) : "", chip("A", a.A), ...(SPORT === "bowling" ? [chip("C", a.C), chip("B", a.B)] : [chip("B", a.B), chip("THRU", a.THRU), chip("C", a.C), chip("SWITCH", a.SWITCH)]), chip("RUN", a.RUN), cam ? h("span.sp-key", {}, h("kbd", {}, S.input === "pad" ? "R3" : "V"), "Camera") : "", cam ? h("span.sp-key", {}, h("kbd", {}, S.input === "pad" ? "R-stick ▲▼" : "Scroll"), "Zoom") : "", canCall ? h("span.sp-key", {}, h("kbd", {}, SEE.words ? "Point" : S.input === "pad" ? "D-pad" : "1–9"), c.open ? "Call · " : "Change plan", c.open ? h("kbd", {}, g.go) : "", c.open ? c.go : "") : "");
   }
   for (const [k, b] of Object.entries(el.pad ?? {})) {
     const t = a[k], off = !t || t === NONE;
@@ -1123,6 +1129,7 @@ function input() {
     // (bowling: a tap never bowls, the meter must be held)
     if (SPORT === "bowling" && ha < R.METER.min && bowlReady()) (G.said = `Hold ${glyphs().A} to fill the meter, let go in the band`), (G.saidAt = performance.now());
   }
+  if (hands?.on) (k &= ~hands.mask), (ha = undefined), (G.down = 0); // (what your own arms do is no button's)
   if (steer) return { x: steer.x, z: steer.z, k, ...(ha != null ? { ha } : {}) };
   // the stick turned from the camera's view into the field's frame
   camera.getWorldDirection(look);
@@ -1142,7 +1149,7 @@ const INPUT_GAP_MS = 34; // (one input a server tick at most: under 30 a second,
 function sendInput() {
   const now = performance.now(), i = input();
   if (waiting?.ha != null && i.ha == null) i.ha = waiting.ha;
-  const changed = !sent || sent.k !== i.k || Math.abs(sent.x - i.x) > 0.08 || Math.abs(sent.z - i.z) > 0.08 || i.ha != null;
+  const changed = !sent || sent.k !== i.k || Math.abs(sent.x - i.x) > 0.08 || Math.abs(sent.z - i.z) > 0.08 || i.ha != null || hands?.ready;
   if (!changed && now - sentAt < 250) return;
   const backed = Boolean(net?.backed);
   if (backed || now - sentAt < INPUT_GAP_MS) {
@@ -1155,7 +1162,7 @@ function sendInput() {
   waiting = null;
   sent = i;
   sentAt = now;
-  send({ op: "in", ...i });
+  send({ op: "in", ...i, ...hands?.word() });
 }
 
 // --- the frame: the match, the camera -------------------------------------------------------------------------------
@@ -1164,13 +1171,25 @@ const GEAR_VR = { tennis: "racket", hockey: "stick", slugger: "bat" }[SPORT];
 SEE.page = {
   me() {
     const o = S.live && !S.over && !intro && S.idx >= 0 && !view?.replaying(FIELD) ? view?.drawnAt(FIELD, S.idx) : null;
-    return o && { x: o.position.x, y: o.position.y + 1.5, z: o.position.z, yaw: o.rotation.y + Math.PI, fixed: SPORT === "bowling", who: S.idx };
+    if (!o) return null;
+    // (at bat your athlete looks at the plate: from its eyes you look at the pitcher)
+    const bat = SPORT === "slugger" && S.snap?.bat === S.idx && S.snap.ph !== "switch", to = bat ? fieldToWorld(F, ...R.FIELD.mound) : null;
+    return { x: o.position.x, y: o.position.y + 1.5, z: o.position.z, yaw: to ? Math.atan2(o.position.x - to.x, o.position.z - to.z) : o.rotation.y + Math.PI, turn: bat ? "bat" : null, fixed: SPORT === "bowling", who: S.idx };
   },
   // (s: a serve or a pitch swung by arm is held as long as it's hard; not a swing of whoever waits for it)
   charge: () => ((S.snap?.ph === "serve" && S.snap.srv === mySide()) || (S.snap?.ph === "pitch" && S.snap.bat !== S.idx) ? 0.72 : 0),
-  gear: () => (GEAR_VR && S.live && !S.over && (SPORT !== "slugger" || S.snap?.bat === S.idx) ? { key: GEAR_VR, make: () => new THREE.Mesh(gearGeometry(GEAR_VR), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.4, side: THREE.DoubleSide })) } : null),
+  gear: () => (GEAR_VR && S.live && !S.over && (SPORT !== "slugger" || S.snap?.bat === S.idx) ? { key: GEAR_VR, roll: GEAR_VR === "racket" ? Math.PI / 2 : 0, make: () => new THREE.Mesh(gearGeometry(GEAR_VR), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.4, side: THREE.DoubleSide })) } : null),
 };
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), FOCUS = new THREE.Vector3();
+/** Played by hand, in VR (hands.js): made with the match's first picture of your hands. */
+let hands = null;
+SEE.page.hands = createHands.plays(SPORT) ? (dt, main, off) => {
+  if (!view || !S.live || S.over) return;
+  hands ??= createHands({ sport: SPORT, rules: R, field: FIELD, F, view, snd, base: () => (SPORT === "bowling" ? DECK_Y : 0.04), idx: () => S.idx, you: () => String(S.you), side: mySide, flush: () => S.room?.phase === "live" && sendInput() });
+  hands.step(dt, main, off);
+} : null;
+/** Your arms play this match (or will, once it's on). */
+const byHand = () => Boolean(SEE.on && SEE.arms && SEE.page.hands);
 let last = performance.now(), camOn = false, camKey = "";
 function frame(now) {
   requestAnimationFrame(frame);

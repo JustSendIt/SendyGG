@@ -10,7 +10,7 @@ export const CHOICES = {
   tilt: { label: "Look up and down", tip: "The right stick pushed up looks up, or down if you flip it; off, only your own head does", values: [["on", "On"], ["flip", "Flipped"], ["off", "Off"]] },
   tunnel: { label: "Comfort", tip: "Darkens the edges of your view while you move fast", values: [["low", "A little"], ["high", "More"], ["off", "Off"]] },
   hand: { label: "Main hand", tip: "The hand that aims, points and grabs", values: [["right", "Right"], ["left", "Left"]] },
-  arms: { label: "Use your arms", tip: "Swing your arm to hit, pull with the grips to climb", values: [["on", "On"], ["off", "Off"]] },
+  arms: { label: "Use your arms", tip: "Swing, toss, throw and bowl with your own arms; pull with the grips to climb", values: [["on", "On"], ["off", "Off"]] },
   lean: { label: "Lean to steer", tip: "Tilt your head to carve on skis, a board or a bike", values: [["off", "Off"], ["on", "On"]] },
 };
 

@@ -64,6 +64,7 @@
 .sp-gauge-bar { position: relative; height: 18px; border-radius: 9px; background: rgba(5, 6, 4, 0.7); border: 2px solid rgba(244, 246, 240, 0.6); overflow: hidden; }
 .sp-gauge-band { position: absolute; top: 0; bottom: 0; background: rgba(198, 240, 0, 0.35); border-left: 2px solid var(--lime); border-right: 2px solid var(--lime); }
 .sp-gauge-fill { position: absolute; left: 0; top: 3px; bottom: 3px; width: 0; border-radius: 6px; background: #ff7a3d; }
+.sp-gauge.said .sp-gauge-bar { display: none; }
 .sp-gauge.sweet .sp-gauge-fill { background: var(--lime); }
 /* soccer's shot meter: a horseshoe round your player (js/sports/main.js shotFrame): white fills it, its green band is the
    clean strike, its end is too much */

@@ -7,7 +7,7 @@ import { layoutOf } from "./map.js";
 import { CHOICES, VP, onPref, setPref } from "./prefs.js";
 import { opens, sayRows } from "./words.js";
 
-const SHOW = [["foot", "On foot"], ["fight", "Fighting"], ["guns", "Send Royale and its Arenas"], ["drive", "Bikes, ATVs, snowmobiles and jet skis"], ["car", "Driving a car"], ["board", "Skateboarding"], ["slope", "The Universe's snow"], ["swell", "The Universe's waves"], ["race", "Racing"], ["snow", "Skiing"], ["wave", "Surfing"], ["climb", "Climbing"], ["bat", "Tennis, volleyball, baseball"], ["sport", "Basketball, football, hockey"], ["soccer", "Soccer"], ["bowl", "Bowling"], ["swing", "Golf"]];
+const SHOW = [["foot", "On foot"], ["fight", "Fighting"], ["guns", "Send Royale and its Arenas"], ["drive", "Bikes, ATVs, snowmobiles and jet skis"], ["car", "Driving a car"], ["board", "Skateboarding"], ["slope", "The Universe's snow"], ["swell", "The Universe's waves"], ["race", "Racing"], ["snow", "Skiing"], ["wave", "Surfing"], ["climb", "Climbing"], ["racket", "Tennis"], ["plate", "Baseball"], ["bat", "Volleyball"], ["sport", "Basketball, football, hockey"], ["soccer", "Soccer"], ["bowl", "Bowling"], ["swing", "Golf"]];
 
 /** A layout's controls, as a list. */
 const controls = (L, hand = VP.hand) => h("dl.vr-ctl", ...sayRows(L, hand).flatMap(([k, v]) => [h("dt", k), h("dd", v)]));

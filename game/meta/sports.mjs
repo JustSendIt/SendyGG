@@ -41,6 +41,7 @@ import { CUPGAME, CUP_OFF, cupEmpty, cupIn, cupLate, cupNo, cupNpcs, cupOf, cupO
 import { gameTotal, scorecard } from "../public/js/meta/sports/rules/bowling.js";
 import { spanOf, spanStart } from "../public/js/results/rank.js";
 import { FRAMES, frameGate } from "./frames.mjs";
+import { createRewind, handOf } from "./sports-rewind.mjs";
 import { CODE_MISSES_TEXT, createCodeMisses, missKeys } from "./codemiss.mjs";
 import { CODE_WORDS, PARTY_LOCKED, isCode, makeCode, readCode } from "../public/js/partycode.js";
 
@@ -414,6 +415,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
   /** A player whose page is away: an NPC plays their place, which stays theirs (their name, their Sendling). */
   function standIn(R, pl) {
     const M = R.match, S = M.S, key = String(pl.id), h = S.humans.find((x) => x.key === key);
+    M.hands?.back.clear();
     if (h) M.bench.set(key, h);
     S.humans = S.humans.filter((x) => x.key !== key);
     for (const a of S.ath) if (a.key === key) a.human = false;
@@ -427,6 +429,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
     const M = R.match, S = M.S, key = String(pl.id), h = M.bench.get(key);
     if (!h) return;
     M.bench.delete(key);
+    M.hands?.back.clear();
     const own = S.ath.find((a) => a.key === key), taken = new Set(S.humans.map((x) => x.ath));
     for (const a of S.ath) if (a.key === key) a.human = true;
     const far = (a) => Math.hypot(a.x - own.x, a.z - own.z) + (a.role === "gk" ? 1000 : 0);
@@ -441,6 +444,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
   /** One who left mid-match: an NPC from the draft plays on in their place. */
   function npcTakesOver(R, pl) {
     const M = R.match, key = String(pl.id), S = M.S, theirs = S.ath.filter((a) => a.key === key);
+    M.hands?.back.clear();
     S.humans = S.humans.filter((h) => h.key !== key);
     M.bench.delete(key);
     const subs = draft.take(castKey(R), theirs.length);
@@ -541,7 +545,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
     return t < (R.goAt ?? 0);
   }
   // --- kept over a restart (keep.mjs) -----------------------------------------------------------------------------------
-  const NOT_KEPT = new Set(["ws", "room", "table", "buckets", "callsSent", "inputs"]);
+  const NOT_KEPT = new Set(["ws", "room", "table", "buckets", "callsSent", "inputs", "hands"]);
   /** Every room written to the save. */
   function save(t = clock()) {
     savedAt = t;
@@ -632,16 +636,17 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
       } else if (waits(R, t)) continue;
       if (R.phase === "live") {
         const M = R.match, rules = RULES[R.sport];
-        const ev = rules.step(M.S, M.inputs, TICK);
+        // (somebody plays by hand: their racket met the ball a moment ago here, so it's played from there: sports-rewind.mjs)
+        const H = M.hands, ev = H ? H.back.step(rules, M.inputs, TICK) : rules.step(M.S, M.inputs, TICK), over = H ? H.back.over() : M.S.over;
         for (const e of ev) if (e.e === "goal" || e.e === "score") barkOn(M.S, e);
         if (ev.length) M.events.push(...ev.filter((e) => KEEP.has(e.e)));
         if (ticks % SPORTS.snapEvery === 0 && !M.S.over) sendCalls(R);
-        if (ticks % SPORTS.snapEvery === 0 || M.S.over) {
+        if (ticks % SPORTS.snapEvery === 0 || over) {
           const line = ticks % 15 === 0 || M.events.length ? rules.result(M.S).line : undefined;
-          const msg = JSON.stringify({ op: "snap", s: rules.snap(M.S), ...(line ? { line } : {}), ...(M.events.length ? { ev: M.events.splice(0) } : {}) });
+          const msg = JSON.stringify({ op: "snap", s: rules.snap(M.S), ...(line ? { line } : {}), ...(M.events.length ? { ev: M.events.splice(0) } : {}), ...(H ? { vr: { t: Math.round(M.S.t * 1000) / 1000, mv: H.moves } } : {}) });
           for (const p of R.members) send(p, msg);
         }
-        if (M.S.over || cupLate(R, t)) finish(R);
+        if (over || cupLate(R, t)) finish(R);
       } else if (R.phase === "over" && t - R.overAt > SPORTS.overMs) {
         if (R.solo) {
           for (const p of [...R.members]) leave(p), send(p, { op: "room", room: null, you: p.id });
@@ -704,7 +709,15 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
     if (m.op === "in") {
       if (!bucket(pl, "in", SPORTS.inPerSec)) return;
       const M = pl.room?.match;
-      if (M?.players.has(pl)) M.inputs[String(pl.id)] = { x: clampN(m.x), z: clampN(m.z), k: (m.k | 0) & 63, ...(Number.isFinite(m.ha) ? { ha: Math.max(0, Math.min(10, m.ha)) } : {}) };
+      if (!M?.players.has(pl)) return;
+      const key = String(pl.id), hand = handOf(m), was = M.inputs[key]?.m;
+      M.inputs[key] = { x: clampN(m.x), z: clampN(m.z), k: (m.k | 0) & 63, ...(Number.isFinite(m.ha) ? { ha: Math.max(0, Math.min(10, m.ha)) } : {}) };
+      if (!hand) return;
+      // (by hand, in VR: a move waits for the tick that plays it, whatever comes after it)
+      const H = (M.hands ??= { back: createRewind(M.S, { random }), moves: {} }), move = hand.m && hand.m.n > (H.moves[key] ?? 0) ? hand.m : null;
+      if (move) H.moves[key] = move.n;
+      Object.assign(M.inputs[key], { hv: hand.hv }, move ?? was ? { m: move ?? was } : null);
+      if (hand.at !== null) H.back.lag(hand.at);
       return;
     }
     if (!bucket(pl, "ops", SPORTS.opsPerSec)) return say(pl, "One thing at a time.");
@@ -765,6 +778,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
         if (!M || R.phase !== "live" || !rules.call || !M.players.has(pl)) return;
         const caller = callerOf(R, pl.side);
         if (caller !== pl) return say(pl, caller ? `${caller.name} calls your side's plays.` : "NPCs call your side's plays.");
+        M.hands?.back.clear();
         if (rules.call(M.S, pl.side, String(m.kind ?? "").slice(0, 12), String(m.id ?? "").slice(0, 16))) sendCalls(R, true);
         return;
       }

@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { toast } from "../ui.js";
 import { createActs, modeOf, pressKey } from "./acts.js";
 import { createArms, createSqueeze, createTap } from "./arms.js";
+import { createMotion } from "./motion.js";
 import { createDrawer, fit, isFit, prepare, woken } from "./draw.js";
 import { createFloats } from "./floats.js";
 import { headset } from "../meta/perf.js";
@@ -143,6 +144,7 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
     floats: createFloats(),
     arms: createArms(),
     squeeze: createSqueeze(),
+    motion: { left: createMotion("left"), right: createMotion("right") },
     taps: [createTap(), createTap()], // (golf's grips: the main hand's, the other's)
     turn: createTurn(),
     tip: createTurn({ rate: 2 }),
@@ -519,6 +521,8 @@ function act(t, dt, frame) {
   S.mode = SEE.world ? modeOf(SEE.world) : null;
   S.play = playing();
   const name = S.screen.menu || S.acts.isOpen ? "menu" : S.play, L = layoutOf(name, VP), aiming = Boolean(L.aims), eyes = VP.view === "eyes";
+  SEE.arms = eyes && VP.arms === "on";
+  const arms = SEE.arms && SEE.page?.hands && !SEE.world ? null : VP.arms === "on" ? L.arms : null; // (a sport played by hand reads them itself: byHand)
   if (name !== S.layout) {
     S.layout = name;
     S.arms.reset();
@@ -534,13 +538,13 @@ function act(t, dt, frame) {
   if (open) pulse(main, 0.6), S.acts.toggle(S.mode, S.play, naming());
   // the pad: your thumbs and fingers, your arms, your lean
   pinchStick(off);
-  const add = S.arms.update(dt, [inBody(main), inBody(off)], VP.arms === "on" ? L.arms : null, { hit: L.hit, line: SEE.page?.line ?? 0, charge: SEE.page?.charge?.() ?? 0 });
+  const add = S.arms.update(dt, [inBody(main), inBody(off)], arms, { hit: L.hit, line: SEE.page?.line ?? 0, charge: SEE.page?.charge?.() ?? 0 });
   if (add.hit != null && !S.hitWas) pulse(main, 0.35 + add.power * 0.5, 40);
   // (an arm that swings still points up and back as it's noticed: the blow goes where you look, not where the hand does)
   S.look = add.hit != null && !S.hitWas && L.arms === "swing" ? 0.3 : Math.max(0, S.look - dt);
   S.hitWas = add.hit != null;
   const as = [main.trigger, main.grip, off.grip]; // (as your hands have them: they're drawn so)
-  if (L.arms === "swing" && VP.arms === "on") {
+  if (arms === "swing") {
     const q = S.squeeze(dt, main.trigger > 0.5 && !main.ui, add.hit != null);
     if (q.spent) main.trigger = 0;
     add.hit = q.hit ? L.hit : null;
@@ -623,6 +627,7 @@ function act(t, dt, frame) {
   aimNow(main);
   SEE.held?.position.add(WAS.subVectors(GUN.p, WAS)); // (you moved in the game's frame: your gun with you)
   see();
+  byHand(dt, name, main, off);
   // your hands, the names over people, where you aim
   const show = S.age > 0.5;
   S.hands.place("left", S.left, dt, show), S.hands.place("right", S.right, dt, show);
@@ -635,6 +640,18 @@ function act(t, dt, frame) {
   S.floats.update();
   S.visor.update(S.gap, view.kind === "ride" || view.kind === "you" ? view.rush : view.rush * 0.6, VP.tunnel);
   return E;
+}
+
+/** A sport played by hand (sports/hands.js): both of yours, as the picture they're drawn in has them. */
+function byHand(dt, name, main, off) {
+  const M = S.motion;
+  if (!SEE.arms || !SEE.eyes || SEE.world || name === "menu" || !SEE.page?.hands) return M.left.reset(), M.right.reset();
+  const two = [main, off].map((h) => {
+    const m = M[h.side].step(dt, h, S.view.rig);
+    m.buzz = (k, ms) => pulse(h, k, ms);
+    return m;
+  });
+  SEE.page.hands(dt, two[0], two[1]);
 }
 
 /** Whether something may be right at your eyes: a gun, your own hands, the rock you climb, what you lean up to. (And a second more.) */
@@ -700,7 +717,7 @@ function wear(w, name, main) {
   if (mine) {
     for (const side of mine.both ? ["left", "right"] : [main.side]) {
       const g = new THREE.Group(), o = mine.make();
-      (o.position.y = -0.09), (g.rotation.x = -Math.PI / 2);
+      (o.position.y = -0.09), (o.rotation.y = mine.roll ?? 0), (g.rotation.x = -Math.PI / 2);
       S.hands.hold(side, g.add(o));
     }
   } else if (key) {
@@ -729,7 +746,7 @@ function stop() {
   S = null;
   SEE.on = SEE.room = headset.on = false;
   SEE.cam = SEE.gun = SEE.held = SEE.words = HANDS.words = null;
-  SEE.eyes = false;
+  SEE.eyes = SEE.arms = false;
   SEE.who = -1;
   document.documentElement.classList.remove("in-vr", "vr-menu", "vr-busy");
   for (const u of s.undo.reverse()) {

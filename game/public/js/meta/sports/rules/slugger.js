@@ -8,8 +8,13 @@
 // B bunts. Pitching (the fielding side's first human), the stick picks the spot, then A throws a fastball (hold for
 // pace), B a curve, C a changeup. Fielding and running are the NPCs' (Wii-style): they read the ball, chase it, catch
 // it by level, throw to where they can beat the runner, and run as far as is safe.
+//
+// By hand (VR, hand.js): the bat is where your arms have it, and a pitch is thrown. What the ball does off the wood is
+// where it was met along the bat, how fast that was going and which way (offBat); a hard swing that meets nothing is a
+// strike. Pitches to a bat in the hand take a third longer to get there: a headset shows them that much later.
 import { A, B, C, G, athlete, clamp, gauss, goalOdds, len, levelOf, r2, readInput, roster, seek, moveAthlete, shown } from "../core.js";
 import { mulberry } from "./goalgame.js";
+import { near, sent, size as speedOf } from "./hand.js";
 
 export const SPORT = {
   id: "slugger", name: "Send Slugger", emoji: "⚾", sizes: [4, 9], real: 9, minutes: 14, draws: true, turns: true,
@@ -76,8 +81,10 @@ export function setPitch(S) {
   const bench = S.ath.filter((a) => a.side === batting(S) && !onBase.has(a.i));
   bench.forEach((a, k) => at(a, [(a.side ? 1 : -1) * (20 + k * 0.9), -48]));
   const bat = batterOf(S);
-  at(bat, [0.7, HOME[1]]); // (a right-handed batter: in the box on the third-base side, facing the plate)
-  bat.ry = -Math.PI / 2;
+  // (a right-handed batter: in the box on the third-base side, facing the plate; one with a bat in their left hand, across it)
+  const box = bat.hv === 2 ? -1 : 1;
+  at(bat, [box * (bat.hv ? 0.86 : 0.7), HOME[1]]);
+  bat.ry = (-box * Math.PI) / 2;
   for (const r of S.runners) at(S.ath[r.ath], BASES[r.base]);
   S.ph = "pitch";
   S.timer = 1.2;
@@ -137,16 +144,16 @@ function walk(S) {
 }
 
 // --- the pitch ----------------------------------------------------------------------------------------------------
-function throwPitch(S, kind, power, aim) {
+function throwPitch(S, kind, power, aim, hand = null) {
   const lv = pitcherOf(S).lvl, v = kind === "fast" ? 21 + 7 * clamp(power, 0, 1.1) : kind === "curve" ? 19 : 16.5;
   const strikeWant = aim ?? [(S.rnd() - 0.5) * 0.5, 0.55 + S.rnd() * 0.5];
   const x = strikeWant[0] + gauss(S.rnd) * (lv.aim * 0.9 + 0.03), y = strikeWant[1] + gauss(S.rnd) * (lv.aim * 0.7 + 0.03);
-  const from = [MOUND[0] + 0.2, 1.8, MOUND[1] - 0.8], to = [x, y, HOME[1]], d = from[2] - to[2], T = Math.abs(d) / v;
-  S.pitch = { kind, from, to, T, t0: S.t, brk: kind === "curve" ? (S.rnd() < 0.5 ? -1 : 1) * 0.45 : 0, drop: kind === "change" ? 0.15 : 0, strike: Math.abs(x) <= FIELD.zone.x && y >= FIELD.zone.y0 && y <= FIELD.zone.y1 };
+  const from = hand?.b ?? [MOUND[0] + 0.2, 1.8, MOUND[1] - 0.8], to = [x, y, HOME[1]], d = from[2] - to[2], T = (Math.abs(d) / v) * (batterOf(S).hv ? 1.33 : 1);
+  S.pitch = { kind, from, to, T, t0: S.t, brk: kind === "curve" ? (hand ? Math.sign(hand.w) || 1 : S.rnd() < 0.5 ? -1 : 1) * 0.45 : 0, drop: kind === "change" ? 0.15 : 0, strike: Math.abs(x) <= FIELD.zone.x && y >= FIELD.zone.y0 && y <= FIELD.zone.y1 };
   S.ph = "flight";
   pitcherOf(S).anim = 8;
   pitcherOf(S).act = 0.5;
-  S.events.push({ e: "pitch", kind, speed: Math.round(v * 3.6) });
+  S.events.push({ e: "pitch", kind, speed: Math.round(v * 3.6), ...(hand ? { hand: true, by: pitcherOf(S).i } : {}) });
   // an NPC at the plate makes up its mind now: swing at strikes (by level), chase some balls
   const bat = batterOf(S);
   if (!bat.human) {
@@ -193,6 +200,53 @@ function endPitch(S) {
   S.timer = 1.2;
 }
 
+// --- by hand ------------------------------------------------------------------------------------------------------
+/** The bat as it's held, m from the middle of the hand: where its barrel starts, its sweetest spot, its end; how fast a ball ever leaves it. */
+export const BAT = { from: 0.18, sweet: 0.58, end: 0.76, hot: 46 };
+/**
+ * A pitch at `v` met by a bat: at `along` m from the hand, that part of it going at `r`, the ball `over` m above the wood's
+ * middle. A bat gives back about a fifth of the pitch at its sweet spot and takes some away at its ends; the swing gives
+ * the rest. Under the ball sends it up, over it drives it into the ground.
+ */
+export function offBat(v, r, along, over) {
+  const fast = speedOf(r), q = clamp(0.22 - 1.5 * Math.abs(along - BAT.sweet) ** 1.3, -0.12, 0.22), good = clamp((q + 0.12) / 0.34, 0, 1);
+  if (fast < 3) {
+    // (barely moving: a bunt)
+    const s = 5 + fast, side = clamp((r[0] / 3) * 0.5, -0.6, 0.6);
+    return { v: [Math.sin(side) * s, -0.6, Math.cos(side) * s], q: 0.3, bunt: true };
+  }
+  const exit = Math.min(BAT.hot, q * speedOf(v) + (1 + q) * fast * 1.55), flat = Math.hypot(r[0], r[2]) || 1;
+  const way = Math.atan2(r[0], r[2]), lift = clamp(Math.atan2(r[1], flat) * 0.6 + clamp(over / 0.13, -1, 1) * 0.55 + 0.14, -0.7, 1.25);
+  // (a swing that comes round the plate the right way; one a little early or late is pulled or pushed, as it would be)
+  const spray = Math.abs(way) < 1.9 ? way * 0.72 : way, h = Math.cos(lift) * exit;
+  return { v: [Math.sin(spray) * h, Math.sin(lift) * exit, Math.cos(spray) * h], q: good, bunt: false };
+}
+/** A pitch as it left the hand, at `v` (m/s) from b, its wrist turning at `w` (rad/s): { kind, power, aim }. A straight throw is a strike. */
+export function offHand(b, v, w) {
+  const fast = speedOf(v), flat = Math.hypot(v[0], v[2]) || 1, kind = Math.abs(w) > 9 ? "curve" : fast < 4.2 ? "change" : "fast";
+  const off = Math.atan2(v[0], -v[2]) - Math.atan2(-b[0], b[2] - HOME[1]), up = Math.atan2(v[1], flat);
+  return { kind, power: clamp((fast - 3) / 5, 0, 1.1), aim: [clamp(off * 1.15, -0.75, 0.75), clamp(0.82 + (up - 0.05) * 1.1, 0.15, 1.9)] };
+}
+function byHand(S, a, m) {
+  if (m.s === "pitch") {
+    if (S.ph !== "pitch" || S.timer > 0.2 || pitcherOf(S) !== a || Math.hypot(m.b[0] - a.x, m.b[2] - a.z) > 3) return;
+    const { kind, power, aim } = offHand(m.b, m.v, m.w);
+    return throwPitch(S, kind, power, aim, m);
+  }
+  if (S.ph !== "flight" || S.swung || batterOf(S) !== a) return;
+  if (m.s === "miss") {
+    if (Math.abs(S.t - S.pitch.t0 - S.pitch.T) < 0.5) (S.swung = true), (a.anim = 7), (a.act = 0.5), S.events.push({ e: "swingMiss", hand: true }), strike(S, false);
+    return;
+  }
+  if ((m.s !== "hit" && m.s !== "bunt") || Math.abs(S.ball.z - HOME[1]) > 2.4 || !near(a, S.ball, m.b, 2.4)) return;
+  S.swung = true;
+  S.bunted = m.s === "bunt";
+  a.anim = S.bunted ? 9 : 7;
+  a.act = 0.5;
+  sent(S.ball, m, BAT.hot);
+  met(S, a, clamp(m.w, 0, 1), S.bunted, true);
+}
+
 // --- the batted ball ----------------------------------------------------------------------------------------------
 function contact(S, bat, q, err, bunt, aimX) {
   const exit = bunt ? 6 + S.rnd() * 3 : 17 + 25 * q + S.rnd() * 3 + (STANCES[S.gp[bat.side].bat]?.pop ?? 0) * q;
@@ -203,9 +257,13 @@ function contact(S, bat, q, err, bunt, aimX) {
   const spray = clamp(-err * 6 + (aimX ?? 0) * 0.35 + gauss(S.rnd) * 0.22, -1.2, 1.2) * 0.75;
   const h = Math.cos(launch) * exit;
   Object.assign(S.ball, { x: 0, y: 0.9, z: HOME[1] + 0.6, vx: Math.sin(spray) * h, vy: Math.sin(launch) * exit, vz: Math.cos(spray) * h });
+  met(S, bat, q, bunt);
+}
+/** The ball's off the bat: it's in play. */
+function met(S, bat, q, bunt, hand) {
   S.ph = "play";
   S.play = { air: true, landed: false, holder: -1, thrown: null, t0: S.t, foulCheck: true, hit: true };
-  S.events.push({ e: "contact", q: r2(q), bunt });
+  S.events.push({ e: "contact", q: r2(q), bunt, ...(hand ? { hand, by: bat.i } : {}) });
   // runners: the batter runs to first; forced runners run; others hold on a fly, go on a grounder past the infield
   S.runners.push({ ath: bat.i, base: 0, to: 1, batter: true });
   orderRunners(S);
@@ -434,13 +492,15 @@ function runStep(S, dt) {
 // --- people -------------------------------------------------------------------------------------------------------
 function humanStep(S, h, raw, dt) {
   const a = S.ath[h.ath], inp = readInput(h, raw, dt);
+  a.hv = raw?.hv ?? 0;
+  if (raw?.m) byHand(S, a, raw.m);
   if (S.ph === "pitch" && a.side === fielding(S) && S.humans.find((x) => x.side === fielding(S)) === h && S.timer <= 0) {
     S.waitT += dt;
     const aim = [clamp(inp.x, -1, 1) * 0.45, clamp(0.8 + inp.z * 0.45, 0.3, 1.35)];
     if (inp.up & A) return throwPitch(S, "fast", inp.held[A] / 0.8, aim);
     if (inp.down & B) return throwPitch(S, "curve", 0, aim);
     if (inp.down & C) return throwPitch(S, "change", 0, aim);
-    if (S.waitT > 12) return throwPitch(S, "fast", 0.6, null);
+    if (S.waitT > (a.hv ? 25 : 12)) return throwPitch(S, "fast", 0.6, null);
   }
   if (S.ph === "flight" && batterOf(S) === a) {
     if (inp.down & A) swing(S, false, inp.x);
@@ -500,7 +560,7 @@ export function step(S, inputs = {}, dt) {
       const small = STANCES[S.gp[batting(S)].bat]?.bunt ?? 0;
       swing(S, S.rnd() < 0.03 || (S.runners.length > 0 && S.strikes < 2 && S.rnd() < small), aimX);
     }
-    if (S.ph === "flight" && S.t > S.pitch.t0 + S.pitch.T + 0.15) {
+    if (S.ph === "flight" && S.t > S.pitch.t0 + S.pitch.T + (batterOf(S).hv ? 0.3 : 0.15)) {
       // past the plate untouched: a ball or a strike, called; one into the batter (he stands at x +0.7) puts him on first
       const [hx, hy] = S.pitch.to;
       if (!S.swung && hx > 0.6 && hy > 0.3 && hy < 1.6) S.events.push({ e: "hbp" }), walk(S), endPitch(S);

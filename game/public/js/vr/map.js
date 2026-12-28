@@ -72,7 +72,7 @@ export const LAYOUTS = {
   sport: { ...FACE, RT: 0, RG: 5, LT: 2, LG: 1, rs: "turn", say: { RT: "The main move", LT: "The second move", LG: "The third move", RG: "Run", A: "The main move", X: "The second move", B: "The third move", Y: "Ready" } },
   bat: { ...FACE, RT: 0, RG: 5, LT: 2, LG: 1, rs: "turn", arms: "swing", hit: 0, say: { RT: "Swing (or swing your arm)", LT: "The second move", LG: "The third move", RG: "Run", Y: "Ready" } },
   soccer: { ...FACE, RT: 1, RG: 5, LT: 0, LG: 4, rs: "turn", say: { RT: "Shoot (hold), or tackle", LT: "Pass", RG: "Sprint", LG: "Next player", A: "Pass", B: "Shoot", X: "Lob", Y: "Ball into space", L3: "Zoom", R3: "The next camera" } },
-  bowl: { ...FACE, sides: true, RT: 0, RG: 2, LT: 0, LG: 1, rs: "turn", say: { RT: "Hold for power, let go to bowl", LG: "Aim left", RG: "Aim right", LS: "Line up, and spin" } },
+  bowl: { ...FACE, sides: true, RT: 0, RG: 2, LT: 0, LG: 1, rs: "turn", say: { RT: "Hold for power, let go to bowl", LG: "Aim left", RG: "Aim right", LS: "Line up, and spin" }, byHand: { arm: "Squeeze, swing the ball back and through, let go", LS: "Line up" } },
   putt: { ...FACE, sides: true, RT: 0, RG: 1, LT: 0, LG: 2, rs: "turn", say: { RT: "Hold for the stroke, let go to putt", LG: "Aim left", RG: "Aim right", LS: "Aim" } },
   golf: { A: 0, X: 2, Y: 9, B: null, L3: null, R3: null, RT: 0, RG: 5, LT: 2, LG: 4, rs: "look", turn: true, say: { RT: "Swing, as the meter says", A: "The same", LS: "Aim", LG: "A longer club, as you let go", RG: "A shorter club, as you let go", X: "The caddy", Y: "The scorecard" } },
   // (golf with the pulled swing: the trigger is your grip on the club, not the meter's press)
@@ -82,6 +82,9 @@ export const LAYOUTS = {
   wave: { ...FACE, RT: 7, RG: 5, LT: 6, LG: 5, rs: "turn", lean: true, say: { RT: "Paddle, then pump", LT: "Stall", A: "Stand up, and launch", RG: "Grab the rail", LG: "Grab the rail", B: "Let this wave go", LS: "Carve" } },
   menu: { A: null, B: null, X: null, Y: null, L3: null, R3: null, RT: null, RG: null, LT: null, LG: null, rs: "turn", up: true, say: { RT: "Press what you point at", B: "Back", LS: "Scroll" } },
 };
+// (byHand: what a sport your own arms play is told as, from your own eyes: sports/hands.js)
+LAYOUTS.racket = { ...LAYOUTS.bat, byHand: { arm: "Swing at the ball. To serve: squeeze, toss it up, hit it", LS: "Move", RG: "Run", Y: "Ready" } };
+LAYOUTS.plate = { ...LAYOUTS.bat, byHand: { arm: "Swing your bat. To pitch: squeeze, throw, let go", LS: "Run", RG: "Run", Y: "Ready" } };
 const less = (say, k, more) => ({ ...Object.fromEntries(Object.entries(say).filter(([n]) => n !== k)), ...more });
 LAYOUTS.arena = { ...LAYOUTS.guns, L3: FACE.L3, R3: FACE.R3, say: less(less(LAYOUTS.guns.say, "L3"), "R3") };
 LAYOUTS.land = { ...LAYOUTS.fight, L3: null, say: less(LAYOUTS.fight.say, "L3") };
@@ -89,17 +92,18 @@ LAYOUTS.realm = { ...LAYOUTS.land, Y: null, say: less(LAYOUTS.land.say, "Y") };
 const made = new Map();
 /**
  * A layout as you have it: with your left hand as the main one, "left" and "right" stay on the hands of that side (sides);
- * with your arms off, the stick climbs and nothing asks you to swing.
+ * with your arms off, the stick climbs and nothing asks you to swing; a sport your arms play says so, from your own eyes.
  */
-export function layoutOf(name, { hand = "right", arms = "on" } = {}) {
-  const L = LAYOUTS[name], swap = hand === "left" && L?.sides, still = arms === "off" && L?.arms;
-  if (!swap && !still) return L;
-  const key = `${name}|${swap}|${still}`;
+export function layoutOf(name, { hand = "right", arms = "on", view = null } = {}) {
+  const L = LAYOUTS[name], swap = hand === "left" && L?.sides, still = arms === "off" && L?.arms, own = arms === "on" && view === "eyes" && L?.byHand;
+  if (!swap && !still && !own) return L;
+  const key = `${name}|${swap}|${still}|${Boolean(own)}`;
   if (made.has(key)) return made.get(key);
   let to = { ...L };
   if (swap) to = { ...to, RG: L.LG, LG: L.RG, say: { ...L.say, RG: L.say.LG, LG: L.say.RG } };
   if (still === "pull") to = { ...to, arms: null, say: { LS: "Climb", ...less(less(L.say, "grips"), "LS") } };
   else if (still) to = { ...to, arms: null, say: Object.fromEntries(Object.entries(to.say).map(([k, v]) => [k, v.replace(/ \(or swing your arm\)$/, "")])) };
+  if (own) to = { ...to, say: L.byHand };
   made.set(key, to);
   return to;
 }
@@ -108,7 +112,7 @@ export const HELD = new Set(["board", "climb"]);
 /** A game's own page → its layout (the sports by their page's name). */
 export const PAGE_LAYOUT = {
   golf: "golf", racing: "race", skiing: "snow", surfing: "wave", climbing: "wall", tournaments: "menu",
-  tennis: "bat", baseball: "bat", volleyball: "bat", soccer: "soccer", bowling: "bowl", minigolf: "putt", putting: "putt",
+  tennis: "racket", baseball: "plate", volleyball: "bat", soccer: "soccer", bowling: "bowl", minigolf: "putt", putting: "putt",
   basketball: "sport", football: "sport", hockey: "sport",
 };
 /** The Universe's modes (meta/bindings.js ids) → their layout. */

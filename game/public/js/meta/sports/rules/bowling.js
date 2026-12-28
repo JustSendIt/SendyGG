@@ -13,6 +13,9 @@
 // rolls the ball. The shot clock: CLOCK s from when the deck's set; at 0 the ball's bowled for you at a steady pace.
 // NPCs aim at the pocket (or the pins left), release in the band and miss, or foul, by their level.
 //
+// By hand (VR): you stand at the line with the ball in your hand, swing it back and through and let go. Your swing's speed
+// is the ball's, its line your aim, the turn of your wrist the spin (offSwing).
+//
 // The scorecard is the real one (scorecard(rolls, flags)): X a strike, / a spare, - a miss, F a foul, a split's count
 // ringed, the strike and spare bonuses counted the standard way, a running total under each frame.
 import { A, B, C, athlete, clamp, gauss, len, levelOf, marginP, r2, readInput, roster, shown } from "../core.js";
@@ -79,6 +82,23 @@ export function isSplit(up) {
   return seen.size < left.length;
 }
 
+// --- by hand --------------------------------------------------------------------------------------------------------
+/** Where somebody who bowls by hand stands (m along the lane), and the slowest swing that lets a ball go (m/s). */
+export const AT_LINE = LANE.foul - 0.5, LET_GO = 1.4;
+/** A ball let go of at b, the hand going at `v` (m/s) and its wrist turning at `w` (rad/s): { x, ang, speed, spin }. */
+export function offSwing(b, v, w) {
+  // (a real lane is out by a degree and a half: a hand in a headset is out by ten. So a fifth of your line's error counts)
+  return { x: clamp(b[0], -0.45, 0.45), ang: clamp(Math.atan2(v[0], Math.max(0.3, v[2])) * 0.2, -AIM.max * 1.25, AIM.max * 1.25), speed: speedOf((Math.hypot(v[0], v[1], v[2]) - LET_GO) / 4.6), spin: clamp(w / 11, -1, 1) };
+}
+function byHand(S, a, m) {
+  if (m.s !== "bowl" || !(m.v[2] > LET_GO * 0.7)) return;
+  const { x, ang, speed, spin } = offSwing(m.b, m.v, m.w);
+  S.aim = { x, ang };
+  S.rel = { power: clamp((speed - 6.2) / 3.2, 0, 1), spin, foul: false, by: a.i };
+  a.x = x;
+  away(S, a, speed, ang, spin, true);
+}
+
 export function create({ size = 1, level = "pro", sides = [[], []], seed = 1 } = {}) {
   size = clamp(size | 0, 1, 4);
   const lvl = levelOf(level), places = roster(sides, size, level);
@@ -109,7 +129,7 @@ function seat(S) {
   // the bowler at the approach, the rest on the bench behind
   const cur = bowler(S);
   S.ath.forEach((a, k) => {
-    if (a === cur) (a.x = S.aim.x), (a.z = STANCE), (a.ry = 0), (a.anim = 0);
+    if (a === cur) (a.x = S.aim.x), (a.z = a.hv ? AT_LINE : STANCE), (a.ry = 0), (a.anim = 0);
     else (a.x = ((k % 8) - 3.5) * 0.5), (a.z = LANE.foul - 7.1), (a.ry = 0), (a.anim = 0); // by the settee, behind the camera
   });
   Object.assign(S.ball, { x: S.aim.x + 0.22, y: 0.62, z: STANCE + 0.15, vx: 0, vz: 0, spin: 0, gutter: false });
@@ -125,15 +145,20 @@ function release(S, a, power, spin, foul = false) {
   a.anim = 0;
 }
 function bowl(S, a) {
-  const { power, spin, foul } = S.rel, lv = a.lvl, k = scatterOf(power);
+  const { power, spin } = S.rel, lv = a.lvl, k = scatterOf(power);
   const sp = speedOf(clamp(power + gauss(S.rnd) * lv.power * 0.5 * k, 0, 1.05));
   const ang = S.aim.ang + gauss(S.rnd) * lv.aim * 0.06 * k;
-  Object.assign(S.ball, { x: S.aim.x, y: LANE.ballR, z: LANE.foul + 0.1, vx: Math.sin(ang) * sp, vz: Math.cos(ang) * sp, spin: clamp(spin + gauss(S.rnd) * lv.aim * 0.4 * k, -1, 1), gutter: false });
+  away(S, a, sp, ang, clamp(spin + gauss(S.rnd) * lv.aim * 0.4 * k, -1, 1));
+}
+/** The ball's off the hand, down the lane. */
+function away(S, a, sp, ang, spin, hand) {
+  const { power, foul } = S.rel;
+  Object.assign(S.ball, { x: S.aim.x, y: LANE.ballR, z: LANE.foul + 0.1, vx: Math.sin(ang) * sp, vz: Math.cos(ang) * sp, spin, gutter: false });
   S.ph = "roll";
   S.timer = 0;
   a.anim = 7;
   a.act = 0.8;
-  S.events.push({ e: "bowl", by: a.i, speed: r2(sp), power: r2(power) });
+  S.events.push({ e: "bowl", by: a.i, speed: r2(sp), power: r2(power), ...(hand ? { hand } : {}) });
   if (foul) S.events.push({ e: "foul", by: a.i });
 }
 function physics(S, dt) {
@@ -362,10 +387,13 @@ function npcAim(S, a) {
   return { power: 0.8, spin: 0 };
 }
 function humanStep(S, h, raw, dt) {
-  const a = S.ath[h.ath], inp = readInput(h, raw, dt);
+  const a = S.ath[h.ath], inp = readInput(h, raw, dt), stood = a.hv;
+  a.hv = raw?.hv ?? 0;
+  if (a.hv !== (stood ?? 0) && S.ph === "aim" && bowler(S) === a) a.z = a.hv ? AT_LINE : STANCE;
   // (the meter starts when it's your ball: a press held before then counts from now)
   if (S.ph !== "aim" || bowler(S) !== a || S.timer > 0) return void (h.hold[A] = 0);
   S.waitT = (S.waitT ?? 0) + dt;
+  if (raw?.m) return byHand(S, a, raw.m);
   const held = inp.k & A ? inp.held[A] + dt : inp.up & A ? inp.held[A] : 0;
   // held on past full: you run out of approach and slide over the line
   if (inp.k & A && meterOf(held).zone === "foul") return release(S, a, 1, a.spinIn ?? 0, true), (a.spinIn = 0);

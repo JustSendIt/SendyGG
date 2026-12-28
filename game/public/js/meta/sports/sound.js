@@ -309,7 +309,7 @@ export function createSportsSound({ sport, view, field, stadium: ST }) {
         const [name, full] = TOUCH[sport] ?? TOUCH.soccer;
         const carried = sport === "football" || (sport === "slugger" && b[1] > 0.5 && sp < 1);
         // a touch: the ball took off (or changed course hard) near the ground or a player, not just carried along
-        if (!carried && dv > 3.5 && sp > 2.5 && now - lastEvt > 0.12 && sport !== "hoops" && sport !== "bowling") play(name, ballAt(s), { k: Math.min(1, sp / full) });
+        if (!carried && now > quiet && dv > 3.5 && sp > 2.5 && now - lastEvt > 0.12 && sport !== "hoops" && sport !== "bowling") play(name, ballAt(s), { k: Math.min(1, sp / full) });
         // a bounce: coming down, now going up, near the ground (a dribble, a tennis bounce, a puck off the ice)
         if (prev.v[1] < -1.5 && v[1] > 0.4 && b[1] < 0.9) play("spBounce", ballAt(s), { k: Math.min(1, -prev.v[1] / 9), hi: sport === "tennis" ? 1.7 : sport === "hoops" ? 0.9 : 1.2 });
       }
@@ -494,9 +494,15 @@ export function createSportsSound({ sport, view, field, stadium: ST }) {
     nextOrgan -= dt;
     if (nextOrgan <= 0 && tension > 0.6) (nextOrgan = rand(25, 45)), play("spOrgan", pa, { ref: 30, secs: 3 });
   }
+  /** The ball off your own hands (VR): heard now, where they are; the same one in the snapshots a moment later isn't heard twice. */
+  let quiet = 0;
+  function mine(name, at, k) {
+    quiet = performance.now() / 1000 + 0.7;
+    if (name) play(name, { x: at.x, y: at.y, z: at.z }, { k });
+  }
   function stop() {
     for (const s of stands) s.bed.stop();
     snapNow = prev = null;
   }
-  return { push, events, update, stop, reset: () => ((snapNow = prev = null), (tension = 0)) };
+  return { push, events, mine, update, stop, reset: () => ((snapNow = prev = null), (tension = 0)) };
 }
