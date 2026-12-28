@@ -69,7 +69,7 @@ export function createOrbit({ meta, scene, map, light, haze, low = false }) {
   // the Moon: across the sky from the sun, a little over the world's edge
   const moon = new THREE.Vector3((-sun.x / flat) * 0.9 + (sun.z / flat) * 0.5, 0.16, (-sun.z / flat) * 0.9 - (sun.x / flat) * 0.5).normalize();
   const U = { uK: { value: 0 }, uUp: { value: 1500 }, uFrom: { value: BEND.from }, uR: { value: BEND.r }, uC: { value: new THREE.Vector2() }, uSun: { value: sun }, uMoon: { value: moon }, uAir: { value: air } };
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({ name: "royale-space", defines, uniforms: U, side: THREE.BackSide, transparent: true, depthWrite: false, toneMapped: false, vertexShader: "varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: SPACE }));
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({ name: "royale-space", defines, uniforms: U, side: THREE.BackSide, transparent: true, depthWrite: false, toneMapped: false, vertexShader: "varying vec3 vDir; void main() { vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }", fragmentShader: SPACE }));
   dome.scale.setScalar(34000);
   dome.renderOrder = -5; // (behind everything see-through: the sea, the glass)
   // the weather: one sheet round the island, bent as the sea is

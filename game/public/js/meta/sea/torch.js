@@ -25,7 +25,7 @@ export const TORCH = {
  * @param o.scuba  sea/scuba.js createScuba() for your own avatar (the lamp's spot on the mask, its glow)
  */
 export function createTorch({ scene, camera, layer, bedU, scuba, bus }) {
-  const light = new THREE.SpotLight("#fff1d6", 0, TORCH.range, TORCH.angle, 0.55, 1.4);
+  const light = scene.getObjectByName("dive-torch") ?? new THREE.SpotLight("#fff1d6", 0, TORCH.range, TORCH.angle, 0.55, 1.4); // (world.js puts it there first, so the shaders count it)
   light.name = "dive-torch";
   light.castShadow = false;
   scene.add(light, light.target); // (always in the scene, dark when off: no material recompiles as it switches)

@@ -131,11 +131,14 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
 
   const shadowListeners = new Set(), lookListeners = new Set();
   let shadowNow = TIERS[tier].shadow;
-  function applyTier() {
+  function applyTier(picked = false) {
+    const had = shadowNow > 0;
     const t = TIERS[tier], L = pinned ? null : lookOf(step); // (a pinned level: its own look, the full picture's rest)
     renderer.setPixelRatio(L ? pixelRatio(devicePixelRatio, L.scale) : Math.min(t.pr, devicePixelRatio || 1));
     bloom.enabled = t.bloom && (!L || L.bloom);
     shadowNow = L ? Math.round(t.shadow * L.shadow) : t.shadow;
+    // (in VR every lit shader would be made anew at once, the picture standing still for a second or two: only your own pick does that)
+    if (SEE.on && !picked && shadowNow > 0 !== had) shadowNow = had ? 512 : 0;
     renderer.shadowMap.enabled = shadowNow > 0;
     for (const rt of [composer.renderTarget1, composer.renderTarget2]) {
       if (rt.samples === samplesOf(tier)) continue;
@@ -148,6 +151,7 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
   }
   const onResize = () => !pinned && applyTier(); // (another screen: its own pixel ratio)
   addEventListener("resize", onResize);
+  addEventListener("vr:off", onResize); // (and what Auto held back in the headset)
 
   function resize(force = false) {
     const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
@@ -242,7 +246,7 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
       pacer.auto = pinned ? null : auto;
       if (!pinned) step = auto.reset(start);
       tier = pinned ?? tierOf(step);
-      applyTier();
+      applyTier(true);
     },
     /** Auto's look now: { step, steps, scale, shadow, bloom, grass, dist } (null with a level pinned). */
     get look() {
@@ -274,7 +278,7 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
       canvas.remove();
       dbg?.remove();
       fpsBox.dispose();
-      removeEventListener("resize", onResize);
+      removeEventListener("resize", onResize), removeEventListener("vr:off", onResize);
       if (SEE.engine === api) SEE.engine = null;
     },
   };

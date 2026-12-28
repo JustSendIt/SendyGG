@@ -262,7 +262,7 @@ export function createPacer({ auto = null, pixels = () => 0 } = {}) {
       }
       if (!this.auto) return -1;
       // (no headset shows fewer than 60 a second: slower than that is lag, never its rate)
-      this.auto.budget = worn ? (headset.hz > 0 ? 1000 / headset.hz : Math.min(1000 / 60, rate.period)) : Math.max(rate.period, PERF.cap ? 1000 / PERF.cap : 0);
+      this.auto.budget = worn ? (headset.hz > 0 ? 1000 / headset.hz : Math.min(1000 / 60, Math.max(1000 / 90, rate.period))) : Math.max(rate.period, PERF.cap ? 1000 / PERF.cap : 0);
       return this.auto.frame(interval, work);
     },
   };

@@ -1695,7 +1695,15 @@ async function mount(LAND = null, WORLD = null) {
   await avatar.ready;
   await loadStep("Polishing the neon", 80);
   // a first frame for the shaders to compile before anyone sees it
+  // (for the target the world is drawn to, and with the diving light there already, dark: three.js counts the lights in every
+  // lit shader, so these would all be made a second time once the sea is in: sea/torch.js takes this one over)
+  if (SEA_ON) {
+    const l = new THREE.SpotLight("#fff1d6", 0, 38, 0.42, 0.55, 1.4);
+    (l.name = "dive-torch"), scene.add(l, l.target);
+  }
+  renderer.setRenderTarget(eng.composer.renderTarget1);
   renderer.compile(scene, camera);
+  renderer.setRenderTarget(null);
   await loadStep("Lighting the sky", 88);
 
   // every vehicle in the world is solid to every other (bump.js): other riders' first, the jet skis and sleds add theirs

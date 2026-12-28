@@ -4,7 +4,7 @@
 // manager either: this can take a running session from one game's renderer to another (the launch pad, then the world).
 import * as THREE from "three";
 import { FILM } from "../engine/film.js";
-import { standalone } from "./see.js";
+import { SEE, standalone } from "./see.js";
 
 // Both grades are in every shader, the world's (meta/engine.js) and the cinematic games' (engine/film.js), and which one
 // it is, how light and how strong the color, go in with each picture: a place with a light of its own (the Colosseum, an
@@ -31,7 +31,6 @@ export function toneOf(E) {
 
 // A shader written for the composer ends in plain light; drawn straight to the headset it needs the last lines every
 // built-in material has. Added as it compiles, and only for what's compiled while the headset's picture is drawn.
-let drawing = false;
 export function finished(src) {
   if (/<colorspace_fragment>|linearToOutputTexel|sRGBTransferOETF/.test(src)) return src;
   const at = src.search(/void\s+main\s*\(/);
@@ -44,14 +43,11 @@ export function finished(src) {
   const tone = /<tonemapping_fragment>/.test(src) ? "" : "\n#include <tonemapping_fragment>";
   return `${src.slice(0, i)}${tone}\n#include <colorspace_fragment>\n${src.slice(i)}`;
 }
-let patched = false;
-function patch() {
-  if (patched) return;
-  patched = true;
-  THREE.ShaderMaterial.prototype.onBeforeCompile = function (p) {
-    if (drawing && !this.isRawShaderMaterial) p.fragmentShader = finished(p.fragmentShader);
-  };
-}
+// (on ShaderMaterial only while the headset's picture is drawn: three.js names a shader by this function's text, and with it
+// there for good every shader the page has already would be made again)
+const finishing = function (p) {
+  if (!this.isRawShaderMaterial) p.fragmentShader = finished(p.fragmentShader);
+};
 
 /** Half the view across, left, up and down of every eye, as tangents: the one frustum that holds them all. */
 export function around(list, out = { l: 0, r: 0, t: 0, b: 0 }) {
@@ -62,8 +58,8 @@ export function around(list, out = { l: 0, r: 0, t: 0, b: 0 }) {
 
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 /** What's drawn in a scene, one of each: three.js makes a shader by the material and by these things of its object. */
-export function pieces(scene) {
-  const seen = new Set(), out = [];
+export function pieces(scene, seen = new Set()) {
+  const out = [];
   scene.traverse((o) => {
     if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return;
     const g = o.geometry, a = g?.attributes ?? {}, m = g?.morphAttributes ?? {};
@@ -97,7 +93,6 @@ export async function fit(canvas, g, ms = 5000) {
 }
 
 export function createDrawer(session) {
-  patch();
   const both = new THREE.ArrayCamera([]), M = new THREE.Matrix4(), T = {}, eyes = [];
   both.matrixWorldAutoUpdate = false;
   let E = null, gl = null, layer = null, rt = null, near = 0.1, far = 4000;
@@ -109,12 +104,12 @@ export function createDrawer(session) {
     const r = e.renderer, was = { rt: r.getRenderTarget(), tone: r.toneMapping, light: r.toneMappingExposure, auto: r.autoClear };
     THREE.ShaderChunk.tonemapping_pars_fragment = HEAD + TONE;
     (r.toneMapping = THREE.CustomToneMapping), (r.toneMappingExposure = toneOf(e)), (r.autoClear = true);
-    drawing = true;
+    THREE.ShaderMaterial.prototype.onBeforeCompile = finishing;
     try {
       r.setRenderTarget(target);
       return fn(r);
     } finally {
-      drawing = false;
+      THREE.ShaderMaterial.prototype.onBeforeCompile = THREE.Material.prototype.onBeforeCompile;
       THREE.ShaderChunk.tonemapping_pars_fragment = PARS;
       (r.toneMapping = was.tone), (r.toneMappingExposure = was.light), (r.autoClear = was.auto);
       r.setRenderTarget(was.rt);
@@ -131,7 +126,10 @@ export function createDrawer(session) {
     await fit(r.domElement, g);
     const gone = () => session.ended_ || made.get(next) !== m;
     if (gone()) return;
-    const list = pieces(next.scene), mats = new Set(), still = targetOf(4, 4), end = performance.now() + 20000;
+    // (a land's own files are part of it: waited for as the page's loading screen does, main.js)
+    if (SEE.world?.api.engine === next) await Promise.race([SEE.world.api.landReady, wait(15000)]);
+    if (gone()) return;
+    const seen = new Set(), mats = new Set(), still = targetOf(4, 4), end = performance.now() + 20000;
     let t = performance.now();
     const breathe = async () => {
       if (performance.now() - t < 6) return;
@@ -139,7 +137,8 @@ export function createDrawer(session) {
       t = performance.now();
     };
     // (fewer at once while nothing's been drawn yet: the very first picture, the waiting room's, waits behind one lot)
-    for (let i = 0, lot; i < list.length && !gone(); i += lot) {
+    // (and looked at again until nothing new has joined meanwhile)
+    for (let list; !gone() && performance.now() < end && (list = pieces(next.scene, seen)).length; ) for (let i = 0, lot; i < list.length && !gone(); i += lot) {
       const part = list.slice(i, i + (lot = E ? 24 : 6));
       // (the scene's own lights count once: the part brings none)
       const some = [...dressed(next, still, () => r.compile({ traverse: (fn) => part.forEach(fn), traverseVisible() {} }, next.camera, next.scene))].filter((k) => !mats.has(k));

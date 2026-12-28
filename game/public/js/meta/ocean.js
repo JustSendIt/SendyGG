@@ -29,6 +29,7 @@ import { createScuba } from "./sea/scuba.js";
 import { createCreatures } from "./sea/creatures.js";
 import { createReefs } from "./sea/reefs.js";
 import { createTorch } from "./sea/torch.js";
+import { SEE } from "../vr/see.js";
 import { createWrecks } from "./sea/wrecks.js";
 import { createLilies } from "./sea/lilies.js";
 import { createDolphinHelp, skiGap } from "./sea/dolphins.js";
@@ -195,6 +196,19 @@ export function createOcean({ scene, eng, layout, colliders, player, avatar, bus
   const skyCam = new THREE.CubeCamera(1, 2000, skyRT);
   const skyOnly = new THREE.Scene();
   skyOnly.add(skyCam);
+  let side = -1;
+  /** All six sides at once; in VR one at a time (six times as often), so no headset frame draws the far world six times. */
+  function catchSides() {
+    if (!SEE.on || side < 0) return cubeCam.update(renderer, scene), void (side = 5);
+    const was = renderer.getRenderTarget(), t = envRT.texture;
+    cubeCam.updateMatrixWorld();
+    side = (side + 1) % 6;
+    t.generateMipmaps = side === 5;
+    renderer.setRenderTarget(envRT, side);
+    renderer.render(scene, cubeCam.children[side]);
+    renderer.setRenderTarget(was);
+    t.generateMipmaps = true;
+  }
   function captureSky() {
     for (const o of hideForEnv) o.visible = false;
     const auto = renderer.shadowMap.autoUpdate;
@@ -203,7 +217,7 @@ export function createOcean({ scene, eng, layout, colliders, player, avatar, bus
     if (!skyDome?.parent) skyDome = scene.getObjectByName("sky-day") ?? null;
     if (skyDome) domeAt.copy(skyDome.position), skyDome.position.copy(cubeCam.position), skyDome.updateMatrixWorld();
     try {
-      cubeCam.update(renderer, scene);
+      catchSides();
     } catch {}
     if (skyDome) {
       // the dome on its own, round the origin of a scene of its own for a moment
@@ -1274,7 +1288,7 @@ ${SHORE_GLSL}`}
     envAgo += dt;
     // (and soon after a big climb or drop: the sky high up isn't the sky down here)
     if (envT <= 0 || (envAgo > 0.8 && Math.abs(camP.y - envY) > Math.max(25, Math.abs(envY) * 0.2))) {
-      envT = TIER[tierNow].env;
+      envT = TIER[tierNow].env / (SEE.on ? 6 : 1);
       captureSky();
     }
     watchOthers(dt, reduced);

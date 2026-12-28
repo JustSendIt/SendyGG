@@ -197,11 +197,16 @@ test("vr: the turn is one step a flick, or smooth", () => {
   assert.ok(T(1, 0, 0.5, true) < 0 && T(0.1, 0, 0.5, true) === 0);
 });
 
-test("vr: one frame queue, run by the browser or by the headset", () => {
+test("vr: one frame queue, run by the browser or by the headset", (t) => {
   const native = new Map();
   let id = 0;
   const win = { requestAnimationFrame: (fn) => (native.set(++id, fn), id), cancelAnimationFrame: (i) => native.delete(i) };
-  const go = (t) => { const l = [...native.entries()]; native.clear(); for (const [, fn] of l) fn(t); };
+  const own = performance.now;
+  let now = 0;
+  performance.now = () => now;
+  t.after(() => (performance.now = own));
+  const go = (t) => { now = Math.max(now, t); const l = [...native.entries()]; native.clear(); for (const [, fn] of l) fn(t); };
+  const run = (t) => { now = Math.max(now, t); frames.run(t); };
   assert.equal(installFrames(win), true);
   assert.equal(installFrames(win), false, "once");
   const ran = [];
@@ -214,11 +219,11 @@ test("vr: one frame queue, run by the browser or by the headset", () => {
   win.cancelAnimationFrame(gone);
   frames.start();
   assert.equal(native.size, 1, "the browser runs nothing of the page while the headset has the clock (one of ours sees whether it still draws)");
-  frames.run(2);
-  frames.run(3);
-  for (let i = 0; i < 20; i++) go(1.5), frames.run(3.5);
+  run(2);
+  run(3);
+  for (let i = 0; i < 20; i++) go(1.5), run(3.5);
   assert.equal(frames.quiet, false, "a browser that draws both");
-  for (let i = 0; i < 20; i++) frames.run(3.5);
+  for (let i = 0; i < 20; i++) run(3.5);
   assert.equal(frames.quiet, true, "one that draws only the headset");
   go(3.6);
   assert.equal(frames.quiet, false);
@@ -226,13 +231,26 @@ test("vr: one frame queue, run by the browser or by the headset", () => {
   assert.equal(native.size, 2, "and the loop goes on in the browser after");
   go(4);
   assert.deepEqual(ran.slice(1), [["loop", 2], ["loop", 3], ...Array(40).fill(["loop", 3.5]), ["loop", 4]]);
-  // the two clocks needn't agree: a game is never handed a time before its last one (its camera would fly off for good)
+  // the two clocks needn't agree (Safari counts a headset's frames from the session's start, the page from its own): a game's
+  // time is the page's own in VR and after it, never goes back, and a first frame that ran late (500 ms) is made up for
+  for (const zero of [100000, 700000]) {
+    ran.length = 0;
+    frames.start();
+    for (const [stamp, late] of [[20, 500], [525, 1], [536, 1]]) (now = zero + stamp + late), frames.run(stamp);
+    frames.stop();
+    go(zero + 550);
+    assert.deepEqual(ran.map(([, t]) => t - zero), [520, 526, 537, 550]);
+  }
+  // a browser that gives a headset's frames the page's own time: nothing is shifted
   ran.length = 0;
-  frames.start(), frames.run(900), frames.stop();
-  go(20), go(36);
-  frames.start(), frames.run(30), frames.run(41);
-  assert.deepEqual(ran.map(([, t]) => t), [900, 900, 916, 916, 927]);
-  frames.stop();
+  frames.start(), run(800000), run(800011), frames.stop(), go(800020);
+  assert.deepEqual(ran.map(([, t]) => t), [800000, 800011, 800020]);
+  // a browser whose own frame clock stood still during the visit (5 s behind now): the games go straight on
+  ran.length = 0;
+  frames.start(), run(800100), frames.stop();
+  now = 805100, go(800110);
+  now = 805116, go(800126);
+  assert.deepEqual(ran.map(([, t]) => t), [800100, 805100, 805116]);
 });
 
 test("vr: your choices: whatever was stored, a whole valid set", () => {

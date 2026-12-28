@@ -15,10 +15,13 @@ const beat = () => {
 
 // The browser's clock and the headset's needn't agree, and a game that's handed a time before its last one steps backwards
 // (its camera flung off, for good): whichever of them runs the page, its time only ever goes on.
-let last = 0, skew = 0;
+// (Safari counts a headset's frames from the session's start, the page from its own; and a browser's own frame clock may
+// have stood still meanwhile. So from the first visit on, the gap to the page's clock is found anew at every change of
+// hands: the smallest one seen, as a frame that runs late only makes it look larger)
+let last = 0, skew = 0, been = false;
 const told = (t) => {
-  if (t + skew < last) skew = last - t;
-  return (last = t + skew);
+  if (been) skew = Math.min(skew, performance.now() - t);
+  return (last = Math.max(last, t + skew));
 };
 
 const ask = (id, e) => {
@@ -63,7 +66,8 @@ export const frames = {
   /** The headset has the clock: what was waiting on the browser waits on run() now. */
   start() {
     if (inVr || !native) return;
-    inVr = true;
+    inVr = been = true;
+    skew = Infinity;
     for (const e of live.values()) if (e.nid) cancel(e.nid), (e.nid = 0);
     still = 0;
     if (!beating) (beating = true), native(beat);
@@ -89,6 +93,7 @@ export const frames = {
   stop() {
     if (!inVr) return;
     inVr = false;
+    skew = Infinity;
     for (const [id, e] of live) ask(id, e);
   },
 };
