@@ -29,7 +29,7 @@ import { createScuba } from "./sea/scuba.js";
 import { createCreatures } from "./sea/creatures.js";
 import { createReefs } from "./sea/reefs.js";
 import { createTorch } from "./sea/torch.js";
-import { SEE } from "../vr/see.js";
+import { SEE, standalone } from "../vr/see.js";
 import { createWrecks } from "./sea/wrecks.js";
 import { createLilies } from "./sea/lilies.js";
 import { createDolphinHelp, skiGap } from "./sea/dolphins.js";
@@ -216,8 +216,11 @@ export function createOcean({ scene, eng, layout, colliders, player, avatar, bus
     cubeCam.position.set(camera.position.x, WATER_Y + 2, camera.position.z);
     if (!skyDome?.parent) skyDome = scene.getObjectByName("sky-day") ?? null;
     if (skyDome) domeAt.copy(skyDome.position), skyDome.position.copy(cubeCam.position), skyDome.updateMatrixWorld();
+    // (a headset with a chip of its own: its water holds the sky alone. The far islands would be some 60 shaders more, and
+    // 150 draw calls and close to a million triangles in one frame, twice a second)
+    const alone = SEE.on && standalone() && skyDome;
     try {
-      catchSides();
+      if (!alone) catchSides();
     } catch {}
     if (skyDome) {
       // the dome on its own, round the origin of a scene of its own for a moment
@@ -227,6 +230,7 @@ export function createOcean({ scene, eng, layout, colliders, player, avatar, bus
       skyDome.updateMatrixWorld();
       try {
         skyCam.update(renderer, skyOnly);
+        if (alone) cubeCam.position.set(0, 0, 0), cubeCam.update(renderer, skyOnly);
       } catch {}
       home.add(skyDome);
       U.uSkyOn.value = 1;
@@ -1287,8 +1291,8 @@ ${SHORE_GLSL}`}
     envT -= dt;
     envAgo += dt;
     // (and soon after a big climb or drop: the sky high up isn't the sky down here)
-    if (envT <= 0 || (envAgo > 0.8 && Math.abs(camP.y - envY) > Math.max(25, Math.abs(envY) * 0.2))) {
-      envT = TIER[tierNow].env / (SEE.on ? 6 : 1);
+    if (!SEE.room && (envT <= 0 || (envAgo > 0.8 && Math.abs(camP.y - envY) > Math.max(25, Math.abs(envY) * 0.2)))) {
+      envT = TIER[tierNow].env / (SEE.on && !standalone() ? 6 : 1);
       captureSky();
     }
     watchOthers(dt, reduced);
@@ -1400,7 +1404,7 @@ ${SHORE_GLSL}`}
     under: { get: () => underNow, enumerable: true },
     swimming: { get: () => swim.swimming, enumerable: true },
   });
-  captureSky();
+  if (!SEE.room) captureSky();
   // the Menu's "🌊 The Sea" (three clicks to the water and the sea folk)
   import("./seapanel.js").then((m) => (api.panel = m.registerSeaPanel(window.meta, api))).catch((e) => console.error("the sea's Menu entry could not load", e));
   return api;

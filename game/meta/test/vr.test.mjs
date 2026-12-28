@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { runInNewContext } from "node:vm";
 import { MODES, resolve } from "../../public/js/meta/bindings.js";
 import { createArms, createSqueeze, createTap } from "../../public/js/vr/arms.js";
-import { TONE, around, createDrawer, finished, fit, isFit, pieces, toneOf } from "../../public/js/vr/draw.js";
+import { TONE, around, createDrawer, finished, fit, isFit, pieces, prepare, toneOf, woken } from "../../public/js/vr/draw.js";
 import { SEE, keepPixels, lightChip, standalone } from "../../public/js/vr/see.js";
 import { handheld } from "../../public/js/vr/boot.js";
 import { frames, installFrames } from "../../public/js/vr/frames.js";
@@ -449,12 +449,72 @@ test("vr: a headset that hands over the same frame object every time goes on and
   await session.end();
 });
 
+test("vr: a picture that stands still is asked for again, all visit long; a dark one is tried again, then VR ends", () => {
+  const src = read("js/vr/session.js"), from = src.indexOf("const DARK = "), code = src.slice(from, src.indexOf("\n}\n", from) + 2);
+  const visit = (each, over = {}) => {
+    const did = [], s = { n: 0, drawn: 0, session: { visibilityState: "visible" }, drawer: { again: () => did.push("again") }, report: { at() {}, oops: (where) => did.push(where) }, ...over };
+    let tick, on = true;
+    const box = { S: s, ask: () => did.push("ask"), dark: () => did.push("dark"), setInterval: (fn) => ((tick = fn), 1), clearInterval: () => (on = false) };
+    runInNewContext(`${code}\nwatch(S)`, box);
+    for (let i = 1; i <= 9; i++) each(s, i), on && tick();
+    (box.S = null), tick();
+    assert.equal(on, false, "and it's over with the visit");
+    return did.join(" ");
+  };
+  assert.equal(visit((s) => ((s.n += 72), (s.drawn += 72))), "", "frames coming: nothing to do");
+  assert.equal(visit((s, i) => i < 3 && ((s.n += 1), (s.drawn += 1))), "still ask still ask still ask", "stopped after the second: asked again every 2 s");
+  assert.equal(visit((s, i) => i < 3 && ((s.n += 1), (s.drawn += 1)), { session: { visibilityState: "hidden" } }), "", "off your head");
+  assert.equal(visit(() => {}), "again ask dark");
+});
+
 test("vr: whatever goes wrong in a frame, the headset still gets a picture, and never stays dark", () => {
   const src = read("js/vr/session.js"), tick = src.slice(src.indexOf("function tick("), src.indexOf("\n}\n", src.indexOf("function tick(")));
   assert.match(tick, /^function tick\(t, frame\) \{\n {2}const s = S;\n {2}if \(!s\) return;\n {2}ask\(s\);\n/, "the next frame is asked for before anything else, whatever the frame looks like");
   assert.equal(src.match(/requestAnimationFrame\(tick\)/g).length, 1, "and only ever by ask(), which takes back the last one: one picture a frame");
   assert.match(src, /drawer\.light\(\)/);
   assert.match(src, /drawer\.again\(\)/);
+});
+
+test("vr: a place is waited for as long as its shaders keep coming, so the headset's picture never stands still for one", async () => {
+  // a chip that makes one shader at a time, each a while; whatever is asked of one that isn't in stops the whole page
+  const real = performance.now, run = async (each, easy = false) => {
+    let now = 1000, forced = 0;
+    performance.now = () => now;
+    const mats = Array.from({ length: 60 }, () => new THREE.MeshBasicMaterial()), objects = mats.map((material) => ({ isMesh: true, type: "Mesh", material, geometry: { attributes: {} } })), line = new Map();
+    let free = now;
+    const properties = { get: (k) => ({ currentProgram: { isReady: () => now >= line.get(k), getUniforms: () => (now < line.get(k) ? forced++ : 0) } }) };
+    const renderer = { properties, domElement: new EventTarget(), getContext: () => gl, getRenderTarget: () => null, setRenderTarget() {}, initTexture() {}, compile: (some) => {
+      const out = new Set();
+      some.traverse((o) => (out.add(o.material), line.set(o.material, (free = Math.max(free, now) + each))));
+      return out;
+    } }, gl = { makeXRCompatible: async () => {} };
+    const clock = setInterval(() => ((now += 100), woken()), 0);
+    try {
+      await prepare({ renderer, camera: { far: 100 }, scene: { traverse: (fn) => objects.forEach(fn) } }, () => false, { easy });
+    } finally {
+      clearInterval(clock);
+      performance.now = real;
+    }
+    return { forced, s: (now - 1000) / 1000 };
+  };
+  const quick = await run(50), slow = await run(700), dead = await run(Infinity);
+  assert.equal(quick.forced, 0);
+  assert.equal(slow.forced, 0, "42 s of shaders: none of them is forced");
+  assert.ok(slow.s >= 42 && slow.s < 60, `${slow.s} s`);
+  assert.ok(dead.forced > 0 && dead.s >= 20 && dead.s < 30, `a chip that brings nothing isn't waited for for ever: ${dead.s} s`);
+});
+
+test("vr: while the headset shows the waiting room, the page's own place draws nothing on the side", () => {
+  assert.equal(SEE.room, false);
+  const src = read("js/vr/session.js");
+  assert.match(src, /let now = E && D\.prepared\(E, dark\) \? E : null;\n {2}SEE\.room = !now;/);
+  assert.match(src.slice(src.indexOf("\nfunction stop()")), /SEE\.on = SEE\.room = headset\.on = false;/);
+  // the sea's mirror and the field the grass is pushed in: drawn from the first picture you see on
+  const sea = read("js/meta/ocean.js"), flora = read("js/meta/flora.js");
+  assert.match(sea, /if \(!SEE\.room && \(envT <= 0/);
+  assert.match(sea, /\n {2}if \(!SEE\.room\) captureSky\(\);/);
+  assert.match(flora, /if \(push && !SEE\.room && idleFor < 3\)/);
+  assert.match(flora, /push\.warm\(\);/);
 });
 
 test("vr: a Quest's browser keeps the page's picture between its steps, or the glow would fall on black", () => {

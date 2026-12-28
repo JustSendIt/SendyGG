@@ -191,6 +191,7 @@ const SOON = 300; // ms
 function picture() {
   const s = S, D = s.drawer, E = SEE.engine;
   let now = E && D.prepared(E, dark) ? E : null;
+  SEE.room = !now;
   if (now) s.wait = 0;
   else {
     if (E && !s.wait) s.wait = performance.now();
@@ -226,13 +227,20 @@ function dark(e) {
   leave();
   toast("Your headset got no picture, so we left VR. Press Enter VR to try again", { ms: 9000 });
 }
-/** Nobody is left in the dark: two seconds with nothing drawn and it's tried again the plainest way, and at six VR ends by itself. */
+/**
+ * Nobody is left in the dark: two seconds with nothing drawn and it's tried again the plainest way, and at six VR ends by
+ * itself. And nobody is left with a picture that stands still: whenever no frame has come for two seconds, all visit long,
+ * the headset is asked for one again.
+ */
 const DARK = 6;
 function watch(s) {
-  let t = 0;
+  let t = 0, n = 0, still = 0;
   const id = setInterval(() => {
-    if (S !== s || s.drawn) return clearInterval(id);
-    if (s.session.visibilityState === "hidden") return; // (off your head: no fault)
+    if (S !== s) return clearInterval(id);
+    if (s.session.visibilityState === "hidden") return void (still = 0); // (off your head: no fault)
+    still = s.n === n ? still + 1 : 0;
+    n = s.n;
+    if (s.drawn) return void (still && still % 2 === 0 && (s.report.oops("still", new Error("no frame for 2 s")), ask(s)));
     if (++t === 2) {
       s.report.at("again");
       try {
@@ -241,7 +249,7 @@ function watch(s) {
       } catch (e) {
         s.report.oops("again", e);
       }
-    } else if (t >= DARK) clearInterval(id), dark(new Error(`${s.n} frames, none drawn`));
+    } else if (t === DARK) dark(new Error(`${s.n} frames, none drawn`));
   }, 1000);
 }
 
@@ -396,6 +404,7 @@ function tick(t, frame) {
   s.last = t;
   s.age += dt;
   if (!s.n++) s.report.at("frame");
+  s.report.came();
   woken();
   let pose = null, E = null;
   try {
@@ -655,7 +664,7 @@ function stop() {
   const s = S;
   if (!s) return;
   S = null;
-  SEE.on = headset.on = false;
+  SEE.on = SEE.room = headset.on = false;
   SEE.cam = SEE.gun = SEE.held = SEE.words = HANDS.words = null;
   SEE.eyes = false;
   SEE.who = -1;

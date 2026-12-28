@@ -19,11 +19,11 @@ export function chipOf(gl) {
 
 export function createReport({ send = post, now = () => performance.now() } = {}) {
   const t0 = now(), at = {}, bad = new Map();
-  let frames = 0, sum = 0, worst = 0, room = 0, chip = "", size = "", state = "", over = false, sent = 0;
+  let frames = 0, sum = 0, worst = 0, room = 0, chip = "", size = "", state = "", over = false, sent = 0, came = 0, drew = 0;
   const say = (part) => {
     if (sent >= 6) return;
     sent++;
-    send({ part, page: globalThis.location?.pathname.split("/")[1] || "home", device: device(), chip, size, state, at, s: Math.round((now() - t0) / 1000), frames, fps: sum ? Math.round(frames / sum) : 0, worst: Math.round(worst * 1000), room: Math.round(room * 1000), bad: [...bad].slice(0, 6).map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)) });
+    send({ part, page: globalThis.location?.pathname.split("/")[1] || "home", device: device(), chip, size, state, at, s: Math.round((now() - t0) / 1000), frames, fps: sum ? Math.round(frames / sum) : 0, worst: Math.round(worst * 1000), room: Math.round(room * 1000), came, drew, bad: [...bad].slice(0, 6).map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)) });
   };
   let soon = 0;
   return {
@@ -46,8 +46,11 @@ export function createReport({ send = post, now = () => performance.now() } = {}
       (state = health), (chip = who || chip);
       size = `${layer.framebufferWidth}×${layer.framebufferHeight}`;
     },
+    /** The headset asked for a picture (what stands still tells itself from what's never asked for). */
+    came: () => came++,
     /** One picture drawn, dt s after the last. inRoom: of the waiting room (a place's own pace is what counts; the room's longest standstill, the step out of it too, is told on its own). */
     frame(dt, inRoom) {
+      drew++;
       if (!at.early && now() - t0 > 12000) this.at("early"), say("early");
       if (inRoom || !frames++) return void (room = Math.max(room, dt));
       (sum += dt), (worst = Math.max(worst, dt));

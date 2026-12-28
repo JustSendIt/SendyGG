@@ -149,8 +149,10 @@ export async function prepare(next, gone = () => false, { so = () => {}, easy = 
   // (a land's own files are part of it: waited for as the page's loading screen does, main.js)
   if (SEE.world?.api.engine === next) await Promise.race([SEE.world.api.landReady, wait(15000)]);
   if (gone()) return;
-  const seen = new Set(), mats = new Set(), still = targetOf(4, 4), end = performance.now() + (easy ? 180000 : 20000), few = easy ? 2 : standalone() ? 8 : 24;
-  let t = performance.now();
+  const seen = new Set(), mats = new Set(), still = targetOf(4, 4), last = performance.now() + (easy ? 180000 : 90000), few = easy ? 2 : standalone() ? 8 : 24;
+  // (waited for as long as it gets on: only a chip that brings nothing for 20 s is stuck, and what it still owes is forced)
+  const stuck = easy ? 180000 : 20000;
+  let t = performance.now(), end = Math.min(last, t + stuck);
   const breathe = async () => {
     if (performance.now() - t < 6) return;
     await turn();
@@ -166,6 +168,7 @@ export async function prepare(next, gone = () => false, { so = () => {}, easy = 
     while (!gone() && performance.now() < end && some.some((k) => r.properties.get(k).currentProgram?.isReady() === false)) await nap();
     for (const k of some) mats.add(k), r.properties.get(k).currentProgram?.getUniforms(), await breathe();
     so((i + part.length) / list.length);
+    if (some.length && performance.now() < end) end = Math.min(last, performance.now() + stuck);
     if (easy) await wait(some.length ? 60 : 0);
   }
   still.dispose();

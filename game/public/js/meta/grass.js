@@ -116,6 +116,13 @@ export function createPushField(renderer, { size = 64, res = 256 } = {}) {
   return {
     uniforms,
     size,
+    /** Its shader asked for and not waited for: by the time it's drawn with, it's in. */
+    warm() {
+      const was = renderer.getRenderTarget();
+      renderer.setRenderTarget(rt[0]);
+      renderer.compile(scene, cam);
+      renderer.setRenderTarget(was);
+    },
     /**
      * dt (s); x, z: the player (the window's centre); pushers: [{ x, z, r, s, dx, dz, fwd }] (first 8 count);
      * rings: [{ x, z, r, s }] (first 4); soft: 1 springy, 0 under reduced motion.

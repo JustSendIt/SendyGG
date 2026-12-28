@@ -16,7 +16,7 @@
 // stems bend on an arc by the breeze and the gusts (a little less than the grass) and by the push field,
 // and the head turns with the stem's tip. The anthers and seed discs glow faintly by day and brightly
 // by night (the day/night sky's `night`, when it's up; the old fixed night counts as night).
-import { seeing, lightChip } from "../vr/see.js";
+import { SEE, seeing, lightChip } from "../vr/see.js";
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { reducedMotion } from "../engine/loop.js";
@@ -731,6 +731,7 @@ export function createFlora({ root, layout, avoid, colliders = null, placed = nu
     world = w;
     try {
       push = createPushField(w.engine.renderer, { size: 64, res: 256 });
+      push.warm();
     } catch (e) {
       console.warn("plants: no push field", e);
     }
@@ -890,7 +891,7 @@ export function createFlora({ root, layout, avoid, colliders = null, placed = nu
       const n = feel(dt);
       // the push field runs while anyone is on the plants (and 3 s after, for the last spring back)
       idleFor = n || liveRings.length ? 0 : idleFor + dt;
-      if (push && idleFor < 3) {
+      if (push && !SEE.room && idleFor < 3) { // (in VR's waiting room it would stand still for every shader asked for before this one)
         push.update(dt, world.player.pos.x, world.player.pos.z, pushers, liveRings, reduced ? 0 : 1);
         shared.uPush.value = push.uniforms.uPush.value;
         shared.uPushWin.value.copy(push.uniforms.uPushWin.value);

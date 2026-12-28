@@ -254,6 +254,7 @@ test("http: a browser's report becomes fixed words for the log (never its own te
 test("how a visit in VR went: a line in the log, plain letters only, 204 whatever came", async () => {
   const good = { part: "start", page: "world", device: "Quest 3S, OculusBrowser 38.0", chip: "Adreno (TM) 740", size: "3360×1760", s: 1, at: { surface: 34, "space 1": 60 }, frames: 0 };
   assert.match(vrLine(good), /^vr start: \/world; Quest 3S, OculusBrowser 38\.0; Adreno \(TM\) 740; 3360×1760; 1 s; ms: surface 34, space 1 60/);
+  assert.match(vrLine({ ...good, part: "end", s: 13, came: 1, drew: 1 }), /; 13 s; asked for 1, drew 1; ms: /, "(a real Quest's, the day it stood still)");
   for (const junk of [null, 7, "x", {}, { part: "other" }, { part: ["start"] }]) assert.equal(vrLine(junk), null);
   const odd = vrLine({ part: "end", page: "../../x\n[2026] forged", device: "a\nb\u001b[31mc", chip: {}, at: { "bad\nkey": 1, ok: "x" }, bad: ["tick: one\ntwo", 5, "y".repeat(900)] });
   assert.ok(!/[\n\r\u001b]/.test(odd) && odd.length < 900, "one line, and no longer than a line");

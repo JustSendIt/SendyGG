@@ -3,6 +3,7 @@
 // where it likes: what's culled, heard and labeled goes by the head.
 export const SEE = {
   on: false, // a headset has the picture
+  room: false, // and it's the waiting room's: nobody sees the page's own place yet (nor what its water reflects)
   cam: null, // a camera at your head, as wide as a headset sees
   eyes: false, // you look from your own Sendling's eyes on a game's page (so it isn't drawn)
   who: -1, // which player of a match those eyes are
