@@ -2,7 +2,42 @@
 //   swing   a fast swing of either hand is a hit (a racket, a bat, a sword)
 //   pull    a grip held and pulled down climbs you up, sideways across: hand over hand
 //   club    the trigger held, your hand drawn back and swung through: the golf swing, on the stick's own path
+import { pressed } from "./map.js";
+
 const SWING = { fast: 2.1, slow: 1.1, rest: 0.26, hold: 0.12 }; // m/s to hit, m/s to be ready again, s between hits, s pressed
+
+/**
+ * A trigger squeezed round a racket or a sword: still down as you swing, it would hide the swing (a game counts new
+ * presses). So with your swing it counts as let go, for a moment on its own and then the swing's press, and stays so
+ * until your finger lets it go. (dt, held, hit): is the trigger down, is an arm hitting now → { spent, hit }.
+ */
+export function createSqueeze() {
+  let spent = false, gap = 0, late = 0, was = false;
+  return (dt, held, hit) => {
+    (gap = Math.max(0, gap - dt)), (late = Math.max(0, late - dt));
+    if (!held) spent = false;
+    else if (hit && !was && !spent) (spent = true), (gap = 0.06), (late = gap + SWING.hold); // (a game's page tells its server 30 times a second)
+    was = hit;
+    return { spent, hit: gap <= 0 && (hit || late > 0) };
+  };
+}
+
+/**
+ * The grip of a hand that may be closed round a club: a short squeeze let go again is a press, but never one that a trigger
+ * came with, or came just before, nor a hand that only rests there. (dt, grip, trigger) → the grip as the game gets it.
+ */
+export function createTap() {
+  let was = false, t = 0, not = false, give = 0, quiet = 1;
+  return (dt, grip, trigger) => {
+    const now = pressed(grip, was);
+    give = Math.max(0, give - dt);
+    quiet = trigger > 0.3 ? 0 : quiet + dt;
+    if (now) (t = was ? t + dt : 0), (not = (was && not) || quiet < 0.3);
+    else if (was && !not && t < 0.7) give = 0.09;
+    was = now;
+    return give > 0 ? 1 : 0;
+  };
+}
 
 export function createArms() {
   const last = [null, null], vel = [[0, 0, 0], [0, 0, 0]], ready = [true, true];
@@ -19,7 +54,7 @@ export function createArms() {
       if (!(dt > 0)) return out;
       for (let i = 0; i < 2; i++) {
         const h = hands[i], w = last[i], V = vel[i];
-        if (!h?.on || h.ui) {
+        if (!h?.on) {
           (last[i] = null), (V[0] = V[1] = V[2] = 0);
           continue;
         }

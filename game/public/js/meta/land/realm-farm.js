@@ -19,6 +19,7 @@ import { CROPS, BUILDS, ALTAR } from "/realm/world3d/farm.js";
 import { BLOCKS, BLOCK_IDS, MAX_H, unpack, pack, standHeight, raycast, canPlace } from "/realm/world3d/blocks.js";
 import { hash } from "/realm/areas/data.js";
 import { fmt, esc } from "./realm-state.js";
+import { SEE } from "../../vr/see.js";
 import { takes } from "../bindings.js";
 import { TEST_SERVER } from "../../testhooks.js";
 import { clamp } from "../../helpers.js";
@@ -674,7 +675,8 @@ export async function installFarm(host) {
     if (!myFarm || !building) return null;
     const p = plotOf(myFarm.id), vox = voxOf(p);
     const pointer = aim.has && !document.pointerLockElement;
-    RAY.setFromCamera(NDC.set(pointer ? aim.x : 0, pointer ? aim.y : 0), camera);
+    if (SEE.gun) RAY.set(SEE.gun.o, SEE.gun.d); // (in VR it goes where your hand points)
+    else RAY.setFromCamera(NDC.set(pointer ? aim.x : 0, pointer ? aim.y : 0), camera);
     const seeThrough = (i, j, k) => {
       const c = vox.get(i, j, k);
       return hidden.has(`${p.id}:${i},${j},${c?.upper ? k - 1 : k}`);

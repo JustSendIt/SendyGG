@@ -138,8 +138,9 @@ export function createDrawer(session) {
       await wait(0);
       t = performance.now();
     };
-    for (let i = 0; i < list.length && !gone(); i += 24) {
-      const part = list.slice(i, i + 24);
+    // (fewer at once while nothing's been drawn yet: the very first picture, the waiting room's, waits behind one lot)
+    for (let i = 0, lot; i < list.length && !gone(); i += lot) {
+      const part = list.slice(i, i + (lot = E ? 24 : 6));
       // (the scene's own lights count once: the part brings none)
       const some = [...dressed(next, still, () => r.compile({ traverse: (fn) => part.forEach(fn), traverseVisible() {} }, next.camera, next.scene))].filter((k) => !mats.has(k));
       // (a few at a time, each lot in before the next is asked for: a headset's chip makes them one by one, and the place

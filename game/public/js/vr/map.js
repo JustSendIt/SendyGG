@@ -10,9 +10,12 @@ const v = (b) => (b ? Math.max(b.value || 0, b.pressed ? 1 : 0) : 0);
  * click: the stick pressed in, menu }. `held`: the trigger by its select events, for what has no gamepad.
  */
 export function raw(src, held = false, out = zero()) {
-  Object.assign(out, zero(), { on: Boolean(src), hand: Boolean(src?.hand) });
+  // (a controller can come with its fingers' joints too, as SteamVR gives them: only bare hands are called a hand)
+  const names = src?.profiles ?? [];
+  Object.assign(out, zero(), { on: Boolean(src), hand: Boolean(src?.hand) && (!names.length || names.some((p) => /hand/.test(p))) });
   const gp = src?.gamepad, b = gp?.buttons ?? [], ax = gp?.axes ?? [];
-  out.trigger = Math.max(v(b[0]), held ? 1 : 0);
+  // (a hand's own number is how near its fingers are, not a pinch: whether they touch is the headset's to say)
+  out.trigger = Math.max(out.hand ? (b[0]?.pressed ? 1 : 0) : v(b[0]), held ? 1 : 0);
   if (!gp || out.hand) return out;
   out.grip = v(b[1]);
   const stick = ax.length >= 4, touch = !stick && ax.length >= 2; // (a stick at 2 and 3; a wand's touchpad at 0 and 1)
@@ -21,11 +24,14 @@ export function raw(src, held = false, out = zero()) {
   out.click = Boolean(b[3]?.pressed);
   out.a = Boolean(b[4]?.pressed);
   out.b = Boolean(b[5]?.pressed);
-  // (the seventh is where a thumb rests; on Quest's own newer ones a menu button comes after it)
-  out.menu = Boolean(b[7]?.pressed && src.profiles?.some((p) => /touch-(plus|pro)/.test(p)));
+  // the menu button, on the left one: the last of eight, or of thirteen where the headset also says which buttons your
+  // fingers rest on (7 to 11: a finger lying there is no press)
+  const last = b.length > 12 ? 12 : b.length === 8 ? 7 : -1;
+  out.menu = src.handedness === "left" && Boolean(b[last]?.pressed) && names.some((p) => /touch-|galaxy/.test(p));
   // a wand: its touchpad pressed low is the lower button, high the upper one, in the middle the stick's own press (with
   // a stick beside it, as on a Windows headset's, only the two buttons it has no others for)
-  if (b[2]?.pressed) {
+  // (an Index's is pushed, not clicked: only its number says so)
+  if (b[2]?.pressed || b[2]?.value > 0.5) {
     const y = ax[1] || 0;
     if (y > (touch ? 0.35 : 0)) out.a = true;
     else if (y < (touch ? -0.35 : 0) || !touch) out.b = true;
@@ -61,9 +67,9 @@ export const LAYOUTS = {
   soccer: { ...FACE, RT: 1, RG: 5, LT: 0, LG: 4, rs: "look", turn: true, say: { RT: "Shoot (hold), or tackle", LT: "Pass", RG: "Sprint", LG: "Next player", A: "Pass", B: "Shoot", X: "Lob", Y: "Ball into space", RS: "Turn; up and down zoom" } },
   bowl: { ...FACE, sides: true, RT: 0, RG: 2, LT: 0, LG: 1, rs: "turn", say: { RT: "Hold for power, let go to bowl", LG: "Aim left", RG: "Aim right", LS: "Line up, and spin" } },
   putt: { ...FACE, sides: true, RT: 0, RG: 1, LT: 0, LG: 2, rs: "turn", say: { RT: "Hold for the stroke, let go to putt", LG: "Aim left", RG: "Aim right", LS: "Aim" } },
-  golf: { A: 0, X: 2, Y: 9, B: null, L3: null, R3: null, RT: 0, RG: 5, LT: 2, LG: 4, rs: "look", turn: true, say: { RT: "Swing, as the meter says", A: "The same", LS: "Aim", LG: "A club down", RG: "A club up", X: "The caddy", Y: "The scorecard" } },
+  golf: { A: 0, X: 2, Y: 9, B: null, L3: null, R3: null, RT: 0, RG: 5, LT: 2, LG: 4, rs: "look", turn: true, say: { RT: "Swing, as the meter says", A: "The same", LS: "Aim", LG: "A longer club, as you let go", RG: "A shorter club, as you let go", X: "The caddy", Y: "The scorecard" } },
   // (golf with the pulled swing: the trigger is your grip on the club, not the meter's press)
-  swing: { A: null, X: 2, Y: 9, B: null, L3: null, R3: null, RT: null, RG: 5, LT: 2, LG: 4, rs: "look", turn: true, arms: "club", say: { RT: "Hold, pull your hand back, swing through", LS: "Aim", LG: "A club down", RG: "A club up", X: "The caddy", Y: "The scorecard" } },
+  swing: { A: null, X: 2, Y: 9, B: null, L3: null, R3: null, RT: null, RG: 5, LT: 2, LG: 4, rs: "look", turn: true, arms: "club", say: { RT: "Hold, pull your hand back, swing through", LS: "Aim", LG: "A longer club, as you let go", RG: "A shorter club, as you let go", X: "The caddy", Y: "The scorecard" } },
   race: { ...FACE, RT: 7, RG: 5, LT: 6, LG: 0, rs: "turn", lean: true, say: { RT: "Gas", LT: "Brake", RG: "Nitro", LG: "Handbrake", A: "Handbrake", B: "Back on the road", LS: "Steer" } },
   snow: { ...FACE, RT: 7, RG: 2, LT: 6, LG: 2, rs: "turn", lean: true, say: { RT: "Tuck", LT: "Brake", A: "Jump", RG: "Grab (in the air)", LG: "Grab (in the air)", B: "Back on the course", LS: "Carve" } },
   wave: { ...FACE, RT: 7, RG: 5, LT: 6, LG: 5, rs: "turn", lean: true, say: { RT: "Paddle, then pump", LT: "Stall", A: "Stand up, and launch", RG: "Grab the rail", LG: "Grab the rail", B: "Let this wave go", LS: "Carve" } },
@@ -115,8 +121,8 @@ export function emptyPad() {
 }
 /**
  * Lays the two controllers (raw: main is the hand that aims, off the other) out on the pad. L: a layout; add: what your
- * arms and your lean give { x, y: the left stick, ry: the right stick's, hit: a button's number to press }. A hand that
- * points at a button on the screen (main.ui, off.ui) gives the game nothing: its press is that button's.
+ * arms and your lean give { x, y: the left stick, ry: the right stick's, hit: a button's number to press }. The trigger of
+ * a hand that points at a button on the screen (main.ui, off.ui) is that button's; its grip and the rest stay the game's.
  */
 export function padOf(pad, L, main, off, add = {}, now = 0) {
   const B = pad.buttons, was = B.map((b) => b.pressed);
@@ -133,8 +139,8 @@ export function padOf(pad, L, main, off, add = {}, now = 0) {
   let x = still ? 0 : ls.x, y = still ? 0 : ls.y;
   if (Math.hypot(x, y) < DEAD) x = y = 0;
   const gas = (i, k) => (i === "+" ? (y -= k) : i === "-" ? (y += k) : give(i, k));
-  if (!main.ui) gas(L.RT, main.trigger), give(L.RG, main.grip), give(L.A, main.a ? 1 : 0), give(L.B, main.b ? 1 : 0), give(L.R3, main.click ? 1 : 0);
-  if (!off.ui) gas(L.LT, off.trigger), give(L.LG, off.grip), give(L.X, off.a ? 1 : 0), give(L.Y, off.b ? 1 : 0), give(L.L3, off.click ? 1 : 0);
+  gas(L.RT, main.ui ? 0 : main.trigger), give(L.RG, main.grip), give(L.A, main.a ? 1 : 0), give(L.B, main.b ? 1 : 0), give(L.R3, main.click ? 1 : 0);
+  gas(L.LT, off.ui ? 0 : off.trigger), give(L.LG, off.grip), give(L.X, off.a ? 1 : 0), give(L.Y, off.b ? 1 : 0), give(L.L3, off.click ? 1 : 0);
   let ry = 0;
   if (rs && !rs.ui) {
     const tall = Math.abs(rs.y) > 0.6 && Math.abs(rs.y) > Math.abs(rs.x) * 1.4;

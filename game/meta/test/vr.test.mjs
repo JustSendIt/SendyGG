@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { runInNewContext } from "node:vm";
 import { MODES, resolve } from "../../public/js/meta/bindings.js";
-import { createArms } from "../../public/js/vr/arms.js";
+import { createArms, createSqueeze, createTap } from "../../public/js/vr/arms.js";
 import { TONE, around, createDrawer, finished, fit, pieces, toneOf } from "../../public/js/vr/draw.js";
 import { lightChip, standalone } from "../../public/js/vr/see.js";
 import { handheld } from "../../public/js/vr/boot.js";
@@ -86,11 +86,11 @@ test("vr: two controllers on the pad", () => {
   assert.deepEqual(down(pad), [], "and to a side only turns you");
   padOf(pad, LAYOUTS.board, hand({ trigger: 1 }), none);
   assert.deepEqual([down(pad), pad.axes[1]], [[], -1], "a ride's gas is the stick pushed up");
-  // a hand that points at a button gives the game nothing; the other one goes on
+  // the trigger of a hand that points at a button is that button's; its other buttons and the other hand go on
   const aimed = hand({ trigger: 1, a: 1 });
   aimed.ui = true;
   padOf(pad, LAYOUTS.foot, aimed, hand({ stick: [0, -1] }));
-  assert.deepEqual([down(pad), pad.axes[1]], [[], -1]);
+  assert.deepEqual([down(pad), pad.axes[1]], [[0], -1]);
   // in a menu nothing at all reaches the game
   padOf(pad, LAYOUTS.menu, hand({ trigger: 1, a: 1, b: 1, grip: 1, click: 1 }), hand({ trigger: 1, a: 1, b: 1, grip: 1, click: 1 }));
   assert.deepEqual(down(pad), []);
@@ -377,13 +377,72 @@ const hand2 = (o) => ({ on: true, x: 0, y: 0, trigger: 0, grip: 0, a: false, b: 
 
 test("vr: headsets that differ: a thumb at rest is no menu, a touchpad has the buttons a controller lacks", () => {
   const bt = (n, on) => Array.from({ length: n }, (_, i) => btn(on.includes(i) ? 1 : 0));
-  const at = (profile, n, on, axes = [0, 0, 0, 0]) => raw({ profiles: [profile], gamepad: { axes, buttons: bt(n, on) } }, false, {});
+  const at = (profile, n, on, axes = [0, 0, 0, 0], handedness = "left") => raw({ handedness, profiles: [profile], gamepad: { axes, buttons: bt(n, on) } }, false, {});
   assert.equal(at("meta-quest-touch-plus", 8, [6]).menu, false, "a thumb at rest");
   assert.equal(at("meta-quest-touch-plus", 8, [7]).menu, true);
   assert.equal(at("oculus-touch-v3", 7, [6]).menu, false);
+  // (a Quest 3 has thirteen: the places a finger rests on, then the menu, on the left one only)
+  for (const i of [6, 7, 8, 9, 10, 11]) assert.equal(at("meta-quest-touch-plus", 13, [i]).menu, false, `a finger at rest on ${i} opens nothing`);
+  assert.equal(at("meta-quest-touch-plus", 13, [12]).menu, true);
+  assert.equal(at("oculus-touch-v3", 8, [7]).menu, true);
+  for (const [n, i] of [[13, 12], [8, 7]]) assert.equal(at("meta-quest-touch-plus", n, [i], undefined, "right").menu, false);
   // a Windows headset's: a stick and a touchpad, and no A or B
   assert.deepEqual([at("windows-mixed-reality", 4, [2], [0, 0.7, 0, 0]).a, at("windows-mixed-reality", 4, [2], [0, -0.7, 0, 0]).b], [true, true]);
   assert.equal(at("htc-vive", 3, [2], [0, 0]).click, true, "a wand's middle is the stick's own press");
+  // an Index's touchpad is pushed: a number, never a press
+  const index = (y, k) => raw({ profiles: ["valve-index"], gamepad: { axes: [0, y, 0.9, 0], buttons: [btn(), btn(), { pressed: false, value: k }, btn(), btn()] } }, false, {});
+  assert.deepEqual([index(-0.7, 1).b, index(0.7, 1).a, index(-0.7, 0.2).b], [true, true, false]);
+  // a controller that comes with its fingers' joints is still a controller; bare hands say so by name, or have no name
+  const joints = raw({ hand: {}, profiles: ["valve-index", "generic-trigger-squeeze-touchpad-thumbstick"], gamepad: { axes: [0, 0, 0.9, 0], buttons: [btn(), btn(1)] } }, false, {});
+  assert.deepEqual([joints.hand, joints.x, joints.grip], [false, 0.9, 1]);
+  const bare = (value, pressed) => raw({ hand: {}, profiles: ["generic-hand-select"], gamepad: { axes: [], buttons: [{ pressed, value }] } }, false, {});
+  assert.deepEqual([bare(0.75, false).hand, bare(0.75, false).trigger, bare(0.95, true).trigger], [true, 0, 1], "fingers near each other are no pinch");
+});
+
+test("vr: a trigger squeezed round the racket never hides your swing", () => {
+  const Q = createSqueeze(), dt = 1 / 72, seen = [];
+  // (held all along; the arm swings at 0.5 s and at 1.5 s, 0.12 s each)
+  for (let i = 0; i < 180; i++) {
+    const t = i * dt, hit = (t > 0.5 && t < 0.62) || (t > 1.5 && t < 1.62), q = Q(dt, true, hit);
+    seen.push((q.spent ? 0 : 1) || (q.hit ? 1 : 0));
+  }
+  const presses = seen.flatMap((v, i) => (v && !seen[i - 1] ? [i * dt] : []));
+  assert.equal(presses.length, 3, `the squeeze, and each swing: ${presses}`);
+  assert.ok(presses[1] - 0.5 < 0.09 && presses[2] - 1.5 < 0.03, "right as you swing");
+  const off = seen.indexOf(0), on = seen.indexOf(1, off);
+  assert.ok((on - off) * dt > 0.045, "let go long enough for the game's server to hear of it");
+  // let go and pressed again, it's a press once more; and with no trigger the swing is only the swing
+  Q(dt, false, false);
+  assert.equal(Q(dt, true, false).spent, false);
+  const R = createSqueeze();
+  assert.deepEqual(R(dt, false, true), { spent: false, hit: true });
+});
+
+test("vr: golf: a hand that closes round the club keeps it, a squeeze let go changes it", () => {
+  const dt = 1 / 72, run = (grip, trigger) => {
+    const T = createTap();
+    let n = 0, was = 0;
+    for (let i = 0; i < 288; i++) {
+      const v = T(dt, grip(i * dt), trigger(i * dt));
+      if (v && !was) n++;
+      was = v;
+    }
+    return n;
+  };
+  const during = (a, b) => (t) => (t >= a && t < b ? 1 : 0), never = () => 0;
+  assert.equal(run(during(1, 1.2), never), 1, "a squeeze");
+  assert.equal(run((t) => during(1, 1.2)(t) || during(2, 2.2)(t), never), 2);
+  assert.equal(run(during(1, 3), during(1.05, 2)), 0, "the grip a moment before the trigger");
+  assert.equal(run(during(1.02, 3), during(1, 2)), 0, "or after it");
+  assert.equal(run(during(2.1, 2.3), during(1, 2)), 0, "or as the trigger's let go");
+  assert.equal(run(during(0, 9), during(1, 2)), 0, "kept closed between shots");
+  assert.equal(run(during(1, 3), never), 0, "a hand that only rests there");
+  assert.match(read("js/vr/session.js"), /name === "swing" \|\| name === "golf"/);
+  // the bag runs from the longest club: Q goes toward it, on the page's buttons, on the keys' table and in VR
+  assert.match(read("js/golf/ui.js"), /onClub\(-1\), "data-tip": "Pick a longer club \(Q\)"/);
+  assert.match(LAYOUTS.golf.say.LG, /longer/), assert.match(LAYOUTS.swing.say.RG, /shorter/);
+  assert.equal(LAYOUTS.golf.LG, 4), assert.equal(LAYOUTS.swing.RG, 5);
+  assert.ok(rowsOf(null, "golf").some((r) => r.input === "Pad:LB" && r.does === "a longer club"));
 });
 
 test("vr: a harder swing holds a serve longer", () => {

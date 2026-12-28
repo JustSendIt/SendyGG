@@ -151,7 +151,15 @@ export function createScreen() {
       caught.clear();
     }
   }
-  const P = [0, 1].map((i) => ({ i, on: false, x: 0, y: 0, el: null, down: null, was: false, range: null, moved: 0 }));
+  // own: whose the trigger is while it's held: whoever had it as it was pressed ("page", or "game")
+  const P = [0, 1].map((i) => ({ i, on: false, x: 0, y: 0, el: null, down: null, was: false, own: null, a: null, row: null, snap: "", range: null, moved: 0 }));
+  /** A row that snaps to its cards would spring back at each small step: not while your stick moves it. */
+  function loose(p, e) {
+    if (p.row === e) return;
+    if (p.row) p.row.style.scrollSnapType = p.snap;
+    p.row = e;
+    if (e) (p.snap = e.style.scrollSnapType), (e.style.scrollSnapType = "none");
+  }
   function fire(el, type, p) {
     const C = type.startsWith("pointer") ? PointerEvent : MouseEvent;
     return el.dispatchEvent(new C(type, { bubbles: !/enter|leave/.test(type), cancelable: true, composed: true, view: window, clientX: p.x, clientY: p.y, button: 0, buttons: p.down ? 1 : 0, pointerId: 990 + p.i, pointerType: "mouse", isPrimary: true, detail: 1 }));
@@ -164,9 +172,14 @@ export function createScreen() {
   };
   const target = (el) => el?.closest?.(PRESSABLE) ?? (el && getComputedStyle(el).cursor === "pointer" ? el : null);
 
-  /** One hand: its ray (in the rig's space), its trigger and stick. Sets h.ui while it's on the page. pulse(h, k): a tick. */
+  /**
+   * One hand: its ray (in the rig's space), its trigger and stick. Sets h.ui while its trigger is the page's (h.worn: it's on
+   * the wrist's ☰, which counts as the page), h.game while it's held in the game. pulse(h, k): a tick.
+   */
   function point(p, h, may, dt, pulse) {
-    h.ui = false;
+    if (!h.a) p.a = null;
+    else p.a ??= menu && !h.worn; // (an A pressed before the menu came up is no press in it)
+    const now = pressed(Math.max(h.trigger, menu && p.a ? 1 : 0), p.was); // (in a menu A presses too)
     const dot = dots[p.i];
     dot.visible = false;
     let hit = null, far = 2;
@@ -183,10 +196,16 @@ export function createScreen() {
       }
     }
     let el = null;
-    if (hit) (p.x = hit.x), (p.y = hit.y), (el = document.elementFromPoint(hit.x, hit.y));
+    if (hit) (p.x = hit.x), (p.y = hit.y);
+    // (what began in the game stays the game's: a swing, a held gas or a sight never breaks off over a button)
+    if (hit && !h.worn && !(p.was && p.own === "game")) el = document.elementFromPoint(hit.x, hit.y);
     if (el && under(el) && !menu) el = null;
-    const it = target(el), used = Boolean(p.down) || Boolean(it) || (menu && Boolean(hit));
-    h.ui = used;
+    const it = target(el), on = menu ? el : it; // (in play only what can be pressed takes the trigger: a clear bar or a score never does)
+    if (now && !p.was) p.own = on || h.worn ? "page" : "game";
+    else if (!now && !p.was) p.own = null;
+    h.game = now && p.own === "game";
+    const used = !h.game && (Boolean(p.down) || Boolean(it) || (menu && Boolean(hit)));
+    h.ui = used || (!h.game && (Boolean(h.worn) || p.own === "page"));
     if (used && hit) at(p.x / W, p.y / H, dot.position, R - 0.02), (dot.rotation.y = -(p.x / W - 0.5) * A), (dot.visible = true), dot.scale.setScalar(it ? 1.25 : 0.8), (h.reach = far);
     // over a new thing: the page's own hover, and a tick in your hand
     if (it !== p.el) {
@@ -195,8 +214,7 @@ export function createScreen() {
       if (it) fire(it, "pointerover", p), fire(it, "pointerenter", p), fire(it, "mouseover", p), fire(it, "mouseenter", p), pulse(h, 0.12);
       stir();
     }
-    const now = pressed(Math.max(h.trigger, menu && h.a ? 1 : 0), p.was); // (in a menu A presses too)
-    if (now && !p.was && el) {
+    if (now && !p.was && on) {
       p.down = el;
       p.moved = 0;
       pulse(h, 0.5);
@@ -221,6 +239,7 @@ export function createScreen() {
     p.was = now;
     // the stick scrolls what you point at
     const side = Math.abs(h.x) > Math.abs(h.y), push = side ? h.x : h.y;
+    if (!used || Math.abs(push) <= 0.2) loose(p, null);
     if (used && el && Math.abs(push) > 0.2 && (menu || !side)) {
       const page = document.scrollingElement;
       for (let e = el; e; e = e.parentElement) {
@@ -228,6 +247,7 @@ export function createScreen() {
         if (side ? e.scrollWidth <= e.clientWidth + 2 : e.scrollHeight <= e.clientHeight + 2) continue;
         const flow = getComputedStyle(e)[side ? "overflowX" : "overflowY"];
         if (e === page ? flow === "hidden" : e === document.body || !/auto|scroll/.test(flow)) continue;
+        loose(p, e);
         e[side ? "scrollLeft" : "scrollTop"] += push * 900 * dt;
         if (frames.quiet) e.dispatchEvent(new Event("scroll")); // (the browser says so only with a frame of its own)
         stir();
@@ -256,14 +276,20 @@ export function createScreen() {
     }
     return Boolean(card && (card.matches(PRESSABLE) || card.querySelector(PRESSABLE)));
   };
+  /** A page to read, longer than the picture (the White Paper): your stick scrolls it wherever you point. */
+  const long = () => {
+    const page = document.scrollingElement;
+    return Boolean(page && page.scrollHeight > page.clientHeight + 2 && ![page, document.body].some((e) => /hidden|clip/.test(getComputedStyle(e).overflowY)));
+  };
   /** Is a menu up: something of the page's own over the middle of the picture? */
   function menuUp(now) {
     if (now - menuAt < 180) return menu;
     menuAt = now;
     let n = 0;
+    const read = long();
     for (const [u, v] of [[0.5, 0.5], [0.38, 0.45], [0.62, 0.45], [0.5, 0.34], [0.5, 0.66]]) {
       const e = document.elementFromPoint(W * u, H * v);
-      if (e && !under(e) && !e.closest(".bc-how") && solid(e)) n++; // (a how-to card over a game that goes on is no menu)
+      if (e && !under(e) && !e.closest(".bc-how") && (read || solid(e))) n++; // (a how-to card over a game that goes on is no menu)
     }
     return (menu = n >= 3);
   }
@@ -301,7 +327,7 @@ export function createScreen() {
       patch(false);
       watch.disconnect();
       keys.close();
-      for (const p of P) p.el = p.down = p.range = null;
+      for (const p of P) loose(p, null), (p.el = p.down = p.range = p.own = p.a = null);
       outline(null);
     },
     stir,

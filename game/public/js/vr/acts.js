@@ -65,7 +65,7 @@ export function createActs({ leave, recenter, turnAround }) {
     const grid = h("div.va-grid", ...list.filter((a) => a.key).map(item)), notes = list.filter((a) => !a.key);
     if (notes.length) grid.append(...notes.map(item));
     const body = list.length ? [grid] : [];
-    const choices = () => card.replaceChildren(top, h("div.va-choices", vrChoices({ inside: true, layout: L })));
+    const choices = () => card.replaceChildren(top, h("div.va-choices", vrChoices({ inside: true, layout: L, hand })));
     card = h("div.vr-acts", { role: "dialog", "aria-label": "Actions" }, top, ...body);
     document.body.append(card);
   }

@@ -508,7 +508,8 @@ export async function install({ meta, hud, layer, sky, lights, spec }) {
   cv.addEventListener("pointermove", onMove);
   function tomatoTarget() {
     const use = pointer.has && !document.pointerLockElement;
-    RAY.setFromCamera(NDC.set(use ? pointer.x : 0, use ? pointer.y : 0), camera);
+    if (SEE.gun) RAY.set(SEE.gun.o, SEE.gun.d); // (in VR it goes where your hand points)
+    else RAY.setFromCamera(NDC.set(use ? pointer.x : 0, use ? pointer.y : 0), camera);
     const o = RAY.ray.origin, d = RAY.ray.direction;
     const t = d.y < -0.01 ? -o.y / d.y : 60;
     let x = o.x + d.x * t, z = o.z + d.z * t;

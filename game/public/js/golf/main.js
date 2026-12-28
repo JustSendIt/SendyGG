@@ -4,6 +4,7 @@
 // walking with you, and the round: every swing goes to the server (game/meta/golf.mjs), which plays it and sends back
 // the ball's path, drawn here as it flew. The lobby, the meter and the HUD are ui.js.
 import { SEE, lightChip } from "../vr/see.js";
+import { VP } from "../vr/prefs.js";
 import * as THREE from "three";
 import { buildCourse, BOUNDS, CORRIDOR, CUP, ROW, waterLevel } from "./course.js";
 import { CLUB, playShot, powerFor, reach } from "./physics.js";
@@ -1119,7 +1120,7 @@ function frame(now) {
         // a stick let go springs back to the middle: resting there a moment is no swing, just a pull let go
         stickRest = Math.hypot(sx, sy) < 0.12 ? stickRest + dt : 0;
         if (!ui.swiping) stickOn = false;
-        else if (stickRest > 0.25) ui.swipeCancel(), ui.news("Push the stick up through the ball to hit", 1.6), (stickOn = false);
+        else if (stickRest > 0.25) ui.swipeCancel(), ui.news(SEE.on && VP.arms === "on" ? "Swing on through, past where you started" : "Push the stick up through the ball to hit", 1.6), (stickOn = false);
       }
     }
     const pad = navigator.getGamepads?.()[0];

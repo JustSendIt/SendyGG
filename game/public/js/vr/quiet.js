@@ -59,6 +59,10 @@ export function createQuiet({ quiet, doc = document, win = window }) {
           return a[0] && typeof a[0] === "object" ? was.call(this, { ...a[0], behavior: "instant" }) : was.apply(this, a);
         } });
       }
+      for (const k of ["scroll", "scrollTo", "scrollBy"]) {
+        const was = win[k];
+        if (was) own(win, k, { writable: true, value: (...a) => (a[0] && typeof a[0] === "object" ? was.call(win, { ...a[0], behavior: "instant" }) : was.apply(win, a)) });
+      }
       const watcher = (Native, list, look) => class extends Native {
         #of = new Map();
         #fn;

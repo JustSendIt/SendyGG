@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import { toast } from "../ui.js";
 import { createActs, modeOf, pressKey } from "./acts.js";
-import { createArms } from "./arms.js";
+import { createArms, createSqueeze, createTap } from "./arms.js";
 import { createDrawer } from "./draw.js";
 import { createFloats } from "./floats.js";
 import { headset } from "../meta/perf.js";
@@ -46,6 +46,8 @@ export async function begin(session, { ended = () => {} } = {}) {
     visor: createVisor(),
     floats: createFloats(),
     arms: createArms(),
+    squeeze: createSqueeze(),
+    taps: [createTap(), createTap()], // (golf's grips: the main hand's, the other's)
     turn: createTurn(),
     pad: emptyPad(),
     left: hand("left"),
@@ -271,17 +273,18 @@ function inBody(h) {
   return { on: h.on, p: [V.x, V.y, V.z], trigger: h.trigger, grip: h.grip, ui: h.ui };
 }
 
-/** The ☰ on the other hand's wrist: touched, or pointed at and pressed. */
+/** The ☰ on the other hand's wrist: touched, or pointed at (main.worn), and pressed. A trigger held in the game goes by it. */
 function wrist(main, off) {
-  const b = S.hands.wrist(off.side, off.on);
+  const b = S.hands.wrist(off.side, off.on), was = S.wristWas, now = (S.wristWas = pressed(main.trigger, was) || main.a);
+  main.worn = off.worn = false;
   if (!b || !main.on) return false;
   // (a bare hand's place is its palm: its fingertips count too)
   const near = b.distanceTo(main.p) < REACH || (main.hand && b.distanceTo(main.aim.o) < REACH * 1.4), to = V.copy(b).sub(main.aim.o), along = to.dot(main.aim.d), miss = to.addScaledVector(main.aim.d, -along).length();
-  const over = near || (along > 0.05 && along < 1.2 && miss < 0.035), fire = over && !S.wristWas && (pressed(main.trigger, false) || main.a);
-  S.wristWas = main.trigger > 0.5 || main.a;
-  S.hands.lit(over);
-  if (over) (main.ui = true), (main.reach = Math.max(0.05, along));
-  return fire;
+  const over = near || (along > 0.05 && along < 1.2 && miss < 0.035), on = over && !(main.game && was);
+  S.hands.lit(on);
+  if (!on) return false;
+  (main.worn = true), (main.reach = Math.max(0.05, along));
+  return now && !was;
 }
 
 function tick(t, frame) {
@@ -308,42 +311,54 @@ function tick(t, frame) {
   if (name !== "menu") teach(name);
   // what you point at: the page in front of you, the wrist's button
   S.screen.canvas = SEE.engine?.canvas ?? null;
+  const open = wrist(main, off);
   S.screen.update(dt, head, [main, off], { aiming, ms: S.age < 2 ? 5 : 2.2, pulse });
-  if (wrist(main, off)) pulse(main, 0.6), S.acts.toggle(S.mode, S.play, naming());
+  if (main.worn) main.a = false; // (it's the ☰'s press, no jump)
+  if (open) pulse(main, 0.6), S.acts.toggle(S.mode, S.play, naming());
   // the pad: your thumbs and fingers, your arms, your lean
   pinchStick(off);
   const add = S.arms.update(dt, [inBody(main), inBody(off)], VP.arms === "on" ? L.arms : null, { hit: L.hit, line: SEE.page?.line ?? 0, charge: SEE.page?.charge?.() ?? 0 });
   if (add.hit != null && !S.hitWas) pulse(main, 0.35 + add.power * 0.5, 40);
   S.hitWas = add.hit != null;
+  const as = [main.trigger, main.grip, off.grip]; // (as your hands have them: they're drawn so)
+  if (L.arms === "swing" && VP.arms === "on") {
+    const q = S.squeeze(dt, main.trigger > 0.5 && !main.ui, add.hit != null);
+    if (q.spent) main.trigger = 0;
+    add.hit = q.hit ? L.hit : null;
+  }
+  // (golf: a hand that closes round the club never changes it, a squeeze let go does)
+  if (name === "swing" || name === "golf") (main.grip = S.taps[0](dt, as[1], main.trigger)), (off.grip = S.taps[1](dt, as[2], Math.max(main.trigger, off.trigger)));
   if (VP.lean === "on" && L.lean) {
     // (your head tipped to a side: past 5°, all the way over at 25°)
     const tip = -EU.setFromQuaternion(head.q).z, k = Math.max(0, Math.abs(tip) - 0.09) / 0.35;
     add.x = Math.max(-1, Math.min(1, add.x + Math.sign(tip) * Math.min(1, k)));
   }
-  const y = off.b, holds = HELD.has(MODE_LAYOUT[S.mode]); // (Y is held there: the grab, the rest)
-  if (!holds) {
+  // (one controller alone has no wrist to point at: its own top button, held, opens the card)
+  const lone = main.on && !main.hand && !off.on, top = lone ? main : off, b = main.b, y = top.b;
+  if (lone && name === "menu") S.yHeld = S.yTap = 0; // (there it's the way back)
+  else if (lone || !HELD.has(MODE_LAYOUT[S.mode])) { // (else Y is held there: the grab, the rest)
     // Y held opens the Actions card; a tap is the game's own Y, given as you let go
-    if (y) (S.yHeld += dt), S.yHeld > YHOLD && S.yHeld - dt <= YHOLD && (pulse(off, 0.6), S.acts.toggle(S.mode, S.play, naming()));
+    if (y) (S.yHeld += dt), S.yHeld > YHOLD && S.yHeld - dt <= YHOLD && (pulse(top, 0.6), S.acts.toggle(S.mode, S.play, naming()));
     else if (S.yHeld > 0) (S.yTap = S.yHeld < YHOLD ? 0.09 : 0), (S.yHeld = 0);
     S.yTap = Math.max(0, S.yTap - dt);
-    off.b = S.yTap > 0;
+    top.b = S.yTap > 0;
   }
   if ((main.menu || off.menu) && !S.menuWas) S.acts.toggle(S.mode, S.play, naming());
   S.menuWas = main.menu || off.menu;
-  if (name === "swing" && main.trigger > 0.3) main.grip = off.grip = 0; // (a hand squeezed round the club never changes it)
   padOf(S.pad, L, main, off, add, t);
   // (a layout's button that is a key, not one of the pad's)
   for (const [k, down] of [["A", main.a], ["B", main.b]]) {
-    if (typeof L[k] === "string" && down && !S.keyWas[k] && !main.ui) pressKey(L[k]);
+    if (typeof L[k] === "string" && down && !S.keyWas[k]) pressKey(L[k]);
     S.keyWas[k] = down;
   }
-  off.b = y;
+  top.b = y;
+  [main.trigger, main.grip, off.grip] = as;
   // (out of a menu with B, wherever you point: a card closes as Escape closes it; the launch pad has a back of its own)
-  if (name === "menu" && main.b) {
+  if (name === "menu" && b) {
     if (!SEE.engine && !S.acts.isOpen) (S.pad.buttons[1].pressed = true), (S.pad.buttons[1].value = 1);
     else if (!S.bWas) S.acts.isOpen ? S.acts.close() : pressKey("Escape", { to: document.activeElement ?? document.body });
   }
-  S.bWas = main.b;
+  S.bWas = b;
   // (a how-to card up while the game goes on: any new press puts it away, once you've had a moment to read it)
   const how = document.querySelector(".bc-how, .bc-lu"), any = S.pad.buttons.some((b) => b.pressed);
   S.howT = how ? S.howT + dt : 0;

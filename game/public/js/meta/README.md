@@ -685,8 +685,8 @@ the world's controls swallow. The car's E (out, the start line's Race and Go, th
 | Space, Enter, pad A | swing (the meter) |
 | ←, → | aim |
 | Shift | aim finely (held) |
-| Q, [, pad LB | a club down |
-| E, ], pad RB | a club up |
+| Q, [, pad LB | a longer club |
+| E, ], pad RB | a shorter club |
 | C, pad X | the caddy |
 | S | the shot's shape |
 | D | spin |

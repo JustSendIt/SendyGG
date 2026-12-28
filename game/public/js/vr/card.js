@@ -10,17 +10,17 @@ import { opens, sayRows } from "./words.js";
 const SHOW = [["foot", "On foot"], ["fight", "Fighting"], ["guns", "Send Royale and its Arenas"], ["drive", "Bikes, ATVs, snowmobiles and jet skis"], ["car", "Driving a car"], ["board", "Skateboarding"], ["slope", "The Universe's snow"], ["swell", "The Universe's waves"], ["race", "Racing"], ["snow", "Skiing"], ["wave", "Surfing"], ["climb", "Climbing"], ["bat", "Tennis, volleyball, baseball"], ["sport", "Basketball, football, hockey"], ["soccer", "Soccer"], ["bowl", "Bowling"], ["swing", "Golf"]];
 
 /** A layout's controls, as a list. */
-const controls = (L) => h("dl.vr-ctl", ...sayRows(L, VP.hand).flatMap(([k, v]) => [h("dt", k), h("dd", v)]));
+const controls = (L, hand = VP.hand) => h("dl.vr-ctl", ...sayRows(L, hand).flatMap(([k, v]) => [h("dt", k), h("dd", v)]));
 
-/** Every choice, as rows of buttons. inside: on the card in VR (no Enter button there; the controls of what you're doing). */
-export function vrChoices({ inside = false, layout = null } = {}) {
+/** Every choice, as rows of buttons. inside: on the card in VR (no Enter button there; the controls of what you're doing, by the names of the hand you have). */
+export function vrChoices({ inside = false, layout = null, hand = VP.hand } = {}) {
   const rows = Object.entries(CHOICES).filter(([k]) => !(inside && k === "offer")).map(([k, c]) => {
     const btns = c.values.map(([v, text]) => h("button", { type: "button", "data-tip": `${c.label}: ${text}`, onclick: () => (setPref(k, v), paint()) }, text));
     const paint = () => btns.forEach((b, i) => ((b.className = `btn btn-sm ${VP[k] === c.values[i][0] ? "btn-primary" : "btn-ghost"}`), b.setAttribute("aria-pressed", String(VP[k] === c.values[i][0]))));
     paint();
     return h("div.gfx-field", { "data-tip": c.tip }, h("span", c.label), h("div.row.gfx-row", { role: "group", "aria-label": c.label }, ...btns), h("small.dim", c.tip));
   });
-  return h("div.vr-choices", ...rows, layout ? h("div.gfx-field.vr-now", h("span", "Your controllers now"), controls(layout)) : null);
+  return h("div.vr-choices", ...rows, layout ? h("div.gfx-field.vr-now", h("span", hand === "bare" ? "Your hands now" : "Your controllers now"), controls(layout, hand)) : null);
 }
 
 /** What Settings shows under "VR view". */
@@ -36,7 +36,8 @@ export function vrSettings() {
   paint();
   const off = vr.change(() => (say.isConnected ? paint() : off()));
   const list = h("div.vr-ctls"), more = h("small.dim"), pick = h("select", { "aria-label": "Controls for", "data-tip": "What your controllers do in each game", onchange: () => tell() }, ...SHOW.map(([v, t]) => h("option", { value: v }, t)));
-  const tell = () => (list.replaceChildren(controls(layoutOf(pick.value, VP))), (more.textContent = `In VR, ${opens(pick.value, VP.hand, "press the ☰ on your wrist")} for everything else.`));
+  // (golf by arm is a game of its own: with your arms off it's the button swing)
+  const tell = () => (list.replaceChildren(controls(layoutOf(pick.value === "swing" && VP.arms === "off" ? "golf" : pick.value, VP))), (more.textContent = `In VR, ${opens(pick.value, VP.hand, "press the ☰ on your wrist")} for everything else.`));
   // (two short halves, so neither needs a scroll: your choices, and what your controllers do)
   const halves = [["Your view", "How you see, turn and swing in VR", vrChoices()], ["Your controllers", "What every button does, game by game", h("div.vr-half", h("label.field", pick), list, more)]];
   const tabs = halves.map(([name, tip], i) => h("button", { type: "button", role: "tab", "data-tip": tip, onclick: () => show(i) }, name));

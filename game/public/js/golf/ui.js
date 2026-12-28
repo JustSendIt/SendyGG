@@ -4,7 +4,7 @@
 // Easy: hold and let go; Pro: the expert three clicks, go, power, then the accuracy window: early hooks, late slices,
 // missing it mishits), the scorecard, the hole's map, the board. Keyboard, gamepad (main.js) and touch.
 import { SEE, keyed } from "../vr/see.js";
-import { VP } from "../vr/prefs.js";
+import { VP, onPref } from "../vr/prefs.js";
 import { SPANS } from "../results/rank.js";
 import { PARTY_LINE } from "../party/stakes.js";
 import { getManifest, loadManifest } from "../meta/assets.js";
@@ -266,7 +266,7 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
       h(
         "div.gf-left",
         {},
-        h("div.gf-clubpick.gf-panel", {}, h("button.gf-btn.sm", { type: "button", onclick: () => onClub(-1), "data-tip": "Pick a shorter club (Q)", "aria-label": "Shorter club (Q)" }, "‹"), el.club, h("button.gf-btn.sm", { type: "button", onclick: () => onClub(1), "data-tip": "Pick a longer club (E)", "aria-label": "Longer club (E)" }, "›")),
+        h("div.gf-clubpick.gf-panel", {}, h("button.gf-btn.sm", { type: "button", onclick: () => onClub(-1), "data-tip": "Pick a longer club (Q)", "aria-label": "Longer club (Q)" }, "‹"), el.club, h("button.gf-btn.sm", { type: "button", onclick: () => onClub(1), "data-tip": "Pick a shorter club (E)", "aria-label": "Shorter club (E)" }, "›")),
         h("div.gf-shot", {}, el.shape, el.spin, h("button.gf-btn.sm", { type: "button", onclick: () => onCaddy(), "data-tip": "Ask your caddy for advice (C)", "aria-label": "Ask your caddy (C)" }, "🧢 Caddy"), el.mode),
       ),
       (el.meter = h("div.gf-meter", { "aria-hidden": "true" }, h("i.zone"), el.over, h("i.full"), el.fill, el.notch, el.tnotch, el.mark, el.cur, el.mlabel)),
@@ -359,15 +359,19 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
     meter = { ph: "idle", p: 0, power: 0 };
     swipeCancel();
     labelIdle();
-    news(m === "swipe" ? "Swipe: pull down on the course, push up to hit" : m === "easy" ? "Easy: hold SWING, let go to hit" : "Pro: go · power · accuracy", 2.4);
+    news(SEE.on ? how() : m === "swipe" ? "Swipe: pull down on the course, push up to hit" : m === "easy" ? "Easy: hold SWING, let go to hit" : "Pro: go · power · accuracy", 2.4);
   }
+  /** In VR there's no course to drag on: your arm is the swing, or your trigger is. */
+  const how = () => (mode === "swipe" && VP.arms === "on" ? "Hold the trigger · pull back · swing through" : mode === "easy" ? "Hold the trigger · let go to hit" : "Trigger: go · power · accuracy");
   function labelIdle() {
     if (!el.mlabel) return;
     el.mode.textContent = `Swing: ${MODE_NAME[mode]}`;
     el.meter.classList.toggle("pro", mode === "pro");
-    el.mlabel.textContent = wait ? `⏳ ${wait}` : mode === "swipe" ? (coarse() ? "Pull ↓ on the course · push ↑ to hit" : "Drag ↓ on the course · push ↑ to hit") : mode === "easy" ? "Hold SWING · let go to hit" : "SWING: go · power · accuracy";
+    el.mlabel.textContent = wait ? `⏳ ${wait}` : SEE.on ? how() : mode === "swipe" ? (coarse() ? "Pull ↓ on the course · push ↑ to hit" : "Drag ↓ on the course · push ↑ to hit") : mode === "easy" ? "Hold SWING · let go to hit" : "SWING: go · power · accuracy";
     el.swingBtn.textContent = wait ? "WAIT" : "SWING";
   }
+  for (const ev of ["vr:on", "vr:off"]) addEventListener(ev, () => meter.ph === "idle" && labelIdle());
+  onPref(() => SEE.on && meter.ph === "idle" && labelIdle());
   const coarse = () => matchMedia?.("(pointer: coarse)").matches;
   // Easy: hold, and the power climbs (the ring on the course moves out with it); let go and it's hit
   function hold() {
@@ -496,7 +500,7 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
     if (target) el.tnotch.style.left = x(powerFor(S.club, lie, target));
     if (meter.ph === "hold" || meter.ph === "back") {
       const d = reachOf(meter.p);
-      el.mlabel.textContent = `${meter.p > 1 ? "Too hard! " : ""}${putting() ? `${d.total.toFixed(1)} m` : `${Math.round(d.carry)} m`} · ${meter.ph === "hold" ? "let go" : "push ↑ to hit"}`;
+      el.mlabel.textContent = `${meter.p > 1 ? "Too hard! " : ""}${putting() ? `${d.total.toFixed(1)} m` : `${Math.round(d.carry)} m`} · ${meter.ph === "hold" ? "let go" : SEE.on ? "swing through" : "push ↑ to hit"}`;
     } else if (meter.ph === "through") el.mlabel.textContent = "Through the ball ↑";
     else if (meter.ph === "up") el.mlabel.textContent = "Power…";
     else if (meter.ph === "down") el.mlabel.textContent = "Accuracy: press in the white";
@@ -519,12 +523,12 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
         step("1", "Aim", `${keyed("A D")}: turn along the course. The dotted arc is the ball's flight and 🎯 is where it lands; the glowing ⛳ is the pin.`),
         step("2", "Swing", mode === "easy" ? `Hold your ${VP.hand} trigger and the power climbs: 🎯 moves out with it. Let go to hit.` : `Press your ${VP.hand} trigger to start, and again at the power you want: the caddy's 🧢 mark on the meter is the right distance.`),
         ...(mode === "easy" ? [] : [step("3", "Hit it straight", "Press once more as the meter comes back to its line. Early or late, it hooks or slices.")]),
-        h("p.gf-dim", {}, "Your caddy picks the club; the grips change it. Rather swing your arm? ☰, VR view, Use your arms: On, and Swing: Swipe."),
+        h("p.gf-dim", {}, "Your caddy picks the club; squeeze a grip and let go to change it. Rather swing your arm? ☰, VR view, Use your arms: On, and Swing: Swipe."),
         ] : SEE.on ? [
         step("1", "Aim", `${keyed("A D")}: turn along the course. The dotted arc is the ball's flight and 🎯 is where it lands; the glowing ⛳ is the pin.`),
         step("2", "Pull back", `Hold your ${VP.hand} trigger and draw your hand back like a club: the further you draw it, the further the ball goes. 🎯 moves out as you go.`),
         step("3", "Swing through", "Swing your hand forward past where you started. Straight flies straight; a slow swing comes up short. The ball is on your right side, the flag to your left."),
-        h("p.gf-dim", {}, "Your caddy picks the club; the grips change it. On the green, draw back a little for a short putt. Arms tired? ☰, VR view, Use your arms: Off, and it's the button swing."),
+        h("p.gf-dim", {}, "Your caddy picks the club; squeeze a grip and let go to change it. On the green, draw back a little for a short putt. Arms tired? ☰, VR view, Use your arms: Off, and it's the button swing."),
         ] : [
         step("1", "Aim", "Drag sideways on the course to turn, or tap the spot you want (◀ ⛳ ▶ and the arrow keys work too). The dotted arc is the ball's flight and 🎯 is where it lands; the glowing ⛳ is the pin."),
         step("2", "Pull back", "Press on the course and pull down: the further you pull, the further it goes. 🎯 moves out as you pull; the caddy's 🧢 mark on the meter is the right distance."),

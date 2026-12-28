@@ -136,8 +136,8 @@
   }
   window.XRWebGLLayer = Layer;
 
-  const pad = (h) => ({ id: "", index: -1, connected: true, mapping: "xr-standard", axes: [0, 0, 0, 0], buttons: Array.from({ length: 8 }, () => ({ pressed: false, touched: false, value: 0 })), hapticActuators: [{ pulse: (k, ms) => ((h.buzz = Math.max(h.buzz, k)), (h.buzzes = (h.buzzes ?? 0) + 1), Promise.resolve(true, ms)) }] });
-  const source = (side) => ({ handedness: side, targetRayMode: "tracked-pointer", profiles: ["meta-quest-touch-plus", "generic-trigger-squeeze-thumbstick"], get hand() { return HEADSET.bare ? {} : undefined; }, targetRaySpace: { side }, gripSpace: { side }, gamepad: pad(HEADSET[side]) });
+  const pad = (h) => ({ id: "", index: -1, connected: true, mapping: "xr-standard", axes: [0, 0, 0, 0], buttons: Array.from({ length: 13 }, () => ({ pressed: false, touched: false, value: 0 })), hapticActuators: [{ pulse: (k, ms) => ((h.buzz = Math.max(h.buzz, k)), (h.buzzes = (h.buzzes ?? 0) + 1), Promise.resolve(true, ms)) }] });
+  const source = (side) => ({ handedness: side, targetRayMode: "tracked-pointer", get profiles() { return HEADSET.bare ? ["oculus-hand", "generic-hand", "generic-hand-select"] : ["meta-quest-touch-plus", "generic-trigger-squeeze-thumbstick"]; }, get hand() { return HEADSET.bare ? {} : undefined; }, targetRaySpace: { side }, gripSpace: { side }, gamepad: pad(HEADSET[side]) });
 
   class Session extends EventTarget {
     inputSources = [source("left"), source("right")];
@@ -183,9 +183,11 @@
       if (!this.renderState.baseLayer) return; // (a real one runs nothing until there's a layer to show)
       for (const src of this.inputSources) {
         const h = HEADSET[src.handedness], b = src.gamepad.buttons;
-        [h.trigger, h.grip, 0, h.click, h.a, h.b, 0, h.menu].forEach((k, i) => ((b[i].value = k), (b[i].pressed = k > 0.05), (b[i].touched = k > 0)));
+        // (as a Quest 3 has them: thirteen, the menu last on the left one, and before it the places a finger rests on, one of
+        // them always down here; a bare hand's number is how near its fingers are, and they touch at 0.9)
+        [h.trigger, h.grip, 0, h.click, h.a, h.b, 0, 1, 0, 0, 0, 0, src.handedness === "left" ? h.menu : 0].forEach((k, i) => ((b[i].value = k), (b[i].pressed = HEADSET.bare ? k > 0.9 : k > 0.05), (b[i].touched = k > 0)));
         (src.gamepad.axes[2] = h.stick[0]), (src.gamepad.axes[3] = h.stick[1]);
-        const down = h.trigger > 0.5;
+        const down = h.trigger > (HEADSET.bare ? 0.9 : 0.5);
         if (down !== Boolean(h.was)) (h.was = down), this.dispatchEvent(Object.assign(new Event(down ? "selectstart" : "selectend"), { inputSource: src }));
       }
       const H0 = HEADSET.head, q = quat(H0.yaw, H0.pitch, H0.roll), at = rigid(H0.pos, q);
