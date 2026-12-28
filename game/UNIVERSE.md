@@ -1289,7 +1289,7 @@ after The Ascension (`meta/loops.js`)
 
 **Send Sports** (`/soccer` `/hockey` `/tennis` `/volleyball` `/bowling` `/basketball` `/baseball` `/football`: `public/sendsports/`,
 `public/js/sports/`, `public/js/meta/sports/`, `game/meta/sports.mjs`; 2026-11-30, pages by code 2026-12-01)
-- Each sport is a page of its own, played like Send Golf: Join with a friend's code (or link), Start a party, or Play
+- Each sport is a page of its own, played like Send Golf: Join with a friend's code, Start a party, or Play
   vs NPCs. The room shows Home and Away and each one's Ready; the host picks the size and NPC level; it starts when all
   are ready, NPCs filling the rest. The server runs every match; then a rematch. Send IDs get a rating per sport.
   Drop out and a Rejoin bar takes you back; a restart keeps every game, the open world's races too.
@@ -1354,7 +1354,7 @@ after The Ascension (`meta/loops.js`)
 - Its calm music (🎵 to mute): the meadow's, the lake's on holes with water.
 - Your caddy is any NPC (in a polo and cap, carrying the bag) and calls the club from the distance, lie, wind and rise.
 - The server plays every shot and keeps the score and the hole order. 18 holes or the front 9. Parties: "Join" with a
-  friend's 6-letter code (any case, spaces, or a pasted /golf?party=CODE link; the link opens a one-tap Join), or "Start a
+  friend's 6-letter code (any case, spaces; never a link, `js/padgate.js`), or "Start a
   party". Up to eight on four sides (past four, teams of two share a ball and take turns swinging it; a team's round is
   on no board) meet in its room (each one's Sendling and Ready, live); it tees off when everyone there is ready,
   then they take turns (farthest from the pin first, WAIT till it's you), see each other's balls and shots, and the

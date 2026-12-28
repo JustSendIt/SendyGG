@@ -76,7 +76,7 @@ export const SPORTS = {
 export { BLOCKED_PLACES, BLOCKED_TEXT, POWER, STAKES, STAKE_CURRENCY, placeBlocked, placeOf, toWei } from "./stakes.mjs";
 /** The sports with pages of their own (Send Putt became Send Golf: /golf). */
 export const PLAYABLE = Object.keys(RULES).filter((s) => s !== "putt");
-/** A party's code as typed: six letters, any case, spaces or a pasted link's ?party= taken off (partycode.js). */
+/** A party's code as typed: six letters, any case, spaces taken off (partycode.js). */
 export const normCode = readCode;
 // the events a page hears about (for its sounds and its line)
 const KEEP = new Set(["goal", "score", "point", "game", "over", "whistle", "period", "overtime", "shootout", "soShot", "save", "strike", "spare", "split", "clock", "gutter", "homer", "out", "run", "walk", "holed", "hole", "serve", "fault", "block", "steal", "catch", "tiebreak", "side", "hit", "contact", "shot", "pass", "pin", "bowl", "putt", "bounce", "tackle", "check", "rim", "net", "spike", "set", "swingMiss", "ball", "foul", "thrownOut", "down", "first", "td", "fg", "xp", "kick", "punt", "sack", "int", "fumble", "snap", "safety", "turnover", "incomplete", "airball", "board", "crossover", "won"]);

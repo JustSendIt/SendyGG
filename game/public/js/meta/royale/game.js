@@ -79,7 +79,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
   const net = createRoyaleNet({ onMsg, onState: (st, why) => (st === "open" ? hello() : why && ((S.status = why), lobbyView())) });
   function hello() {
     const q = new URLSearchParams(location.search), seat = seatNow(), want = q.get("match"), code = q.get("party");
-    // a party's link (not a match's): straight into it, once, over any old seat; else back to its match
+    // a party's code from another page (not a match's): straight into it, once, over any old seat; else back to its match
     if (code && !want && !joinedFrom) (joinedFrom = code), sessionStorage.removeItem(SEAT_KEY), net.send({ t: "join", code });
     else if (seat && (!want || want === seat.id)) net.send({ t: "back", token: seat.token });
   }

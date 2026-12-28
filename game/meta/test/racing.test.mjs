@@ -466,7 +466,7 @@ test("racing: the host locks the party ({ op: \"lock\", on }): nobody new races 
     assert.equal(friend.last("room").room.locked, true);
     late.op({ op: "join", code });
     assert.equal(late.says().at(-1), PARTY_LOCKED);
-    guest.op({ op: "join", code: `https://sendy.gg/racing?party=${code.toLowerCase()}` });
+    guest.op({ op: "join", code: code.toLowerCase() });
     assert.equal(guest.says().at(-1), "This party is locked. Ask the host to unlock it.");
     assert.equal(host.last("room").room.members.length, 2);
     // a guest whose page dropped comes back to their seat with its token, inside the away time

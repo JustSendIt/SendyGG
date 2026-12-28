@@ -77,7 +77,7 @@ test("the wiring: the Menu draws by world, its tab goes by the world change (and
   for (const e of ["quest", "rooms", "board", "edit", "report"]) assert.match(kit, new RegExp(`id: "${e}"`), `its ${e}`);
   assert.match(kit, /Menu\.setLand\(null\)/, "and gone with it");
   const page = src("public/js/engine/pagemenu.js");
-  assert.match(page, /Join a party[\s\S]*Start a party[\s\S]*Copy the invite link[\s\S]*Play the NPCs/, "a page's party tools");
+  assert.match(page, /Join a party[\s\S]*Start a party[\s\S]*Copy the party code[\s\S]*Play the NPCs/, "a page's party tools");
   assert.match(page, /data-tab": i \? "universe" : "here"/, "and its 🌌 tab");
   assert.match(page, /sessionStorage\.setItem\(NEXT_KEY/);
   for (const [f, a] of [["land/host.js", "#ffb340"], ["land/realm-install.js", "#9fe0ff"], ["colosseum/install.js", "#ff9a52"]]) assert.match(src(`public/js/meta/${f}`), new RegExp(`accent: "${a}"`), `${f}: its own accent`);

@@ -182,7 +182,7 @@ test("any party's code, typed anywhere: whose it is and its page, or why it can'
   };
   assert.deepEqual(at("hoop"), ["sports", "/basketball?party=HOOP", true, null, false]);
   assert.deepEqual(at(" g-o lf "), ["golf", "/golf?party=GOLF", true, null, false]); // any case, spaces, dashes
-  assert.deepEqual(at("https://sendy.gg/racing?party=race"), ["racing", "/racing?party=RACE", true, null, false]); // a pasted link
+  assert.deepEqual(at("race"), ["racing", "/racing?party=RACE", true, null, false]);
   assert.deepEqual(at("SOCR"), ["sports", "/soccer?party=SOCR", false, "started", false]);
   assert.deepEqual(at("DONE"), ["golf", "/golf?party=DONE", false, "finished", false]);
   assert.deepEqual(at("ARNA"), ["colosseum", "/colosseum?party=ARNA", false, "full", true]); // the stands
@@ -190,7 +190,7 @@ test("any party's code, typed anywhere: whose it is and its page, or why it can'
   // six letters now (partycode.js); a four-letter code is only ever a Send Golf party from before, found or not
   room("HOOPER", "sports", "Send Hoops", "/basketball", 1, 2, true);
   assert.deepEqual(at("hoo-per"), ["sports", "/basketball?party=HOOPER", true, null, false]);
-  assert.deepEqual(at("https://sendy.gg/basketball?party=hooper"), ["sports", "/basketball?party=HOOPER", true, null, false]);
+  assert.throws(() => I.where("https://sendy.gg/basketball?party=hooper"), (e) => e.status === 400 && /six letters/.test(e.message), "a link is no code");
   assert.throws(() => I.where("ABC"), (e) => e.status === 400 && /six letters, like ABCDEF/.test(e.message));
   assert.throws(() => I.where("ABCDE"), (e) => e.status === 400 && /six letters/.test(e.message));
   assert.throws(() => I.where("ZZZZ"), (e) => e.status === 404 && /six letters, like ABCDEF/.test(e.message));

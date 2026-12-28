@@ -93,6 +93,8 @@ test("a party: a Send ID hosts, friends join by code, a guest or a full duel wat
   const code = a.last("room").room.code;
   assert.match(code, /^[A-Z]{6}$/);
   b.op({ op: "join", code: `https://sendy.gg/colosseum?party=${code.toLowerCase()}` });
+  assert.match(b.says().at(-1), /six letters/, "a link is no code");
+  b.op({ op: "join", code: ` ${code.toLowerCase()} ` });
   assert.equal(b.last("room").role, "fighter");
   c.op({ op: "join", code });
   assert.equal(c.last("room").role, "watcher", "a duel is two: the third watches");
@@ -380,12 +382,12 @@ test("the Colosseum: the host locks the party ({ op: \"lock\", on }): nobody new
   host.op({ op: "lock", on: true });
   assert.equal(host.last("room").room.locked, true);
   assert.equal(friend.last("room").room.locked, true);
-  // nobody new: to fight, to watch, by code or by a pasted link
+  // nobody new: to fight, to watch, by code in any case
   late.op({ op: "join", code });
   assert.equal(late.says().at(-1), PARTY_LOCKED);
   late.op({ op: "watch", code });
   assert.equal(late.says().at(-1), PARTY_LOCKED);
-  guest.op({ op: "watch", code: `https://sendy.gg/colosseum?watch=${code.toLowerCase()}` });
+  guest.op({ op: "watch", code: code.toLowerCase() });
   assert.equal(guest.says().at(-1), "This party is locked. Ask the host to unlock it.");
   assert.equal(host.last("room").room.members.length, 2);
   assert.equal(host.last("room").room.watchers.length, 0);

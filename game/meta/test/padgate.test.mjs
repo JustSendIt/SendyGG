@@ -28,17 +28,20 @@ function tab() {
   return {
     store,
     setCookie: (c) => (cookie = c),
-    load(url, { nav = "navigate", away = false, now = Date.now() } = {}) {
+    load(url, { nav = "navigate", away = false, now = Date.now(), from = "" } = {}) {
       const u = new URL(url, "https://sendy.gg");
       let went = null;
       let stopped = false;
-      const window = {};
+      const window = {}, on = {};
+      const location = { origin: u.origin, pathname: u.pathname, search: u.search, hash: u.hash, replace: (to) => (went = to), assign: (to) => (went = to) };
       const ctx = {
         window,
+        location,
+        history: { state: null, replaceState: (_s, _t, to) => ((v) => Object.assign(location, { pathname: v.pathname, search: v.search, hash: v.hash }))(new URL(to, u.origin)) },
+        addEventListener: (k, f) => (on[k] = f),
         sessionStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
-        location: { pathname: u.pathname, search: u.search, hash: u.hash, replace: (to) => (went = to), assign: (to) => (went = to) },
         performance: { getEntriesByType: () => [{ type: nav }] },
-        document: { cookie, currentScript: { hasAttribute: (a) => away && a === "data-away" } },
+        document: { cookie, referrer: from, currentScript: { hasAttribute: (a) => away && a === "data-away" } },
         Date: { now: () => now },
         JSON,
         String,
@@ -48,7 +51,7 @@ function tab() {
       window.stop = () => (stopped = true);
       vm.runInNewContext(GATE, ctx);
       const pad = window.SendyPad;
-      return { asked: pad.check(), get went() { return went; }, get stopped() { return stopped; }, pad };
+      return { asked: pad.check(), get went() { return went; }, get stopped() { return stopped; }, pad, location, leave: () => on.pagehide?.() };
     },
   };
 }
@@ -62,9 +65,36 @@ test("padgate: no page load gets the pad first any more, whatever brought the pl
   assert.equal(pad.off(), false);
 });
 
+test("padgate: a party is joined by its code, never by a link: its address from outside loses the code, the game's own pages keep it", () => {
+  const at = (t, url, o) => ((p) => [p.location.pathname + p.location.search + p.location.hash, p.pad.cut])(t.load(url, { away: true, ...o }));
+  // a link someone sent, tapped or typed: the page opens without its party, anything else in the address kept
+  assert.deepEqual(at(tab(), "/golf?party=ABCDEF#x"), ["/golf#x", true]);
+  assert.deepEqual(at(tab(), "/racing?net=testnet&party=ABCDEF", { from: "https://chat.example/" }), ["/racing?net=testnet", true]);
+  assert.deepEqual(at(tab(), "/colosseum?watch=ABCDEF", { from: "https://sendy.gg.example/" }), ["/colosseum", true], "the stands too, and a host that only looks like ours");
+  assert.deepEqual(at(tab(), "/golf"), ["/golf", false], "no party: nothing to say");
+  // the game's own way there: another of its pages, a reload, Back, a sign-in and back
+  const t = tab();
+  assert.deepEqual(at(t, "/golf?party=ABCDEF", { from: "https://sendy.gg/world" }), ["/golf?party=ABCDEF", false]);
+  assert.deepEqual(at(t, "/golf?party=ABCDEF", { from: "https://sendrh.com/" }), ["/golf?party=ABCDEF", false], "back from SendRH: this tab's party");
+  assert.deepEqual(at(t, "/golf?party=GHJKLM"), ["/golf", true], "another party's link in the same tab");
+  assert.deepEqual(at(tab(), "/golf?party=ABCDEF", { nav: "reload" }), ["/golf?party=ABCDEF", false]);
+  assert.deepEqual(at(tab(), "/golf?party=ABCDEF", { nav: "back_forward" }), ["/golf?party=ABCDEF", false]);
+  // a page that puts its party in the address later (the Colosseum) is remembered as it closes
+  const c = tab(), p = c.load("/colosseum");
+  p.location.search = "?party=ABCDEF";
+  p.leave();
+  assert.deepEqual(at(c, "/colosseum?party=ABCDEF", { from: "https://sendrh.com/" }), ["/colosseum?party=ABCDEF", false]);
+  // no page makes one to send
+  for (const f of ["golf/ui.js", "sports/main.js", "racing/main.js", "skiing/main.js", "surfing/main.js", "climbing/main.js", "tournaments/main.js", "meta/colosseum/lobby.js", "meta/invites.js"]) {
+    const s = src(`public/js/${f}`);
+    assert.doesNotMatch(s, /origin}\/[^`]*\?party=|shareLink|invite link/i, `${f}: no party link`);
+    assert.match(s, /copyCode/, `${f}: the code to copy`);
+  }
+});
+
 test("padgate: an invite to golf opens golf straight away, its party code and all; so does a reload or any page after", () => {
   const t = tab();
-  const a = t.load("/golf?party=ABCD#x", { away: true });
+  const a = t.load("/golf?party=ABCD#x", { away: true, from: "https://sendy.gg/world" });
   assert.equal(a.asked, false);
   assert.equal(a.stopped, false, "the golf page loads on (its party is joined there)");
   assert.equal(a.went, null);

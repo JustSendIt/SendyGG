@@ -1,9 +1,9 @@
 // Send Skiing's page (UNIVERSE.md §4 "Send Skiing"): /skiing, ski races by party code on ten courses from green to
 // double black (courses.js), played the way Send Racing, Send Sports, Send Golf and the Colosseum are.
-// - The lobby: Join a Fren's party (one code box: any case, spaces or a pasted link; a ?party= link opens a one-tap
-//   Join), ↩ Rejoin a party you were in, or Start a party (the course, NPC skiers and their level); skis or a snowboard
-//   (your own gear from the Sendy Ski Lodge); each course's best times.
-// - The party's room: its code and invite link, the course drawn behind it, everyone and Ready, the host's choices;
+// - The lobby: Join a Fren's party (one code box: any case, spaces; an invite's Join comes straight in), ↩ Rejoin a
+//   party you were in, or Start a party (the course, NPC skiers and their level); skis or a snowboard (your own gear
+//   from the Sendy Ski Lodge); each course's best times.
+// - The party's room: its code, the course drawn behind it, everyone and Ready, the host's choices;
 //   the race starts when everyone is ready, or (after a while) without the ones who aren't (Start anyway). Mid-race,
 //   Ready starts you from the top at once, on your own clock (late).
 // - The drop: before every race a helicopter flies everyone up, hovers over the start and sets them down in their
@@ -55,7 +55,7 @@ import { skiingSheet } from "../results/games.js";
 import { SPANS } from "../results/rank.js";
 import { PARTY_LINE, createStakeBox } from "../party/stakes.js";
 import { Space } from "../sfx.js";
-import { elsewhereHref, goParty, inviteButton, invitedTo, shareLink } from "../meta/invites.js";
+import { elsewhereHref, goParty, inviteButton, invitedTo, copyCode } from "../meta/invites.js";
 import { cupHere } from "../party/cuppass.js";
 import { dropGame, holdCard, keepAlive, keepGame, keptGame, playing } from "../engine/rejoin.js";
 import { Zen } from "../engine/zen.js";
@@ -1657,7 +1657,7 @@ function drawLobby() {
           asked ? h("div.gf-box.gf-invite", {}, h("h2", {}, `You're invited to party ${asked}`), h("button.gf-btn.primary", { type: "button", "data-tip": "Join the party you were invited to", title: `Join your Fren's party ${asked}`, onclick: () => join(asked) }, `👥 Join party ${asked}`)) : "",
           saved && saved[0] !== asked ? h("div.gf-box", {}, h("h2", {}, `↩ Party ${saved[0]}`), h("div.gf-row", {}, h("button.gf-btn", { type: "button", "data-tip": "Go back to the party you left", title: `Back into party ${saved[0]}, where you left off`, onclick: () => join(saved[0]) }, `↩ Rejoin party ${saved[0]}`))) : "",
           h("div.gf-box", {}, h("h2", {}, `${def.emoji} ${def.name}`), h("p.gf-dim", {}, factsOf(def)), h("div.gf-row", {}, npcA, npcB)),
-          h("div.gf-box.gf-partybox", {}, h("h2", {}, "👥 Race with Frens"), h("div.gf-row", {}, code, h("button.gf-btn", { type: "button", "data-tip": "Join the party with this code", title: "Join the party with this code", onclick: () => join() }, "Join")), h("p.gf-dim", {}, "Got a Fren's code? Type it and tap Join, or paste their link."), h("p.gf-dim", {}, PARTY_LINE)),
+          h("div.gf-box.gf-partybox", {}, h("h2", {}, "👥 Race with Frens"), h("div.gf-row", {}, code, h("button.gf-btn", { type: "button", "data-tip": "Join the party with this code", title: "Join the party with this code", onclick: () => join() }, "Join")), h("p.gf-dim", {}, "Got a Fren's code? Type it and tap Join."), h("p.gf-dim", {}, PARTY_LINE)),
           err,
         ],
       },
@@ -1687,9 +1687,6 @@ function drawLobby() {
     ],
   });
 }
-async function invite(c, say) {
-  await shareLink(`${location.origin}/${WORD}?party=${c}`, say);
-}
 // what the party plays for: the same box in every game (party/stakes.js)
 const stk = createStakeBox({ set: (kind, amount) => send({ op: "stake", kind, amount }), locked: () => send({ op: "locked", ready: true }), redraw: () => S.room && draw(), toast });
 function drawRoom(R) {
@@ -1704,8 +1701,8 @@ function drawRoom(R) {
   sheet({
     id: "skiing.room",
     head: [
-      h("div.gf-row", {}, h("h1.gf-title", {}, "⛷️ Your party"), h("span.gf-code-big", { "aria-label": `Party code ${R.code.split("").join(" ")}` }, R.code), h("button.gf-btn.sm", { type: "button", "data-tip": "Copy a link that Frens can use to join", title: "Copy a link that opens this party for a Fren", onclick: () => invite(R.code, (t) => (say.textContent = t)) }, "🔗 Copy invite link"), inviteButton(R.code, { className: "gf-btn sm", label: "📨 Invite players" }), lockOf({ locked: R.locked, host, onLock: (on) => send({ op: "lock", on }) })),
-      h("p.gf-dim", {}, `Frens join with the code or the link, up to ${R.max} skiers. The race starts when everyone here is ready.`),
+      h("div.gf-row", {}, h("h1.gf-title", {}, "⛷️ Your party"), h("span.gf-code-big", { "aria-label": `Party code ${R.code.split("").join(" ")}` }, R.code), h("button.gf-btn.sm", { type: "button", "data-tip": "Copy the code to send to your Frens", title: "Copy the code to send to your Frens", onclick: () => copyCode(R.code, (t) => (say.textContent = t)) }, "📋 Copy code"), inviteButton(R.code, { className: "gf-btn sm", label: "📨 Invite players" }), lockOf({ locked: R.locked, host, onLock: (on) => send({ op: "lock", on }) })),
+      h("p.gf-dim", {}, `Frens join with the code, up to ${R.max} skiers. The race starts when everyone here is ready.`),
       say,
     ],
     panes: [

@@ -1022,8 +1022,10 @@ test("skiing: one code space with the other games; a code that's another game's 
     a.op({ op: "new", course: "bunny" });
     const { code } = a.last("seat");
     assert.ok(env.sk.has(code) && env.sk.has(code.toLowerCase()) && !env.sk.has("GOLFER"));
-    // a pasted link joins
+    // a link never joins; the code does, in any case
     b.op({ op: "join", code: `https://sendy.gg/skiing?party=${code.toLowerCase()}` });
+    assert.equal(b.last("seat"), undefined);
+    b.op({ op: "join", code: code.toLowerCase() });
     assert.equal(b.last("seat").code, code);
     // what the invites and "Join a party" read (invites.mjs partyPeek)
     const peek = partyPeek({ golf: null, sports: null, racing: null, colosseum: null, skiing: env.sk });

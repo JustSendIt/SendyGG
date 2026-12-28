@@ -1,9 +1,9 @@
 // Send Surfing's page (UNIVERSE.md §4 "Send Surfing"): /surfing, surf heats by party code at ten spots (spots.js), played
 // the way Send Racing, Send Skiing, Send Golf and the Colosseum are.
 // - The lobby: Surf now (your own party with NPC surfers, in one tap), Join a friend's party (one code box: any case,
-//   spaces or a pasted link; a ?party= link opens a one-tap Join), ↩ Rejoin a party you were in, or Start a party (the spot,
-//   how long, how it's judged, the NPCs); your board; each spot's best waves. Someone's surfing the spot behind it all.
-// - The party's room: its code and invite link, everyone's board and Ready, the host's choices; the heat starts when
+//   spaces; an invite's Join comes straight in), ↩ Rejoin a party you were in, or Start a party (the spot, how long,
+//   how it's judged, the NPCs); your board; each spot's best waves. Someone's surfing the spot behind it all.
+// - The party's room: its code, everyone's board and Ready, the host's choices; the heat starts when
 //   everyone is ready, or (after a while) without the ones who aren't. Mid-heat, Ready puts you in the water at once.
 // - The heat: the waves come from the heat's seed and clock (wave.js), so everyone has the same sea; you surf here
 //   (rider.js), your place goes to the server ten times a second and each wave's moves as it ends, and the server scores
@@ -34,7 +34,7 @@ import { callOut, endLineUp, firstTime, showLineUp } from "../engine/broadcast.j
 import { lockOf, mountCard } from "../engine/lobbycard.js";
 import { surfingSheet } from "../results/games.js";
 import { SPANS } from "../results/rank.js";
-import { elsewhereHref, goParty, inviteButton, invitedTo, shareLink } from "../meta/invites.js";
+import { elsewhereHref, goParty, inviteButton, invitedTo, copyCode } from "../meta/invites.js";
 import { cupHere } from "../party/cuppass.js";
 import { dropGame, holdCard, keepAlive, keepGame, keptGame, playing } from "../engine/rejoin.js";
 import { Zen } from "../engine/zen.js";
@@ -929,7 +929,7 @@ function drawLobby() {
           asked ? h("div.gf-box.gf-invite", {}, h("h2", {}, `You're invited to party ${asked}`), h("button.gf-btn.primary", { type: "button", "data-tip": "Join the party you were invited to", title: `Join your Fren's party ${asked}`, onclick: () => join(asked) }, `👥 Join party ${asked}`)) : "",
           saved && saved[0] !== asked ? h("div.gf-box", {}, h("h2", {}, `↩ Party ${saved[0]}`), h("div.gf-row", {}, h("button.gf-btn", { type: "button", "data-tip": "Go back to the party you left", title: `Back into party ${saved[0]}, where you left off`, onclick: () => join(saved[0]) }, `↩ Rejoin party ${saved[0]}`))) : "",
           h("div.gf-box", {}, h("h2", {}, `${at.emoji} ${at.name}`), h("div.gf-row", {}, secsSel(pick.secs, (n) => (pick.secs = n)), formatSel(pick.format, (f) => ((pick.format = f), draw())), npcA, npcB), h("p.gf-dim", {}, FORMATS[pick.format].blurb)),
-          h("div.gf-box.gf-partybox", {}, h("h2", {}, "👥 Surf with Frens"), h("div.gf-row", {}, code, h("button.gf-btn", { type: "button", "data-tip": "Join the party with this code", title: "Join the party with this code", onclick: () => join() }, "Join")), h("p.gf-dim", {}, "Got a Fren's code? Type it and tap Join, or paste their link."), h("p.gf-dim", {}, PARTY_LINE)),
+          h("div.gf-box.gf-partybox", {}, h("h2", {}, "👥 Surf with Frens"), h("div.gf-row", {}, code, h("button.gf-btn", { type: "button", "data-tip": "Join the party with this code", title: "Join the party with this code", onclick: () => join() }, "Join")), h("p.gf-dim", {}, "Got a Fren's code? Type it and tap Join."), h("p.gf-dim", {}, PARTY_LINE)),
           err,
         ],
       },
@@ -970,9 +970,6 @@ function drawLobby() {
     ],
   });
 }
-async function invite(c, say) {
-  await shareLink(`${location.origin}/${WORD}?party=${c}`, say);
-}
 // what the party plays for: the same box in every game (party/stakes.js)
 const stk = createStakeBox({ set: (kind, amount) => send({ op: "stake", kind, amount }), locked: () => send({ op: "locked", ready: true }), redraw: () => S.room && draw(), toast });
 function drawRoom(R) {
@@ -987,8 +984,8 @@ function drawRoom(R) {
   sheet({
     id: "surfing.room",
     head: [
-      h("div.gf-row", {}, h("h1.gf-title", {}, "🏄 Your party"), h("span.gf-code-big", { "aria-label": `Party code ${R.code.split("").join(" ")}` }, R.code), h("button.gf-btn.sm", { type: "button", "data-tip": "Copy a link that Frens can use to join", title: "Copy a link that opens this party for a Fren", onclick: () => invite(R.code, (t) => (say.textContent = t)) }, "🔗 Copy invite link"), inviteButton(R.code, { className: "gf-btn sm", label: "📨 Invite players" }), lockOf({ locked: R.locked, host, onLock: (on) => send({ op: "lock", on }) })),
-      h("p.gf-dim", {}, `Frens join with the code or the link, up to ${R.max} surfers. The heat starts when everyone here is ready.`),
+      h("div.gf-row", {}, h("h1.gf-title", {}, "🏄 Your party"), h("span.gf-code-big", { "aria-label": `Party code ${R.code.split("").join(" ")}` }, R.code), h("button.gf-btn.sm", { type: "button", "data-tip": "Copy the code to send to your Frens", title: "Copy the code to send to your Frens", onclick: () => copyCode(R.code, (t) => (say.textContent = t)) }, "📋 Copy code"), inviteButton(R.code, { className: "gf-btn sm", label: "📨 Invite players" }), lockOf({ locked: R.locked, host, onLock: (on) => send({ op: "lock", on }) })),
+      h("p.gf-dim", {}, `Frens join with the code, up to ${R.max} surfers. The heat starts when everyone here is ready.`),
       say,
     ],
     panes: [

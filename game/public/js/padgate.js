@@ -13,11 +13,13 @@
 //   SendyPad.to()      where an old /launch was sent on to: { path, search, hash } or null
 //   SendyPad.go(to)    on to it (location.replace)
 //   SendyPad.via(to)   to a page of its own (the About page's way back): straight there now
+//   SendyPad.cut       true: this page was opened by a party's address from outside, and the code was taken off it
 (() => {
   if (typeof window === "undefined" || window.SendyPad) return;
   const HOP = "launch.hop"; // the app's own reload or page change, by time (main.js, update.js, golf, the realm's sea)
   const TO = "launch.to"; // where an old /launch went on to
   const OFF = "launch.off"; // the playtests (tools/playtest.mjs sets it unless --launch)
+  const HERE = "party.here"; // the party this tab's address last carried
   /** Words that never had the pad first: the guide, the whitepaper, the pad's old page. */
   const DIRECT = ["about", "whitepaper", "launch"];
 
@@ -40,6 +42,35 @@
       } catch {}
     },
   };
+
+  // Parties are joined by their code, never by a link (owner, 2026-12-28: "Remove sending links for party invites, only
+  // allow users to send the code to join a party"). The game's own pages still hand a party on in the address (an
+  // invite's Join, a tournament's next game, Rejoin, a reload, the way back from sendrh.com), so one is kept only when
+  // this tab got it from sendy.gg; from anywhere else it's taken off before any script reads it.
+  const partyIn = (q) => q.get("party") ?? q.get("watch");
+  function codeOnly() {
+    try {
+      const q = new URLSearchParams(location.search), code = partyIn(q);
+      if (!code) return false;
+      const nav = performance.getEntriesByType("navigation")[0]?.type;
+      if (String(document.referrer ?? "").startsWith(`${location.origin}/`) || nav === "reload" || nav === "back_forward" || store.get(HERE) === code) return store.set(HERE, code), false;
+      q.delete("party");
+      q.delete("watch");
+      const rest = String(q);
+      history.replaceState(history.state, "", location.pathname + (rest ? `?${rest}` : "") + (location.hash ?? ""));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  const cut = codeOnly();
+  // (a page may put its party in the address after it opens: the Colosseum does)
+  try {
+    addEventListener("pagehide", () => {
+      const code = partyIn(new URLSearchParams(location.search));
+      if (code) store.set(HERE, code);
+    });
+  } catch {}
 
   /** Whether a page load gets the pad first (pure: tests call it): never now, whatever brought the player there. */
   const needed = () => false;
@@ -72,5 +103,5 @@
   /** A page outside the app (`data-away`): it used to go by /launch first; it opens straight away now. */
   const away = () => check();
 
-  window.SendyPad = { DIRECT, needed, check, off, hop, to, go, via, away, forget: () => store.del(TO) };
+  window.SendyPad = { cut, DIRECT, needed, check, off, hop, to, go, via, away, forget: () => store.del(TO) };
 })();

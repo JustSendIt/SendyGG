@@ -20,7 +20,8 @@ test("party codes: six letters from 24 (no I or O), read from what was typed or 
   assert.ok(isCode(CODE_EXAMPLE) && CODE_WORDS.includes(CODE_EXAMPLE) && /six letters/.test(CODE_WORDS));
   for (const [typed, code] of [
     ["abcdef", "ABCDEF"], [" ab-cd ef ", "ABCDEF"], ["ABC DEF\n", "ABCDEF"], ["abcdefgh", "ABCDEF"], ["ab1cd2ef", "ABCDEF"],
-    ["https://sendy.gg/golf?party=abcdef", "ABCDEF"], ["sendy.gg/racing?x=1&party=AB-CDEF#top", "ABCDEF"], ["/colosseum?watch=abcdef", "ABCDEF"], ["party=abcdef", "ABCDEF"],
+    // never out of a link (the owner, 2026-12-28: a party is joined by its code)
+    ["https://sendy.gg/golf?party=abcdef", ""], ["sendy.gg/racing?x=1&party=AB-CDEF#top", ""], ["/colosseum?watch=abcdef", ""], ["party=abcdef", ""], ["sendy.gg", ""],
     ["abcd", "ABCD"], ["", ""], [null, ""], [undefined, ""], [42, ""],
   ]) assert.equal(readCode(typed), code, JSON.stringify(typed));
   assert.equal(isCode("ABCDEF"), true);

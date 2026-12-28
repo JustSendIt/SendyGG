@@ -7,7 +7,7 @@ import { SFX } from "../sfx.js";
 import { Zen } from "../engine/zen.js";
 import { holdFocus } from "../engine/focus.js";
 import { dropGame, keepAlive, keepGame, keptGame } from "../engine/rejoin.js";
-import { goParty, inviteButton, invitedTo, shareLink } from "../meta/invites.js";
+import { goParty, inviteButton, invitedTo, copyCode } from "../meta/invites.js";
 import { keepCup } from "../party/cuppass.js";
 import { CODE_EXAMPLE, CODE_LEN, CODE_WORDS, readCode } from "../partycode.js";
 import { LAUNCH_SPORTS } from "../meta/sendlings/launchplan.js";
@@ -262,7 +262,7 @@ function screen() {
       const n = C.seats.length + C.npcs, full = C.seats.length >= PLAYERS_MAX, set = (o) => (Object.assign(picks, o), store.set(PICKS, picks), send({ op: "set", ...o }));
       return {
         head: [
-          h("div.st-codeline", h("div", h("small", "Party code"), h("b.st-code", { "aria-label": `Party code ${C.code.split("").join(" ")}` }, C.code)), btn("🔗 Share", "Copy a link that Frens can use to join", () => shareLink(`${location.origin}/${WORD}?party=${C.code}`, tell)), S.guest ? null : inviteButton(C.code, { className: "gf-btn" })),
+          h("div.st-codeline", h("div", h("small", "Party code"), h("b.st-code", { "aria-label": `Party code ${C.code.split("").join(" ")}` }, C.code)), btn("📋 Copy code", "Copy the code to send to your Frens", () => copyCode(C.code, tell)), S.guest ? null : inviteButton(C.code, { className: "gf-btn" })),
         ],
         body: [people(C), ...(host ? settings(C, PLAYERS_MAX - C.seats.length, set) : [h("p.gf-dim", `${lengthOf(C.games).name}. ${C.npcs ? `${C.npcs} computer player${C.npcs > 1 ? "s" : ""}, ${C.level}.` : "Live players only."}`)])],
         foot: [

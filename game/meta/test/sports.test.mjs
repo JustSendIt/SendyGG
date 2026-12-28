@@ -182,7 +182,7 @@ function sports({ golfCodes = [] } = {}) {
   return { clock, sp, join, of, room, send, done: () => st.close() };
 }
 
-test("sports rooms: a party by its code (any case, spaces, a pasted link), sides, everyone ready starts it, snapshots to all, then the room again; Send IDs' ratings move", async () => {
+test("sports rooms: a party by its code (any case, spaces; never a link), sides, everyone ready starts it, snapshots to all, then the room again; Send IDs' ratings move", async () => {
   const w = sports();
   try {
     const a = await w.join(7), b = await w.join(8), g = await w.join(0);
@@ -192,6 +192,8 @@ test("sports rooms: a party by its code (any case, spaces, a pasted link), sides
     assert.match(code, /^[A-Z]{6}$/);
     w.send(b, { op: "join", code: ` ${code.slice(0, 2).toLowerCase()} ${code.slice(2)} `, sport: "hoops" });
     w.send(g, { op: "join", code: `https://sendy.gg/basketball?party=${code}`, sport: "hoops" });
+    assert.equal(w.room(g), undefined, "a link is no code");
+    w.send(g, { op: "join", code, sport: "hoops" });
     let r = w.room(a);
     assert.deepEqual(r.members.map((m) => [m.name, m.side]), [["@p7", 0], ["@p8", 1], ["Guest", 0]]);
     // nobody but the host sets the size; a side can't be made smaller than who's on it
@@ -271,8 +273,8 @@ test("sports rooms: a wrong sport's code sends you to its page, a golf code to g
     assert.equal(w.of(b, "elsewhere")[1].page, "golf");
     w.send(b, { op: "join", code: "ZZZZ", sport: "tennis" });
     assert.match(w.of(b, "say").at(-1).text, /six letters, like ABCDEF/, "a code is six letters now (partycode.js)");
-    w.send(b, { op: "join", code: "https://sendy.gg/tennis?party=zz-zz zz", sport: "tennis" });
-    assert.match(w.of(b, "say").at(-1).text, /No party has the code ZZZZZZ/, "a pasted link, any case, dashes and spaces");
+    w.send(b, { op: "join", code: "zz-zz zz", sport: "tennis" });
+    assert.match(w.of(b, "say").at(-1).text, /No party has the code ZZZZZZ/, "any case, dashes and spaces");
     w.send(b, { op: "join", code, sport: "tennis" });
     w.send(c, { op: "join", code, sport: "tennis" });
     assert.match(w.of(c, "say").at(-1).text, /full/);
@@ -536,11 +538,11 @@ test("sports rooms: the host locks the party ({ op: \"lock\", on }): nobody new 
     w.send(host, { op: "lock", on: true });
     assert.equal(w.room(host).locked, true);
     assert.equal(w.room(friend).locked, true, "everyone in the room sees it");
-    // nobody new: a Send ID, a guest, with the code or a pasted invite link
+    // nobody new: a Send ID, a guest, with the code in any case
     w.send(late, { op: "join", code });
     assert.equal(says(late).at(-1), "This party is locked. Ask the host to unlock it.");
     assert.equal(w.room(late), undefined);
-    w.send(guest, { op: "join", code: `https://sendy.gg/soccer?party=${code.toLowerCase()}` });
+    w.send(guest, { op: "join", code: code.toLowerCase() });
     assert.equal(says(guest).at(-1), PARTY_LOCKED);
     assert.equal(w.room(host).members.length, 2);
     assert.equal(w.sp.has(code), true);

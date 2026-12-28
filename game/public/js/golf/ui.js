@@ -10,7 +10,7 @@ import { BAG_MAX, CLUB, CLUBS, DEFAULT_BAG, powerFor, reach } from "./physics.js
 import { createSwipe } from "./swipe.js";
 import { setUiHidden } from "../engine/hideui.js";
 import { cupHere } from "../party/cuppass.js";
-import { findParty, goParty, inviteButton, invitedTo, shareLink } from "../meta/invites.js";
+import { findParty, goParty, inviteButton, invitedTo, copyCode } from "../meta/invites.js";
 import { audioButton } from "../engine/audiobtn.js";
 import { lobbyCard, lockOf, takeFocus } from "../engine/lobbycard.js";
 import { holdFocus, keepFocus, trapFocus } from "../engine/focus.js";
@@ -63,7 +63,7 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
       bagNote.textContent = `${bag.size} of ${BAG_MAX} clubs (the rules' limit).`;
     };
     drawBag();
-    // a party's code: six letters, typed in any case, with spaces or dashes, or a whole invite link pasted in (partycode.js)
+    // a party's code: six letters, typed in any case, with spaces or dashes (partycode.js)
     const norm = readCode;
     const asked = (() => {
       try {
@@ -139,7 +139,7 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
       }
     };
     code.onkeydown = (e) => e.key === "Enter" && (e.preventDefault(), join());
-    // a code (or an invite link) pasted in joins at once
+    // a code pasted in joins at once
     code.onpaste = (e) => {
       const c = norm(e.clipboardData?.getData("text") ?? "");
       if (c.length !== CODE_LEN) return;
@@ -160,7 +160,7 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
     };
     const go = h("button.gf-btn.primary", { type: "button", "data-tip": "Start your round on the course" }, asked ? "⛳ Play solo" : "⛳ Tee off");
     go.onclick = () => begin({ group: null }, go);
-    // opened from an invite link: one tap joins
+    // here for a party (an invite's Join, a code typed in another game): one tap joins
     let inviteBox = "";
     if (asked) {
       const b = h("button.gf-btn.primary", { type: "button", "data-tip": "Join the party you were invited to" }, `👥 Join party ${asked}`), who = h("p.gf-dim", {}, "Looking for it…");
@@ -616,12 +616,6 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
     el.toast.hidden = false;
     toastT = 3;
   }
-  /** Copies a party's invite link (/golf?party=CODE), or shows it when the clipboard is shut. */
-  async function invite(c, say = toastNow) {
-    c = String(c ?? "").toUpperCase().replace(/[^A-Z]/g, "");
-    if (c.length !== CODE_LEN && c.length !== 4) return say("Start a party or type its code first."); // (four: a party from before codes grew)
-    await shareLink(`${location.origin}/golf?party=${c}`, say);
-  }
   /** A little Sendling in a party colour, for the room's list. */
   const sendling = (color) => {
     const sp = document.createElement("span");
@@ -645,9 +639,9 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
       el.room = lobbyCard({
         id: "golf.room",
         head: [
-          h("div.gf-row", {}, h("h1.gf-title", {}, "👥 Your party"), h("span.gf-code-big", { "aria-label": `Party code ${g.code.split("").join(" ")}` }, g.code), h("button.gf-btn.sm", { type: "button", "data-tip": "Copy a link that Frens can use to join", onclick: () => invite(g.code, (t) => (el.roomNote.textContent = t)) }, "🔗 Copy invite link"), inviteButton(g.code, { className: "gf-btn sm", label: "📨 Invite players" }), el.roomLock),
+          h("div.gf-row", {}, h("h1.gf-title", {}, "👥 Your party"), h("span.gf-code-big", { "aria-label": `Party code ${g.code.split("").join(" ")}` }, g.code), h("button.gf-btn.sm", { type: "button", "data-tip": "Copy the code to send to your Frens", onclick: () => copyCode(g.code, (t) => (el.roomNote.textContent = t)) }, "📋 Copy code"), inviteButton(g.code, { className: "gf-btn sm", label: "📨 Invite players" }), el.roomLock),
           el.roomNote,
-          h("p.gf-dim", {}, `${holesOf(g.holes, "All 18 holes")}, scores kept against each other. Frens join with the code or the link. The round starts when everyone here is ready.`),
+          h("p.gf-dim", {}, `${holesOf(g.holes, "All 18 holes")}, scores kept against each other. Frens join with the code. The round starts when everyone here is ready.`),
           h("details.gf-fold", {}, h("summary", { "data-tip": "Show how a party round works" }, "How a party round works"), h("p.gf-dim", {}, "Up to eight play on four sides; past four, teams of two share a ball and take turns swinging it. The round starts when everyone here taps Ready (or after a wait, without whoever isn't), then sides take turns: the farthest from the pin plays first. Anyone can join while it plays, and come back to their own round if they leave.")),
         ],
         panes: [{ id: "sides", label: "👥 Players", kids: [el.roomStake, el.roomList] }],
@@ -733,7 +727,7 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
       .map((m, k) => ({ m, k, pos: (g.standings ?? []).findIndex((x) => x.id === m.id) }))
       .sort((a, b) => (a.pos < 0 ? 99 : a.pos) - (b.pos < 0 ? 99 : b.pos))
       .map(({ m, k, pos }) => h("div.gf-mate", {}, h("i", { style: `background:${colors[k % colors.length]}` }), h("span", {}, `${pos >= 0 ? `${pos + 1}. ` : ""}${m.id === me ? (m.partner ? `You (${m.label})` : "You") : m.label ?? m.name} · ${rel(m.par)} · ${where(m)}`), g.away?.includes(m.id) && m.state === 0 ? h("em", {}, " ▶ up") : ""));
-    openModal(`👥 Party ${g.code}`, h("div", {}, h("p.gf-dim", {}, `${holesOf(g.holes)}: the standings, to par. ▶ plays next (the farthest from the pin).`), ...rows, h("div.gf-row", {}, h("button.gf-btn.sm", { type: "button", "data-tip": "Copy a link that Frens can use to join", onclick: () => invite(g.code) }, "🔗 Copy invite link"))));
+    openModal(`👥 Party ${g.code}`, h("div", {}, h("p.gf-dim", {}, `${holesOf(g.holes)}: the standings, to par. ▶ plays next (the farthest from the pin).`), ...rows, h("div.gf-row", {}, h("button.gf-btn.sm", { type: "button", "data-tip": "Copy the code to send to your Frens", onclick: () => copyCode(g.code, toastNow) }, "📋 Copy code"))));
     modal.dataset.kind = "party";
   }
 

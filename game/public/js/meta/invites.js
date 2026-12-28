@@ -10,7 +10,10 @@
 //   - findParty(code) / partyCodeBox() / openJoinParty(): any party's code, typed anywhere, leads to its game's room
 //     (owner, 2026-12-06: "Make sure users can type in the invite code to get into any sports server party"); the four
 //     games share one code space and the server knows whose a code is (GET /invites/where).
-//   - goParty(href), elsewhereHref(m), shareLink(link): the party pages' ways on to another game's party, and the share sheet.
+//   - goParty(href), elsewhereHref(m): the party pages' ways on to another game's party.
+//   - copyCode(code): a ready room's "📋 Copy code". Parties have no links (owner, 2026-12-28: "Remove sending links for
+//     party invites, only allow users to send the code to join a party"): js/padgate.js takes the code off a party's address
+//     opened from outside, and this asks for it instead.
 // Plain DOM and its own styles, like engine/hideui.js, so the pages outside the app load it too.
 import { trapFocus } from "../engine/focus.js";
 import { packColors } from "./sendlings/data.js";
@@ -175,6 +178,7 @@ const JOIN = "send.invite.join";
 export function goParty(href, join = true, { replace = false } = {}) {
   try {
     sessionStorage.setItem(JOIN, join ? /party=([A-Z]{4,6})\b/.exec(href)?.[1] ?? "" : ""); // (a full or started one: its page offers the stands)
+    sessionStorage.setItem("party.here", /(?:party|watch)=([A-Z]{4,6})\b/.exec(href)?.[1] ?? ""); // (this tab's own way to a party: js/padgate.js)
     window.SendyPad?.hop?.();
   } catch {}
   location[replace ? "replace" : "assign"](href); // (replace: Back never leads into a game that's over)
@@ -319,7 +323,7 @@ export async function joinByCode(code) {
 }
 
 // --- any party's code, typed anywhere ---------------------------------------------------------------------------------
-/** A code from what was typed: any case, spaces or dashes, or a whole invite link pasted in (partycode.js: six letters). */
+/** A code from what was typed: any case, spaces or dashes (partycode.js: six letters). */
 export const normCode = readCode;
 /** Whose a code is and where it leads: { game, label, href, open, watch, … }, or an Error saying why it can't be joined. */
 export async function findParty(raw) {
@@ -334,28 +338,20 @@ export function elsewhereHref(m) {
   const word = ["golf", "colosseum", "racing", "skiing", "surfing", "climbing", "royale", "skate", "tournaments"].includes(m.page) ? m.page : SPORT_PAGES[m.sport ?? m.page] ?? null;
   return word ? `/${word}?party=${m.code}` : null;
 }
-/** Shares a party's link: a phone's share sheet, else the clipboard, else the link in words. */
-export async function shareLink(link, say = () => {}) {
-  if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-    try {
-      await navigator.share({ title: "Join my party on sendy.gg", url: link });
-      return say("Invite link shared.");
-    } catch (e) {
-      if (e?.name === "AbortError") return;
-    }
-  }
+/** Copies a party's code, to send however you like; says it in words when the clipboard is shut. */
+export async function copyCode(code, say = () => {}) {
   try {
-    await navigator.clipboard.writeText(link);
-    say(`Invite link copied: ${link}`);
+    await navigator.clipboard.writeText(code);
+    say(`Code ${code} copied. Send it to your Frens.`);
   } catch {
-    say(`Share this link: ${link}`);
+    say(`Your party's code: ${code}`);
   }
 }
 /** The "Join a party" box (the launch pad's 🏟 Sports, the Menu's 🎮 Games): a code, and on to its game's room. */
 export function partyCodeBox({ placeholder = CODE_EXAMPLE } = {}) {
   style();
   const say = el("p", { class: "inv-say", role: "status", "aria-live": "polite" });
-  const input = el("input", { type: "text", placeholder, "aria-label": "A party's code (or its link)", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", enterkeyhint: "go", maxlength: "200" });
+  const input = el("input", { type: "text", placeholder, "aria-label": "A party's code", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", enterkeyhint: "go", maxlength: "200" });
   const btn = el("button", { class: "inv-b go", type: "submit", "data-tip": "Go to the party with this code" }, "Join");
   const form = el(
     "form",
@@ -382,8 +378,8 @@ export function partyCodeBox({ placeholder = CODE_EXAMPLE } = {}) {
   for (const k of ["keydown", "keyup", "keypress"]) input.addEventListener(k, (e) => e.key !== "Escape" && e.key !== "Tab" && e.stopPropagation());
   return el("div", { class: "inv-joinbox" }, form, say);
 }
-/** The Menu's "Join a party": the box in a little sheet of its own. */
-export function openJoinParty() {
+/** The Menu's "Join a party": the box in a little sheet of its own (`why`: said in place of where a code can lead). */
+export function openJoinParty(why = "") {
   style();
   let release = null;
   const close = () => (back.remove(), removeEventListener("keydown", esc, true), release?.());
@@ -393,11 +389,19 @@ export function openJoinParty() {
     "div",
     { class: "inv-panel", role: "dialog", "aria-modal": "true", "aria-label": "Join a party" },
     el("div", { class: "inv-head" }, el("h2", {}, `${ICON.joinparty} Join a party`), el("button", { class: "inv-b sm", type: "button", "aria-label": "Close", "data-tip": "Close (Esc)", onclick: close }, "✕")),
-    el("p", { class: "inv-dim" }, "Type a party's code, or paste its link: Send Golf, any Send Sports game, Send Racing, Send Skiing, Send Surfing, Send Climbing, Send Royale or the Colosseum. You go straight to its room."),
+    el("p", { class: "inv-dim" }, why || "Type a party's code: Send Golf, any Send Sports game, Send Racing, Send Skiing, Send Surfing, Send Climbing, Send Royale or the Colosseum. You go straight to its room."),
     box,
   );
   const back = el("div", { class: "inv-pick", onclick: (e) => e.target === back && close() }, panel);
   document.body.append(back);
   addEventListener("keydown", esc, true);
   release = trapFocus(panel, { initial: () => box.querySelector("input") });
+}
+// a party's address opened from outside (js/padgate.js took its code off): ask for the code, once the page is up
+if (typeof document !== "undefined" && window.SendyPad?.cut) {
+  window.SendyPad.cut = false; // (once)
+  const busy = () => document.readyState !== "complete" || [...document.querySelectorAll(".boot-msg, .sl-load, .title-screen")].some((e) => e.getClientRects().length);
+  // (clear three looks running: the loading screen comes up a moment after the page does)
+  const look = (n = 0, clear = 0) => (clear > 2 ? openJoinParty("Party links don't work here. Ask your Fren for the party's six-letter code and type it in.") : n < 400 && setTimeout(() => look(n + 1, busy() ? 0 : clear + 1), 400));
+  look();
 }

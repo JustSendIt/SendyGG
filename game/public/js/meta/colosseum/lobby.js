@@ -5,7 +5,7 @@
 //   Join a friend's party (one code box: any case, spaces, or a pasted link; a ?party= link opens a one-tap Join,
 //   ?watch= a seat in the stands), or Host a fight. Board: the most party wins. Without a party the sand is the open
 //   pit: anyone down there can fight anyone.
-// - The ready room, two tabs. Fighters: the code and its invite link, each fighter's Sendling, name, team and Ready
+// - The ready room, two tabs. Fighters: the code, each fighter's Sendling, name, team and Ready
 //   tick, who's watching, and computer fighters for the empty places if the host wants them. Set-up: the host's mode and
 //   rounds, and what it's for. The fight starts when every fighter is ready (the server decides).
 // - The fight: the round, its clock, the rounds won, each fighter's health and knockouts; then the result and the
@@ -25,7 +25,7 @@ import { showResults } from "../../results/sheet.js";
 import { PARTY_LINE, createStakeBox } from "../../party/stakes.js";
 import { colosseumSheet } from "../../results/games.js";
 import { SPANS } from "../../results/rank.js";
-import { elsewhereHref, goParty, invitedTo, openInvites, shareLink } from "../invites.js";
+import { elsewhereHref, goParty, invitedTo, openInvites, copyCode } from "../invites.js";
 import { CODE_EXAMPLE, CODE_LEN, CODE_WORDS, readCode } from "../../partycode.js";
 import { escCode as esc, mmss as clock } from "../../helpers.js";
 
@@ -84,7 +84,7 @@ export function createLobby({ layer, on = {} }) {
           const kept = S.guest ? null : keptGame("colosseum"), code = S.room?.code ?? (kept && (!asked.party || asked.party === kept.code) && !asked.watch ? kept.code : null);
           if (code) return void send({ op: S.role === "watcher" ? "watch" : "join", code, back: S.role !== "watcher" });
         }
-        // a ?watch= link takes a seat at once; a ?party= link waits for the one-tap Join
+        // (a code typed in another game: the stands take a seat at once; a party waits for the one-tap Join)
         if (asked.watch && !S.room) send({ op: "watch", code: asked.watch }), (asked.watch = "");
         else if (asked.party && !S.room && invitedTo(asked.party)) send({ op: "join", code: asked.party }); // (an invite's Join: straight in)
         return draw();
@@ -150,7 +150,7 @@ export function createLobby({ layer, on = {} }) {
   }
 
   // --- drawing ---
-  const BTN_TIPS = { signup: SIGN_UP_TIP, quick: "Fight now: live players first, computer fighters in the empty places", fill: "Computer fighters take the empty places in this fight", host: "Start a fight and get a code to share", join: "Join the fight with this code", watch: "Watch the fight with this code", "join-asked": "Join the fight you were invited to", "watch-asked": "Watch the fight you were invited to", ready: "Tell the party you are ready to fight", team: "Change to the other team", fight: "Join the fighters in this party", invite: "Copy a link that Frens can use to join", "invite-players": "Invite Frens and players online now to this fight", leave: "Leave the fight and go back to the lobby", ok: "Close this and go back to the lobby" };
+  const BTN_TIPS = { signup: SIGN_UP_TIP, quick: "Fight now: live players first, computer fighters in the empty places", fill: "Computer fighters take the empty places in this fight", host: "Start a fight and get a code to share", join: "Join the fight with this code", watch: "Watch the fight with this code", "join-asked": "Join the fight you were invited to", "watch-asked": "Watch the fight you were invited to", ready: "Tell the party you are ready to fight", team: "Change to the other team", fight: "Join the fighters in this party", invite: "Copy the code to send to your Frens", "invite-players": "Invite Frens and players online now to this fight", leave: "Leave the fight and go back to the lobby", ok: "Close this and go back to the lobby" };
   const btn = (label, act, cls = "", attrs = "") => `<button type="button" class="co-btn ${cls}" data-act="${act}" data-tip="${BTN_TIPS[act] ?? ""}" ${attrs}>${label}</button>`;
   /** The card's head: its title, or (open, with `tabs`) the tabs in the title's place. */
   function head(title, sub = "", tabs = "") {
@@ -279,7 +279,7 @@ export function createLobby({ layer, on = {} }) {
       : `<ul class="co-list${R.members.length > 4 ? " two" : ""}">${R.members.map((p, i) => member(p, i, R)).join("")}${R.fill && !host && R.members.length < R.max ? `<li class="co-empty">🤖 Computer fighters take the rest</li>` : ""}</ul>`;
     const solo = Boolean(R.members.length === 1 && !me?.account && S.guest); // (a guest's own fight: no code to share, nothing to set but the mode)
     const views = {
-      fighters: () => `${solo ? "" : `<div class="co-row co-coderow"><span class="co-bigcode" aria-label="Party code ${esc(R.code.split("").join(" "))}">${esc(R.code)}</span>${btn("🔗 Copy invite", "invite", "sm")}${btn("📨 Invite players", "invite-players", "sm")}${lockHtml(R, host)}</div>`}
+      fighters: () => `${solo ? "" : `<div class="co-row co-coderow"><span class="co-bigcode" aria-label="Party code ${esc(R.code.split("").join(" "))}">${esc(R.code)}</span>${btn("📋 Copy code", "invite", "sm")}${btn("📨 Invite players", "invite-players", "sm")}${lockHtml(R, host)}</div>`}
       <p class="co-dim">${roomLine(R, waiting)}${R.stake && R.stake.kind !== "free" ? " There's a stake on this one: see Set-up." : ""}</p>
       ${S.note ? `<p class="co-note" aria-live="polite">${esc(S.note)}</p>` : ""}
       <div class="co-sides${md.teams ? " pair" : ""}">${list}</div>
@@ -394,7 +394,7 @@ export function createLobby({ layer, on = {} }) {
       return send({ op: "leave" });
     }
     if (act === "invite-players") return openInvites(S.room.code);
-    if (act === "invite") return shareLink(`${location.origin}/colosseum?party=${S.room.code}`, say);
+    if (act === "invite") return copyCode(S.room.code, say);
   });
   connect();
   loadBoard();

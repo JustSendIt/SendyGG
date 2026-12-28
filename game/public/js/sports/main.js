@@ -1,8 +1,8 @@
 // Send Sports' pages (UNIVERSE.md §4 "Send Sports"): /soccer, /hockey, /tennis, /volleyball, /bowling, /basketball,
 // /baseball, one page each (this one, reading its sport from the address), played the way Send Golf is: by party code.
-// - The lobby: Join a friend's party (one code box: any case, spaces, or a pasted link; a ?party= link opens a one-tap
-//   Join), Start a party, or Play vs NPCs (the side size and the NPCs' level); the sport's board.
-// - The party's room: its code and invite link, Home and Away (each player's Sendling, name and Ready, live), the host's
+// - The lobby: Join a friend's party (one code box: any case, spaces; an invite's Join comes straight in), Start a
+//   party, or Play vs NPCs (the side size and the NPCs' level); the sport's board.
+// - The party's room: its code, Home and Away (each player's Sendling, name and Ready, live), the host's
 //   size and level; the match starts when everyone is ready (the server decides: game/meta/sports.mjs).
 // - The match: the sport's stadium alone (meta/sports/scene.js), the match drawn from the server's snapshots
 //   (meta/sports/view.js: the Sendlings in their kits, the ball, the broadcast cameras), your stick and buttons sent
@@ -23,7 +23,7 @@ import { GOLF, SPORT_PAGES, sportOfPage } from "../routes.js";
 import { cupHere } from "../party/cuppass.js";
 import { dropGame, holdCard, keepAlive, keepGame, keptGame, playing } from "../engine/rejoin.js";
 import { Space } from "../sfx.js";
-import { elsewhereHref, goParty, inviteButton, invitedTo, shareLink } from "../meta/invites.js";
+import { elsewhereHref, goParty, inviteButton, invitedTo, copyCode } from "../meta/invites.js";
 import { Zen } from "../engine/zen.js";
 import { createSportsSound } from "../meta/sports/sound.js";
 import { createLineup } from "./lineup.js";
@@ -747,9 +747,6 @@ const sendling = (color) => {
   sp.innerHTML = `<svg viewBox="0 0 40 46" width="34" height="40" aria-hidden="true"><ellipse cx="20" cy="27" rx="15" ry="18" fill="${color}"/><ellipse cx="14" cy="23" rx="4" ry="5" fill="#fff"/><ellipse cx="26" cy="23" rx="4" ry="5" fill="#fff"/><circle cx="15" cy="24" r="2" fill="#101a06"/><circle cx="27" cy="24" r="2" fill="#101a06"/><path d="M14 33q6 5 12 0" stroke="#101a06" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
   return sp;
 };
-async function invite(code, say) {
-  await shareLink(`${location.origin}/${SPORT_PAGES[SPORT]}?party=${code}`, say);
-}
 const sizeLabel = (n) => (R.SPORT.turns ? `${n} a side` : n === 1 ? "1 v 1" : `${n} v ${n}`);
 const sizeSel = (value, onchange, disabled = false) => {
   const s = h("select.sp-sel", { "aria-label": "Players a side", ...(disabled ? { disabled: "" } : {}), onchange: (e) => onchange(Number(e.target.value)) });
@@ -877,8 +874,8 @@ function drawRoom(Rm) {
   sheet({
     id: "sport.room",
     head: [
-      h("div.gf-row", {}, h("h1.gf-title", {}, `${R.SPORT.emoji} Your party`), h("span.gf-code-big", { "aria-label": `Party code ${Rm.code.split("").join(" ")}` }, Rm.code), h("button.gf-btn.sm", { type: "button", "data-tip": "Copy a link that Frens can use to join", title: "Copy a link that opens this party for a Fren", onclick: () => invite(Rm.code, (t) => (say.textContent = t)) }, "🔗 Copy invite link"), inviteButton(Rm.code, { className: "gf-btn sm", label: "📨 Invite players" }), lockOf({ locked: Rm.locked, host, onLock: (on) => send({ op: "lock", on }) })),
-      h("p.gf-dim", {}, `Frens join with the code or the link, up to ${Rm.size} a side. The match starts when everyone here is ready.`),
+      h("div.gf-row", {}, h("h1.gf-title", {}, `${R.SPORT.emoji} Your party`), h("span.gf-code-big", { "aria-label": `Party code ${Rm.code.split("").join(" ")}` }, Rm.code), h("button.gf-btn.sm", { type: "button", "data-tip": "Copy the code to send to your Frens", title: "Copy the code to send to your Frens", onclick: () => copyCode(Rm.code, (t) => (say.textContent = t)) }, "📋 Copy code"), inviteButton(Rm.code, { className: "gf-btn sm", label: "📨 Invite players" }), lockOf({ locked: Rm.locked, host, onLock: (on) => send({ op: "lock", on }) })),
+      h("p.gf-dim", {}, `Frens join with the code, up to ${Rm.size} a side. The match starts when everyone here is ready.`),
       say,
     ],
     panes: [

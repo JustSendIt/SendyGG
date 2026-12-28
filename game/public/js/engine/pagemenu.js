@@ -35,7 +35,7 @@ function el(tag, attrs = {}, ...kids) {
 const TOOLS = [
   { icon: "👥", label: "Join a party", sub: "Type a Fren's code", find: () => document.querySelector("input.gf-code"), focus: true },
   { icon: "＋", label: "Start a party", sub: "Get a code to send your Frens", find: () => buttonOf(/Start a (party|tournament)/) },
-  { icon: "🔗", label: "Copy the invite link", sub: "A link that opens this party for a Fren", find: () => buttonOf(/Copy invite link|🔗 Share/) },
+  { icon: "📋", label: "Copy the party code", sub: "Send it to your Frens", find: () => buttonOf(/Copy code/) },
   { icon: "🤖", label: "Play the NPCs", sub: "No Frens needed", find: () => [...document.querySelectorAll(".gf-box")].find((b) => /NPC/.test(b.querySelector("h2")?.textContent ?? ""))?.querySelector(".gf-btn.primary") ?? buttonOf(/Race now/) },
 ];
 /** A control in a lobby pane that a phone keeps behind a tab (engine/lobbycard.js): that tab's button, or null. */
