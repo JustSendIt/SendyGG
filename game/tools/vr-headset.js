@@ -42,6 +42,7 @@
     hz: 72, // how many pictures a second it says it takes (0: it doesn't say)
     chips: 1, // (2: the headset's on another graphics chip, so a picture's context is lost and given back as it's made ready)
     back: 600, // (ms until it's given back)
+    tilt: 0, // (rad: how far a controller's handle leans back from where it points; a Quest's own is about 0.65)
     head: { pos: [0, 1.6, 0], yaw: 0, pitch: 0, roll: 0 },
     left: hand(-1),
     right: hand(1),
@@ -175,7 +176,7 @@
   window.XRWebGLLayer = Layer;
 
   const pad = (h) => ({ id: "", index: -1, connected: true, mapping: "xr-standard", axes: [0, 0, 0, 0], buttons: Array.from({ length: 13 }, () => ({ pressed: false, touched: false, value: 0 })), hapticActuators: [{ pulse: (k, ms) => ((h.buzz = Math.max(h.buzz, k)), (h.buzzes = (h.buzzes ?? 0) + 1), Promise.resolve(true, ms)) }] });
-  const source = (side) => ({ handedness: side, targetRayMode: "tracked-pointer", get profiles() { return HEADSET.bare ? ["oculus-hand", "generic-hand", "generic-hand-select"] : ["meta-quest-touch-plus", "generic-trigger-squeeze-thumbstick"]; }, get hand() { return HEADSET.bare ? {} : undefined; }, targetRaySpace: { side }, gripSpace: { side }, gamepad: pad(HEADSET[side]) });
+  const source = (side) => ({ handedness: side, targetRayMode: "tracked-pointer", get profiles() { return HEADSET.bare ? ["oculus-hand", "generic-hand", "generic-hand-select"] : ["meta-quest-touch-plus", "generic-trigger-squeeze-thumbstick"]; }, get hand() { return HEADSET.bare ? {} : undefined; }, targetRaySpace: { side }, gripSpace: { side, grip: true }, gamepad: pad(HEADSET[side]) });
 
   class Session extends EventTarget {
     inputSources = [source("left"), source("right")];
@@ -245,7 +246,7 @@
         if (!open) throw new DOMException("This frame is over", "InvalidStateError");
       };
       // (one frame object for the whole session, as the standard has it: nothing may tell two frames apart by it)
-      const frame = Object.assign((this.#frame ??= {}), { session: this, getViewerPose: ({ type }) => (now(), ["local-floor", "local", "viewer"].indexOf(type) < HEADSET.lost ? null : { transform: at, views: [eye(-1), eye(1)] }), getPose: ({ side }) => { now(); const h = HEADSET[side]; return h.on ? { transform: rigid(h.pos, quat(h.yaw, h.pitch, h.roll)) } : null; } });
+      const frame = Object.assign((this.#frame ??= {}), { session: this, getViewerPose: ({ type }) => (now(), ["local-floor", "local", "viewer"].indexOf(type) < HEADSET.lost ? null : { transform: at, views: [eye(-1), eye(1)] }), getPose: ({ side, grip }) => { now(); const h = HEADSET[side]; return h.on ? { transform: rigid(h.pos, quat(h.yaw, h.pitch + (grip ? HEADSET.tilt : 0), h.roll)) } : null; } });
       const list = [...this.#calls.values()], t0 = performance.now();
       this.#calls.clear();
       for (const fn of list) fn(t, frame);

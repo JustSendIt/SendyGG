@@ -356,6 +356,7 @@ function readHands(frame) {
     const src = seen[h.side];
     if (h.src !== src) (h.src = src), (h.held = false), (h.pinch = null);
     raw(src, h.held, h);
+    h.squeeze = h.grip; // (as your finger has it: what a game makes of it comes after, but your hands show this)
     const ray = src && frame.getPose(src.targetRaySpace, S.ref), grip = src?.gripSpace ? frame.getPose(src.gripSpace, S.ref) : ray;
     h.on = Boolean(src && (grip ?? ray));
     if (!h.on) continue;

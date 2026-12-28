@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { runInNewContext } from "node:vm";
 import { MODES, resolve } from "../../public/js/meta/bindings.js";
 import { createArms, createSqueeze, createTap } from "../../public/js/vr/arms.js";
+import { createButtons } from "../../public/js/vr/buttons.js";
 import { TONE, around, createDrawer, curved, finished, fit, isFit, pieces, prepare, toneOf, woken } from "../../public/js/vr/draw.js";
 import { SEE, keepPixels, lightChip, standalone } from "../../public/js/vr/see.js";
 import { handheld } from "../../public/js/vr/boot.js";
@@ -1359,4 +1360,36 @@ test("vr: nothing asks the chip a question in every picture (it would wait for t
   const src = read("js/vr/draw.js"), at = src.indexOf("function solid"), solid = src.slice(at, src.indexOf("\n}", at));
   assert.ok(at > 0 && solid.length > 40);
   assert.doesNotMatch(solid, /getParameter\(|getError\(|readPixels\(|finish\(/);
+});
+
+test("vr: the buttons on your mittens are where a Quest 3S's controllers have them, and light only while you press them", () => {
+  const was = globalThis.document, ink = new Proxy({}, { get: () => () => {}, set: () => true });
+  globalThis.document = { createElement: () => ({ getContext: () => ink }) };
+  try {
+    const [L, R] = [-1, 1].map(createButtons), still = { hand: false, pull: 0, squeeze: 0, x: 0, y: 0, a: false, b: false, click: false, menu: false };
+    const at = (pair, name) => {
+      let o = null;
+      pair.root.updateMatrixWorld(true);
+      pair.root.traverse((m) => m.name === name && (o = m));
+      return o;
+    };
+    // the right one, as you look down on it: B to the left, the stick up on the right, A low between them, the Meta button low on the right
+    const [a, b, stick, meta] = ["A", "B", "stick", "menu"].map((n) => at(R, n).position);
+    assert.ok(b.x < a.x && a.x < stick.x && stick.x < meta.x, "left to right: B, A, the stick, the Meta button");
+    assert.ok(b.z < a.z && stick.z < b.z && Math.abs(meta.z - a.z) < 0.004, "the stick furthest up, then B; A and the Meta button lowest");
+    assert.ok(Math.abs(Math.hypot(b.x - a.x, b.z - a.z) - 0.0166) < 0.0005, "as far apart as the real ones");
+    // the left one is its mirror, with X, Y and the menu button
+    for (const [l, r] of [["X", "A"], ["Y", "B"], ["stick", "stick"], ["menu", "menu"], ["trigger", "trigger"], ["grip", "grip"]]) {
+      const p = at(L, l).getWorldPosition(new THREE.Vector3()), q = at(R, r).getWorldPosition(new THREE.Vector3());
+      assert.ok(Math.hypot(p.x + q.x, p.y - q.y, p.z - q.z) < 1e-6, `${l} mirrors ${r}`);
+    }
+    // each one alone, as it's pressed
+    const names = ["A", "B", "stick", "menu", "trigger", "grip"], on = (h) => (R.set({ ...still, ...h }, 1), names.filter((n) => at(R, n).userData.lit).join());
+    assert.equal(on({}), "");
+    assert.deepEqual([on({ a: true }), on({ b: true }), on({ x: 0.7 }), on({ click: true }), on({ pull: 0.6 }), on({ squeeze: 1 })], ["A", "B", "stick", "stick", "trigger", "grip"]);
+    R.set({ ...still, hand: true }, 1);
+    assert.equal(R.root.visible, false, "bare hands have no buttons");
+  } finally {
+    globalThis.document = was;
+  }
 });
