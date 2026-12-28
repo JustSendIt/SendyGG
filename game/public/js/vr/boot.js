@@ -9,7 +9,7 @@ import { VP, onPref } from "./prefs.js";
 const MODE = "immersive-vr", WAS = "send.vr.on";
 const ASK = { optionalFeatures: ["local-floor", "bounded-floor", "hand-tracking"] };
 const heard = new Set();
-let here = false, wanted = false, btn = null, watch = 0, load = null, mod = null, starting = false;
+let here = false, wanted = false, btn = null, watch = 0, load = null, mod = null, starting = false, tried = false;
 
 /**
  * A phone or a tablet says it does VR too (held in a cardboard box, with nothing to press): no button for it. "Desktop
@@ -41,6 +41,10 @@ export const vr = {
   },
   get starting() {
     return starting;
+  },
+  /** VR's code is still on its way: a headset taken before it's in would be dark until then. */
+  get loading() {
+    return !mod && !tried;
   },
   enter,
   leave: () => mod?.leave(),
@@ -106,8 +110,8 @@ function draw() {
     // (and the room a headset shows first is made ahead, by this page's own 3D once there is one: session.js)
     watch = setInterval(() => (seat(), !starting && mod?.warm()), 500);
   }
-  btn.disabled = starting;
-  btn.textContent = starting ? "🥽 Starting…" : kept() ? "🥽 Continue in VR" : "🥽 Enter VR";
+  btn.disabled = starting || vr.loading;
+  btn.textContent = starting ? "🥽 Starting…" : vr.loading ? "🥽 Getting ready…" : kept() ? "🥽 Continue in VR" : "🥽 Enter VR";
 }
 
 async function look() {
@@ -121,7 +125,7 @@ async function look() {
     // (before any game asks for its next frame: the headset's clock takes them all over)
     installFrames();
     vrStyles();
-    ready().then((m) => setTimeout(m.warm, 300), (e) => console.warn("VR didn't load", e));
+    ready().then((m) => setTimeout(m.warm, 300), (e) => console.warn("VR didn't load", e)).then(() => ((tried = true), draw(), say())); // (didn't load: a press asks for it again)
   }
   draw();
   say();

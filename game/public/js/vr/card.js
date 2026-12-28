@@ -30,8 +30,8 @@ export function vrSettings() {
   const say = h("p.dim", { "aria-live": "polite" }), go = h("button.btn.btn-primary", { type: "button", "data-tip": "Step inside: the world and its games, all around you", onclick: () => (vr.on ? vr.leave() : vr.enter()) }, "🥽 Enter VR");
   const paint = () => {
     say.textContent = vr.on ? "You're in VR." : vr.here ? "Your headset is ready." : "Open sendy.gg in your headset's own browser (Meta Quest, Pico and more), or plug a headset into this computer, and the Enter VR button shows by itself.";
-    go.textContent = vr.on ? "✕ Leave VR" : vr.starting ? "🥽 Starting…" : "🥽 Enter VR";
-    go.disabled = vr.starting || (!vr.here && !vr.on);
+    go.textContent = vr.on ? "✕ Leave VR" : vr.starting ? "🥽 Starting…" : vr.here && vr.loading ? "🥽 Getting ready…" : "🥽 Enter VR";
+    go.disabled = !vr.on && (vr.starting || !vr.here || vr.loading);
   };
   paint();
   const off = vr.change(() => (say.isConnected ? paint() : off()));

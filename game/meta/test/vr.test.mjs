@@ -493,6 +493,14 @@ test("vr: nobody starts in the dark: the place stands still while the headset se
   assert.match(src, /S\.visor\.update\(S\.gap,/);
 });
 
+test("vr: Enter VR can be pressed once VR's code is in: a headset taken before that is dark until it is", () => {
+  const boot = read("js/vr/boot.js"), card = read("js/vr/card.js");
+  assert.match(boot, /btn\.disabled = starting \|\| vr\.loading;/);
+  assert.match(boot, /return !mod && !tried;/);
+  assert.match(boot, /\.then\(\(\) => \(\(tried = true\), draw\(\), say\(\)\)\);/, "in, or didn't load: then a press asks for it again");
+  assert.match(card, /go\.disabled = !vr\.on && \(vr\.starting \|\| !vr\.here \|\| vr\.loading\);/);
+});
+
 test("vr: a new build never throws you out of VR: the page takes it as you leave", async () => {
   const code = read("js/engine/update.js").replace(/^import .*$/gm, "").replace(/^export /gm, ""), heard = {}, SEE = { on: true };
   let reloads = 0, playing = false, asked = 0;
