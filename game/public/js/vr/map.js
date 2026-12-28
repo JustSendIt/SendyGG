@@ -49,7 +49,7 @@ export const LAYOUTS = {
   foot: { ...FACE, RT: 2, RG: 2, LT: 5, LG: 4, rs: "turn", say: { RT: "Use what's in front of you", RG: "Grab", LT: "Nitro", LG: "The other prompt", A: "Jump, twice to fly", B: "Down", X: "Use", Y: "Your objective", RS: "Look all around", L3: "Fight stance", R3: "Use what you hold" } },
   // (no lock-on: in VR you always aim, by hand or by eye)
   fight: { ...FACE, R3: null, aims: true, RT: 7, RG: 2, LT: 6, LG: 4, rs: "turn", arms: "swing", hit: 7, say: { RT: "Swing (or swing your arm)", RG: "Use", LT: "Cast", LG: "Guard", A: "Jump", B: "Roll", X: "Use", Y: "Your objective", L3: "Fight stance" } },
-  guns: { ...FACE, aims: true, RT: 7, RG: 2, LT: 6, LG: 4, rs: [14, 15], turn: true, say: { RT: "Shoot where you point", RG: "Pick up, open, get in", LT: "Aim down the sights", LG: "The weapon before", A: "Jump, twice to fly", B: "Down", X: "Use, or reload", Y: "The next weapon", RS: "Turn; up heals, down shields" } },
+  guns: { ...FACE, aims: true, RT: 7, RG: 2, LT: 6, LG: 4, L3: 14, R3: 15, rs: "turn", say: { RT: "Shoot where you point", RG: "Pick up, open, get in", LT: "Aim down the sights", LG: "The weapon before", A: "Jump, twice to fly", B: "Down", X: "Use, or reload", Y: "The next weapon", L3: "Heal", R3: "Shield up", RS: "Look all around" } },
   // (an arena keeps its hands on the guns: nothing to heal with, so the stick only turns you)
   arena: null,
   // (a land's fight: no other stance to change to)
@@ -69,19 +69,19 @@ export const LAYOUTS = {
   wall: { A: 0, B: null, X: null, Y: null, L3: null, R3: null, RT: 0, RG: null, LT: 0, LG: null, rs: "turn", arms: "pull", say: { grips: "Hold and pull: climb hand over hand", RT: "Leap", LT: "Leap", A: "Leap", LS: "Climb, if you'd rather" } },
   sport: { ...FACE, RT: 0, RG: 5, LT: 2, LG: 1, rs: "turn", say: { RT: "The main move", LT: "The second move", LG: "The third move", RG: "Run", A: "The main move", X: "The second move", B: "The third move", Y: "Ready" } },
   bat: { ...FACE, RT: 0, RG: 5, LT: 2, LG: 1, rs: "turn", arms: "swing", hit: 0, say: { RT: "Swing (or swing your arm)", LT: "The second move", LG: "The third move", RG: "Run", Y: "Ready" } },
-  soccer: { ...FACE, RT: 1, RG: 5, LT: 0, LG: 4, rs: "look", turn: true, say: { RT: "Shoot (hold), or tackle", LT: "Pass", RG: "Sprint", LG: "Next player", A: "Pass", B: "Shoot", X: "Lob", Y: "Ball into space", RS: "Turn; up and down zoom" } },
+  soccer: { ...FACE, RT: 1, RG: 5, LT: 0, LG: 4, rs: "turn", say: { RT: "Shoot (hold), or tackle", LT: "Pass", RG: "Sprint", LG: "Next player", A: "Pass", B: "Shoot", X: "Lob", Y: "Ball into space", L3: "Zoom", R3: "The next camera" } },
   bowl: { ...FACE, sides: true, RT: 0, RG: 2, LT: 0, LG: 1, rs: "turn", say: { RT: "Hold for power, let go to bowl", LG: "Aim left", RG: "Aim right", LS: "Line up, and spin" } },
   putt: { ...FACE, sides: true, RT: 0, RG: 1, LT: 0, LG: 2, rs: "turn", say: { RT: "Hold for the stroke, let go to putt", LG: "Aim left", RG: "Aim right", LS: "Aim" } },
   golf: { A: 0, X: 2, Y: 9, B: null, L3: null, R3: null, RT: 0, RG: 5, LT: 2, LG: 4, rs: "look", turn: true, say: { RT: "Swing, as the meter says", A: "The same", LS: "Aim", LG: "A longer club, as you let go", RG: "A shorter club, as you let go", X: "The caddy", Y: "The scorecard" } },
   // (golf with the pulled swing: the trigger is your grip on the club, not the meter's press)
-  swing: { A: null, X: 2, Y: 9, B: null, L3: null, R3: null, RT: null, RG: 5, LT: 2, LG: 4, rs: "look", turn: true, arms: "club", say: { RT: "Hold, pull your hand back, swing through", LS: "Aim", LG: "A longer club, as you let go", RG: "A shorter club, as you let go", X: "The caddy", Y: "The scorecard" } },
+  swing: { A: null, X: 2, Y: 9, B: null, L3: null, R3: null, RT: null, RG: 5, LT: 2, LG: 4, rs: "turn", arms: "club", say: { RT: "Hold, pull your hand back, swing through", LS: "Aim", LG: "A longer club, as you let go", RG: "A shorter club, as you let go", X: "The caddy", Y: "The scorecard" } },
   race: { ...FACE, RT: 7, RG: 5, LT: 6, LG: 0, rs: "turn", lean: true, say: { RT: "Gas", LT: "Brake", RG: "Nitro", LG: "Handbrake", A: "Handbrake", B: "Back on the road", LS: "Steer" } },
   snow: { ...FACE, RT: 7, RG: 2, LT: 6, LG: 2, rs: "turn", lean: true, say: { RT: "Tuck", LT: "Brake", A: "Jump", RG: "Grab (in the air)", LG: "Grab (in the air)", B: "Back on the course", LS: "Carve" } },
   wave: { ...FACE, RT: 7, RG: 5, LT: 6, LG: 5, rs: "turn", lean: true, say: { RT: "Paddle, then pump", LT: "Stall", A: "Stand up, and launch", RG: "Grab the rail", LG: "Grab the rail", B: "Let this wave go", LS: "Carve" } },
   menu: { A: null, B: null, X: null, Y: null, L3: null, R3: null, RT: null, RG: null, LT: null, LG: null, rs: "turn", up: true, say: { RT: "Press what you point at", B: "Back", LS: "Scroll" } },
 };
 const less = (say, k, more) => ({ ...Object.fromEntries(Object.entries(say).filter(([n]) => n !== k)), ...more });
-LAYOUTS.arena = { ...LAYOUTS.guns, rs: "turn", say: less(LAYOUTS.guns.say, "RS") };
+LAYOUTS.arena = { ...LAYOUTS.guns, L3: FACE.L3, R3: FACE.R3, say: less(less(LAYOUTS.guns.say, "L3"), "R3") };
 LAYOUTS.land = { ...LAYOUTS.fight, L3: null, say: less(LAYOUTS.fight.say, "L3") };
 LAYOUTS.realm = { ...LAYOUTS.land, Y: null, say: less(LAYOUTS.land.say, "Y") };
 const made = new Map();
@@ -149,9 +149,7 @@ export function padOf(pad, L, main, off, add = {}, now = 0) {
   gas(L.LT, off.ui ? 0 : off.trigger), give(L.LG, off.grip), give(L.X, off.a ? 1 : 0), give(L.Y, off.b ? 1 : 0), give(L.L3, off.click ? 1 : 0);
   let ry = 0;
   if (rs && !rs.ui) {
-    const tall = Math.abs(rs.y) > 0.6 && Math.abs(rs.y) > Math.abs(rs.x) * 1.4;
-    if (Array.isArray(L.rs)) give(tall ? (rs.y < 0 ? L.rs[0] : L.rs[1]) : null, tall ? 1 : 0);
-    else if (L.rs === "look" && Math.abs(rs.y) > Math.abs(rs.x)) ry = rs.y;
+    if (L.rs === "look" && Math.abs(rs.y) > Math.abs(rs.x)) ry = rs.y;
   }
   if (add.hit != null) give(add.hit, 1);
   const pin = (n) => Math.max(-1, Math.min(1, n));
@@ -165,16 +163,16 @@ export function padOf(pad, L, main, off, add = {}, now = 0) {
 }
 
 /**
- * The right stick's turn: smooth, round and round for as long as it's held (a little is a slow look round, all the way
- * a full circle in under 3 s, and it eases in and out), or one step a flick. tall: the stick's up and down do something
- * of their own here, so only a push to the side turns. Answers the radians to turn you by this frame.
+ * One way of the right stick's look, round or up and down: smooth, on and on for as long as it's held (a little is a slow
+ * look, all the way a full circle in about 3 s, and it eases in and out), or one step a flick. y: the stick's other way
+ * (a push that's meant for that one doesn't leak into this). Answers the radians to turn by this frame.
  */
 export function createTurn({ step = Math.PI / 6, rate = 2.4, dead = 0.14, ease = 0.055 } = {}) {
   let armed = true, v = 0;
-  return (x, y, dt, smooth, tall = false) => {
+  return (x, y, dt, smooth) => {
     const ax = Math.abs(x), side = ax > Math.abs(y);
     if (smooth) {
-      const k = Math.min(1, Math.max(0, ax - dead) / (0.96 - dead)), aside = tall ? Math.min(1, Math.max(0, ax / (Math.abs(y) + 1e-6) - 0.72) / 0.28) : 1;
+      const k = Math.min(1, Math.max(0, ax - dead) / (0.96 - dead)), aside = Math.min(1, Math.max(0, ax / (Math.abs(y) + 1e-6) - 0.25) / 0.35);
       v += (-Math.sign(x) * k ** 1.5 * aside * rate - v) * (1 - Math.exp(-dt / ease));
       if (Math.abs(v) < 0.004) v = 0;
       return v * dt;

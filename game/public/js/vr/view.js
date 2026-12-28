@@ -4,8 +4,10 @@
 //                  right stick), on a ride it turns with the ride; in a race it goes with the car or the skis
 //   behind you     the rig sits where the game's own camera does, brought down so the horizon stays level, and turns only
 //                  when the camera has swung well away
-// Never tilted, never rolled: the horizon stays put, which is what keeps a stomach settled. A jump from place to place,
-// and a quick turn, happen in a blink.
+// The right stick turns your whole view, round and up and down, as far as you like either way: like a ball in your hands,
+// about your own head, and it keeps the horizon level as it goes. Only the stick ever tilts it: while your head moves the
+// room stands still round you, whichever way it's turned, which is what keeps a stomach settled. A jump from place to
+// place levels it, and that and a turn in steps happen in a blink.
 import * as THREE from "three";
 import { SEE } from "./see.js";
 
@@ -32,6 +34,20 @@ export function createView() {
   const base = { x: 0, y: 1.6, z: 0, yaw: 0, set: false }; // your head when you started (or pressed Recenter), in the room
   let yaw = 0, homed = false, kind = "", engine = null, wasYaw = null, rideYaw = null, camYaw = null, set = null, speed = 0, spin = 0, hid = null, still = false;
   const at = new THREE.Vector3(), was = new THREE.Vector3(), F = new THREE.Vector3(), low = {};
+  const tilt = new THREE.Quaternion(); // what the stick's up and down has done to the room, on top of its yaw
+  const Q = new THREE.Quaternion(), wasQ = new THREE.Quaternion(), K = new THREE.Quaternion(), H = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, "YXZ"), U = new THREE.Vector3(), X = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  let level = true, idle = 0;
+  const flat = () => (tilt.identity(), (level = true));
+  /** The room as it's turned now. */
+  const turned = (out) => out.setFromAxisAngle(UP, yaw - base.yaw).multiply(tilt);
+  /** Your head without its own lean to a side. */
+  const headQ = (head, out) => out.setFromEuler(E.set(head.pitch, head.yaw, 0));
+  /** How far a view leans to a side, against the level one that looks the same way (whichever way up it is): rad. */
+  function lean(q) {
+    F.set(0, 0, -1).applyQuaternion(q), U.set(0, 1, 0).applyQuaternion(q), X.set(1, 0, 0).applyQuaternion(q);
+    const out = Math.hypot(F.x, F.z), s = (U.y < 0 ? -1 : 1) / (out || 1e-9); // (the level right: ahead × up)
+    return { out, high: F.y * s, by: Math.atan2(X.y * s, (X.z * F.x - X.x * F.z) * s) };
+  }
 
   /** Which way a camera looks, as our yaw (0 is -z). */
   const yawOf = (cam) => (cam.getWorldDirection(F), Math.atan2(-F.x, -F.z));
@@ -45,7 +61,13 @@ export function createView() {
   };
 
   /** Your look in the world: yaw is where the room's ahead points, your head turns from there. */
-  const lookYaw = (head) => wrap(yaw - base.yaw + head.yaw);
+  const lookYaw = (head) => (level ? wrap(yaw - base.yaw + head.yaw) : look(head).yaw);
+  /** Where you look: yaw, and pitch up (past straight up it's the way you came, upside down). */
+  function look(head) {
+    if (level) return { yaw: wrap(yaw - base.yaw + head.yaw), pitch: head.pitch };
+    F.set(0, 0, -1).applyQuaternion(turned(Q).multiply(headQ(head, H)));
+    return { yaw: Math.atan2(-F.x, -F.z), pitch: Math.asin(Math.max(-1, Math.min(1, F.y))) };
+  }
 
   return {
     rig,
@@ -54,6 +76,7 @@ export function createView() {
       return yaw;
     },
     lookYaw,
+    look,
     get kind() {
       return kind;
     },
@@ -65,13 +88,39 @@ export function createView() {
     recenter() {
       base.set = false;
       homed = false;
+      flat();
     },
-    /** The right stick turns you; round: smoothly, about your own head (the middle comes under it as you turn). */
-    turn(by, round = null) {
-      yaw = wrap(yaw + by);
-      if (!round || !base.set) return;
-      const k = 1 - Math.exp(-Math.abs(by) * 1.5);
-      (base.x += (round.x - base.x) * k), (base.z += (round.z - base.z) * k);
+    /** To face the other way, as level as you are. */
+    about() {
+      yaw = wrap(yaw + Math.PI);
+    },
+    /**
+     * The right stick's look, from where your head has it now: by to the left and tip up, rad. Always round your view's own
+     * up and across, so right is right and up is up wherever you look, straight up and upside down too. What lean a turn
+     * would leave is taken out as it goes, and what your head left in it while the room was tilted, bit by bit.
+     */
+    turn(by, tip, head) {
+      idle = 0;
+      const p = head.p, all = Math.abs(by) + Math.abs(tip);
+      // (about your own head: the middle comes under it as you turn)
+      if (base.set) {
+        const k = 1 - Math.exp(-all * (tip || !level ? 5 : 1.5));
+        (base.x += (p.x - base.x) * k), (base.z += (p.z - base.z) * k);
+        if (tip || !level) base.y += (p.y - base.y) * k;
+      }
+      if (level && !tip) return void (yaw = wrap(yaw + by));
+      const v = turned(Q).multiply(headQ(head, H)), n = Math.ceil(all / 0.03);
+      for (let i = 0; i < n; i++) {
+        const had = lean(v), keep = had.out < 0.12 ? 1 : Math.exp((-all / n) * 2.5);
+        v.multiply(K.setFromAxisAngle(U.set(0, 1, 0), by / n)).multiply(K.setFromAxisAngle(X.set(1, 0, 0), tip / n + (had.out < 0.12 ? 0 : (had.high * (by / n) ** 2) / 2))); // (a turn keeps you looking as high as you did)
+        const now = lean(v), k = Math.min(1, Math.max(0, now.out - 0.12) / 0.25); // (straight up there's no level to keep)
+        v.multiply(K.setFromAxisAngle(F.set(0, 0, 1), -(now.by - had.by * keep) * k));
+      }
+      // the room's own heading again (across your view is level: it turns past straight up without a jump), and what's left is tilt
+      X.set(1, 0, 0).applyQuaternion(v);
+      yaw = wrap(Math.atan2(-X.z, X.x) - head.yaw + base.yaw);
+      tilt.setFromAxisAngle(UP, base.yaw - yaw).multiply(v).multiply(headQ(head, H).invert()).normalize();
+      level = false;
     },
     /**
      * Before the game's frame: your look, given to the world as its camera's own. head: { p, yaw, pitch } in the rig's
@@ -88,8 +137,9 @@ export function createView() {
       s.aimedAt = 1e9; // (never drifts or swings in by itself: your head does the looking)
       const ride = riding(w);
       if (eyes && !(ride != null)) {
-        s.yaw = lookYaw(head); // (the camera looks down its own -dir: at yaw 0, along -z, as ours)
-        s.pitch = Math.max(-1.3, Math.min(1.3, -head.pitch));
+        const l = look(head);
+        s.yaw = l.yaw; // (the camera looks down its own -dir: at yaw 0, along -z, as ours)
+        s.pitch = Math.max(-1.3, Math.min(1.3, -l.pitch));
       } else if (eyes) (s.yaw = ride + Math.PI), (s.pitch = 0.1);
       else if (ride == null) (s.yaw = wrap(yaw)), (s.pitch = 0.3);
       else (s.yaw = ride + Math.PI), (s.pitch = 0.22);
@@ -124,14 +174,14 @@ export function createView() {
         if (w && set) {
           // the game turned you itself (a door, a warp, a respawn): you turn with it
           const d = wrap(w.cam.state.yaw - set.yaw);
-          if (Math.abs(d) > 0.15) (yaw = wrap(yaw + d)), blink(1);
+          if (Math.abs(d) > 0.15) (yaw = wrap(yaw + d)), flat(), blink(1);
         }
         if (snap) want = w ? wrap(w.cam.state.yaw - (eyes ? head.yaw - base.yaw : 0)) : look;
         if (!w) {
           // a field seen from the camera's place: it turns only when the camera has gone well round (by itself: where
           // you've turned to since stays yours)
           const d = snap || camYaw == null ? 0 : wrap(look - camYaw);
-          if (Math.abs(d) > 0.7) (yaw = wrap(yaw + d)), blink(1);
+          if (Math.abs(d) > 0.7) (yaw = wrap(yaw + d)), flat(), blink(1);
           if (snap || camYaw == null || Math.abs(d) > 0.7) camYaw = look;
         }
       } else if (now === "field") {
@@ -145,30 +195,36 @@ export function createView() {
         rideYaw = head0;
       }
       if (now !== "ride" && now !== "behind-ride") rideYaw = null;
-      if (want != null) (yaw = wrap(want)), blink(1);
+      if (want != null) (yaw = wrap(want)), flat(), blink(1);
+      // (left all but level, it settles level)
+      if (!level && (idle += dt) > 0.15 && tilt.angleTo(K.identity()) < 0.03) {
+        tilt.slerp(K, Math.min(1, dt * 6));
+        if (tilt.angleTo(K) < 0.002) flat();
+      }
       homed = true;
       kind = now;
       // how fast you go, and jumps
       const moved = at.distanceTo(was), jump = moved > Math.max(4, 90 * dt);
       if (jump) blink(1), (speed *= 0.5);
       else if (dt > 0) speed += (moved / dt - speed) * Math.min(1, dt * 6);
-      const dy = wasYaw == null ? 0 : Math.abs(wrap(yaw - wasYaw));
+      turned(Q);
+      const dy = wasYaw == null ? 0 : wasQ.angleTo(Q);
       if (dt > 0) spin += ((dy < 0.2 ? dy / dt : 0) - spin) * Math.min(1, dt * 6);
-      wasYaw = yaw;
+      (wasYaw = yaw), wasQ.copy(Q);
       was.copy(at);
       // (out of the middle, the middle comes along)
       const ox = head.p.x - base.x, oz = head.p.z - base.z, off = Math.hypot(ox, oz);
       if (off > ROOM) (base.x += ox * (1 - ROOM / off)), (base.z += oz * (1 - ROOM / off));
       // the room's middle on that spot, its ahead that way
-      const r = yaw - base.yaw, c = Math.cos(r), s = Math.sin(r);
-      rig.rotation.set(0, r, 0);
-      rig.position.set(at.x - (base.x * c + base.z * s), at.y - base.y, at.z - (-base.x * s + base.z * c));
+      rig.quaternion.copy(Q);
+      rig.position.copy(at).sub(F.set(base.x, base.y, base.z).applyQuaternion(Q));
       rig.updateMatrixWorld(true);
       hid = me?.hide ?? null;
     },
     /** On a page with nothing in 3D: in the middle of its deck, the page ahead. */
     stand(head) {
       if (!base.set) Object.assign(base, { x: head.p.x, y: head.p.y, z: head.p.z, yaw: head.yaw, set: true });
+      flat();
       (engine = null), (homed = false), (kind = "lobby"), (hid = null), (SEE.eyes = false), (speed = spin = 0);
       const c = Math.cos(-base.yaw), s = Math.sin(-base.yaw);
       rig.rotation.set(0, -base.yaw, 0);
@@ -189,6 +245,7 @@ export function createView() {
       homed = false;
       base.set = false;
       kind = "";
+      flat();
       rideYaw = wasYaw = camYaw = hid = null;
       speed = spin = 0;
     },

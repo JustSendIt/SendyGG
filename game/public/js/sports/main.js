@@ -1105,6 +1105,7 @@ function input() {
     if (hit(3) && S.calls?.c?.open) send({ op: "call", kind: "go" });
     // the camera: the right stick pressed in for the next angle, up and down for the zoom
     if (cam && hit(11)) turnCam();
+    if (cam && hit(10)) setCam(cam.view, cam.zoom >= ZOOM.max ? ZOOM.min : zoomBy(cam.zoom, 1)); // (in a notch a press; from the closest, back out)
     if (cam && Math.abs(pad.axes[3] ?? 0) > 0.3) cam.zoom = zoomBy(cam.zoom * (1 - pad.axes[3] * 0.02));
   }
   const l = Math.hypot(mx, my);

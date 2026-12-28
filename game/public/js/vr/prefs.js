@@ -7,6 +7,7 @@ export const CHOICES = {
   offer: { label: "Enter VR button", tip: "Show the Enter VR button when a headset is here", values: [["on", "Shown"], ["off", "Hidden"]] },
   view: { label: "View from", tip: "Your Sendling's own eyes, or just behind it", values: [["eyes", "Your eyes"], ["behind", "Behind you"]] },
   turn: { label: "Turning", tip: "How the right stick turns you", values: [["smooth", "Smooth"], ["snap", "In steps"]] },
+  tilt: { label: "Look up and down", tip: "The right stick pushed up looks up, or down if you flip it; off, only your own head does", values: [["on", "On"], ["flip", "Flipped"], ["off", "Off"]] },
   tunnel: { label: "Comfort", tip: "Darkens the edges of your view while you move fast", values: [["low", "A little"], ["high", "More"], ["off", "Off"]] },
   hand: { label: "Main hand", tip: "The hand that aims, points and grabs", values: [["right", "Right"], ["left", "Left"]] },
   arms: { label: "Use your arms", tip: "Swing your arm to hit, pull with the grips to climb", values: [["on", "On"], ["off", "Off"]] },

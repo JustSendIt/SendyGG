@@ -110,10 +110,11 @@ export async function fit(canvas, g, ms = 5000) {
 }
 
 /** The headset's surface keeps an alpha too, and a shader may leave less than one in it: all of it solid, or it'd show dark. */
+const SOLID = new Float32Array([0, 0, 0, 1]);
 function solid(g) {
-  const mask = g.getParameter(g.COLOR_WRITEMASK), c = g.getParameter(g.COLOR_CLEAR_VALUE);
-  g.colorMask(false, false, false, true), g.clearColor(0, 0, 0, 1), g.clear(g.COLOR_BUFFER_BIT);
-  g.colorMask(...mask), g.clearColor(...c);
+  // (three.js leaves every color open after a picture, and this clear has a color of its own. Never asked of the chip:
+  // getParameter waits until it has taken in the whole picture, and that in every one)
+  g.colorMask(false, false, false, true), g.clearBufferfv(g.COLOR, 0, SOLID), g.colorMask(true, true, true, true);
 }
 /** The part of an engine's far plane a headset draws: its depth has fewer steps than a composer's. */
 const farOf = (e) => Math.max(1000, Math.min(9000, e.camera.far));

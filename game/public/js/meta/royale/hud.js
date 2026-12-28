@@ -4,6 +4,7 @@
 // rocket's line, you and your team), and the results. Thin gilt rules and pearl panels: a touch of the Crystal Palace.
 // Nothing here allocates per frame; each part writes only when what it shows changed.
 import { SEE } from "../../vr/see.js";
+import { VP } from "../../vr/prefs.js";
 import { AMMO, GUNS, ITEMS, RARITY, RARITY_COLOR } from "./arsenal.js";
 import { ROYALE } from "./rules.js";
 import { ITEM_KEYS } from "./heal.js";
@@ -383,7 +384,7 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
           b.dataset.n = q.n ? `×${q.n}` : "";
         }
         quick[kind].querySelector("small").textContent = q.n ? `×${q.n}` : "0";
-        quick[kind].querySelector("i").textContent = SEE.on ? (kind === "hp" ? "▲" : "▼") : pad ? (kind === "hp" ? "◀" : "▶") : kind === "hp" ? "Z" : "X";
+        quick[kind].querySelector("i").textContent = SEE.on ? ((kind === "hp") === (VP.hand !== "left") ? "L3" : "R3") : pad ? (kind === "hp" ? "◀" : "▶") : kind === "hp" ? "Z" : "X";
       });
     },
     left(n, kills) {

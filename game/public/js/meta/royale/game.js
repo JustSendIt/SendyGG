@@ -390,7 +390,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
       if (!S.told?.[kind] && me.alive && (kind === "hp" ? ["bandage", "medkit"] : ["shieldcell", "shieldjar"]).some((k) => me.items[k] > 0)) {
         (S.told ??= {})[kind] = true;
         const pad = meta.controls?.state?.pad;
-        brief(SEE.on ? (kind === "hp" ? "Flick your turning stick up to heal" : "Flick your turning stick down to shield up") : kind === "hp" ? (coarse.matches ? "Tap ❤️ to heal" : pad ? "D-pad left heals you" : "Z heals you") : coarse.matches ? "Tap 🛡 to shield up" : pad ? "D-pad right shields you" : "X shields you", 4000);
+        brief(SEE.on ? (kind === "hp" ? "Press your moving stick in to heal" : "Press your looking stick in to shield up") : kind === "hp" ? (coarse.matches ? "Tap ❤️ to heal" : pad ? "D-pad left heals you" : "Z heals you") : coarse.matches ? "Tap 🛡 to shield up" : pad ? "D-pad right shields you" : "X shields you", 4000);
       }
   }
   function interact() {

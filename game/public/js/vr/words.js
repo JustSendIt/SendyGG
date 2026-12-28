@@ -23,7 +23,7 @@ const LEFT = { RT: "Left trigger", RG: "Left grip", LT: "Right trigger", LG: "Ri
 const BARE = { RT: "Pinch", LS: "Other hand: pinch and draw" };
 export const namesFor = (hand = "right") => (hand === "bare" ? BARE : hand === "left" ? LEFT : RIGHT);
 const ORDER = ["RT", "RG", "LT", "LG", "A", "B", "X", "Y", "L3", "R3"];
-const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, Back: 8, Start: 9, L3: 10, R3: 11, RSpress: 11 };
+const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, Back: 8, Start: 9, L3: 10, R3: 11, RSpress: 11, Dleft: 14, Dright: 15 };
 
 /** Which control in this layout is a pad input ("Pad:X", "Pad:X·hold"), in words; null when none is. */
 export function wayIn(input, L, hand = "right") {
@@ -33,15 +33,15 @@ export function wayIn(input, L, hand = "right") {
   }
   const N = namesFor(hand), [k, how = ""] = input.slice(4).split(/(?=×|·)/);
   if (k === "LS") return N.LS;
-  if (k === "RS") return (L.rs === "look" && N.RS) || "Your own head";
-  if (k === "Dpad") return Array.isArray(L.rs) && N.RS ? `${N.RS} up, down` : null;
+  if (k === "RS") return N.RS ? `${N.RS}, or your head` : "Your own head";
+  if (k === "Dpad") return N.RS && L.L3 === PAD.Dleft && L.R3 === PAD.Dright ? `${N.L3}, ${N.R3.toLowerCase()}` : null;
   // (the gas and the brake, where a trigger is the stick's own up and down)
   const at = (k === "RT" && L.RT === "+" && "RT") || (k === "LT" && L.LT === "-" && "LT") || ORDER.find((n) => L[n] === PAD[k]);
   return at && N[at] ? N[at] + (how === "×2" ? " twice" : how ? " (hold)" : "") : null;
 }
 
 /** Keys with a pad button of another name's: what they do is on it all the same. */
-const SAME = { soccer: { Enter: "Pad:Y" }, royale: { KeyE: "Pad:X", KeyR: "Pad:X", KeyQ: "Pad:LT", KeyZ: "Pad:Dpad", KeyX: "Pad:Dpad" }, arenas: { KeyE: "Pad:X", KeyR: "Pad:X", KeyQ: "Pad:LT" }, basketball: { Space: "Pad:A", KeyE: "Pad:X", KeyQ: "Pad:B" } };
+const SAME = { soccer: { Enter: "Pad:Y" }, royale: { KeyE: "Pad:X", KeyR: "Pad:X", KeyQ: "Pad:LT", KeyZ: "Pad:Dleft", KeyX: "Pad:Dright" }, arenas: { KeyE: "Pad:X", KeyR: "Pad:X", KeyQ: "Pad:LT" }, basketball: { Space: "Pad:A", KeyE: "Pad:X", KeyQ: "Pad:B" } };
 const CODES = { space: "Space", shift: "ShiftLeft", enter: "Enter", tab: "Tab", esc: "Escape", escape: "Escape", click: "Mouse:click", "right click": "Mouse:right", "/": "Slash", "right-click": "Mouse:right", scroll: "Mouse:wheel" };
 const codeOf = (k) => CODES[k.toLowerCase()] ?? (/^[a-z]$/i.test(k) ? `Key${k.toUpperCase()}` : /^\d$/.test(k) ? `Digit${k}` : null);
 const STEER = /^(WASD|W A S D|A D|◀ ▶|← →|A\/D|Arrows)$/i;

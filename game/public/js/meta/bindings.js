@@ -227,6 +227,7 @@ export const MODES = [
     name: "Send Royale (/royale)",
     base: "foot",
     over: ["Mouse:click", "Space", "Pad:A", "Touch:⤒", "KeyM", "KeyV", "Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "KeyR", "KeyQ", "Pad:X", "Pad:Y", "Pad:LT", "Pad:RT", "Space×2", "Pad:A×2", "Touch:⤒×2"],
+    drop: ["Pad:R3", "Touch:🫱", "KeyG", "Pad:L3", "Touch:🥊"], // (your hands hold guns here: no toys and no fight stance)
     takes: ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "KeyR", "KeyZ", "KeyX", "KeyF", "KeyQ", "Pad:Y", "Pad:LB", "Pad:LT", "Pad:RT", "Pad:Dpad"],
     bind: [
       [["Mouse:click", "KeyF", "Pad:RT", "Touch:🔫"], "shoot (held: an automatic keeps firing; aiming down the sights or not)"],
@@ -400,7 +401,7 @@ export const MODES = [
       [["KeyQ", "KeyL", "Pad:X", "Touch:C"], "lob; without the ball: slide tackle"],
       [["KeyF", "KeyO", "Pad:LB"], "the next player"],
       [["KeyV", "Pad:RSpress"], "the next camera"],
-      [["Mouse:wheel", "Pad:RS", "Touch:pinch"], "zoom"],
+      [["Mouse:wheel", "Pad:L3", "Pad:RS", "Touch:pinch"], "zoom"],
     ],
   },
   {

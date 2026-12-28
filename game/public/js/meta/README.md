@@ -556,6 +556,7 @@ the world's controls swallow. The car's E (out, the start line's Race and Go, th
 | Space Space, pad A twice, touch ⤒ twice | with a jetpack: fly 🚀, with the Universe's own flying keys (Flying, above), while its fuel lasts |
 | V | camera: third person ↔ first person |
 | M | the island's map (the zone now and next, the rocket's line) |
+| pad R3, touch 🫱, G, pad L3, touch 🥊 | nothing here |
 
 **Send Royale Arenas (/arenas: five a side)**: everything under *Send Royale (/royale)* too, and
 
@@ -678,7 +679,7 @@ the world's controls swallow. The car's E (out, the start line's Race and Go, th
 | Q, L, pad X, touch C | lob; without the ball: slide tackle |
 | F, O, pad LB | the next player |
 | V, pad RSpress | the next camera |
-| mouse wheel, pad RS, touch pinch | zoom |
+| mouse wheel, pad L3, pad RS, touch pinch | zoom |
 
 **Send Bowling (/bowling)**: everything under *Send Sports (its own page)* too, and
 

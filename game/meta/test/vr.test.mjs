@@ -4,11 +4,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import * as THREE from "three";
 import { runInNewContext } from "node:vm";
 import { MODES, resolve } from "../../public/js/meta/bindings.js";
 import { createArms, createSqueeze, createTap } from "../../public/js/vr/arms.js";
 import { TONE, around, createDrawer, finished, fit, isFit, pieces, toneOf } from "../../public/js/vr/draw.js";
-import { keepPixels, lightChip, standalone } from "../../public/js/vr/see.js";
+import { SEE, keepPixels, lightChip, standalone } from "../../public/js/vr/see.js";
 import { handheld } from "../../public/js/vr/boot.js";
 import { frames, installFrames } from "../../public/js/vr/frames.js";
 import { LAYOUTS, MODE_LAYOUT, PAGE_LAYOUT, createTurn, emptyPad, layoutOf, padOf, pressed, raw } from "../../public/js/vr/map.js";
@@ -16,7 +17,7 @@ import { fresh, shadows, split, spoken, stops, sum, turned } from "../../public/
 import { CHOICES, DEFAULTS, clean } from "../../public/js/vr/prefs.js";
 import { createReport, device } from "../../public/js/vr/report.js";
 import { createQuiet } from "../../public/js/vr/quiet.js";
-import { lowered } from "../../public/js/vr/view.js";
+import { createView, lowered } from "../../public/js/vr/view.js";
 import { PAGE_KEYS, actions, keyWay, named, namesFor, opens, phrase, rowsOf, sayRows, wayIn } from "../../public/js/vr/words.js";
 
 const PUBLIC = new URL("../../public/", import.meta.url);
@@ -83,7 +84,11 @@ test("vr: two controllers on the pad", () => {
   padOf(pad, LAYOUTS.guns, hand({ trigger: 1 }), hand({ trigger: 1, stick: [0, -1] }));
   assert.deepEqual([down(pad), pad.axes[1]], [[6, 7], -1], "shoot, aim and walk at once");
   padOf(pad, LAYOUTS.guns, hand({ stick: [0, -1] }), none);
-  assert.deepEqual(down(pad), [14], "the turning stick flicked up heals");
+  assert.deepEqual(down(pad), [], "the right stick only ever looks round");
+  const clicked = hand({ stick: [0, 0] }), walks = hand({ stick: [0, -1] });
+  clicked.click = walks.click = true;
+  padOf(pad, LAYOUTS.guns, clicked, walks);
+  assert.deepEqual(down(pad), [14, 15], "the sticks pressed in heal and shield you");
   padOf(pad, LAYOUTS.guns, hand({ stick: [1, 0] }), none);
   assert.deepEqual(down(pad), [], "and to a side only turns you");
   padOf(pad, LAYOUTS.board, hand({ trigger: 1 }), none);
@@ -136,7 +141,7 @@ test("vr: every key whose action is on a controller is named by it, in every mod
   assert.equal(way("E", "surfing"), "X");
   assert.deepEqual([way("Q", "soccer"), way("Q", "soccer", "left"), way("Enter", "soccer"), way("Enter", "soccer", "left")], ["X", "A", "Y", "B"]);
   assert.equal(way("Enter", "hockey"), "Y");
-  assert.equal(way("Scroll", "soccer"), "Right stick");
+  assert.equal(way("Scroll", "soccer"), "Left stick pressed");
   // (what a hint shows is a key's own name, put into words once: a name put in again would be read as a key)
   assert.doesNotMatch(read("js/sports/main.js"), /h\("kbd", \{\}, (glyphs|keyed)\(/);
   assert.match(read("js/sports/main.js"), /const g = GLYPH\[S\.input\]; \/\/ \(in VR/);
@@ -199,7 +204,7 @@ test("vr: the turn is one step a flick, or smooth", () => {
 });
 
 test("vr: held, the right stick turns you smoothly all the way around, as fast as you push it", () => {
-  const dt = 1 / 72, hold = (T, x, y, s, tall) => Array.from({ length: Math.round(s / dt) }, () => T(x, y, dt, true, tall)), sum = (l) => l.reduce((a, b) => a + b, 0);
+  const dt = 1 / 72, hold = (T, x, y, s) => Array.from({ length: Math.round(s / dt) }, () => T(x, y, dt, true)), sum = (l) => l.reduce((a, b) => a + b, 0);
   const T = createTurn(), on = hold(T, 1, 0, 3), off = hold(T, 0, 0, 0.5);
   assert.ok(-sum(on) > Math.PI * 2, `once around in 3 s: ${sum(on)}`);
   assert.ok(on.every((v) => v < 0 && v > -0.05), "no step you'd see");
@@ -210,8 +215,54 @@ test("vr: held, the right stick turns you smoothly all the way around, as fast a
   assert.ok(slow > 0.2 && slow < 0.8, `a little push looks round slowly: ${slow}`);
   assert.equal(sum(hold(createTurn(), 0.1, 0, 1)), 0, "a stick at rest never drifts");
   assert.ok(Math.abs(sum(hold(createTurn(), 0.7, 0.72, 1)) - sum(hold(createTurn(), 0.7, 0, 1))) < 1e-9, "a thumb that slants goes on turning");
-  assert.equal(sum(hold(createTurn(), 0.4, 0.9, 1, true)), 0, "where up and down do something, a push up never turns you");
-  assert.ok(sum(hold(createTurn(), 0.9, 0.3, 1, true)) < -1);
+  assert.equal(sum(hold(createTurn(), 0.2, 0.95, 1)), 0, "a push up that slants a little only looks up");
+});
+
+const wrapped = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+test("vr: the right stick looks anywhere: all the way round, all the way over, level again, and your head alone never tilts the room", (t) => {
+  const was = { ...SEE }, cam = new THREE.PerspectiveCamera();
+  t.after(() => Object.assign(SEE, was));
+  Object.assign(SEE, { engine: { camera: cam }, world: null, page: { me: () => ({ x: 5, y: 1.4, z: -3, yaw: 0 }) } });
+  const V = createView(), dt = 1 / 72, head = { p: new THREE.Vector3(0.1, 1.5, -0.05), yaw: 0.2, pitch: 0.1 }, q = new THREE.Quaternion(), at = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(q);
+  const step = (by = 0, tip = 0) => { if (by || tip) V.turn(by, tip, head); V.after(dt, head, true, () => {}); q.copy(V.rig.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(head.pitch, head.yaw, 0, "YXZ"))); };
+  const eye = () => head.p.clone().applyMatrix4(V.rig.matrixWorld), n = 252, r = (Math.PI * 2) / n;
+  step();
+  const from = V.look(head), stood = eye();
+  // over: up, past straight up, upside down, under, and back
+  let top = 0, under = 0, last = at(0, 0, -1);
+  for (let i = 0; i < n; i++) {
+    step(0, r);
+    const l = V.look(head), f = at(0, 0, -1);
+    (top = Math.max(top, l.pitch)), (under = Math.min(under, l.pitch));
+    assert.ok(Math.abs(f.angleTo(last) - r) < 1e-3, "the same pace all the way, no jump at the top");
+    assert.ok(Math.abs(at(1, 0, 0).y) < 1e-3, "and never a lean");
+    assert.ok(eye().distanceTo(stood) < 0.2, "about your own head");
+    last = f;
+  }
+  assert.ok(top > 1.54 && under < -1.54, `${top} ${under}`);
+  assert.ok(Math.abs(wrapped(V.look(head).yaw - from.yaw)) < 1e-3 && Math.abs(V.look(head).pitch - from.pitch) < 1e-3, "once over is where you were");
+  // round, looking up half way: a full circle, as high as it began, level
+  for (let i = 0; i < 40; i++) step(0, 0.015);
+  const high = V.look(head).pitch;
+  let went = 0, y = V.look(head).yaw;
+  for (let i = 0; i < 300; i++) step(-0.03, 0), (went += wrapped(V.look(head).yaw - y)), (y = V.look(head).yaw), assert.ok(Math.abs(at(1, 0, 0).y) < 1e-3);
+  assert.ok(went < -Math.PI * 2 && Math.abs(V.look(head).pitch - high) < 0.02, `${went} ${high}`);
+  // upside down, right is still to your right
+  for (let i = 0; i < 140; i++) step(0, 0.015);
+  assert.ok(at(0, 1, 0).y < -0.2, "upside down");
+  const right = at(1, 0, 0);
+  step(-0.03, 0);
+  assert.ok(at(0, 0, -1).dot(right) > 0.02);
+  // your head alone: the room stands still, whichever way it's turned
+  const room = V.rig.quaternion.clone();
+  for (let i = 0; i < 90; i++) (head.yaw += 0.01), (head.pitch -= 0.005), step();
+  assert.ok(room.angleTo(V.rig.quaternion) < 1e-6);
+  // (and the lean that left is out again soon after the stick is used)
+  for (let i = 0; i < 60; i++) step(0, 0.02);
+  for (let i = 0; i < 100; i++) step(-0.03, 0);
+  assert.ok(Math.abs(at(1, 0, 0).y) < 0.03, `${at(1, 0, 0).y}`);
+  V.recenter(), step();
+  assert.ok(Math.abs(at(1, 0, 0).y) < 1e-6 && at(0, 1, 0).y > 0.9, "Recenter: level and upright");
 });
 
 test("vr: turning is smooth from the start, also for who had VR's old settings kept", () => {
@@ -505,7 +556,9 @@ test("vr: a layout as you have it: a left main hand, arms off, bare hands", () =
   for (const name of Object.keys(LAYOUTS)) for (const [k] of sayRows(LAYOUTS[name], "bare")) assert.match(k, /inch/);
   assert.equal(opens("foot", "bare"), "☰");
   // a land has no other stance to change to, and an arena nothing to heal with
-  assert.ok(!("L3" in LAYOUTS.land.say) && LAYOUTS.land.L3 === null && !Array.isArray(LAYOUTS.arena.rs));
+  assert.ok(!("L3" in LAYOUTS.land.say) && LAYOUTS.land.L3 === null && !("L3" in LAYOUTS.arena.say) && LAYOUTS.arena.L3 === 10);
+  // on every pair of controllers the right stick turns you, and only golf's swing by stick has its up and down
+  assert.deepEqual(Object.keys(LAYOUTS).filter((n) => LAYOUTS[n].rs !== "turn"), ["golf"]);
 });
 const hand2 = (o) => ({ on: true, x: 0, y: 0, trigger: 0, grip: 0, a: false, b: false, click: false, ui: false, ...o });
 
@@ -707,4 +760,21 @@ test("vr: a headset with its own chip gets the lighter make of everything, on wh
   }
   // (in VR nothing is touched, so what asks "a touch screen?" to choose its detail would build a desktop's world there)
   for (const f of ["meta/engine", "meta/trees", "meta/flora", "meta/xmasdeco", "meta/xmastree", "engine/cinema", "golf/nature", "meta/sports/venue", "meta/sports/fans", "meta/royale/arena-tex", "meta/royale/arena-install", "meta/social/trails"]) assert.doesNotMatch(read(`js/${f}.js`), /pointer: coarse/, f);
+});
+
+test("vr: what's told of a visit is the time a picture really took, and the waiting room's standstills too", () => {
+  let t = 0;
+  const sent = [], R = createReport({ send: (o) => sent.push(structuredClone(o)), now: () => t });
+  R.at("surface");
+  for (const [dt, room] of [[0.014, true], [1.2, true], [0.7, false], [0.014, false], [3, false], [0.125, false]]) (t += dt * 1000), R.frame(dt, room);
+  R.end();
+  const { worst, room, fps } = sent.at(-1);
+  assert.deepEqual([worst, room, fps], [3000, 1200, 1]);
+  assert.match(read("js/vr/session.js"), /report\.frame\(gap,/, "never the game's own step: that's 0.05 s at most");
+});
+
+test("vr: nothing asks the chip a question in every picture (it would wait for the whole of it)", () => {
+  const src = read("js/vr/draw.js"), at = src.indexOf("function solid"), solid = src.slice(at, src.indexOf("\n}", at));
+  assert.ok(at > 0 && solid.length > 40);
+  assert.doesNotMatch(solid, /getParameter\(|getError\(|readPixels\(|finish\(/);
 });

@@ -306,8 +306,10 @@ its own manifest part (`manifest.chars.json`, `manifest.world.json`), and
       `meta/test/vr.test.mjs` fails when an action of any mode has no way in.
     - **Your arms:** swing to hit, pull with the grips to climb, draw back and swing through for golf. A gun is in your
       hand and shoots where you point it: no aim help and no auto fire.
-    - **Looking round:** the right stick turns you smoothly, all the way round for as long as it's held, slowly for a small
-      push, about your own head (`map.js createTurn`). Settings → VR view → Turning → In steps is the other way.
+    - **Looking round:** the right stick looks anywhere: round, up, over the top and under, smoothly for as long as it's
+      held, slowly for a small push (`map.js createTurn`). The room turns about your own head and keeps the horizon level
+      as it goes (`view.js turn`), and only the stick ever tilts it: your head alone never does. Recenter, or a jump to
+      another place, levels it. Settings → VR view has In steps, and Look up and down (Flipped, or Off).
     - **Comfort:** a little darkness at the edges while you move fast, a blink when you're moved.
     - **Never dark.** The headset gets its surface in the very call that starts VR, and its first frames are a plain color or
       the waiting room (`lobby.js`, made ahead while the button shows). Every frame ends with a picture, whatever breaks;

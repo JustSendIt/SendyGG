@@ -27,7 +27,7 @@ let S = null; // the session going on
 export const live = () => Boolean(S);
 export const leave = () => S?.session.end().catch(() => {});
 /** What it's doing (tests, and the playtest's own headset). */
-export const state = () => S?.view && { layout: S.layout, mode: S.mode, kind: S.view.kind, yaw: S.view.yaw, pad: S.pad, screen: S.screen.stats, where: S.screen.where, visor: S.visor.stats, frames: S.n, drawn: S.drawn, floats: S.floats.count, engine: S.drawer.engine === S.lobby ? "lobby" : S.drawer.engine ? "game" : null, rig: S.view.rig.position.toArray(), acts: S.acts.isOpen };
+export const state = () => S?.view && { layout: S.layout, mode: S.mode, kind: S.view.kind, yaw: S.view.yaw, look: S.view.look(S.head), pad: S.pad, screen: S.screen.stats, where: S.screen.where, visor: S.visor.stats, frames: S.n, drawn: S.drawn, floats: S.floats.count, engine: S.drawer.engine === S.lobby ? "lobby" : S.drawer.engine ? "game" : null, rig: S.view.rig.position.toArray(), acts: S.acts.isOpen };
 
 const YHOLD = 0.55; // s: Y held this long opens the Actions card (let go sooner, it's the game's own Y)
 const REACH = 0.055; // m from the wrist's button: touching it
@@ -131,6 +131,7 @@ export async function begin(session, { ended = () => {} } = {}) {
     squeeze: createSqueeze(),
     taps: [createTap(), createTap()], // (golf's grips: the main hand's, the other's)
     turn: createTurn(),
+    tip: createTurn({ rate: 2 }),
     pad: emptyPad(),
     left: hand("left"),
     right: hand("right"),
@@ -153,7 +154,7 @@ export async function begin(session, { ended = () => {} } = {}) {
     keyWas: {}, // (the buttons that are keys of their own, as they were)
     anyWas: false,
   });
-  S.acts = createActs({ leave, recenter: () => S?.view.recenter(), turnAround: () => S && (S.view.turn(Math.PI), S.visor.blink(1)) });
+  S.acts = createActs({ leave, recenter: () => S?.view.recenter(), turnAround: () => S && (S.view.about(), S.visor.blink(1)) });
   S.view.rig.add(S.screen.root, S.hands.root, S.visor.mesh);
   S.pad.vibrationActuator = { type: "dual-rumble", playEffect: (_, o = {}) => (rumble(o), Promise.resolve("complete")), reset: () => Promise.resolve("complete") };
   S.screen.keys.system = Boolean(session.isSystemKeyboardSupported);
@@ -164,6 +165,7 @@ export async function begin(session, { ended = () => {} } = {}) {
   const rate = () => S?.session === session && Object.assign(headset, { on: true, hz: session.frameRate || 0 }); // (what Auto quality holds: meta/perf.js)
   rate();
   session.addEventListener("frameratechange", rate);
+  session.addEventListener("visibilitychange", () => (s.last = 0)); // (off your head, or behind the headset's own menu: that time is no standstill)
   if (session.supportedFrameRates?.includes?.(72) && standalone()) session.updateTargetFrameRate(72).then(rate, () => {});
   SEE.on = true;
   SEE.cam = S.cam;
@@ -386,7 +388,7 @@ function tick(t, frame) {
   if (!s || s.frame === frame) return;
   s.frame = frame;
   s.session.requestAnimationFrame(tick);
-  const dt = Math.min(0.05, Math.max(0, s.last ? (t - s.last) / 1000 : 1 / 72)) || 0;
+  const gap = Math.max(0, s.last ? (t - s.last) / 1000 : 1 / 72) || 0, dt = Math.min(0.05, gap);
   s.last = t;
   s.age += dt;
   if (!s.n++) s.report.at("frame");
@@ -438,7 +440,7 @@ function tick(t, frame) {
     s.drawn++;
   }
   if (s.drawn === 3) s.report.surface(s.drawer.health(), chipOf(s.drawer.gl), s.drawer.layer);
-  s.report.frame(dt, E === s.lobby);
+  s.report.frame(gap, E === s.lobby); // (the time it really took: a game's own step is never more than 0.05 s)
 }
 
 /** All of a frame but its picture. Answers what's to be drawn (null: the last picture stands). */
@@ -527,9 +529,11 @@ function act(t, dt, frame) {
   }
   // the turn
   if ((L.rs === "turn" || L.turn) && off.on) {
-    // (in a menu too, unless it's scrolling a list)
-    const smooth = VP.turn === "smooth", busy = name === "menu" && S.screen.scrolls, by = S.turn(busy ? 0 : main.x, main.y, dt, smooth, L.rs !== "turn");
-    if (by) view.turn(by, smooth ? head.p : null), smooth || S.visor.blink(0.7);
+    // (in a menu too, unless it's scrolling a list, and only round there; golf's swing by stick has the up and down)
+    const smooth = VP.turn === "smooth", menu = name === "menu", busy = menu && S.screen.scrolls;
+    const flat = menu || VP.tilt === "off" || (L.rs === "look" && SEE.page?.swipe?.());
+    const by = S.turn(busy ? 0 : main.x, main.y, dt, smooth), tip = S.tip(flat ? 0 : VP.tilt === "flip" ? -main.y : main.y, main.x, dt, smooth);
+    if (by || tip) view.turn(by, tip, head), smooth || S.visor.blink(0.7);
   }
   // your aim, for a world's crosshair
   view.rig.updateMatrixWorld(true);
