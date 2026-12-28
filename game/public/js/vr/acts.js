@@ -1,7 +1,7 @@
 // The Actions card in VR: everything a keyboard does in what you're doing right now, as buttons to point at. A
 // controller has a dozen buttons and some modes have thirty things to do, so what the controllers don't reach is here
 // (and what they do, with its button named). Drawn from the game's own table of controls (meta/bindings.js), so a new
-// key shows up here by itself. Open it with the ☰ on your other wrist, or hold Y.
+// key shows up here by itself. Open it with the ☰ on your other wrist, or hold that hand's top button (words.js opens).
 import { h } from "../ui.js";
 import { LAYOUTS } from "./map.js";
 import { vrChoices } from "./card.js";

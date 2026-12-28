@@ -5,7 +5,7 @@ import { offer, vr, vrStyles } from "./boot.js";
 import { trapFocus } from "../engine/focus.js";
 import { LAYOUTS } from "./map.js";
 import { CHOICES, VP, onPref, setPref } from "./prefs.js";
-import { sayRows } from "./words.js";
+import { opens, sayRows } from "./words.js";
 
 const SHOW = [["foot", "On foot"], ["fight", "Fighting"], ["guns", "Send Royale and its Arenas"], ["drive", "Bikes, ATVs, snowmobiles and jet skis"], ["car", "Driving a car"], ["board", "Skateboarding"], ["slope", "The Universe's snow"], ["swell", "The Universe's waves"], ["race", "Racing"], ["snow", "Skiing"], ["wave", "Surfing"], ["climb", "Climbing"], ["bat", "Tennis, volleyball, baseball"], ["sport", "Basketball, football, hockey"], ["soccer", "Soccer"], ["bowl", "Bowling"], ["swing", "Golf"]];
 
@@ -35,12 +35,12 @@ export function vrSettings() {
   };
   paint();
   const off = vr.change(() => (say.isConnected ? paint() : off()));
-  const list = h("div.vr-ctls"), pick = h("select", { "aria-label": "Controls for", "data-tip": "What your controllers do in each game", onchange: () => list.replaceChildren(controls(LAYOUTS[pick.value])) }, ...SHOW.map(([v, t]) => h("option", { value: v }, t)));
-  list.append(controls(LAYOUTS.foot));
+  const list = h("div.vr-ctls"), more = h("small.dim"), pick = h("select", { "aria-label": "Controls for", "data-tip": "What your controllers do in each game", onchange: () => tell() }, ...SHOW.map(([v, t]) => h("option", { value: v }, t)));
+  const tell = () => (list.replaceChildren(controls(LAYOUTS[pick.value])), (more.textContent = `In VR, ${opens(pick.value, VP.hand, "press the ☰ on your wrist")} for everything else.`));
   // (two short halves, so neither needs a scroll: your choices, and what your controllers do)
-  const halves = [["Your view", "How you see, turn and swing in VR", vrChoices()], ["Your controllers", "What every button does, game by game", h("div.vr-half", h("label.field", pick), list, h("small.dim", "In VR, hold Y or press the ☰ on your wrist for everything else."))]];
+  const halves = [["Your view", "How you see, turn and swing in VR", vrChoices()], ["Your controllers", "What every button does, game by game", h("div.vr-half", h("label.field", pick), list, more)]];
   const tabs = halves.map(([name, tip], i) => h("button", { type: "button", role: "tab", "data-tip": tip, onclick: () => show(i) }, name));
-  const show = (n) => halves.forEach(([, , body], i) => ((body.hidden = i !== n), (tabs[i].className = `btn btn-sm ${i === n ? "btn-primary" : "btn-ghost"}`), tabs[i].setAttribute("aria-selected", String(i === n))));
+  const show = (n) => (tell(), halves.forEach(([, , body], i) => ((body.hidden = i !== n), (tabs[i].className = `btn btn-sm ${i === n ? "btn-primary" : "btn-ghost"}`), tabs[i].setAttribute("aria-selected", String(i === n)))));
   show(0);
   return h("div.vr-set", h("div.vr-go", say, go), h("div.row.vr-tabs", { role: "tablist", "aria-label": "VR view" }, ...tabs), ...halves.map(([, , body]) => body));
 }

@@ -334,10 +334,11 @@ function walkOut() {
   showLineUp(lineUpOf({ emoji: R.SPORT.emoji, title: R.SPORT.name, sub: `${ST.name ?? "Send Sports"} · ${sizeLabel(size)}`, roster: S.live.roster, you: S.idx, names: ["Home", "Away"], colors: tones.map((t) => t[0]) })).then(() => {
     intro = null;
     if (S.room?.phase !== "live" || S.over) return;
-    const g = glyphs(), H = R.SPORT.help, row = (k, t) => (t && t !== NONE ? [[g[k], t]] : []);
+    // (the keys' own names: in VR the card itself says your controllers')
+    const g = GLYPH[S.input], H = R.SPORT.help, row = (k, t) => (t && t !== NONE ? [[g[k], t]] : []);
     firstTime(`sport.${SPORT}.${S.input === "touch" ? "touch" : "keys"}`, {
       title: `${R.SPORT.emoji} How to play ${R.SPORT.name}`,
-      rows: [[SPORT === "bowling" ? (SEE.words ? keyed("A D") : LINE_UP[S.input]) : g.move, R.SPORT.move ?? "Move"], ...row("A", H.A), ...row("B", H.B), ...row("C", H.C), ...row("RUN", H.RUN), ...(cam ? [[{ keys: "V", pad: "R3", touch: "🎥" }[S.input], "Change the camera"], [{ keys: "Scroll", pad: "R-stick ▲▼", touch: "Pinch" }[S.input], "Zoom"]] : [])],
+      rows: [[SPORT === "bowling" ? LINE_UP[S.input] : g.move, R.SPORT.move ?? "Move"], ...row("A", H.A), ...row("B", H.B), ...row("C", H.C), ...row("RUN", H.RUN), ...(cam ? [[{ keys: "V", pad: "R3", touch: "🎥" }[S.input], "Change the camera"], [{ keys: "Scroll", pad: "R-stick ▲▼", touch: "Pinch" }[S.input], "Zoom"]] : [])],
       note: `${cam ? "You are the player in the lime circle. " : ""}${SEE.on ? "Your buttons stay at the bottom of your view, and change with the play." : S.input === "touch" ? "Each button says what it does right now." : "The keys stay on the bottom of the screen, and change with the play."}`,
     });
   });
@@ -606,7 +607,7 @@ function drawCalls() {
     const groups = new Map();
     for (const o of k.options) {
       const num = ++n, on = o.id === k.pick;
-      const b = h(`button.sp-opt${on ? ".on" : ""}`, { type: "button", "data-tip": o.tip ? `Call this play: ${o.name}` : `Choose ${o.name}`, "aria-pressed": String(on), title: o.tip ?? "", ...(mine ? {} : { disabled: "" }), onclick: () => send({ op: "call", kind: k.kind, id: o.id }) }, S.input === "keys" && num <= 9 ? h("kbd", {}, num) : "", o.name);
+      const b = h(`button.sp-opt${on ? ".on" : ""}`, { type: "button", "data-tip": o.tip ? `Call this play: ${o.name}` : `Choose ${o.name}`, "aria-pressed": String(on), title: o.tip ?? "", ...(mine ? {} : { disabled: "" }), onclick: () => send({ op: "call", kind: k.kind, id: o.id }) }, S.input === "keys" && !SEE.words && num <= 9 ? h("kbd", {}, num) : "", o.name);
       if (!groups.has(o.group ?? "")) groups.set(o.group ?? "", []);
       groups.get(o.group ?? "").push(b);
     }
@@ -616,7 +617,7 @@ function drawCalls() {
   });
   const go = mine
     ? c.open
-      ? h("button.gf-btn.primary.sp-go", { type: "button", "data-tip": `Say you are ready (${g.go})`, title: `Say you're ready (${g.go})`, ...(c.ready ? { disabled: "" } : {}), onclick: () => send({ op: "call", kind: "go" }) }, c.ready ? "✓ Ready: waiting on the others" : `▶ ${c.go}`, c.ready || S.input === "touch" ? "" : h("kbd", {}, g.go))
+      ? h("button.gf-btn.primary.sp-go", { type: "button", "data-tip": `Say you are ready (${g.go})`, title: `Say you're ready (${g.go})`, ...(c.ready ? { disabled: "" } : {}), onclick: () => send({ op: "call", kind: "go" }) }, c.ready ? "✓ Ready: waiting on the others" : `▶ ${c.go}`, c.ready || S.input === "touch" ? "" : h("kbd", {}, GLYPH[S.input].go))
       : h("p.gf-dim", {}, "Changes take effect at once.")
     : m.mine
       ? h("p.gf-dim", {}, "The next call is in the huddle.")
@@ -721,10 +722,10 @@ function hud() {
   const a = actions(), key = S.input + JSON.stringify(a) + canCall;
   if (key === hudKey) return;
   hudKey = key;
-  const g = glyphs();
+  const g = GLYPH[S.input]; // (in VR the screen puts your controllers' names on them: vr/screen.js)
   if (el.hints) {
     const chip = (k, t) => (t && t !== NONE ? h("span.sp-key", { title: R.SPORT.help[k] ?? "" }, h("kbd", {}, g[k]), firstWord(t)) : "");
-    el.hints.replaceChildren(h("span.sp-key", {}, h("kbd", {}, SPORT === "bowling" ? (SEE.words ? keyed("A D") : LINE_UP[S.input]) : g.move), R.SPORT.move ?? "Move"), chip("A", a.A), ...(SPORT === "bowling" ? [chip("C", a.C), chip("B", a.B)] : [chip("B", a.B), chip("THRU", a.THRU), chip("C", a.C), chip("SWITCH", a.SWITCH)]), chip("RUN", a.RUN), cam ? h("span.sp-key", {}, h("kbd", {}, S.input === "pad" ? "R3" : "V"), "Camera") : "", cam ? h("span.sp-key", {}, h("kbd", {}, S.input === "pad" ? "R-stick ▲▼" : "Scroll"), "Zoom") : "", canCall ? h("span.sp-key", {}, h("kbd", {}, S.input === "pad" ? "D-pad" : "1–9"), c.open ? "Call · " : "Change plan", c.open ? h("kbd", {}, g.go) : "", c.open ? c.go : "") : "");
+    el.hints.replaceChildren(h("span.sp-key", {}, h("kbd", {}, SPORT === "bowling" ? LINE_UP[S.input] : g.move), R.SPORT.move ?? "Move"), chip("A", a.A), ...(SPORT === "bowling" ? [chip("C", a.C), chip("B", a.B)] : [chip("B", a.B), chip("THRU", a.THRU), chip("C", a.C), chip("SWITCH", a.SWITCH)]), chip("RUN", a.RUN), cam ? h("span.sp-key", {}, h("kbd", {}, S.input === "pad" ? "R3" : "V"), "Camera") : "", cam ? h("span.sp-key", {}, h("kbd", {}, S.input === "pad" ? "R-stick ▲▼" : "Scroll"), "Zoom") : "", canCall ? h("span.sp-key", {}, h("kbd", {}, SEE.words ? "Point" : S.input === "pad" ? "D-pad" : "1–9"), c.open ? "Call · " : "Change plan", c.open ? h("kbd", {}, g.go) : "", c.open ? c.go : "") : "");
   }
   for (const [k, b] of Object.entries(el.pad ?? {})) {
     const t = a[k], off = !t || t === NONE;

@@ -12,7 +12,7 @@ import { LAYOUTS, MODE_LAYOUT, PAGE_LAYOUT, createTurn, emptyPad, padOf, pressed
 import { shadows, split, stops } from "../../public/js/vr/paint.js";
 import { CHOICES, DEFAULTS, clean } from "../../public/js/vr/prefs.js";
 import { lowered } from "../../public/js/vr/view.js";
-import { PAGE_KEYS, actions, keyWay, named, rowsOf, sayRows, wayIn } from "../../public/js/vr/words.js";
+import { PAGE_KEYS, actions, keyWay, named, namesFor, opens, phrase, rowsOf, sayRows, wayIn } from "../../public/js/vr/words.js";
 
 const PUBLIC = new URL("../../public/", import.meta.url);
 const read = (f) => fs.readFileSync(new URL(f, PUBLIC), "utf8");
@@ -109,6 +109,49 @@ test("vr: hints name the button that does it, for either hand", () => {
   assert.equal(way("Nonsense", "foot"), null);
   assert.equal(keyWay("W", rowsOf(null, "racing"), LAYOUTS.race, {}), "Right trigger");
   assert.deepEqual(sayRows(LAYOUTS.bowl, "left")[0], ["Left trigger", LAYOUTS.bowl.say.RT]);
+});
+
+/** Every table of keys there is: the world's modes, and each game's own page. */
+const TABLES = [...MODES.map((m) => [m.id, rowsOf(m.id), LAYOUTS[MODE_LAYOUT[m.id]], m.id]), ...Object.entries(PAGE_LAYOUT).map(([p, l]) => [`/${p}`, rowsOf(null, p), LAYOUTS[l], p])];
+
+test("vr: every key whose action is on a controller is named by it, in every mode and on every page, for either hand", () => {
+  const nice = (c) => (c === "ShiftLeft" ? "Shift" : c.replace(/^Key|^Digit/, ""));
+  let n = 0;
+  for (const [name, rows, L, mode] of TABLES)
+    for (const hand of ["right", "left"])
+      for (const code of new Set(rows.map((r) => r.input.split(/(?=×|·)/)[0]).filter((c) => /^(Key[A-Z]|Digit\d|Space|ShiftLeft|Enter|Tab)$/.test(c)))) {
+        const does = rows.filter((r) => r.input === code || r.input === `${code}·hold`).map((r) => r.does), ways = rows.filter((r) => does.includes(r.does)).map((r) => wayIn(r.input, L, hand)).filter(Boolean);
+        n++;
+        if (ways.length) assert.ok(keyWay(nice(code), rows, L, { mode, hand }), `${name}: ${code} is on ${ways[0]}, and a hint would still say ${nice(code)}`);
+      }
+  assert.ok(n > 1500, `${n} tried`);
+  const way = (k, page, hand = "right") => keyWay(k, rowsOf(null, page), LAYOUTS[PAGE_LAYOUT[page]], { mode: page, hand });
+  assert.equal(way("Space", "bowling"), "Right trigger", "bowling's Space is only ever held");
+  assert.equal(way("E", "surfing"), "X");
+  assert.deepEqual([way("Q", "soccer"), way("Q", "soccer", "left"), way("Enter", "soccer"), way("Enter", "soccer", "left")], ["X", "A", "Y", "B"]);
+  assert.equal(way("Enter", "hockey"), "Y");
+  assert.equal(way("Scroll", "soccer"), "Right stick");
+  // (what a hint shows is a key's own name, put into words once: a name put in again would be read as a key)
+  assert.doesNotMatch(read("js/sports/main.js"), /h\("kbd", \{\}, (glyphs|keyed)\(/);
+  assert.match(read("js/sports/main.js"), /const g = GLYPH\[S\.input\]; \/\/ \(in VR/);
+});
+
+test("vr: a message that spells a key in a sentence names your controllers' button instead", () => {
+  const say = (mode, hand = "right") => (k) => keyWay(k, rowsOf(mode), LAYOUTS[MODE_LAYOUT[mode]], { mode, hand });
+  const is = (mode, text, want, hand) => assert.equal(phrase(text, say(mode, hand)), want);
+  is("foot", "💥 Crashed! E gets back on", "💥 Crashed! Right trigger gets back on");
+  is("foot", "💥 Crashed! E gets back on", "💥 Crashed! Left trigger gets back on", "left");
+  is("ride", "🚵 W pedal · S brake · A/D lean · Space hop · E steps off · F at a lift: up with it", "🚵 Right trigger pedal · Left trigger brake · Left stick lean · A hop · X steps off · Left grip at a lift: up with it");
+  is("ride", "🏁 W throttle (Shift pins it: a wheelie) · Z/X roll · W W (or ⚡) nitro · hold C to grab", "🏁 Right trigger throttle · Right grip nitro · hold B to grab");
+  is("surf", "🌊 It's got you: Space to pop up!", "🌊 It's got you: A to pop up!");
+  is("fly", "🚀 Rocket mode: Space up · S or ↓ dives · double-tap Space to land", "🚀 Rocket mode: A up · Left stick dives · double-tap A to land");
+  is("foot", "walk out onto the prow and press E to BASE jump", "walk out onto the prow and press your right trigger to BASE jump");
+  is("climb", "W A S D climb · Space leap · E let go", "Both grips climb · Right trigger leap · X let go");
+  is("swim", "🔦 It's dark down here: press L for your dive light", "🔦 It's dark down here: press the ☰ on your wrist for your dive light");
+  // words that only look like keys stay: a name, a letter in one, the start of a sentence
+  for (const t of ["Keep climbing: the air thins. Space, its stars and the Send Moon are up there.", "Send X Games", "A pod of dolphins swims up", "I double-checked.", "@E sent you 5 $SEND", "Welcome to space!"]) is("foot", t, t);
+  for (const [name, L] of Object.entries(LAYOUTS)) for (const hand of ["right", "left"]) assert.equal(opens(name, hand), L.say.Y && ["board", "climb"].includes(name) ? "☰" : `☰ or hold ${namesFor(hand).Y}`);
+  assert.equal(opens("foot", "left"), "☰ or hold B");
 });
 
 test("vr: the Actions card puts what you're doing first, and names it short", () => {

@@ -6,7 +6,7 @@
 //
 //   const stance = createStance({ meta, hud, layer });
 //   stance.toggle()     on or off;  stance.on   true while it's up;  stance.update(onFoot)   every frame
-import { SEE, keyed } from "../vr/see.js";
+import { SEE } from "../vr/see.js";
 import { heldArms } from "./combat/weapons.js";
 import { toast } from "../ui.js";
 
@@ -38,7 +38,7 @@ export function createStance({ meta, hud = null, layer }) {
       meta.fx?.warp?.(b.at[0], space.groundAt(b.at[0], b.at[1], player.pos.y + 1.5), b.at[1], "#ff4a8a");
     }
     const touch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
-    toast(SEE.on ? `Fight stance: swing your arm to strike, or pull the trigger · ${keyed("G")} puts it away` : touch ? "Fight stance: ⚔ swings (hold it for your skill), 🛡 guards, 🌀 rolls · 🥊 puts it away" : "Fight stance: click or J swings (hold to charge your skill), F guards, Q rolls · G to put it away", { ms: 3600 });
+    toast(SEE.on ? "Fight stance: swing your arm to strike, or pull the trigger · G puts it away" : touch ? "Fight stance: ⚔ swings (hold it for your skill), 🛡 guards, 🌀 rolls · 🥊 puts it away" : "Fight stance: click or J swings (hold to charge your skill), F guards, Q rolls · G to put it away", { ms: 3600 });
   }
   function stop() {
     combat?.dispose();

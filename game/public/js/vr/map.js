@@ -62,6 +62,8 @@ export const LAYOUTS = {
   wave: { ...FACE, RT: 7, RG: 5, LT: 6, LG: 5, rs: "turn", lean: true, say: { RT: "Paddle, then pump", LT: "Stall", A: "Stand up, and launch", RG: "Grab the rail", LG: "Grab the rail", B: "Let this wave go", LS: "Carve" } },
   menu: { A: null, B: null, X: null, Y: null, L3: null, R3: null, RT: null, RG: null, LT: null, LG: null, rs: "turn", up: true, say: { RT: "Press what you point at", B: "Back", LS: "Scroll" } },
 };
+/** Layouts where you hold Y for the game itself (a grab, a rest): there only the ☰ opens the Actions card. */
+export const HELD = new Set(["board", "climb"]);
 /** A game's own page → its layout (the sports by their page's name). */
 export const PAGE_LAYOUT = {
   golf: "golf", racing: "race", skiing: "snow", surfing: "wave", climbing: "wall", tournaments: "menu",

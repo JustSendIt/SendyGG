@@ -50,7 +50,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
   const drop = createDrop({ meta, scene, map, plan, low: slim }), sight = createDropSight({ scene, map, plan, root: H.root });
   // the island's rides (rides.js): the server says who's on what; you shoot from any of them
   const coarse = matchMedia("(pointer: coarse)"); // (a touch screen: its own words for the keys)
-  const rides = createRides({ meta, map, send: (m) => net.send(m), me: () => S.pid, can: () => S.phase !== "match" || Boolean(S.me?.alive), ui: { wreck: (m, mine) => onFire(m, mine), gone: (id) => wrecks.out(id), flash: (text) => brief(`${[...String(text)][0]} ${coarse.matches ? "the stick drives · 🔫 shoots · E gets off" : "W go · S brake · A/D steer · aim and click to shoot · E gets off"}`, 5000) } }); // (each ride's own long key list is the Universe's: here, one short line)
+  const rides = createRides({ meta, map, send: (m) => net.send(m), me: () => S.pid, can: () => S.phase !== "match" || Boolean(S.me?.alive), ui: { wreck: (m, mine) => onFire(m, mine), gone: (id) => wrecks.out(id), flash: (text) => brief(`${[...String(text)][0]} ${SEE.on ? "the stick you walk with drives · point and pull the trigger to shoot · E gets off" : coarse.matches ? "the stick drives · 🔫 shoots · E gets off" : "W go · S brake · A/D steer · aim and click to shoot · E gets off"}`, 5000) } }); // (each ride's own long key list is the Universe's: here, one short line)
 
   const wrecks = createWrecks({ meta, scene, map, H, low: slim }); // (the vehicles that broke down: wrecks.js)
   /** A vehicle just caught fire: yours, one you broke, or somebody's. */

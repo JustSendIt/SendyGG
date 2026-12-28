@@ -10,6 +10,8 @@ const R = 2.3; // m to the sheet
 const WIDE = 1.36, TALL = 0.92; // radians across, and up and down, at most
 const TW = 320, TH = 240; // one tile, page pixels
 const PRESSABLE = "a[href], button, input, select, textarea, label, summary, [role=button], [role=tab], [role=option], [role=checkbox], [role=switch], [role=menuitem], [onclick], [data-go], [data-act]";
+/** Messages that name a key in a sentence: they say your controllers' button instead (words.js phrase). */
+const SAYS = ".toast, .ski-pop-label, .cir-pop, .pk-hint, .pk-pop, .quirk-bubble, .meta-surf b, .meta-surf-flash, .ry-drop b, .ry-hint";
 /** What the sheet leaves out: the 3D picture itself, what's pinned to things in the world (floats.js), the crosshair (your
  *  hand's own mark stands in), a phone's thumb controls and the headset's own button. */
 export const NOT_HERE = ".meta-canvas, .meta-labels, .fun-float, .cb-float, .meta-crosshair, .ry-scope, .vr-enter, .sendy-fps, script, style, link, template, noscript, .meta-touch, .meta-stick, .sp-pad, .sp-touch, .sf-stickpad, .cl-stickpad, .rc-touch, .pk-touch, .ry-touch";
@@ -65,13 +67,21 @@ export function createScreen() {
   const stir = () => ((dirty = true), (until = performance.now() + 700));
 
   /** A key's name in a hint, as your controllers have it ("E" → "Right trigger"); back again at the end. */
-  let words = null;
+  let words = null, phrase = null;
   function rename(back = false) {
     for (const k of document.querySelectorAll("kbd:not([data-own])")) {
       if (k._key === undefined || (k.textContent !== k._way && k.textContent !== k._key)) k._key = k.textContent;
       k._way = back ? k._key : words?.(k._key) ?? k._key;
       if (k.textContent !== k._way) k.textContent = k._way;
     }
+    // the messages that spell a key in a sentence ("E gets back on"), as you play: always what does it now
+    for (const el of document.querySelectorAll(SAYS))
+      for (const t of el.childNodes) {
+        if (t.nodeType !== 3) continue;
+        if (t._key === undefined || (t.data !== t._way && t.data !== t._key)) t._key = t.data;
+        t._way = back ? t._key : phrase?.(t._key) ?? t._key;
+        if (t.data !== t._way) t.data = t._way;
+      }
   }
   /** A few milliseconds of reading and drawing. */
   function work(ms) {
@@ -267,6 +277,9 @@ export function createScreen() {
       if (el !== keep.canvas) (keep.canvas = el ?? null), stir();
     },
     /** (label) → a control's name, or null: what a hint's keys are called now. */
+    set phrase(fn) {
+      phrase = fn;
+    },
     set words(fn) {
       words = fn;
     },

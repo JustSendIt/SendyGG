@@ -42,6 +42,7 @@
 // Every fresh gamepad press also goes out on the bus as "padPress" ({ code }:
 // the D-pad as ArrowUp/Down/Left/Right, B as KeyB, A as KeyA, anything else
 // "other"), which is how the Konami code (fun/index.js) hears a gamepad.
+import { SEE } from "../vr/see.js";
 import { bus } from "./bus.js";
 import { padOwner } from "./door.js";
 import { doubler } from "./doubletap.js";
@@ -486,7 +487,7 @@ export function createControls({ canvas, layer, active, onAction }) {
       if (prevB[4] && !b[4]) fq("guardUp", "pad", true);
     }
     if (b.some(Boolean) || lx || ly || rx || ry) {
-      s.pad = true;
+      s.pad = !SEE.on; // (in VR a hint says the key, and the screen names your controllers' button for it: vr/screen.js)
       mark();
     }
     const padJumpUp = prevB[0] && !b[0];

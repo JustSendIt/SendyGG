@@ -10,13 +10,13 @@ import { createDrawer } from "./draw.js";
 import { createFloats } from "./floats.js";
 import { frames } from "./frames.js";
 import { createHands } from "./hands.js";
-import { LAYOUTS, MODE_LAYOUT, PAGE_LAYOUT, createTurn, emptyPad, padOf, pressed, raw } from "./map.js";
+import { HELD, LAYOUTS, MODE_LAYOUT, PAGE_LAYOUT, createTurn, emptyPad, padOf, pressed, raw } from "./map.js";
 import { VP, onPref } from "./prefs.js";
 import { createScreen } from "./screen.js";
 import { SEE } from "./see.js";
 import { createView } from "./view.js";
 import { createVisor } from "./visor.js";
-import { keyWay, rowsOf, sayRows } from "./words.js";
+import { keyWay, opens, phrase, rowsOf, sayRows } from "./words.js";
 import { HANDS, firstTime } from "../engine/broadcast.js";
 
 let S = null; // the session going on
@@ -83,6 +83,7 @@ export async function begin(session, { ended = () => {} } = {}) {
   SEE.cam = S.cam;
   SEE.words = HANDS.words = words;
   S.screen.words = words;
+  S.screen.phrase = (text) => phrase(text, words);
   document.documentElement.classList.add("in-vr");
   frames.start();
   S.screen.start();
@@ -180,7 +181,7 @@ const TIP = { bat: "Swing your arm and you swing.", fight: "Swing your arm to st
 function teach(name) {
   if (S.age < 2 || S.taught === name || S.screen.menu || !SEE.world || document.querySelector(".bc-how, .bc-lu")) return;
   S.taught = name;
-  firstTime(`world.${name}`, { named: true, title: "🥽 Your controllers", rows: [...sayRows(LAYOUTS[name], VP.hand).slice(0, 9), ["☰ or hold Y", "Everything else"]], note: `${TIP[name] ?? ""} The ☰ is on your other wrist.`.trim() });
+  firstTime(`world.${name}`, { named: true, title: "🥽 Your controllers", rows: [...sayRows(LAYOUTS[name], VP.hand).slice(0, 9), [opens(name, VP.hand), "Everything else"]], note: `${TIP[name] ?? ""} The ☰ is on your other wrist.`.trim() });
 }
 
 /** Any key at all puts a how-to card away. */
@@ -250,7 +251,7 @@ function tick(t, frame) {
     const tip = -EU.setFromQuaternion(head.q).z, k = Math.max(0, Math.abs(tip) - 0.09) / 0.35;
     add.x = Math.max(-1, Math.min(1, add.x + Math.sign(tip) * Math.min(1, k)));
   }
-  const y = off.b, holds = S.mode === "skate" || S.mode === "climb"; // (Y is held there: the grab, the rest)
+  const y = off.b, holds = HELD.has(MODE_LAYOUT[S.mode]); // (Y is held there: the grab, the rest)
   if (!holds) {
     // Y held opens the Actions card; a tap is the game's own Y, given as you let go
     if (y) (S.yHeld += dt), S.yHeld > YHOLD && S.yHeld - dt <= YHOLD && (pulse(off, 0.6), S.acts.toggle(S.mode, S.play));

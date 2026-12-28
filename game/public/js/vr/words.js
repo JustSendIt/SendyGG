@@ -2,6 +2,7 @@
 // that does the same in what you're doing now ("E" is your right trigger on foot, your right grip in a firefight). Read
 // from the game's own table of controls (meta/bindings.js), so a new key is named right by itself. Pure: vr.test.mjs.
 import { resolve } from "../meta/bindings.js";
+import { HELD } from "./map.js";
 
 /** A game page's own controls, where bindings.js has no table of them: [[inputs], what it does]. */
 export const PAGE_KEYS = {
@@ -38,8 +39,8 @@ export function wayIn(input, L, hand = "right") {
 }
 
 /** Keys with a pad button of another name's: what they do is on it all the same. */
-const SAME = { royale: { KeyE: "Pad:X", KeyR: "Pad:X", KeyQ: "Pad:LT", KeyZ: "Pad:Dpad", KeyX: "Pad:Dpad" }, arenas: { KeyE: "Pad:X", KeyR: "Pad:X", KeyQ: "Pad:LT" }, basketball: { Space: "Pad:A", KeyE: "Pad:X", KeyQ: "Pad:B" } };
-const CODES = { space: "Space", shift: "ShiftLeft", enter: "Enter", tab: "Tab", esc: "Escape", escape: "Escape", click: "Mouse:click", "right click": "Mouse:right", "/": "Slash", "right-click": "Mouse:right" };
+const SAME = { soccer: { Enter: "Pad:Y" }, royale: { KeyE: "Pad:X", KeyR: "Pad:X", KeyQ: "Pad:LT", KeyZ: "Pad:Dpad", KeyX: "Pad:Dpad" }, arenas: { KeyE: "Pad:X", KeyR: "Pad:X", KeyQ: "Pad:LT" }, basketball: { Space: "Pad:A", KeyE: "Pad:X", KeyQ: "Pad:B" } };
+const CODES = { space: "Space", shift: "ShiftLeft", enter: "Enter", tab: "Tab", esc: "Escape", escape: "Escape", click: "Mouse:click", "right click": "Mouse:right", "/": "Slash", "right-click": "Mouse:right", scroll: "Mouse:wheel" };
 const codeOf = (k) => CODES[k.toLowerCase()] ?? (/^[a-z]$/i.test(k) ? `Key${k.toUpperCase()}` : /^\d$/.test(k) ? `Digit${k}` : null);
 const STEER = /^(WASD|W A S D|A D|◀ ▶|← →|A\/D|Arrows)$/i;
 
@@ -47,16 +48,16 @@ const STEER = /^(WASD|W A S D|A D|◀ ▶|← →|A\/D|Arrows)$/i;
 export function keyWay(label, rows, L, { hand = "right", mode = null } = {}) {
   const say = label.trim(), N = namesFor(hand);
   if (STEER.test(say)) return L.arms === "pull" ? N.grips : N.LS;
-  const by = (code) => {
-    const r = rows.filter((x) => x.input === code), ways = r.flatMap((x) => rows.filter((y) => y.does === x.does).map((y) => wayIn(y.input, L, hand)));
-    return ways.find(Boolean) ?? (SAME[mode]?.[code] ? wayIn(SAME[mode][code], L, hand) : null);
-  };
+  const does = (input) => rows.filter((x) => x.input === input).flatMap((x) => rows.filter((y) => y.does === x.does).map((y) => wayIn(y.input, L, hand))).find(Boolean) ?? null;
+  // (a key that's only ever held, bowling's Space: its button, and the words round it say "hold")
+  const by = (code) => does(code) ?? (SAME[mode]?.[code] ? wayIn(SAME[mode][code], L, hand) : null) ?? does(`${code}·hold`)?.replace(/ \(hold\)$/, "") ?? null;
   for (const part of say.split(/\s*\/\s*/)) {
     const whole = codeOf(part);
     if (whole) {
-      const w = by(whole);
+      // (where a trigger is the stick's own up or down, that's the gas and the brake)
+      const w = /^w$/i.test(part) && L.RT === "+" ? N.RT : /^s$/i.test(part) && L.LT === "-" ? N.LT : by(whole);
       if (w) return w;
-      if (/^[ws]$/i.test(part)) return part.toLowerCase() === "w" ? (L.RT === "+" ? N.RT : L.arms === "pull" ? N.grips : N.LS) : L.LT === "-" ? N.LT : L.arms === "pull" ? N.grips : N.LS;
+      if (/^[ws]$/i.test(part)) return L.arms === "pull" ? N.grips : N.LS;
       continue;
     }
     const keys = part.split(/\s+/).map(codeOf);
@@ -68,6 +69,39 @@ export function keyWay(label, rows, L, { hand = "right", mode = null } = {}) {
   }
   return null;
 }
+
+/** Keys in a sentence ("W throttle · E steps off", "press E to…"). "A" and "I" alone are words, and so is a letter in a name. */
+const KEYS = /(?<![\p{L}\p{N}@#$'’.-])(W A S D|WASD|A\/D|Z\/X|W W|Shift\+Space|Space|Shift|[B-HJ-Z])(?![\p{L}\p{N}'’-])/gu;
+/** What stands right before one: nothing, a mark or an emoji, or a word that asks for a press. */
+const ASKS = /(^|[^\p{L}\p{N}\s.]\s*|\b(?:press|hold|tap|double-tap|and|then|or)\s)$/iu;
+/**
+ * A hint's sentence with your controllers' buttons for its keys. say: keyWay for what you're doing now. A part of a list
+ * ("… · …") whose key has no button here is left out, and so is a bracket's; a lone "press L" is the ☰: its card has every key.
+ */
+export function phrase(text, say) {
+  const swap = (part) => {
+    let lost = false;
+    const out = part.replace(KEYS, (key, _, at) => {
+      const before = part.slice(0, at), ask = before.match(ASKS);
+      if (!ask) return key;
+      const ways = key.split("+").map(say);
+      if (!ways.every(Boolean)) return (lost = true), / $/.test(ask[0]) && /\p{L}/u.test(ask[0]) ? "the ☰ on your wrist" : key;
+      const way = ways.join(" + "), long = way.length > 2, verb = /(press|hold|tap) $/i.test(ask[0]);
+      return long && /[\p{L}\p{N},(]\s*$/u.test(before) ? (verb && !/^Both/.test(way) ? "your " : "") + way.toLowerCase() : way;
+    });
+    return { out, lost };
+  };
+  const parts = text.split(" · ").map((part) => {
+    // a bracket first: the touch button's ("(or ⚡)") goes, and one whose key has no button
+    const bare = part.replace(/ or [↑↓←→]/g, "").replace(/ \(([^()]*)\)/g, (all, inside) => (/^or [^\p{L}\p{N}]+$/u.test(inside) || swap(inside).lost ? "" : all));
+    return swap(bare);
+  });
+  const kept = parts.length > 1 ? parts.filter((p) => !p.lost) : parts;
+  return kept.map((p) => p.out).join(" · ");
+}
+
+/** What opens the Actions card: the ☰ on your other wrist, or its top button held (where a layout has no hold of its own on it). */
+export const opens = (layout, hand = "right", menu = "☰") => (HELD.has(layout) ? menu : `${menu} or hold ${namesFor(hand).Y}`);
 
 /** A layout's controls as rows for a card: [["Right trigger", "Use what's in front of you"], …]. */
 export const sayRows = (L, hand = "right") => Object.entries(L.say).map(([k, v]) => [namesFor(hand)[k] ?? k, v]);
