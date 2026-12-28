@@ -493,6 +493,24 @@ test("vr: nobody starts in the dark: the place stands still while the headset se
   assert.match(src, /S\.visor\.update\(S\.gap,/);
 });
 
+test("vr: a new build never throws you out of VR: the page takes it as you leave", async () => {
+  const code = read("js/engine/update.js").replace(/^import .*$/gm, "").replace(/^export /gm, ""), heard = {}, SEE = { on: true };
+  let reloads = 0, playing = false, asked = 0;
+  const box = { SEE, NET: { build: "a" }, isPlaying: () => playing, fetch: async () => (asked++, { ok: true, json: async () => ({ build: "b" }) }), document: { hidden: true, addEventListener() {} }, window: {}, location: { reload: () => reloads++ }, setInterval: () => 1, addEventListener: (k, fn) => (heard[k] = fn) };
+  const check = runInNewContext(`${code}\nwatchBuild();\ncheckBuild`, box);
+  await check();
+  assert.deepEqual([reloads, asked], [0, 0], "in VR: not even asked");
+  (SEE.on = false), (playing = true), await heard["vr:off"]();
+  assert.equal(reloads, 0, "still in a game");
+  (playing = false), await heard["vr:off"]();
+  assert.equal(reloads, 1, "out of VR: onto the new one");
+  // VR put on while the server was being asked, and the notice's own count
+  (SEE.on = false), (box.fetch = async () => ((SEE.on = true), { ok: true, json: async () => ({ build: "b" }) }));
+  await check();
+  assert.equal(reloads, 1);
+  assert.match(code, /if \(typing\(\) \|\| busy\(\)\) return;/);
+});
+
 test("vr: whatever goes wrong in a frame, the headset still gets a picture, and never stays dark", () => {
   const src = read("js/vr/session.js"), tick = src.slice(src.indexOf("function tick("), src.indexOf("\n}\n", src.indexOf("function tick(")));
   assert.match(tick, /^function tick\(t, frame\) \{\n {2}const s = S;\n {2}if \(!s\) return;\n {2}ask\(s\);\n/, "the next frame is asked for before anything else, whatever the frame looks like");

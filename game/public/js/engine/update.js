@@ -1,9 +1,11 @@
 // A new build of the game went live (sendy.gg's deploy, game/ops/live-switch.sh): this page came from the one before,
 // so it refreshes itself onto the new one, after a short notice ("Refresh now" skips the wait; it waits while you
-// type, so a chat line isn't lost, and while you're in a game: never in the middle of one). /api/config says which build the server runs (game/.build); the page asks every
+// type, so a chat line isn't lost, and while you're in a game or in VR: a page that reloads ends VR, so it's as you leave).
+// /api/config says which build the server runs (game/.build); the page asks every
 // 30 s, when its tab comes back into view and when the network does. A hidden tab refreshes at once. A server with no
 // build (this machine's own game) never asks a page to refresh.
 import { NET } from "../net.js";
+import { SEE } from "../vr/see.js";
 import { isPlaying } from "./rejoin.js";
 
 const EVERY_MS = 30_000;
@@ -19,6 +21,7 @@ async function serverBuild() {
     return null; // (mid-handover, offline: asked again later)
   }
 }
+const busy = () => isPlaying() || SEE.on;
 const typing = () => {
   const a = document.activeElement;
   return Boolean(a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)));
@@ -34,7 +37,7 @@ function notice(go) {
   document.body.append(el);
   let left = NOTICE_S;
   const tick = setInterval(() => {
-    if (typing() || isPlaying()) return;
+    if (typing() || busy()) return;
     left--;
     el.querySelector("b").textContent = String(Math.max(0, left));
     if (left <= 0) {
@@ -46,9 +49,9 @@ function notice(go) {
 
 /** Asks the server which build it runs; another one than this page's: onto it. */
 export async function checkBuild() {
-  if (!NET.build || showing || isPlaying()) return;
+  if (!NET.build || showing || busy()) return;
   const now = await serverBuild();
-  if (!now || now === NET.build || showing || isPlaying()) return;
+  if (!now || now === NET.build || showing || busy()) return;
   const go = () => (window.SendyPad?.hop(), location.reload()); // (the game's own reload: no launch pad for it)
   if (document.hidden) return go();
   notice(go);
@@ -62,4 +65,5 @@ export function watchBuild() {
     if (!document.hidden) checkBuild();
   });
   addEventListener("online", checkBuild);
+  addEventListener("vr:off", checkBuild);
 }
