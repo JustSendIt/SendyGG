@@ -127,7 +127,7 @@ resize();
 const snd = createSportsSound({ sport: SPORT, field: FIELD, stadium: ST });
 
 // --- the socket -------------------------------------------------------------------------------------------------------
-const S = { you: null, name: "Guest", guest: true, sendId: null, stakesBlocked: false, overStakes: null, room: null, live: null, idx: -1, line: "", over: null, connected: false, evlog: [], snap: null, calls: null, callsOpen: false, callsShut: false, input: coarse ? "touch" : "keys" };
+const S = { you: null, name: "Guest", guest: true, sendId: null, stakesBlocked: false, overStakes: null, room: null, live: null, idx: -1, line: "", over: null, connected: false, evlog: [], snap: null, calls: null, callsOpen: false, callsShut: false, input: coarse && !SEE.on ? "touch" : "keys" }; // (VR may be on already: it came along from the page before)
 // Your place is kept till the game is over (engine/rejoin.js, meta/keep.mjs): a drop leaves the match on screen, the socket
 // comes back by itself, and the hello takes the place up again; so does a reload, or this page opened anew.
 let net = null, coming = null; // (coming: the code this page is asking its place back for)

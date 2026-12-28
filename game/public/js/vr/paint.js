@@ -511,19 +511,20 @@ export function createPainter({ skip = () => false, clear = () => false } = {}) 
 
   return {
     /** Right after the page's own frame, while what it drew is still there: the canvases' pictures, one a frame at most
-     *  (that one: { c, n }, or undefined). */
+     *  (that one: { c, n }, or undefined), and the one that has waited longest: a card may have thirty of them. */
     grab(now) {
-      for (const [el, a] of art) {
-        if (!el.isConnected) art.delete(el);
-        else if (now - a.t > a.every && now - a.seen < 2000 && el.width && el.height) {
-          const s = Math.min(1, 900 / Math.max(el.width, el.height)), w = Math.ceil(el.width * s), h = Math.ceil(el.height * s), g = a.c.getContext("2d");
-          if (a.c.width !== w || a.c.height !== h) (a.c.width = w), (a.c.height = h);
-          else g.clearRect(0, 0, w, h);
-          g.drawImage(el, 0, 0, w, h);
-          (a.t = now), a.n++;
-          return a;
-        }
+      let el = null, a = null;
+      for (const [e, k] of art) {
+        if (!e.isConnected) art.delete(e);
+        else if (now - k.t > k.every && now - k.seen < 2000 && e.width && e.height && !(a?.t <= k.t)) (el = e), (a = k);
       }
+      if (!a) return;
+      const s = Math.min(1, 900 / Math.max(el.width, el.height)), w = Math.ceil(el.width * s), h = Math.ceil(el.height * s), g = a.c.getContext("2d");
+      if (a.c.width !== w || a.c.height !== h) (a.c.width = w), (a.c.height = h);
+      else g.clearRect(0, 0, w, h);
+      g.drawImage(el, 0, 0, w, h);
+      (a.t = now), a.n++;
+      return a;
     },
     /** Bumped when a picture finished loading: what's drawn may be drawn again. */
     get news() {

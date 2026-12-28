@@ -2,14 +2,14 @@
 // but this small file (and the frame queue's) loads until the browser says a headset is here (Quest's own browser, or a computer with one plugged
 // in): then the Enter VR button shows, and the rest (session.js) loads behind it. Settings → VR view says the same with
 // your choices (card.js). Coming from another page of ours in the headset, VR carries on by itself where the browser
-// allows it (Quest: the "sessiongranted" event), else the button says Continue.
+// allows it (Quest: the "sessiongranted" event, heard by js/padgate.js as the page starts), else the button says Continue.
 import { installFrames } from "./frames.js";
 import { VP, onPref } from "./prefs.js";
 
 const MODE = "immersive-vr", WAS = "send.vr.on";
 const ASK = { optionalFeatures: ["local-floor", "bounded-floor", "hand-tracking"] };
 const heard = new Set();
-let here = false, wanted = false, btn = null, watch = 0, load = null, mod = null, starting = false, tried = false;
+let here = false, wanted = false, btn = null, watch = 0, load = null, mod = null, starting = false, tried = false, broke = false;
 
 /**
  * A phone or a tablet says it does VR too (held in a cardboard box, with nothing to press): no button for it. "Desktop
@@ -20,8 +20,6 @@ export function handheld(nav = navigator, match = (q) => matchMedia(q).matches) 
   if (/OculusBrowser|Quest|Pico|Wolvic|VR\b/i.test(ua)) return false;
   return /Android/.test(ua) || (/Linux/.test(ua) && nav.maxTouchPoints > 1 && match("(pointer: coarse)") && !match("(any-pointer: fine)"));
 }
-let real = false; // (one of those that says it's a headset after all: Android's own headsets)
-const xr = () => (!real && handheld() ? null : globalThis.navigator?.xr);
 const say = () => heard.forEach((fn) => fn());
 const kept = (v) => {
   try {
@@ -30,6 +28,11 @@ const kept = (v) => {
   } catch {}
   return false;
 };
+let real = kept(); // (one of those that says it's a headset after all, Android's own; and one VR was on in a page ago)
+const xr = () => (!real && handheld() ? null : globalThis.navigator?.xr);
+// (VR carried over from the page before: the headset's clock runs this page from its very first frame, or a game that
+// asked the browser for one just before would wait for it for good)
+if (kept()) installFrames();
 
 /** What Settings asks: { here: a headset is here, on: you're in it, enter(), leave(), change(fn) }. */
 export const vr = {
@@ -46,6 +49,10 @@ export const vr = {
   get loading() {
     return !mod && !tried;
   },
+  /** It never came: a headset's browser remembers a file that failed until the page is loaded anew, so that's what a press does. */
+  get broke() {
+    return broke && !mod;
+  },
   enter,
   leave: () => mod?.leave(),
   change: (fn) => (heard.add(fn), () => heard.delete(fn)),
@@ -59,15 +66,31 @@ export function vrStyles() {
   document.head.append(l);
 }
 
-// (one that didn't load is asked for again: a dropped connection isn't for good)
 const ready = () => (load ??= import("./session.js").then((m) => (mod = m), (e) => {
-  load = null;
+  broke = true;
   throw e;
 }));
+const LATE = 8000, GRANT = 4000; // ms: the longest a headset waits for VR's code; how soon the browser gets its yes (Meta's own toolkit counts on 30 s)
+const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("VR's code took too long")), ms))]);
 
-/** Into VR. From a press (the browser insists), or its own go-ahead from the page before. */
-async function enter() {
+/**
+ * VR goes on from the page before: the browser has just said it may. VR's own code first and then the headset, or it'd be
+ * dark till the code is in; but never later than GRANT, while the browser still takes a yes. One yes, for one session.
+ */
+export async function carry() {
+  const at = globalThis.SendyVR;
+  globalThis.SendyVR = null;
+  if (at == null || vr.on || starting) return false;
+  installFrames();
+  vrStyles();
+  await within(ready(), Math.max(0, at + GRANT - performance.now())).catch(() => {});
+  return !vr.broke && enter({ carried: true });
+}
+
+/** Into VR. From a press (the browser insists), or its own go-ahead from the page before (carried). */
+async function enter({ carried = false } = {}) {
   if (starting || vr.on || !xr()) return false;
+  if (vr.broke) return window.SendyPad?.hop(), location.reload(), false;
   starting = true;
   say();
   let s = null;
@@ -75,15 +98,17 @@ async function enter() {
     s = await xr().requestSession(MODE, ASK); // (first: the press that asked is only good for a moment)
     kept(true);
     installFrames(); // (VR carried on from the page before may be quicker than look())
-    const m = mod ?? (await ready());
-    await m.begin(s, { ended: (left) => (left && kept(false), draw(), say()) });
+    vrStyles();
+    const m = mod ?? (await within(ready(), LATE));
+    await m.begin(s, { carried, ended: (left) => (left && kept(false), draw(), say()) });
     return true;
   } catch (e) {
     console.warn("VR didn't start", e);
     // (the headset is already ours: given back, never left dark)
     if (s) kept(false), s.end().catch(() => {});
+    else if (carried) return false; // (nobody asked on this page: the button says Continue)
     const { toast } = await import("../ui.js");
-    toast(s ? "VR didn't start. Press Enter VR to try again" : here ? "Your headset didn't answer. Put it on, wake it, then press Enter VR" : "No headset here yet");
+    toast(s ? `VR didn't start. Press ${vr.broke ? "Reload for VR" : "Enter VR"} to try again` : here ? "Your headset didn't answer. Put it on, wake it, then press Enter VR" : "No headset here yet");
     return false;
   } finally {
     starting = false;
@@ -100,7 +125,7 @@ function draw() {
     btn.type = "button";
     btn.className = "vr-enter";
     btn.dataset.tip = "Step inside: this world, all around you, in your headset";
-    btn.addEventListener("click", enter);
+    btn.addEventListener("click", () => enter());
     // (in the launch pad's own top row while it's open: it opens, closes and is drawn anew as you pick)
     const seat = () => {
       const home = document.querySelector(".lp-head") ?? document.body;
@@ -111,7 +136,7 @@ function draw() {
     watch = setInterval(() => (seat(), !starting && mod?.warm()), 500);
   }
   btn.disabled = starting || vr.loading;
-  btn.textContent = starting ? "🥽 Starting…" : vr.loading ? "🥽 Getting ready…" : kept() ? "🥽 Continue in VR" : "🥽 Enter VR";
+  btn.textContent = starting ? "🥽 Starting…" : vr.broke ? "🥽 Reload for VR" : vr.loading ? "🥽 Getting ready…" : kept() ? "🥽 Continue in VR" : "🥽 Enter VR";
 }
 
 async function look() {
@@ -125,7 +150,7 @@ async function look() {
     // (before any game asks for its next frame: the headset's clock takes them all over)
     installFrames();
     vrStyles();
-    ready().then((m) => setTimeout(m.warm, 300), (e) => console.warn("VR didn't load", e)).then(() => ((tried = true), draw(), say())); // (didn't load: a press asks for it again)
+    ready().then((m) => setTimeout(m.warm, 300), (e) => console.warn("VR didn't load", e)).then(() => ((tried = true), draw(), say())); // (didn't load: a press loads the page anew)
   }
   draw();
   say();
@@ -137,13 +162,10 @@ export async function offer() {
   wanted = true;
   if (begun) return void draw();
   begun = true;
-  // (VR carried over from the page before: the headset's clock runs this page from its very first frame, or a game that
-  // asked the browser for one just before would wait for it for good)
-  if (kept()) installFrames();
-  if (handheld()) real = Boolean((await navigator.userAgentData?.getHighEntropyValues?.(["formFactors"]).catch(() => null))?.formFactors?.includes("XR"));
+  if (handheld()) real ||= Boolean((await navigator.userAgentData?.getHighEntropyValues?.(["formFactors"]).catch(() => null))?.formFactors?.includes("XR"));
   if (!xr()) return;
   xr().addEventListener?.("devicechange", look);
-  xr().addEventListener?.("sessiongranted", () => enter());
+  xr().addEventListener?.("sessiongranted", () => ((globalThis.SendyVR ??= performance.now()), carry())); // (said later than js/padgate.js listens for)
   onPref((k) => k === "offer" && draw());
   look();
 }

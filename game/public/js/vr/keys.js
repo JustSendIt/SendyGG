@@ -2,6 +2,39 @@
 // them): a keyboard for a code or a name, and a list for a menu of choices.
 import { h } from "../ui.js";
 
+/** A box you type in (none of the kinds that are pressed or slid): with the cursor in it a headset's own keyboard comes up. */
+export const isText = (el) => Boolean(!el?.readOnly && (el?.matches?.("textarea") || (el?.matches?.("input") && /^(text|search|email|password|number|tel|url|)$/.test(el.type))));
+let now = null, typing = false, there = null;
+/**
+ * Whether the cursor may go to that box (session.js asks: in VR none takes it by itself). You pick it; or you're typing, and
+ * it takes over (a page drawn anew as you type has a new box); or it stood there as you pressed something, and
+ * that's the answer (no price yet).
+ */
+export const picked = (el) => now === el || typing || there?.get(el) === el.value;
+export function pick(el) {
+  now = el;
+  try {
+    el.focus?.({ preventScroll: true });
+  } finally {
+    now = null;
+  }
+  typing = isText(document.activeElement);
+}
+/** Each frame: you're typing as long as a box has the cursor (a headset's Done takes it out). */
+export const stillTyping = () => typing && (typing = isText(document.activeElement));
+/** A press; → the box its answer put the cursor in, or null. */
+export function answerOf(press) {
+  const was = document.activeElement;
+  there = new Map([...document.querySelectorAll("input, textarea")].filter((e) => isText(e) && e.getClientRects().length).map((e) => [e, e.value]));
+  try {
+    press();
+  } finally {
+    there = null;
+  }
+  const at = document.activeElement;
+  return at !== was && isText(at) ? at : null;
+}
+
 const NUMBERS = ["1234567890", ".-"];
 const ROWS = ["1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM", ".,?!'@-_/:"];
 
@@ -19,7 +52,10 @@ export function createKeys() {
     field.dispatchEvent(new InputEvent("input", { bubbles: true, data: s, inputType: s === null ? "deleteContentBackward" : "insertText" }));
   };
   const put = (s) => {
-    if (!field?.isConnected) return api.close();
+    if (!field?.isConnected) {
+      if (!isText(document.activeElement)) return api.close();
+      api.open(document.activeElement); // (the page has drawn itself anew: on in the new box)
+    }
     if (shown) return number(s);
     const a = field.selectionStart ?? field.value.length, b = field.selectionEnd ?? a, max = field.maxLength > 0 ? field.maxLength : 1e6;
     const v = s === null ? field.value.slice(0, a === b ? Math.max(0, a - 1) : a) + field.value.slice(b) : (field.value.slice(0, a) + s + field.value.slice(b)).slice(0, max);

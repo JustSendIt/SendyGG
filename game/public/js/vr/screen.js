@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { createPainter, fresh, paint, sum } from "./paint.js";
 import { frames } from "./frames.js";
-import { createKeys } from "./keys.js";
+import { answerOf, createKeys, isText, pick, stillTyping } from "./keys.js";
 import { pressed } from "./map.js";
 
 const R = 2.3, NEAR = 0.3; // m to the sheet, and how much nearer it comes with a menu up
@@ -15,7 +15,7 @@ const PRESSABLE = "a[href], button, input, select, textarea, label, summary, [ro
 const SAYS = ".toast, .ski-pop-label, .cir-pop, .pk-hint, .pk-pop, .quirk-bubble, .meta-surf b, .meta-surf-flash, .ry-drop b, .ry-hint";
 /** What the sheet leaves out: the 3D picture itself, what's pinned to things in the world (floats.js), the crosshair (your
  *  hand's own mark stands in), a phone's thumb controls and the headset's own button. */
-export const NOT_HERE = ".meta-canvas, .meta-labels, .fun-float, .cb-float, .meta-crosshair, .ry-scope, .vr-enter, script, style, link, template, noscript, .meta-touch, .meta-stick, .sp-pad, .sp-touch, .sf-stickpad, .cl-stickpad, .rc-touch, .pk-touch, .ry-touch";
+export const NOT_HERE = ".meta-canvas, .meta-labels, .fun-float, .cb-float, .meta-crosshair, .ry-scope, .vr-enter, script, style, link, template, noscript, .meta-touch, .meta-stick, .sp-pad, .sp-touch, .sf-stickpad, .cl-stickpad, .rc-touch, .pk-touch, .sk-touch, .ry-touch";
 
 export function createScreen() {
   const root = new THREE.Group(), keys = createKeys();
@@ -24,7 +24,7 @@ export function createScreen() {
   const keep = { canvas: null };
   /** Part of the page the game's own picture is in: clear, the world shows through it. */
   const under = (e) => Boolean(keep.canvas && e.contains(keep.canvas));
-  let W = 0, H = 0, A = 0, tall = 0, k = 1.5, tiles = [], ops = [], scan = null, done = 0, dirty = true, until = 0, seen = -1, queue = [];
+  let W = 0, H = 0, A = 0, tall = 0, k = 1.5, tiles = [], ops = [], scan = null, done = 0, dirty = true, until = 0, seen = -1, queue = [], owed = 0;
   let yaw = 0, eye = 1.5, near = 0, going = false, menu = false, menuAt = 0, placed = false;
 
   function layout() {
@@ -47,7 +47,7 @@ export function createScreen() {
         const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide }));
         (m.renderOrder = 9000), (m.visible = false);
         root.add(m);
-        tiles.push({ x, y, w, h, c, g: c.getContext("2d"), m, map, sum: 0 });
+        tiles.push({ x, y, w, h, c, g: c.getContext("2d"), m, map, sum: 0, at: 0 });
       }
     dirty = true;
   }
@@ -89,17 +89,21 @@ export function createScreen() {
     const t0 = performance.now(), end = t0 + ms;
     layout();
     if (painter.news !== seen) (seen = painter.news), (dirty = true);
-    if (!scan && (dirty || t0 < until || ops.some((o) => o.live)) && t0 - done > (dirty ? 60 : t0 < until ? 220 : 600)) (dirty = false), rename(), (scan = painter.scan(document.body));
+    // (what a reading found new is drawn before the page is read again, or half a second goes by; and what waited longest comes
+    // first: a page that never stands still would have its last pieces left as they were for good)
+    if (!scan && (dirty || t0 < until || ops.some((o) => o.live)) && t0 - done > (owed ? 500 : dirty ? 60 : t0 < until ? 220 : 600)) (dirty = false), rename(), (scan = painter.scan(document.body));
     while (scan && performance.now() < end) {
       let r;
       for (let i = 0; i < 6 && !r?.done; i++) r = scan.next();
       if (!r.done) continue;
       (ops = r.value), (scan = null), (done = performance.now());
-      queue = tiles.filter((t) => (t.now = sum(ops, t.x, t.y, t.w, t.h)) !== t.sum);
+      queue = tiles.filter((t) => (t.now = sum(ops, t.x, t.y, t.w, t.h)) !== t.sum).sort((a, b) => a.at - b.at);
+      owed = queue.length; // (the small 3D pictures that come in between, grab(), are not counted: some are never still)
     }
     while (queue.length && performance.now() < end) {
       const t = queue.shift();
-      t.sum = t.now;
+      if (owed) owed--;
+      (t.sum = t.now), (t.at = t0);
       t.m.visible = t.now !== 0;
       if (t.now) paint(t.g, ops, t.x, t.y, t.w, t.h, k), (t.map.needsUpdate = true);
     }
@@ -226,7 +230,7 @@ export function createScreen() {
       pulse(h, 0.5);
       const box = el.closest?.("input, textarea, select, button, a, [tabindex]");
       const ok = fire(el, "pointerdown", p) && fire(el, "mousedown", p);
-      if (box && ok && !box.closest(".vr-keys")) box.focus?.({ preventScroll: true });
+      if (box && ok && !box.closest(".vr-keys")) pick(box);
       p.range = el.matches?.("input[type=range]:enabled") ? el : null;
     }
     if (p.down) {
@@ -265,9 +269,8 @@ export function createScreen() {
   function press(el, p) {
     if (el.disabled) return;
     if (el.matches("select")) return void keys.choose(el);
-    fire(el, "click", p);
-    const field = el.matches("input, textarea") ? el : el.matches("label") ? el.control : null;
-    if (field && /^(text|search|email|password|number|tel|url|)$/.test(field.type === "textarea" ? "" : field.type)) keys.open(field);
+    const to = answerOf(() => fire(el, "click", p)), field = el.matches("input, textarea") ? el : el.matches("label") ? el.control : to;
+    if (isText(field)) pick(field), keys.open(field);
   }
 
   /**
@@ -359,7 +362,7 @@ export function createScreen() {
      */
     update(dt, head, hands, { aiming = false, slow = false, ms = 2, pulse = () => {} } = {}) {
       const now = performance.now();
-      layout();
+      layout(), stillTyping();
       const was = menu;
       if (menuUp(now) && !was) going = true; // (a menu comes up straight ahead of you, wherever you've turned meanwhile)
       const d = Math.atan2(Math.sin(head.yaw - yaw), Math.cos(head.yaw - yaw)), far = menu ? 0.95 : 0.4;

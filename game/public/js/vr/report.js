@@ -20,10 +20,12 @@ export function chipOf(gl) {
 export function createReport({ send = post, now = () => performance.now() } = {}) {
   const t0 = now(), at = {}, bad = new Map();
   let frames = 0, sum = 0, worst = 0, room = 0, chip = "", size = "", state = "", over = false, sent = 0, came = 0, drew = 0;
+  const cost = { n: 0, work: 0, draws: 0, tris: 0, step: 0, tier: 0 };
   const say = (part) => {
     if (sent >= 6) return;
     sent++;
-    send({ part, page: globalThis.location?.pathname.split("/")[1] || "home", device: device(), chip, size, state, at, s: Math.round((now() - t0) / 1000), frames, fps: sum ? Math.round(frames / sum) : 0, worst: Math.round(worst * 1000), room: Math.round(room * 1000), came, drew, bad: [...bad].slice(0, 6).map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)) });
+    const each = (v) => (cost.n ? Math.round(v / cost.n) : 0);
+    send({ part, page: globalThis.location?.pathname.split("/")[1] || "home", device: device(), chip, size, state, at, s: Math.round((now() - t0) / 1000), frames, fps: sum ? Math.round(frames / sum) : 0, worst: Math.round(worst * 1000), room: Math.round(room * 1000), came, drew, work: each(cost.work), draws: each(cost.draws), tris: each(cost.tris / 1000), step: cost.step, tier: cost.tier, bad: [...bad].slice(0, 6).map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)) });
   };
   let soon = 0;
   return {
@@ -54,6 +56,11 @@ export function createReport({ send = post, now = () => performance.now() } = {}
       if (!at.early && now() - t0 > 12000) this.at("early"), say("early");
       if (inRoom || !frames++) return void (room = Math.max(room, dt));
       (sum += dt), (worst = Math.max(worst, dt));
+    },
+    /** What a place's picture took: ms of the page's own work, and what the chip was given to draw (so a slow visit says which of the two it was). */
+    cost(ms, E) {
+      const { calls, triangles } = E.renderer.info.render;
+      cost.n++, (cost.work += ms), (cost.draws += calls), (cost.tris += triangles), (cost.step = E.look?.step ?? 0), (cost.tier = E.tier ?? 0);
     },
     end() {
       if (over) return;

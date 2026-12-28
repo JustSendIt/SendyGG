@@ -56,6 +56,39 @@ function tab() {
   };
 }
 
+test("padgate: a headset's go-ahead to carry VR on is heard as the page starts, and answered once the import map is read", async () => {
+  // (the browser says it once, some 0.1 s into the page: long before a world is up)
+  const run = ({ map = true, was = "1", nav = null } = {}) => {
+    const heard = [], xr = Object.assign(new EventTarget(), {}), document = Object.assign(new EventTarget(), { readyState: "loading", currentScript: null, cookie: "", referrer: "", querySelector: (q) => (q === 'html:not([data-novr]) script[type="importmap"]' && map ? {} : null) }), window = {}, asked = [], add = xr.addEventListener.bind(xr);
+    xr.addEventListener = (k, fn) => (heard.push(k), add(k, fn));
+    vm.runInNewContext(GATE.replace(/\bimport\(/g, "load("), { window, document, navigator: nav ?? { xr }, location: new URL("https://sendy.gg/golf"), history: {}, sessionStorage: { getItem: (k) => (k === "send.vr.on" ? was : null), setItem() {}, removeItem() {} }, performance: { now: () => 105, getEntriesByType: () => [] }, addEventListener() {}, URLSearchParams, Date, JSON, String, Number, load: async (f) => (asked.push(f), { carry: () => asked.push("carry") }) });
+    return { xr, document, window, asked, heard };
+  }, soon = () => new Promise((r) => setTimeout(r));
+  const p = run();
+  p.xr.dispatchEvent(new Event("sessiongranted"));
+  assert.equal(p.window.SendyVR, 105);
+  assert.deepEqual(p.asked, [], "an import() before the import map would break it");
+  p.document.readyState = "interactive";
+  p.document.dispatchEvent(new Event("readystatechange"));
+  p.document.dispatchEvent(new Event("readystatechange"));
+  await soon();
+  assert.deepEqual(p.asked, ["/js/vr/boot.js", "carry"]);
+  // a page with nothing in 3D (no import map): VR ends there, as it did
+  const q = run({ map: false });
+  q.document.readyState = "complete";
+  q.xr.dispatchEvent(new Event("sessiongranted"));
+  await soon();
+  assert.deepEqual(q.asked, []);
+  // nobody was in VR a page ago: nothing's listened for (that alone starts a computer's VR); and a browser without it, or one that won't be asked, is no fault
+  assert.deepEqual([run().heard, run({ was: null }).heard], [["sessiongranted"], []]);
+  for (const nav of [{}, { xr: { addEventListener() { throw new Error("no"); } } }]) assert.ok(run({ nav }).window.SendyPad);
+  // every page with an import map loads this file before the map, and before any module
+  const pages = readdirSync(path.join(GAME, "public"), { recursive: true }).filter((f) => /index\.html$/.test(f) && !/vendor|world3d/.test(f)).map((f) => [f, src(`public/${f}`)]).filter(([, h]) => h.includes('type="importmap"'));
+  assert.ok(pages.length >= 9);
+  for (const [f, h] of pages) assert.ok(h.indexOf("js/padgate.js") > 0 && h.indexOf("js/padgate.js") < h.indexOf('type="importmap"') && h.indexOf('type="importmap"') < h.indexOf('type="module"'), f);
+  assert.deepEqual(pages.filter(([, h]) => /<html[^>]* data-novr[ >]/.test(h)).map(([f]) => f), [path.join("realm", "sea3d", "index.html")], "the one page with 3D that VR can't play");
+});
+
 test("padgate: no page load gets the pad first any more, whatever brought the player there", () => {
   const { pad } = tab().load("/world");
   const n = (x) => pad.needed({ word: "world", nav: "navigate", passed: true, hop: false, signIn: false, off: false, storage: true, ...x });

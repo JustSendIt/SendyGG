@@ -33,7 +33,7 @@ export function createLobby(renderer = null) {
     }),
   );
   scene.add(sky);
-  // the stars: each a point, brighter overhead
+  // the stars: each a point of three pixels, brighter overhead
   const N = 900, p = new Float32Array(N * 3), c = new Float32Array(N * 3);
   for (let i = 0; i < N; i++) {
     const a = i * 2.39996, y = 0.04 + 0.96 * ((i * 0.61803) % 1), r = Math.sqrt(1 - y * y), k = 0.35 + 0.65 * ((i * 0.7548) % 1);
@@ -41,7 +41,7 @@ export function createLobby(renderer = null) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.BufferAttribute(p, 3)), g.setAttribute("color", new THREE.BufferAttribute(c, 3));
-  const stars = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.6, vertexColors: true, sizeAttenuation: true, transparent: true, depthWrite: false, fog: false }));
+  const stars = new THREE.Points(g, new THREE.PointsMaterial({ size: 3 / renderer.getPixelRatio(), vertexColors: true, sizeAttenuation: false, transparent: true, depthWrite: false, fog: false }));
   scene.add(stars);
   const deck = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.75, 0.16, 72), new THREE.MeshStandardMaterial({ color: "#2a6b45", roughness: 0.55, metalness: 0.1 }));
   deck.position.y = -0.08;

@@ -32,6 +32,15 @@ export function mountHub(root, { admin = false } = {}) {
   let alive = true;
   let search = "";
   let timer = 0;
+  // (one box for good: what you type while a list is on its way stays, with the cursor, and a headset's keyboard)
+  const find = el("input");
+  find.type = "search";
+  find.placeholder = "Find a world by name";
+  find.setAttribute("aria-label", "Find a world by name");
+  find.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => ((search = find.value), drawList()), 350);
+  });
   const btn = (label, run, { primary = false, title = null } = {}) => {
     const b = el("button.kit-btn", label);
     b.type = "button";
@@ -227,16 +236,8 @@ export function mountHub(root, { admin = false } = {}) {
     for (const w of r.featured ?? []) fg.append(card(w));
     featBox.append(fg);
     if (!(r.featured ?? []).length) featBox.hidden = true;
-    const box = el("input");
-    box.type = "search";
-    box.value = search;
-    box.placeholder = "Find a world by name";
-    box.setAttribute("aria-label", "Find a world by name");
-    box.addEventListener("input", () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => ((search = box.value), drawList().then(() => listBox.querySelector("input")?.focus())), 350);
-    });
-    listBox.replaceChildren(el("h2", "Players' worlds"), box);
+    if (find.parentNode !== listBox) listBox.replaceChildren(el("h2", "Players' worlds"), find);
+    while (find.nextSibling) find.nextSibling.remove();
     const lg = el("div.kit-hub-grid");
     for (const w of r.worlds ?? []) lg.append(card(w, { list: true }));
     listBox.append((r.worlds ?? []).length ? lg : el("p.kit-hub-note", search ? "No world by that name yet." : "No published worlds yet: yours could be the first."));

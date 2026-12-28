@@ -232,7 +232,7 @@
       const H0 = HEADSET.head, q = quat(H0.yaw, H0.pitch, H0.roll), at = rigid(H0.pos, q);
       // (a Quest's: about 94° across, a little wider outward than in)
       const eye = (side) => {
-        const l = side < 0 ? 1.15 : 0.95, r = side < 0 ? 0.95 : 1.15, t = 1.0, b = 1.1, n = 0.1, f = this.renderState.depthFar, o = turn(q, [side * EYE, 0, 0]);
+        const l = side < 0 ? 1.15 : 0.95, r = side < 0 ? 0.95 : 1.15, t = 1.0, b = 1.1, n = this.renderState.depthNear, f = this.renderState.depthFar, o = turn(q, [side * EYE, 0, 0]);
         return {
           eye: side < 0 ? "left" : "right",
           projectionMatrix: new Float32Array([2 / (l + r), 0, 0, 0, 0, 2 / (t + b), 0, 0, (r - l) / (l + r), (t - b) / (t + b), -(f + n) / (f - n), -1, 0, 0, (-2 * f * n) / (f - n), 0]),
@@ -266,9 +266,9 @@
       return s;
     },
   });
-  // (a Quest carries VR over to the next page of the same site: the page hears "sessiongranted")
-  const on = xr.addEventListener.bind(xr);
-  xr.addEventListener = (type, fn) => (on(type, fn), type === "sessiongranted" && sessionStorage.getItem("send.vr.on") === "1" && setTimeout(() => xr.dispatchEvent(new Event(type)), 30));
+  // (a Quest carries VR over to the next page of the same site, if it was on till the very end of the last one: it says
+  // "sessiongranted" once, in the page's first moments, to whoever listens by then)
+  if (sessionStorage.getItem("send.vr.on") === "1") setTimeout(() => xr.dispatchEvent(new Event("sessiongranted")), 100);
   Object.defineProperty(Navigator.prototype, "xr", { configurable: true, get: () => xr });
   const swapped = new WeakSet();
   WebGL2RenderingContext.prototype.makeXRCompatible = async function () {

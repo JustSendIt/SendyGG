@@ -29,10 +29,54 @@ export function toneOf(E) {
   return (E.film ? -1 : 1) * (light + sat / 2);
 }
 
+// The haze. On the page it's in the light itself, with the grade over it all; three.js's own materials mix it in last, over
+// the finished color, and far things would come out darker and less hazy than the page's, against a sky that's right. So
+// in the headset it goes in just before the curve (AIRED), in plain light: three.js hands its color over as a screen shows it.
+const { fog_fragment: HAZE, tonemapping_fragment: CURVE, colorspace_fragment: SHOWN } = THREE.ShaderChunk, PLAIN = "( sRGBTransferEOTF( vec4( fogColor, 1.0 ) ).rgb )";
+const ALONE = `#ifndef VR_LAID\n${CURVE}\n#endif`, AIRED = `${HAZE.replace("fogColor", PLAIN)}\n${ALONE}`;
+// Light laid over the picture: a glow (additive blending), or water, fire and trails that come mixed already (premultiplied).
+// On the page it joins the light behind it, and the curve goes over both. The headset's picture has its curve already: a sum
+// burns out to white by day, and brings what the curve makes of black along, a box round every flame. So it takes the curve by
+// itself, less that black, and covers what's behind it by as much as it brings (a screen, not a sum): in the dark that's what
+// the page shows, and by day it's near. VR_LAID is its light and how much it covers.
+const LAID = `#ifdef VR_LAID
+	#ifndef TONE_MAPPING
+		#define toneMapping( c ) ( c )
+	#endif
+	gl_FragColor = VR_LAID;
+	vec3 vrDark = ( 1.0 - gl_FragColor.a ) * linearToOutputTexel( vec4( toneMapping( vec3( 0.0 ) ), 1.0 ) ).rgb;
+	gl_FragColor.rgb = clamp( ( linearToOutputTexel( vec4( toneMapping( gl_FragColor.rgb ), 1.0 ) ).rgb - vrDark ) / ( 1.0 - vrDark ), 0.0, 1.0 );
+	gl_FragColor.a = 1.0 - pow( clamp( 1.0 - gl_FragColor.a, 0.0, 1.0 ), 0.6 ) * ( 1.0 - luminance( gl_FragColor.rgb ) );
+#else
+${SHOWN}
+#endif`;
+const GLOW = "vec4( gl_FragColor.rgb * gl_FragColor.a, 0.0 )", MIXED = "gl_FragColor", BY_HAND = /linearToOutputTexel|sRGBTransferOETF/;
+/** What a material lays over the picture (VR_LAID), or "": it's drawn as any other. */
+function lays(m) {
+  if (m.onBeforeCompile !== finishing || m.isRawShaderMaterial || (m.isShaderMaterial && BY_HAND.test(m.fragmentShader))) return "";
+  if (m.blending === THREE.AdditiveBlending) return m.premultipliedAlpha ? "" : GLOW;
+  const mixed = m.blending === THREE.NormalBlending ? m.premultipliedAlpha : m.blending === THREE.CustomBlending && m.blendSrc === THREE.OneFactor && m.blendDst === THREE.OneMinusSrcAlphaFactor;
+  return m.isShaderMaterial && mixed ? MIXED : "";
+}
+/** A plain backdrop has no shader for the curve to go in, so its color takes it here: what the haze in front of it fades to, to the letter. */
+export function curved(color, tone, out = new THREE.Color()) {
+  const film = tone < 0, light = Math.floor(Math.abs(tone)) / 1024, sat = 2 * (Math.abs(tone) % 1), mix = (a, b, k) => a + (b - a) * k;
+  let c = [color.r, color.g, color.b].map((v) => v * light);
+  // (both curves roll the lights off the same way; three.js's own takes a little off the darks first, the film's colors them)
+  const low = Math.min(...c), foot = film ? 0 : low < 0.08 ? low - 6.25 * low * low : 0.04, top = Math.max(...c) - foot, knee = film ? 0.72 : 0.76, d = 1 - knee;
+  const to = top > knee ? 1 - (d * d) / (top + d - knee) : top, pale = 1 - 1 / ((film ? 0.16 : 0.15) * (top - to) + 1);
+  c = c.map((v) => mix((v - foot) * (top ? to / top : 1), to, pale));
+  const l = c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722;
+  if (film) c = c.map((v, i) => ((v += (1 - l) ** 2 * [-0.006, 0, 0.012][i] + l * l * [0.014, 0.006, -0.012][i]), mix(v, v * v * (3 - 2 * v), 0.2)));
+  return out.setRGB(...c.map((v) => Math.max(0, Math.min(1, l + sat * (v - l)))));
+}
+
 // A shader written for the composer ends in plain light; drawn straight to the headset it needs the last lines every
-// built-in material has. Added as it compiles, and only for what's compiled while the headset's picture is drawn.
+// built-in material has. Added as it compiles, and only for what's compiled while the headset's picture is drawn. Its haze
+// it mixes in by itself, wherever it likes.
 export function finished(src) {
-  if (/<colorspace_fragment>|linearToOutputTexel|sRGBTransferOETF/.test(src)) return src;
+  if (/<colorspace_fragment>/.test(src) || BY_HAND.test(src)) return src;
+  src = src.replace("#include <fog_pars_fragment>", `$&\n#ifdef USE_FOG\n#define fogColor ${PLAIN}\n#endif\n`).replace("#include <fog_fragment>", HAZE).replace("#include <tonemapping_fragment>", "");
   const at = src.search(/void\s+main\s*\(/);
   if (at < 0) return src;
   let i = src.indexOf("{", at), d = 0;
@@ -40,13 +84,28 @@ export function finished(src) {
     if (src[i] === "{") d++;
     else if (src[i] === "}" && !--d) break;
   }
-  const tone = /<tonemapping_fragment>/.test(src) ? "" : "\n#include <tonemapping_fragment>";
-  return `${src.slice(0, i)}${tone}\n#include <colorspace_fragment>\n${src.slice(i)}`;
+  return `${src.slice(0, i)}\n${ALONE}\n#include <colorspace_fragment>\n${src.slice(i)}`;
 }
-// (on ShaderMaterial only while the headset's picture is drawn: three.js names a shader by this function's text, and with it
-// there for good every shader the page has already would be made again)
-const finishing = function (p) {
-  if (!this.isRawShaderMaterial) p.fragmentShader = finished(p.fragmentShader);
+// (every material's, but only while the headset's picture is drawn: three.js names a shader by these two, and with them there
+// for good every shader the page has already would be made again)
+function finishing(p) {
+  if (this.isShaderMaterial && !this.isRawShaderMaterial) p.fragmentShader = finished(p.fragmentShader);
+  if (lays(this)) p.fragmentShader = `#define VR_LAID ${lays(this)}\n${p.fragmentShader}`;
+}
+const { onBeforeCompile: PLAINLY, customProgramCacheKey: NAME } = THREE.Material.prototype;
+// The glows whose shader is one, each with the blending it's drawn with in the headset: a screen.
+const SCREEN = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcColorFactor }, glows = new WeakMap();
+function naming() {
+  const as = lays(this);
+  as === GLOW ? glows.has(this) || glows.set(this, Object.assign(Object.create(this), SCREEN)) : glows.delete(this);
+  // (one this changes nothing in keeps the page's name: the shadows' shaders are the page's own, never made again in a picture)
+  return as + (this.isShaderMaterial || this.onBeforeCompile !== finishing ? NAME.call(this) : PLAINLY.toString());
+}
+/** Three.js's own way to set a material's blending, with a glow's. One that isn't a glow any more (a spark that's dust by now) is named anew for the next picture. */
+const laying = (blend) => (m, turned) => {
+  const glow = m.transparent || m.blending === THREE.AdditiveBlending ? glows.get(m) : null;
+  if (glow && m.blending !== THREE.AdditiveBlending) m.needsUpdate = true;
+  blend(glow ?? m, turned);
 };
 
 /** Half the view across, left, up and down of every eye, as tangents: the one frustum that holds them all. */
@@ -116,20 +175,27 @@ function solid(g) {
   // getParameter waits until it has taken in the whole picture, and that in every one)
   g.colorMask(false, false, false, true), g.clearBufferfv(g.COLOR, 0, SOLID), g.colorMask(true, true, true, true);
 }
-/** The part of an engine's far plane a headset draws: its depth has fewer steps than a composer's. */
-const farOf = (e) => Math.max(1000, Math.min(9000, e.camera.far));
+/** How far a headset draws, m: as far as the game's own camera does. */
+const farOf = (e) => Math.max(1000, Math.min(4e4, e.camera.far));
+/**
+ * And how near. That's what keeps far things apart (a road from the ground it lies on), so it's as good as the game's own,
+ * and closer only while something may be right at your eyes: it would be cut open.
+ */
+const nearOf = (e, close) => (close ? 0.1 : Math.max(0.1, Math.min(0.2, e.camera.near)));
 /** What fn draws or compiles is the headset's own: its target, and the game's grade in every shader. Then all as it was. */
 function dressed(e, target, fn) {
-  const r = e.renderer, was = { rt: r.getRenderTarget(), tone: r.toneMapping, light: r.toneMappingExposure, auto: r.autoClear };
-  THREE.ShaderChunk.tonemapping_pars_fragment = HEAD + TONE;
+  const r = e.renderer, blend = r.state.setMaterial, was = { rt: r.getRenderTarget(), tone: r.toneMapping, light: r.toneMappingExposure, auto: r.autoClear };
+  Object.assign(THREE.ShaderChunk, { tonemapping_pars_fragment: HEAD + TONE, tonemapping_fragment: AIRED, colorspace_fragment: LAID, fog_fragment: "" });
   (r.toneMapping = THREE.CustomToneMapping), (r.toneMappingExposure = toneOf(e)), (r.autoClear = true);
-  THREE.ShaderMaterial.prototype.onBeforeCompile = finishing;
+  Object.assign(THREE.Material.prototype, { onBeforeCompile: finishing, customProgramCacheKey: naming });
+  r.state.setMaterial = laying(blend);
   try {
     r.setRenderTarget(target);
     return fn(r);
   } finally {
-    THREE.ShaderMaterial.prototype.onBeforeCompile = THREE.Material.prototype.onBeforeCompile;
-    THREE.ShaderChunk.tonemapping_pars_fragment = PARS;
+    r.state.setMaterial = blend;
+    Object.assign(THREE.Material.prototype, { onBeforeCompile: PLAINLY, customProgramCacheKey: NAME });
+    Object.assign(THREE.ShaderChunk, { tonemapping_pars_fragment: PARS, tonemapping_fragment: CURVE, colorspace_fragment: SHOWN, fog_fragment: HAZE });
     (r.toneMapping = was.tone), (r.toneMappingExposure = was.light), (r.autoClear = was.auto);
     r.setRenderTarget(was.rt);
   }
@@ -140,14 +206,14 @@ const targetOf = (w, h) => Object.assign(new THREE.WebGLRenderTarget(w, h, { col
  * An engine made ready for the headset, a few ms at a time, so what the headset shows meanwhile never stands still: its
  * context on the headset's graphics chip, every shader built the headset's way, every picture on the chip.
  * gone(): nobody waits for it any more. so(k): how far it is, 0 … 1. easy: while the page is still on the screen, so with
- * a rest after every two shaders.
+ * a rest after every two shaders. own: what VR adds to every place (your hands, the page's sheet); only: just that.
  */
-export async function prepare(next, gone = () => false, { so = () => {}, easy = false } = {}) {
+export async function prepare(next, gone = () => false, { so = () => {}, easy = false, own = [], only = false } = {}) {
   const r = next.renderer, g = r.getContext();
   await fit(r.domElement, g);
   if (gone()) return;
   // (a land's own files are part of it: waited for as the page's loading screen does, main.js)
-  if (SEE.world?.api.engine === next) await Promise.race([SEE.world.api.landReady, wait(15000)]);
+  if (!only && SEE.world?.api.engine === next) await Promise.race([SEE.world.api.landReady, wait(15000)]);
   if (gone()) return;
   const seen = new Set(), mats = new Set(), still = targetOf(4, 4), last = performance.now() + (easy ? 180000 : 90000), few = easy ? 2 : standalone() ? 8 : 24;
   // (waited for as long as it gets on: only a chip that brings nothing for 20 s is stuck, and what it still owes is forced)
@@ -159,7 +225,11 @@ export async function prepare(next, gone = () => false, { so = () => {}, easy = 
     t = performance.now();
   };
   // (looked at again until nothing new has joined meanwhile)
-  for (let list; !gone() && performance.now() < end && (list = pieces(next.scene, seen)).length; ) for (let i = 0; i < list.length && !gone(); i += few) {
+  // (a sign or a light marked toneMapped: false has no curve from three.js, but on the page the composer's is over it as over
+  // all else, haze and all: so it is here. The mark does nothing there. What's VR's own stays as it is)
+  const graded = (o) => ([o.material].flat().forEach((m) => (m.toneMapped = true)), o);
+  const all = () => [...own.flatMap((o) => pieces(o, seen)), ...(only ? [] : pieces(next.scene, seen).map(graded))];
+  for (let list; !gone() && performance.now() < end && (list = all()).length; ) for (let i = 0; i < list.length && !gone(); i += few) {
     const part = list.slice(i, i + few);
     // (the scene's own lights count once: the part brings none)
     const some = [...dressed(next, still, () => r.compile({ traverse: (fn) => part.forEach(fn), traverseVisible() {} }, next.camera, next.scene))].filter((k) => !mats.has(k));
@@ -183,20 +253,21 @@ export async function prepare(next, gone = () => false, { so = () => {}, easy = 
 export function createDrawer(session) {
   const both = new THREE.ArrayCamera([]), M = new THREE.Matrix4(), T = {}, eyes = [], CLEAR = new THREE.Color();
   both.matrixWorldAutoUpdate = false;
-  let E = null, gl = null, layer = null, rt = null, near = 0.1, far = 4000, plain = false, over = false;
-  const made = new Map(); // engine → { ok }: made ready, or on its way
+  let E = null, gl = null, layer = null, rt = null, near = 0.1, far = 4000, plain = false, over = false, adds = [], last = null, soft = 0;
+  const BACK = new THREE.Color(), made = new Map(); // engine → { ok: made ready, or on its way; own: so is what VR adds to it }
   const watched = new WeakSet();
 
+  const SOFT = 0.75; // (how much a headset's own chip saves at the edges of your view)
   /** A surface of the headset's for this context, and from its next frame on that's what it shows. */
   function surface(g) {
     // (as most of the web asks for one, and what a browser takes by itself; plain: for one that showed nothing, half as big
     // and nothing smoothed, so that something is different the second time)
     const own = new globalThis.XRWebGLLayer(session, g, { antialias: !plain, alpha: true, depth: true, stencil: false, framebufferScaleFactor: plain ? 0.7 : 1 });
-    if ("fixedFoveation" in own && !plain) own.fixedFoveation = standalone() ? 0.75 : 0;
+    if ("fixedFoveation" in own && !plain) own.fixedFoveation = soft = standalone() ? SOFT : 0;
     session.updateRenderState({ baseLayer: own, depthNear: near, depthFar: far });
     rt?.dispose();
     rt = targetOf(own.framebufferWidth, own.framebufferHeight);
-    (gl = g), (layer = own);
+    (gl = g), (layer = own), (last = null);
   }
 
   return {
@@ -209,13 +280,24 @@ export function createDrawer(session) {
     get layer() {
       return layer;
     },
+    /** Where your head was in the last picture (null: none yet), to draw one by if the headset loses it for a moment. */
+    get last() {
+      return last;
+    },
+    /** What VR adds to every place: drawn there once its shaders are in too. */
+    wears(list) {
+      adds = list;
+    },
+    /** Whether an engine draws on the surface the headset has now (another 3D needs one of its own, from the next frame on). */
+    shows: (next) => Boolean(layer) && next.renderer.getContext() === gl,
     /** Whether an engine is ready for the headset; asked the first time, it's being made so. fail(e): it can't be. */
     prepared(next, fail) {
       const had = made.get(next);
       if (had) return had.ok;
-      const m = { ok: Boolean(next.madeReady), far: 0 }, gone = () => over || made.get(next) !== m; // (.madeReady: a room made ahead)
+      const m = { ok: Boolean(next.madeReady), own: false, far: 0 }, gone = () => over || made.get(next) !== m; // (.madeReady: a room made ahead)
       made.set(next, m);
-      if (!m.ok) prepare(next, gone, { so: (k) => (m.far = Math.max(m.far, k)) }).then(() => gone() || (m.ok = true), (e) => gone() || fail(e));
+      if (m.ok) Promise.race([prepare(next, gone, { own: adds, only: true }), wait(3000)]).catch(() => {}).then(() => (m.own = true));
+      else prepare(next, gone, { own: adds, so: (k) => (m.far = Math.max(m.far, k)) }).then(() => gone() || (m.ok = m.own = true), (e) => gone() || fail(e));
       return m.ok;
     },
     /** How far an engine is on its way to being ready: 0 … 1. */
@@ -234,7 +316,7 @@ export function createDrawer(session) {
       canvas.addEventListener("webglcontextlost", () => {
         watched.delete(canvas);
         for (const k of made.keys()) if (k.renderer.domElement === canvas) made.delete(k), (k.madeReady = false);
-        if (E?.renderer.domElement === canvas) E = layer = gl = null;
+        if (E?.renderer.domElement === canvas) E = layer = gl = last = null;
       }, { once: true });
     },
     /** The same place on a new surface, the plainest there is: the last one never showed a thing. */
@@ -260,18 +342,20 @@ export function createDrawer(session) {
         r.setRenderTarget(was);
       }
     },
-    /** One frame: the scene from your head. pose: the viewer's; rig: the room's place in the world; extra: what VR adds. */
-    draw(pose, rig, extra) {
-      const r = E.renderer, views = pose.views, scene = E.scene, src = E.camera;
+    /** One frame: the scene from your head. pose: the viewer's (or .last); rig: the room's place in the world; sharp: there's a page to read; close: something may be right at your eyes. */
+    draw(pose, rig, sharp = false, close = true) {
+      const r = E.renderer, views = pose.views, scene = E.scene, src = E.camera, extra = made.get(E)?.own === false ? [] : adds, edge = sharp ? 0 : SOFT;
+      if (standalone() && !plain && edge !== soft && "fixedFoveation" in layer) layer.fixedFoveation = soft = edge;
       while (eyes.length < views.length) eyes.push(Object.assign(new THREE.PerspectiveCamera(), { matrixAutoUpdate: false, matrixWorldAutoUpdate: false, viewport: new THREE.Vector4() }));
       both.cameras.length = 0;
       const scale = E.look?.scale ?? 1;
-      // (a world's far plane moves out once its sky is up; the headset's follows, from the next frame)
-      if (farOf(E) !== far) (far = farOf(E)), session.updateRenderState({ depthFar: far });
+      // (a world's far plane moves out once its sky is up; the headset's follows, from the next frame, and the near one your head)
+      const f = farOf(E), n = nearOf(E, close);
+      if (f !== far || n !== near) session.updateRenderState({ depthNear: (near = n), depthFar: (far = f) });
       views.forEach((v, i) => {
         const c = eyes[i];
-        v.requestViewportScale?.(Math.max(0.6, Math.min(1, scale)));
-        const p = layer.getViewport(v);
+        v.requestViewportScale?.(Math.max(sharp ? 0.85 : 0.6, Math.min(1, scale)));
+        const p = v.port ?? layer.getViewport(v);
         c.viewport.set(p.x, p.y, p.width, p.height);
         c.matrixWorld.multiplyMatrices(rig.matrixWorld, M.fromArray(v.transform.matrix));
         c.matrixWorldInverse.copy(c.matrixWorld).invert();
@@ -287,6 +371,8 @@ export function createDrawer(session) {
       both.position.setFromMatrixPosition(both.matrixWorld);
       (both.near = near), (both.far = far), (both.layers.mask = src.layers.mask);
       // onto the headset's surface
+      const back = scene.background;
+      if (back?.isColor && E.grade) scene.background = curved(back, toneOf(E), BACK); // (a waiting room has no grade: its color is as it is)
       for (const o of extra) scene.add(o);
       try {
         rt.viewport.set(0, 0, layer.framebufferWidth, layer.framebufferHeight);
@@ -295,7 +381,10 @@ export function createDrawer(session) {
         dressed(E, rt, () => (r.render(scene, both), solid(gl)));
       } finally {
         for (const o of extra) scene.remove(o);
+        scene.background = back;
       }
+      // (its own things are only good inside this frame)
+      last = { transform: { matrix: pose.transform.matrix.slice() }, views: views.map((v, i) => ({ projectionMatrix: v.projectionMatrix.slice(), transform: { matrix: v.transform.matrix.slice() }, port: { x: eyes[i].viewport.x, y: eyes[i].viewport.y, width: eyes[i].viewport.z, height: eyes[i].viewport.w } })) };
     },
     /** What the headset's surface says of itself, inside a frame ("" is all well): for the report. */
     health() {
@@ -310,7 +399,7 @@ export function createDrawer(session) {
       over = true;
       made.clear();
       rt?.dispose();
-      rt = E = layer = null;
+      rt = E = layer = last = null;
     },
   };
 }

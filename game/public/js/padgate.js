@@ -14,6 +14,7 @@
 //   SendyPad.go(to)    on to it (location.replace)
 //   SendyPad.via(to)   to a page of its own (the About page's way back): straight there now
 //   SendyPad.cut       true: this page was opened by a party's address from outside, and the code was taken off it
+// and window.SendyVR: when a headset's browser said VR may go on here (ms; js/vr/boot.js carry()).
 (() => {
   if (typeof window === "undefined" || window.SendyPad) return;
   const HOP = "launch.hop"; // the app's own reload or page change, by time (main.js, update.js, golf, the realm's sea)
@@ -70,6 +71,24 @@
       const code = partyIn(new URLSearchParams(location.search));
       if (code) store.set(HERE, code);
     });
+  } catch {}
+
+  // In a headset VR goes on from one page of ours to the next if the new page says yes: the browser says once that it may,
+  // in the page's first moments (a Quest 3S: 4 ms in), and a page that isn't listening yet has missed it. So it's heard
+  // here, before anything else loads, and answered by VR's own small file (js/vr/boot.js), not by the page once its world
+  // is up. Only where VR was on a page ago: listening at all wakes a computer's VR.
+  try {
+    if (store.get("send.vr.on") === "1")
+      navigator.xr.addEventListener("sessiongranted", () => {
+        window.SendyVR = performance.now();
+        const go = () => {
+          if (document.readyState === "loading") return; // (an import() before the page's import map is read would break the map)
+          document.removeEventListener("readystatechange", go);
+          if (document.querySelector('html:not([data-novr]) script[type="importmap"]')) import("/js/vr/boot.js").then((m) => m.carry()).catch(() => {}); // (a page with no 3D has none, and the realm's sea steers by keys alone: VR ends there)
+        };
+        document.addEventListener("readystatechange", go);
+        go();
+      });
   } catch {}
 
   /** Whether a page load gets the pad first (pure: tests call it): never now, whatever brought the player there. */

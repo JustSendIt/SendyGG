@@ -2,12 +2,13 @@
 // "xr-standard" controller: Quest 2, 3 and Pro, Pico, Index, WMR, Vive wands, and bare hands (a pinch is the trigger).
 // raw() reads one controller; padOf() lays both out for what you're doing right now (LAYOUTS). Pure: vr.test.mjs proves
 // every action of every mode (meta/bindings.js) has a way in here or on the Actions card (acts.js).
-const zero = () => ({ on: false, x: 0, y: 0, trigger: 0, grip: 0, a: false, b: false, click: false, menu: false, hand: false });
+const zero = () => ({ on: false, x: 0, y: 0, trigger: 0, pull: 0, grip: 0, a: false, b: false, click: false, menu: false, hand: false });
 const v = (b) => (b ? Math.max(b.value || 0, b.pressed ? 1 : 0) : 0);
 
 /**
- * One controller: { x, y: the stick (y down), trigger, grip: 0 … 1, a, b: the two face buttons (X and Y on the left),
- * click: the stick pressed in, menu }. `held`: the trigger by its select events, for what has no gamepad.
+ * One controller: { x, y: the stick (y down), trigger, grip: 0 … 1 (all the way as soon as the headset calls it pressed), pull: how
+ * far the trigger really is, a, b: the two face buttons (X and Y on the left), click: the stick pressed in, menu }. `held`: the
+ * trigger by its select events, for what has no gamepad.
  */
 export function raw(src, held = false, out = zero()) {
   // (a controller can come with its fingers' joints too, as SteamVR gives them: only bare hands are called a hand)
@@ -16,6 +17,7 @@ export function raw(src, held = false, out = zero()) {
   const gp = src?.gamepad, b = gp?.buttons ?? [], ax = gp?.axes ?? [];
   // (a hand's own number is how near its fingers are, not a pinch: whether they touch is the headset's to say)
   out.trigger = Math.max(out.hand ? (b[0]?.pressed ? 1 : 0) : v(b[0]), held ? 1 : 0);
+  out.pull = out.hand || !b[0]?.value ? out.trigger : b[0].value;
   if (!gp || out.hand) return out;
   out.grip = v(b[1]);
   const stick = ax.length >= 4, touch = !stick && ax.length >= 2; // (a stick at 2 and 3; a wand's touchpad at 0 and 1)
@@ -133,10 +135,11 @@ export function emptyPad() {
 export function padOf(pad, L, main, off, add = {}, now = 0) {
   const B = pad.buttons, was = B.map((b) => b.pressed);
   for (const b of B) (b.value = 0), (b.pressed = false);
-  const give = (i, k) => {
+  // (much: how far it's pulled, for what goes by that: the gas, the brake)
+  const give = (i, k, much = k) => {
     if (i == null || typeof i !== "number") return;
     const b = B[i];
-    b.value = Math.max(b.value, k);
+    b.value = Math.max(b.value, Math.min(k, much));
     b.pressed ||= pressed(k, was[i]);
   };
   // the sticks: walking is the other hand's, turning the main hand's
@@ -144,9 +147,9 @@ export function padOf(pad, L, main, off, add = {}, now = 0) {
   const still = L.up && ls.ui; // (in a menu it scrolls what you point at; in play a hand that crosses a button goes on walking)
   let x = still ? 0 : ls.x, y = still ? 0 : ls.y;
   if (Math.hypot(x, y) < DEAD) x = y = 0;
-  const gas = (i, k) => (i === "+" ? (y -= k) : i === "-" ? (y += k) : give(i, k));
-  gas(L.RT, main.ui ? 0 : main.trigger), give(L.RG, main.grip), give(L.A, main.a ? 1 : 0), give(L.B, main.b ? 1 : 0), give(L.R3, main.click ? 1 : 0);
-  gas(L.LT, off.ui ? 0 : off.trigger), give(L.LG, off.grip), give(L.X, off.a ? 1 : 0), give(L.Y, off.b ? 1 : 0), give(L.L3, off.click ? 1 : 0);
+  const gas = (i, k, much = k) => (i === "+" ? (y -= Math.min(k, much)) : i === "-" ? (y += Math.min(k, much)) : give(i, k, much));
+  gas(L.RT, main.ui ? 0 : main.trigger, main.pull), give(L.RG, main.grip), give(L.A, main.a ? 1 : 0), give(L.B, main.b ? 1 : 0), give(L.R3, main.click ? 1 : 0);
+  gas(L.LT, off.ui ? 0 : off.trigger, off.pull), give(L.LG, off.grip), give(L.X, off.a ? 1 : 0), give(L.Y, off.b ? 1 : 0), give(L.L3, off.click ? 1 : 0);
   let ry = 0;
   if (rs && !rs.ui) {
     if (L.rs === "look" && Math.abs(rs.y) > Math.abs(rs.x)) ry = rs.y;

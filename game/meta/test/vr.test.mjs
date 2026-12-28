@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { runInNewContext } from "node:vm";
 import { MODES, resolve } from "../../public/js/meta/bindings.js";
 import { createArms, createSqueeze, createTap } from "../../public/js/vr/arms.js";
-import { TONE, around, createDrawer, finished, fit, isFit, pieces, prepare, toneOf, woken } from "../../public/js/vr/draw.js";
+import { TONE, around, createDrawer, curved, finished, fit, isFit, pieces, prepare, toneOf, woken } from "../../public/js/vr/draw.js";
 import { SEE, keepPixels, lightChip, standalone } from "../../public/js/vr/see.js";
 import { handheld } from "../../public/js/vr/boot.js";
 import { frames, installFrames } from "../../public/js/vr/frames.js";
@@ -347,7 +347,7 @@ test("vr: the behind view never looks steeply down, and both eyes fit one frustu
 test("vr: a shader drawn straight to the headset ends in the screen's own color, once", () => {
   const src = "varying vec2 v;\nvoid main() { if (v.x > 0.) { gl_FragColor = vec4(1.); } }";
   const out = finished(src);
-  assert.match(out, /tonemapping_fragment[\s\S]*colorspace_fragment>\n}$/);
+  assert.match(out, /toneMapping\( gl_FragColor\.rgb \)[\s\S]*colorspace_fragment>\n}$/);
   assert.equal(finished(out), out);
   assert.equal(finished("precision highp float;"), "precision highp float;");
 });
@@ -418,7 +418,7 @@ test("vr: a headset is given its picture before its first frame: a real one send
     globalThis.XRWebGLLayer = was;
   }
   // and the session has it before anything is waited for, and asks for its first frame at the very end of the same call
-  const src = read("js/vr/session.js"), begin = src.slice(src.indexOf("export async function begin"), src.indexOf("\n}\n", src.indexOf("export async function begin")));
+  const src = read("js/vr/session.js"), begin = src.slice(src.indexOf("async function setUp"), src.indexOf("\n}\n", src.indexOf("async function setUp")));
   assert.match(begin, /\n {2}try \{\n {4}s\.drawer\.use\(L\);\n {2}\} catch/);
   assert.ok(!/await/.test(begin.slice(0, begin.indexOf("s.drawer.use(L)"))), "nothing is waited for before the headset has its surface");
   assert.match(begin, /\n {2}ask\(S\);\n {2}watch\(S\);/);
@@ -464,20 +464,346 @@ test("vr: a picture that stands still is asked for again, all visit long; a dark
   assert.equal(visit((s) => ((s.n += 72), (s.drawn += 72))), "", "frames coming: nothing to do");
   assert.equal(visit((s, i) => i < 3 && ((s.n += 1), (s.drawn += 1))), "still ask still ask still ask", "stopped after the second: asked again every 2 s");
   assert.equal(visit((s, i) => i < 3 && ((s.n += 1), (s.drawn += 1)), { session: { visibilityState: "hidden" } }), "", "off your head");
+  assert.equal(visit((s, i) => i < 3 && ((s.n += 1), (s.drawn += 1)), { session: { visibilityState: "visible-blurred" } }), "", "behind the headset's own menu");
   assert.equal(visit(() => {}), "again ask dark");
+  // frames that come and stay empty are as dark as none, also after a good minute; and a moment of them is no fault
+  assert.equal(visit((s) => (s.n += 72)), "again ask dark");
+  assert.equal(visit((s, i) => ((s.n += 72), (s.drawn += i < 3 ? 72 : 0))), "again ask dark");
+  assert.equal(visit((s, i) => ((s.n += 72), (s.drawn += i % 2 ? 72 : 0))), "");
+});
+
+test("vr: a headset's frame never goes by empty: it draws where you were while the next place is made, or is given a surface", () => {
+  // the session's own frame, over a pretend drawer that knows which surface the headset has: a new one only from the next frame on
+  const src = read("js/vr/session.js"), part = (name) => src.slice(src.indexOf(`function ${name}(`), src.indexOf("\n}\n", src.indexOf(`function ${name}(`)) + 2);
+  const run = (script, { bad = () => false } = {}) => {
+    let now = 1000, S = null, asked = 0;
+    const gone = new Set(), ready = new Set(), room = { renderer: "small", own: true, dispose() {} }, log = [], SEE = { engine: null }, V = { hides: null, kind: "", after: () => log.push("placed"), stand: () => log.push("stood") };
+    let had = null, next = null, engine = null, last = null;
+    const D = {
+      get engine() { return engine; }, get last() { return last; },
+      ready: () => Boolean(engine) && had === engine.renderer && !gone.has(engine.renderer), shows: (E) => next === E.renderer, prepared: (E) => ready.has(E), far: () => 0,
+      use(E) { next !== E.renderer && (next = E.renderer); engine = E; },
+      draw: () => (last = {}, log.push(`draw ${engine.name}`)), light: () => log.push(`light ${engine.name}`), health: () => "",
+    };
+    room.name = "room", ready.add(room), D.use(room), (had = next);
+    S = { drawer: D, lobby: room, ref: {}, last: 0, age: 0, sure: 1, n: 0, drawn: 0, wait: 0, onto: null, head: { p: { copy() {} }, q: { copy() {} } }, view: V, screen: {}, acts: {}, visor: {}, report: { at() {}, came() {}, frame() {}, cost() {}, surface() {}, oops: (w) => log.push(`oops ${w}`) }, session: { visibilityState: "visible", requestAnimationFrame: () => ++asked, cancelAnimationFrame() {} } };
+    const box = { S, SEE, VP: {}, SPACES: ["a", "b", "c"], TALL: 1.6, performance: { now: () => now }, woken() {}, facing() {}, unseen() {}, HID: [], isFit: () => true, room: () => (S.lobby ??= room), toast() {}, leave() {}, chipOf: () => "", calm() {}, console, setTimeout: () => 0, frames: { run() {} }, SOON: 300, SETTLE: 0.7, closeBy: () => false,
+      act: (t, dt) => { if (bad(S.n)) throw new Error("a game's own fault"); return box.placed(dt, S.head, true); } };
+    runInNewContext([...["picture", "change", "dark", "tick", "placed", "inLobby"].map(part), src.match(/const ask = .*/)[0]].join("\n").replace("S.lobby.update(", "(() => {})("), box);
+    const out = [];
+    for (let i = 0; i < 40; i++) {
+      script({ i, SEE, ready, gone, room });
+      (had = next), (now += 50), (log.length = 0);
+      box.tick(now, { getViewerPose: () => (script.lost?.(i) ? null : { transform: {} }) });
+      out.push(log.filter((l) => /draw|light|oops/.test(l)).join(","));
+    }
+    return out;
+  };
+  // the launch pad's room, then a world on a 3D of its own, 5 frames in the making, then another game's
+  const world = { name: "world", renderer: "big" }, game = { name: "game", renderer: "third" };
+  const out = run(({ i, SEE, ready }) => {
+    if (i === 3) SEE.engine = world;
+    if (i === 8) ready.add(world);
+    if (i === 20) SEE.engine = game;
+    if (i === 24) ready.add(game);
+  });
+  assert.ok(out.every((l) => /^(draw|light) /.test(l)), out.join(" | "));
+  assert.deepEqual([out[7], out[8], out[9]], ["draw room", "draw room", "draw world"], "ready: one more of the room, while the headset takes the new surface");
+  assert.deepEqual([out[19], out[21], out[24], out[25]], ["draw world", "draw world", "draw world", "draw game"], "ready within 0.3 s: you stay where you were");
+  // one that takes longer: the room meanwhile; and a game that throws in every frame, or a head lost for a moment, still leaves a picture
+  const slow = run(({ i, SEE, ready }) => (i === 1 && ((SEE.engine = world), ready.add(world)), i === 10 && (SEE.engine = game), i === 30 && ready.add(game)));
+  assert.ok(slow.every((l) => /^draw /.test(l)), slow.join(" | "));
+  assert.deepEqual([slow[9], slow[12], slow[20], slow[35]], ["draw world", "draw world", "draw room", "draw game"]);
+  const bad = run(({ i, SEE, ready }) => i === 1 && ((SEE.engine = world), ready.add(world)), { bad: (n) => n > 6 });
+  assert.ok(bad.every((l) => /draw /.test(l)), bad.join(" | "));
+  const lost = Object.assign(({ i, SEE, ready }) => i === 1 && ((SEE.engine = world), ready.add(world)), { lost: (i) => i > 10 && i < 20 });
+  assert.ok(run(lost).every((l) => /^draw /.test(l)), "the picture as it last was, no flash of plain color");
+});
+
+test("vr: a headset that can't say where your head is from the floor is asked from another space, once, and never for one lost on the way", () => {
+  const src = read("js/vr/session.js"), tick = src.slice(src.indexOf("  if (pose) {\n"), src.indexOf("  s.ran = false;"));
+  const run = (sees) => {
+    const asked = [], s = { ref: {}, sure: 0, space: 0, blind: 0, head: { p: { copy() {} }, q: { copy() {} } }, session: { visibilityState: "visible" }, report: { at() {}, oops() {} } }, dt = 1 / 72;
+    const step = runInNewContext(`(s, S, pose, dt, space, stand, facing) => {\n${tick}}`);
+    for (let i = 0; i < 1000; i++) step(s, s, sees(i, asked.length) ? { transform: {} } : null, dt, (_, a, b) => (asked.push([a, b]), { then: (ok) => ok({ i: a }) }), (k, at) => ((k.space = at.i), (k.blind = k.sure = 0)), () => {});
+    return asked;
+  };
+  assert.deepEqual(run(() => true), []);
+  assert.deepEqual(run(() => false), [[1, 2]], "from the eyes alone the world would hang on your head: never");
+  assert.deepEqual(run((i) => i < 100), [], "lost in the dark: it finds you again by itself");
+  assert.deepEqual(run((i, n) => n > 0), [[1, 2]]);
+});
+
+test("vr: a start that fails leaves nothing behind: the page is itself again, and the button works", async () => {
+  const src = read("js/vr/session.js"), code = src.slice(src.indexOf("async function begin("), src.indexOf("\n}\n", src.indexOf("async function begin(")) + 2);
+  const did = [], session = {}, box = { S: null, did, setUp: async (s) => { box.S = { session: s }; throw new Error("over before it began"); }, stop: () => (did.push("stop"), (box.S = null)) };
+  const begin = runInNewContext(`${code}\nbegin`, box);
+  await assert.rejects(begin(session, {}), /before it began/);
+  assert.deepEqual(did, ["stop"]);
+  assert.match(src, /if \(S\?\.session === session\) stop\(\);/);
+});
+
+test("vr: what you hold to your eye or lean up to isn't cut open, and far roads stay on their ground as on the page", () => {
+  const src = read("js/vr/session.js"), from = src.indexOf("function closeBy("), nearOf = runInNewContext(`(${/const nearOf = (.*);\n/.exec(read("js/vr/draw.js"))[1]})`), of = (near, close) => nearOf({ camera: { near } }, close);
+  // (the world's camera starts at 0.25 m, a sport's at 0.1, golf's at 0.05)
+  assert.deepEqual([of(0.25, false), of(0.25, true), of(0.1, false), of(0.05, false), of(1, false)], [0.2, 0.1, 0.1, 0.1, 0.2]);
+  const v = (x = 0, y = 1.6, z = 0) => ({ x, y, z, distanceTo(p) { return Math.hypot(x - p.x, y - p.y, z - p.z); } });
+  const S = { close: 1, play: "foot", head: { p: v() }, view: { base: v() }, left: { on: true, p: v(-0.2, 0.9, -0.2) }, right: { on: true, p: v(0.2, 0.9, -0.2) } }, SEE = { held: null };
+  const closeBy = runInNewContext(`${src.slice(from, src.indexOf("\n}\n", from) + 2)}\ncloseBy`, { S, SEE, Math }), rest = () => [1, 0.5, 0.05].map(() => closeBy(0.5)).at(-1);
+  assert.equal(rest(), false, "your hands down, your head in its middle");
+  for (const [what, on, off] of [
+    ["leaning up to a wall", () => (S.head.p = v(0, 1.6, -0.3)), () => (S.head.p = v())],
+    ["a hand before your eyes", () => (S.right.p = v(0.1, 1.5, -0.3)), () => (S.right.p = v(0.2, 0.9, -0.2))],
+    ["a gun", () => (SEE.held = {}), () => (SEE.held = null)],
+    ["a climbing wall", () => (S.play = "wall"), () => (S.play = "foot")],
+    ["the Spire", () => (S.play = "climb"), () => (S.play = "foot")],
+  ]) {
+    on(), assert.equal(closeBy(0.014), true, what);
+    off(), assert.equal(closeBy(0.014), true, `${what}: a moment more`), assert.equal(rest(), false, `${what}: over`);
+  }
+});
+
+test("vr: a sign's or a light's color takes the page's curve like all else in a place, what's VR's own never", async () => {
+  // (toneMapped: false says no to three.js's own curve, which the page never uses)
+  const thing = (o) => ({ isMesh: true, type: "Mesh", material: new THREE.MeshBasicMaterial(o), geometry: { attributes: {} } }), root = (list) => ({ traverse: (fn) => list.forEach(fn) });
+  const sign = thing({ toneMapped: false }), two = thing({ toneMapped: false }), wall = thing(), sheet = thing({ toneMapped: false }), made = [], gl = { makeXRCompatible: async () => {} };
+  two.material = [two.material, new THREE.MeshBasicMaterial({ toneMapped: false })];
+  const renderer = { state: {}, properties: { get: () => ({ currentProgram: { isReady: () => true, getUniforms() {} } }) }, domElement: new EventTarget(), getContext: () => gl, getRenderTarget: () => null, setRenderTarget() {}, initTexture() {}, compile: (some) => {
+    const out = new Set();
+    some.traverse((o) => [o.material].flat().forEach((m) => (out.add(m), made.push(m.toneMapped))));
+    return out;
+  } };
+  await prepare({ renderer, camera: { far: 100 }, scene: root([sign, two, wall]) }, () => false, { own: [root([sheet])] });
+  assert.deepEqual(made, [false, true, true, true, true], "known before its shader is made: it's made once");
+  assert.equal(sheet.material.toneMapped, false);
+});
+
+test("vr: no text box takes the cursor by itself in VR (a headset's keyboard would come up over everything), one you pick does", () => {
+  const src = read("js/vr/session.js"), from = src.indexOf("  const { focus } = HTMLElement.prototype;"), code = src.slice(from, src.indexOf("  // (a headset may call itself a touch screen", from)), keys = read("js/vr/keys.js");
+  const log = [], stood = [], document = { activeElement: null, querySelectorAll: () => [...stood] };
+  class HTMLElement {
+    constructor(tag, { type, home = null, readOnly = false } = {}) { Object.assign(this, { tag, type, readOnly, value: "", parentElement: home && { closest: () => home } }); }
+    matches(q) { return q === this.tag; }
+    contains(e) { for (; e; e = e.parentElement?.closest()) if (e === this) return true; return false; }
+    focus() { document.activeElement = this, log.push(this.tag); }
+    getClientRects() { return [1]; }
+  }
+  class HTMLInputElement extends HTMLElement { select() { this.focus(), log.push("select"); } }
+  class HTMLTextAreaElement extends HTMLElement { select() { this.focus(); } }
+  const undo = [], own = (o, k, v) => { const was = Object.getOwnPropertyDescriptor(o, k); Object.defineProperty(o, k, { configurable: true, ...v }), undo.push(() => Object.defineProperty(o, k, was)); };
+  const box = { HTMLElement, HTMLInputElement, HTMLTextAreaElement, document, own, Boolean };
+  const { pick, stillTyping, answerOf } = runInNewContext(`${keys.slice(keys.indexOf("/** A box you type in"), keys.indexOf("const NUMBERS")).replace(/export /g, "")}\n${code}\n({ pick, stillTyping, answerOf })`, box);
+  const card = new HTMLElement("section"), text = (o) => new HTMLInputElement("input", { type: "text", home: card, ...o });
+  const name = text(), again = text(), price = text(), link = text({ readOnly: true }), tick = text({ type: "checkbox" }), say = new HTMLTextAreaElement("textarea", { type: "textarea", home: card }), go = new HTMLElement("button", { home: card });
+  name.focus(), name.select(), say.focus();
+  assert.deepEqual(log.splice(0), ["section"], "the card it's in has the keys (Escape closes it)");
+  go.focus(), tick.focus(), tick.select(), link.select();
+  assert.deepEqual(log.splice(0), ["button", "input", "input", "select", "input", "select"], "all else as ever");
+  pick(name), stillTyping();
+  name.focus(), name.select();
+  assert.equal(document.activeElement, name);
+  // as you type the page may be drawn anew: its new box takes over (and that one's the same next time)
+  for (const next of [again, say]) (document.activeElement = null), next.focus(), stillTyping(), assert.equal(document.activeElement, next, "typing goes on");
+  // the headset's Done takes the cursor out: nothing brings the keyboard back
+  (document.activeElement = null), stillTyping();
+  again.focus();
+  assert.equal(document.activeElement, card);
+  // a press may answer with a box that stood there (no price yet) …
+  stood.push(price, say), pick(go);
+  assert.equal(answerOf(() => price.focus()), price);
+  // … never with one that has only just come up, one it emptied (a message sent), or later on
+  pick(go), (say.value = "Hello");
+  assert.equal(answerOf(() => (stood.push(name), name.focus())), null);
+  assert.equal(answerOf(() => ((say.value = ""), say.focus())), null);
+  price.focus();
+  assert.notEqual(document.activeElement, price);
+  undo.reverse().forEach((u) => u());
+  say.focus();
+  assert.equal(document.activeElement, say, "out of VR it's the page's own again");
+  const sheet = read("js/vr/screen.js");
+  assert.match(sheet, /if \(box && ok && !box\.closest\("\.vr-keys"\)\) pick\(box\);/);
+  assert.match(sheet, /const to = answerOf\(\(\) => fire\(el, "click", p\)\)/);
+  assert.match(sheet, /layout\(\), stillTyping\(\);/);
+  // (a new box is a new start for a headset's keyboard, its first key writes over what's there: the world search keeps the one it has)
+  const hub = read("js/kit/hub.js"), list = hub.slice(hub.indexOf("async function drawList"), hub.indexOf("async function drawCommunities"));
+  assert.doesNotMatch(list, /el\("input"\)/);
+});
+
+test("vr: nothing is touched in VR, but a page that's still loading is told what its screen is: it may be played there later", () => {
+  // (a page VR was carried over to keeps the answer for good: sports, surfing, racing, climbing, skiing; and so does a world,
+  // which comes in after the page's own load, behind its loading screen)
+  const src = read("js/vr/session.js"), lines = src.slice(src.indexOf("  const { get } = Object.getOwnPropertyDescriptor(MediaQueryList"), src.indexOf("  const st = SEE.world?.controls.state;")), document = { readyState: "interactive" };
+  class MediaQueryList {
+    constructor(m) {
+      this.media = m;
+    }
+    get matches() {
+      return true;
+    }
+  }
+  const box = { MediaQueryList, document, Object, own: (o, k, v) => Object.defineProperty(o, k, { configurable: true, ...v }), SendyLoading: { isOpen: false } };
+  runInNewContext(lines, box);
+  const touch = new MediaQueryList("(pointer: coarse)"), small = new MediaQueryList("(max-width: 900px)");
+  assert.deepEqual([touch.matches, small.matches], [true, true]);
+  (document.readyState = "complete"), (box.SendyLoading.isOpen = true);
+  assert.deepEqual([touch.matches, small.matches], [true, true]);
+  box.SendyLoading.isOpen = false;
+  assert.deepEqual([touch.matches, small.matches], [false, true]);
+  delete box.SendyLoading;
+  assert.equal(touch.matches, false);
+  // (what a world makes for thumbs is no part of the picture in VR)
+  for (const kind of ["meta-touch", "sp-pad", "sf-stickpad", "cl-stickpad", "rc-touch", "pk-touch", "sk-touch"]) for (const f of ["js/vr/screen.js", "css/vr.css"]) assert.match(read(f), new RegExp(`\\.${kind}\\b`), `${kind} in ${f}`);
+  // (and a sport VR came along to names a controller's buttons from the first moment, not a finger's)
+  assert.match(read("js/sports/main.js"), /input: coarse && !SEE\.on \? "touch" : "keys"/);
+});
+
+test("vr: a trigger pulled half way is half the gas, and a whole press for all else", () => {
+  const half = { value: 0.4, pressed: true, touched: true }, src = (b) => ({ profiles: [], gamepad: { axes: [0, 0, 0, 0], buttons: [b, btn(), btn(), btn(), btn(), btn()] } });
+  const main = raw(src(half), true, {}), off = raw(src(btn()), false, {}), pad = emptyPad();
+  assert.deepEqual([main.trigger, main.pull], [1, 0.4]);
+  padOf(pad, LAYOUTS.drive, main, off);
+  assert.equal(pad.axes[1], -0.4);
+  padOf(pad, LAYOUTS.race, main, off);
+  assert.deepEqual([pad.buttons[7].value, pad.buttons[7].pressed], [0.4, true]);
+  padOf(pad, LAYOUTS.guns, main, off);
+  assert.ok(pad.buttons[7].pressed);
+  // the page's while it points there, whatever the finger does
+  padOf(pad, LAYOUTS.drive, { ...main, ui: true }, off);
+  assert.equal(pad.axes[1], 0);
+  // one with no number of its own (a click, a pinch, select events alone) is all or nothing
+  assert.equal(raw(src({ value: 0, pressed: true }), false, {}).pull, 1);
+  assert.equal(raw({ profiles: ["generic-hand"], hand: {}, gamepad: { axes: [], buttons: [{ value: 0.6, pressed: false }] } }, false, {}).pull, 0);
+  assert.equal(raw({ profiles: [] }, true, {}).pull, 1);
+});
+
+const CHUNKS = { ...THREE.ShaderChunk }; // three.js's own shaders, before any test has drawn for a headset
+test("vr: haze is in the light itself, under the curve, in the site's own shaders and in three.js's: far things look as on the page", async () => {
+  const C = THREE.ShaderChunk, src = "uniform float a;\n#include <fog_pars_fragment>\nvoid main() { gl_FragColor = vec4(a);\n#include <fog_fragment>\n}", out = finished(src);
+  // (three.js hands the haze's color to a headset's shaders as a screen shows it: plain light again first)
+  const order = (text, ...marks) => marks.map((m) => text.indexOf(m)).forEach((at, i, all) => assert.ok(at > (all[i - 1] ?? -1), `${marks[i]}\n${text}`));
+  order(out, "#include <fog_pars_fragment>\n#ifdef USE_FOG\n#define fogColor ( sRGBTransferEOTF( vec4( fogColor, 1.0 ) ).rgb )\n#endif\n", "mix( gl_FragColor.rgb, fogColor, fogFactor )", "toneMapping( gl_FragColor.rgb )", "#include <colorspace_fragment>");
+  assert.doesNotMatch(out, /<fog_fragment>|<tonemapping_fragment>/, "and once");
+  assert.equal(finished(out), out);
+  // three.js's own mix it in as their very last step: not while they're made for the headset
+  let seen = null;
+  const gl = { makeXRCompatible: async () => {} }, m = new THREE.MeshBasicMaterial(), o = { isMesh: true, type: "Mesh", material: m, geometry: { attributes: {} } };
+  const renderer = { state: {}, properties: { get: () => ({ currentProgram: { isReady: () => true, getUniforms: () => 0 } }) }, domElement: new EventTarget(), getContext: () => gl, getRenderTarget: () => null, setRenderTarget() {}, initTexture() {}, compile: () => ((seen = { ...C }), new Set([m])) };
+  await prepare({ renderer, camera: { far: 100 }, scene: { traverse: (fn) => fn(o) } });
+  assert.equal(seen.fog_fragment, "");
+  order(seen.tonemapping_fragment, "mix( gl_FragColor.rgb, ( sRGBTransferEOTF( vec4( fogColor, 1.0 ) ).rgb ), fogFactor )", "toneMapping( gl_FragColor.rgb )");
+  assert.ok(seen.tonemapping_fragment.split("\n").every((l) => /^\s*#[^#]*$|^[^#]*$/.test(l)), "each # begins a line of its own");
+  for (const k of Object.keys(CHUNKS)) assert.equal(C[k], CHUNKS[k], `${k}: the page's own shaders are made as ever`);
+  // (every one of ours that has haze takes its color from three.js's own lines, so none is missed; and none mixes it in over a material's finished color)
+  const files = fs.readdirSync(new URL("js/", PUBLIC), { recursive: true }).filter((f) => f.endsWith(".js") && !f.startsWith("vr/")).map((f) => [f, read(`js/${f}`)]);
+  assert.deepEqual(files.filter(([, s]) => /uniform\s+vec3\s+fogColor/.test(s) || /replace\([^)]*<fog_(pars_)?fragment>/.test(s)).map(([f]) => f), []);
+});
+
+test("vr: a glow is laid over the headset's picture, not added to it, and water or fire that comes ready mixed keeps its cover", async () => {
+  const C = THREE.ShaderChunk, proto = THREE.Material.prototype, { onBeforeCompile, customProgramCacheKey } = proto, plain = "void main() { gl_FragColor = vec4(1.0); }";
+  const own = (o) => new THREE.ShaderMaterial({ fragmentShader: plain, ...o }), add = { transparent: true, blending: THREE.AdditiveBlending };
+  const mats = {
+    shadow: new THREE.MeshDepthMaterial(), spark: new THREE.SpriteMaterial(add),
+    glow: new THREE.MeshBasicMaterial(add), beam: own(add), water: own({ transparent: true, premultipliedAlpha: true }), trail: own({ transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }),
+    // (as they were: a wall, a pane, what patches its own shader or ends it by hand, a glow that's mixed already)
+    wall: new THREE.MeshBasicMaterial(), pane: new THREE.MeshBasicMaterial({ transparent: true, premultipliedAlpha: true }), patched: Object.assign(new THREE.MeshBasicMaterial(add), { onBeforeCompile() {} }),
+    other: own({ transparent: true, blending: THREE.CustomBlending }), byhand: own({ ...add, fragmentShader: plain.replace("vec4(1.0)", "linearToOutputTexel(vec4(1.0))") }), both: own({ ...add, premultipliedAlpha: true }),
+  };
+  const made = {}, drawn = [], gl = { makeXRCompatible: async () => {} }, setMaterial = (m, cw) => drawn.push([m.blending, m.blendSrc, m.blendDst, m.side, cw]), state = { setMaterial };
+  let chunks = null;
+  // (as three.js does it: the name first, then the shader, then the drawing)
+  const renderer = { state, properties: { get: () => ({ currentProgram: { isReady: () => true, getUniforms: () => 0 } }) }, domElement: new EventTarget(), getContext: () => gl, getRenderTarget: () => null, setRenderTarget() {}, initTexture() {}, compile: () => {
+    for (const [k, m] of Object.entries(mats)) {
+      const name = m.customProgramCacheKey(), p = { fragmentShader: m.fragmentShader ?? "" };
+      m.onBeforeCompile(p, renderer), (made[k] = { name, src: p.fragmentShader });
+      renderer.state.setMaterial(m, false), (m.side = THREE.DoubleSide), renderer.state.setMaterial(m, true), (made[k].drawn = drawn.splice(0));
+    }
+    // (a spark whose picture is dust the next time: royale/feel.js)
+    const { spark } = mats, { version } = spark;
+    spark.blending = THREE.NormalBlending, renderer.state.setMaterial(spark, false), assert.equal(spark.version, version + 1, "it gets its own shader again");
+    assert.doesNotMatch(spark.customProgramCacheKey(), /vec4\(/), renderer.state.setMaterial(spark, false), assert.equal(spark.version, version + 1);
+    assert.deepEqual(drawn.splice(0).map(([b]) => b), [THREE.CustomBlending, THREE.NormalBlending]);
+    chunks = { ...C };
+    return new Set(Object.values(mats));
+  } };
+  await prepare({ renderer, camera: { far: 100 }, scene: { traverse: (fn) => fn({ isMesh: true, type: "Mesh", material: mats.wall, geometry: { attributes: {} } }) } });
+  const says = (k) => /^#define VR_LAID (.*)\n/.exec(made[k].src)?.[1], screen = [THREE.CustomBlending, THREE.OneFactor, THREE.OneMinusSrcColorFactor];
+  for (const k of ["glow", "beam"]) assert.equal(says(k), "vec4( gl_FragColor.rgb * gl_FragColor.a, 0.0 )", k), assert.deepEqual(made[k].drawn, [[...screen, THREE.FrontSide, false], [...screen, THREE.DoubleSide, true]], `${k}: a screen, and all else about it as it is now`);
+  assert.equal(says("water"), "gl_FragColor"), assert.equal(made.water.drawn[0][0], THREE.NormalBlending);
+  assert.equal(says("trail"), "gl_FragColor"), assert.deepEqual(made.trail.drawn[0].slice(0, 3), [THREE.CustomBlending, THREE.OneFactor, THREE.OneMinusSrcAlphaFactor]);
+  for (const k of ["wall", "pane", "patched", "other", "byhand", "both"]) assert.equal(says(k), undefined, k), assert.equal(made[k].drawn[0][0], mats[k].blending, k);
+  assert.equal(new Set(["glow", "wall"].map((k) => made[k].name)).size, 2, "and a glow never gets a wall's shader");
+  assert.notEqual(made.water.name, made.both.name);
+  assert.equal(made.shadow.name, mats.shadow.customProgramCacheKey(), "a shadow's shader is the page's own: it isn't made again in the first picture");
+  // all of it is the headset's picture's alone
+  assert.ok(state.setMaterial === setMaterial && proto.onBeforeCompile === onBeforeCompile && proto.customProgramCacheKey === customProgramCacheKey);
+  for (const k of Object.keys(CHUNKS)) assert.equal(C[k], CHUNKS[k], `${k}: the page's own shaders are made as ever`);
+  // the curve goes over it here, not in its usual place
+  assert.match(chunks.tonemapping_fragment, /#ifndef VR_LAID\n[^]*toneMapping\( gl_FragColor\.rgb \)[^]*\n#endif$/);
+  assert.match(finished(plain), /#ifndef VR_LAID\n[^]*toneMapping\( gl_FragColor\.rgb \)[^]*\n#endif\n#include <colorspace_fragment>/);
+  // … and what comes of it, run as written, one color for three. (a curve that lifts black, as film's does)
+  const [, sum] = /#ifdef VR_LAID\n([^]*)#else/.exec(chunks.colorspace_fragment), lines = sum.replace(/#ifndef[^]*?#endif\n/, "").replace("vec3 vrDark", "const vrDark");
+  const enc = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** 0.41666 - 0.055), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), curve = (v) => (v + 0.01) / (v + 1.01);
+  const lay = (as, rgb, a) => runInNewContext(`${lines.replace("VR_LAID", as)}\ngl_FragColor`, { gl_FragColor: { rgb, a }, vec4: (rgb, a) => ({ rgb, a }), vec3: (v) => v, linearToOutputTexel: ({ rgb }) => ({ rgb: enc(rgb) }), toneMapping: curve, clamp, pow: Math.pow, luminance: (v) => v });
+  const seen = (light) => enc(curve(light)), over = (d, { rgb }) => rgb + d * (1 - rgb), mixed = (d, { rgb, a }) => rgb + d * (1 - a), near = (a, b, say, by = 1 / 255) => assert.ok(Math.abs(a - b) <= by, `${say}: ${a} for ${b}`);
+  assert.equal(lay(says("glow"), 0, 1).rgb, 0, "the dark round a flame adds nothing");
+  for (const [light, a] of [[1, 0.5], [0.2, 1], [3, 0.3]]) near(over(seen(0), lay(says("glow"), light, a)), seen(light * a), "in the dark");
+  for (const d of [0.02, 0.2, 0.8]) near(over(seen(d), lay(says("glow"), 0.6, 0.5)), seen(d + 0.3), "a glow over something", 0.1), assert.ok(over(seen(d), lay(says("glow"), 9, 1)) <= 1, "it never burns out");
+  for (const d of [0, 0.3, 2]) near(mixed(seen(d), lay(says("water"), 0, 0)), seen(d), "nothing there"), near(mixed(seen(d), lay(says("water"), 0.4, 1)), seen(0.4), "nothing behind it to be seen"), near(mixed(seen(d), lay(says("water"), 0.1, 0.5)), seen(d * 0.5 + 0.1), "water", 0.08);
+});
+
+test("vr: a plain backdrop takes the page's own curve, to the letter: haze in front of it fades into it and leaves no edge", () => {
+  // (what the page itself shows of each, read off its own picture: the world's light, and the cinematic games')
+  const world = { grade: { uniforms: { toneMappingExposure: { value: 1.05 }, uSat: { value: 1.05 } } } }, film = { film: true, grade: { uniforms: { toneMappingExposure: { value: 1.16 }, uSat: { value: 1.05 } } } };
+  const seen = (hex, E) => curved(new THREE.Color(hex), toneOf(E)).toArray().map((v) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)));
+  for (const [hex, a, b] of [["#07040e", [3, 0, 11], [0, 4, 32]], ["#1c130c", [23, 10, 0], [18, 18, 30]], ["#0a140f", [0, 14, 6], [0, 19, 32]], ["#ffffff", [241, 241, 241], [246, 245, 243]], ["#c6f000", [195, 239, 0], [199, 242, 0]], ["#a6b8ec", [159, 179, 236], [166, 187, 242]], ["#ff3010", [246, 51, 26], [248, 58, 48]], ["#000000", [0, 0, 0], [0, 0, 26]], ["#2040ff", [34, 63, 247], [50, 72, 250]]]) {
+    assert.deepEqual(seen(hex, world), a, hex);
+    assert.deepEqual(seen(hex, film), b, `${hex}, on film`);
+  }
+  // only while the headset's picture is drawn, and never a waiting room's
+  const src = read("js/vr/draw.js");
+  assert.match(src, /if \(back\?\.isColor && E\.grade\) scene\.background = curved\(back, toneOf\(E\), BACK\);/);
+  assert.match(src, /finally \{\n        for \(const o of extra\) scene\.remove\(o\);\n        scene\.background = back;\n      \}/);
+});
+
+test("vr: the page's sheet is drawn whole, however much of the page moves: what waited longest comes first", () => {
+  const src = read("js/vr/screen.js"), from = src.indexOf("  function work(ms) {"), code = src.slice(from, src.indexOf("\n  }\n", from) + 4);
+  let now = 0, n = 0;
+  const tiles = Array.from({ length: 12 }, (_, i) => ({ i, sum: -1, at: 0, m: {}, map: {}, last: 0, worst: 0 }));
+  const box = { performance: { now: () => now }, layout() {}, painter: { news: 0, scan: function* () { now += 8, yield* [0, 1, 2], n++; return []; } }, seen: 0, scan: null, dirty: true, until: 0, ops: [], done: -1e9, queue: [], owed: 0, tiles, rename() {}, document: {}, sum: (_, x) => n, k: 1, paint: () => (now += 2) };
+  const work = runInNewContext(`${code}\nwork`, box);
+  // (a page that never stands still, 2 ms of it a frame: every frame it's all new)
+  for (let f = 0; f < 2000; f++) {
+    (now += 14), (box.dirty = true);
+    const were = tiles.map((t) => t.at);
+    work(2);
+    for (const t of tiles) t.at !== were[t.i] ? (t.last = now) : (t.worst = Math.max(t.worst, now - t.last));
+  }
+  const worst = Math.max(...tiles.map((t) => t.worst));
+  assert.ok(worst < 230, `the slowest piece was ${Math.round(worst)} ms old`); // (264 if the page were read again before what's new is drawn)
+  // (small 3D pictures that are never still are no reason to wait: what a press changes shows at once)
+  Object.assign(box, { queue: [], owed: 0, dirty: false, scan: null, done: now });
+  let pressed = 0, shown = 0;
+  for (let f = 0; f < 200 && !shown; f++) {
+    (now += 14), box.queue.push(tiles[f % 12]);
+    if (f === 20) (pressed = now), (box.dirty = true);
+    const read = box.done;
+    work(2);
+    if (pressed && box.done !== read) shown = now;
+  }
+  assert.ok(shown && shown - pressed < 60, `a press was seen after ${shown - pressed} ms`);
 });
 
 test("vr: nobody starts in the dark: the place stands still while the headset settles, and no blink lies over it", (t) => {
   const was = { ...SEE }, cam = new THREE.PerspectiveCamera();
   t.after(() => Object.assign(SEE, was));
   Object.assign(SEE, { engine: { camera: cam }, world: null, page: { me: () => ({ x: 5, y: 1.4, z: -3, yaw: 0.4 }) } });
-  const src = read("js/vr/session.js"), V = createView(), dt = 1 / 72, head = { p: new THREE.Vector3(), yaw: 0, pitch: 0 }, S = { age: 0, view: V }, eye = () => head.p.clone().applyMatrix4(V.rig.matrixWorld);
-  const settle = runInNewContext(`${src.match(/const SETTLE = [^\n]*\n/)[0]}(S, view, head, blink) => {\n${src.match(/ {2}if \(S\.age < SETTLE\) [\s\S]*?view\.recenter\(\);\n {2}else if [^\n]*\n/)[0]}\n  return ${src.match(/S\.age < SETTLE \? calm : S\.visor\.blink/)[0].replace("S.visor.blink", "blink")};\n}`);
+  const src = read("js/vr/session.js"), V = createView(), dt = 1 / 72, head = { p: new THREE.Vector3(), yaw: 0, pitch: 0 }, S = { sure: 0, view: V }, eye = () => head.p.clone().applyMatrix4(V.rig.matrixWorld);
+  const settle = runInNewContext(`${src.match(/const SETTLE = [^\n]*\n/)[0]}(S, view, head, blink) => {\n${src.match(/ {2}if \(S\.sure < SETTLE\) [\s\S]*?view\.recenter\(\);\n {2}else if [^\n]*\n/)[0]}\n  return ${src.match(/S\.sure < SETTLE \? calm : S\.visor\.blink/)[0].replace("S.visor.blink", "blink")};\n}`);
   let dark = 0, moved = 0;
   for (let i = 0; i < 72; i++) {
     // (its first words: on the floor. Then where your head is, never quite still)
     if (i === 6) head.p.set(0.3, 1.6, 0.1), (head.yaw = 1);
-    (head.p.x += 0.0004), (head.yaw += 0.0005), (S.age += dt);
+    (head.p.x += 0.0004), (head.yaw += 0.0005), (S.sure += dt);
     const at = V.rig.position.clone();
     V.after(dt, head, true, settle(S, V, head, () => dark++));
     if (i > 7) moved = Math.max(moved, at.distanceTo(V.rig.position));
@@ -486,8 +812,8 @@ test("vr: nobody starts in the dark: the place stands still while the headset se
   assert.equal(dark, 0);
   assert.ok(moved < 0.01, `the place stood still: ${moved}`);
   // moved a good deal while it settled: put right once, in one blink, once it's done
-  (S.age = 0), (S.settled = false), (dark = 0), V.recenter();
-  for (let i = 0; i < 90; i++) (head.yaw += i < 45 ? 0.0045 : 0), (S.age += dt), V.after(dt, head, true, settle(S, V, head, () => dark++));
+  (S.sure = 0), (S.settled = false), (dark = 0), V.recenter();
+  for (let i = 0; i < 90; i++) (head.yaw += i < 45 ? 0.0045 : 0), (S.sure += dt), V.after(dt, head, true, settle(S, V, head, () => dark++));
   assert.equal(dark, 1);
   assert.ok(Math.abs(wrapped(V.look(head).yaw - 0.4)) < 1e-6, "ahead is where you look");
   assert.match(src, /S\.visor\.update\(S\.gap,/);
@@ -574,7 +900,7 @@ test("vr: a place is waited for as long as its shaders keep coming, so the heads
     const mats = Array.from({ length: 60 }, () => new THREE.MeshBasicMaterial()), objects = mats.map((material) => ({ isMesh: true, type: "Mesh", material, geometry: { attributes: {} } })), line = new Map();
     let free = now;
     const properties = { get: (k) => ({ currentProgram: { isReady: () => now >= line.get(k), getUniforms: () => (now < line.get(k) ? forced++ : 0) } }) };
-    const renderer = { properties, domElement: new EventTarget(), getContext: () => gl, getRenderTarget: () => null, setRenderTarget() {}, initTexture() {}, compile: (some) => {
+    const renderer = { state: {}, properties, domElement: new EventTarget(), getContext: () => gl, getRenderTarget: () => null, setRenderTarget() {}, initTexture() {}, compile: (some) => {
       const out = new Set();
       some.traverse((o) => (out.add(o.material), line.set(o.material, (free = Math.max(free, now) + each))));
       return out;
@@ -638,6 +964,12 @@ test("vr: a canvas on the page is copied right after the page drew it, and only 
   const wall = { x: 50, y: 50, w: 10, h: 10, sig: 5 }, was = sum([{ ...o, sig: one }, wall], 40, 40, 30, 30);
   assert.equal(sum([{ ...o, sig: fresh(o) }, wall], 40, 40, 30, 30), was, "another part of the page stays as it was");
   assert.notEqual(sum([{ ...o, sig: fresh(o) }], 0, 0, 20, 20), sum([{ ...o, sig: one }], 0, 0, 20, 20));
+  // (a card with thirty of them: each has its turn, whichever has waited longest)
+  const src = read("js/vr/paint.js"), from = src.indexOf("    grab(now) {"), copy = () => ({ width: 0, height: 0, getContext: () => ({ clearRect() {}, drawImage() {} }) });
+  const art = new Map(Array.from({ length: 31 }, () => [{ isConnected: true, width: 90, height: 40 }, { c: copy(), n: 0, t: 0, seen: 0, every: 120 }]));
+  const { grab } = runInNewContext(`({\n${src.slice(from, src.indexOf("\n    },\n", from) + 7)}})`, { art, Math });
+  for (let f = 0, now = 5000; f < 62; f++, now += 14) art.forEach((a) => (a.seen = now)), grab(now);
+  assert.deepEqual([...art.values()].map((a) => a.n), Array(31).fill(2));
   // (one drawn in 3D holds its picture only until its frame ends: taken there)
   assert.match(read("js/vr/session.js"), /frames\.run\(t\);\n\s*S\.screen\.grab\(/);
 });
@@ -656,7 +988,8 @@ test("vr: how a visit went is told in a few short notes, and never who", () => {
     t = 40;
     R.surface("", "Adreno 740", { framebufferWidth: 3360, framebufferHeight: 1760 });
     R.at("surface"), R.at("surface");
-    for (let i = 0; i < 1200; i++) (t += 14), R.frame(0.014, false);
+    const E = { tier: 2, look: { step: 3 }, renderer: { info: { render: { calls: 350, triangles: 6e6 } } } };
+    for (let i = 0; i < 1200; i++) (t += 14), R.frame(0.014, false), R.cost(i % 2 ? 30 : 32, E);
     for (let i = 0; i < 9; i++) R.oops("dark", new Error("nothing drawn"));
     R.end(), R.end();
   } finally {
@@ -665,6 +998,7 @@ test("vr: how a visit went is told in a few short notes, and never who", () => {
   assert.ok(sent.length <= 6);
   assert.deepEqual(sent.slice(0, 3).map((o) => o.part), ["start", "early", "dark"]);
   assert.equal(sent[0].at.surface, 40);
+  assert.deepEqual(["work", "draws", "tris", "step", "tier"].map((k) => sent[1][k]), [31, 350, 6000, 3, 2], "what a picture costs: the page's own ms, and what the chip gets");
   assert.deepEqual([sent[0].chip, sent[0].size], ["Adreno 740", "3360×1760"], "the first note may be the only one");
   for (const o of sent) assert.deepEqual(Object.keys(o).filter((k) => /id|name|user|wallet|address/i.test(k)), []);
   assert.equal(device("Mozilla/5.0 (X11; Linux x86_64; Quest 3S) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/38.0.0 Chrome/138.0 VR Safari/537.36"), "Quest 3S, OculusBrowser 38.0.0");
@@ -917,10 +1251,83 @@ test("vr: a scene made ready before you stand in it: one of each kind of thing, 
   assert.equal(pieces({ traverse: (fn) => list.forEach(fn) }).length, 5);
 });
 
-test("vr: VR carried over from the page before runs the next one from its first frame", () => {
-  // (offered as the page's 3D is made, before it asks for a frame: nothing may wait first)
-  const src = read("js/vr/boot.js"), offer = src.slice(src.indexOf("export async function offer"));
-  assert.ok(offer.indexOf("if (kept()) installFrames();") > 0 && offer.indexOf("if (kept()) installFrames();") < offer.indexOf("await"));
+/** js/vr/boot.js on a page of its own, with a clock to turn: code is how long VR's own takes to come (ms; null: it fails). */
+function vrPage({ was = "1", code = 0, refuse = false, fails = false } = {}) {
+  let now = 0;
+  const did = [], timers = [], keep = { "send.vr.on": was }, step = async (ms) => {
+    for (const end = now + ms; now < end; ) {
+      now += 50;
+      for (const t of timers.splice(0)) t.at <= now ? t.fn() : timers.push(t);
+      for (let i = 0; i < 12; i++) await null;
+    }
+  };
+  const later = (fn, ms = 0) => timers.push({ at: now + ms, fn });
+  const session = { end: async () => did.push("given back") }, live = { on: false };
+  const mod = { live: () => live.on, warm() {}, begin: async (_, { carried }) => { if (fails) throw new Error("no picture"); did.push(carried ? "in, carried" : "in"), (live.on = true); } };
+  const el = () => ({ dataset: {}, set onclick(_) {}, addEventListener(k, fn) { this[k] = fn; }, remove() {}, append() {} }), made = [];
+  const box = {
+    VP: { offer: "on" }, onPref() {}, installFrames: () => did.push("frames"), URL, Boolean, Promise, Error, Math, Set, Array, console: { warn() {} }, setTimeout: later, setInterval: () => 1, clearInterval() {}, performance: { now: () => now }, matchMedia: () => ({ matches: false }),
+    sessionStorage: { getItem: (k) => keep[k] ?? null, setItem: (k, v) => (keep[k] = v), removeItem: (k) => delete keep[k] }, location: { reload: () => did.push("reload") },
+    document: { querySelector: () => null, createElement: () => (made.push(el()), made.at(-1)), head: el(), body: el() },
+    navigator: { userAgent: "Quest 3 OculusBrowser/144", xr: { isSessionSupported: async () => true, addEventListener: (k, fn) => k === "sessiongranted" && (box.granted = fn), requestSession: async () => { did.push(`asked at ${now}`); if (refuse) throw new Error("not from a press"); return session; } } },
+    vrCode: () => new Promise((ok, no) => (code === null ? later(() => no(new Error("lost")), 50) : later(() => (did.push("code"), ok(mod)), code))), ui: async () => ({ toast: (t) => did.push(t) }),
+  };
+  box.window = box.globalThis = box;
+  const src = read("js/vr/boot.js").replace(/^import .*$/gm, "").replace(/^export /gm, "").replace('import("./session.js")', "vrCode()").replace('import("../ui.js")', "ui()");
+  const { vr, carry, offer } = runInNewContext(`${src}
+({ vr, carry, offer })`, box);
+  return { vr, carry, offer, did, live, step, box, keep, button: () => made.find((e) => e.click) };
+}
+
+test("vr: VR goes on from the page before: its code first, then the headset, while the browser still takes a yes", async () => {
+  // (the page is run by the headset's clock from its first frame: a game that asked the browser for one before would wait for it for good)
+  const p = vrPage({ code: 700 });
+  assert.deepEqual(p.did, ["frames"], "as the file loads, before any game asks");
+  assert.equal(vrPage({ was: null }).did.length, 0);
+  assert.equal(await p.carry(), false, "nobody said VR may go on");
+  p.box.SendyVR = 0;
+  const went = p.carry(), twice = p.carry();
+  await p.step(1000);
+  assert.deepEqual([await went, await twice], [true, false], "one yes, for one session");
+  assert.deepEqual(p.did.filter((d) => d !== "frames"), ["code", "asked at 700", "in, carried"], "no headset taken before there's something to show it");
+  p.live.on = false;
+  assert.equal(await p.carry(), false, "and not once more after VR is over");
+  assert.equal(p.did.filter((d) => /asked/.test(d)).length, 1);
+  // code that's slow: the headset is asked for while it can be, and given back if it stays that way
+  const slow = vrPage({ code: 6000 });
+  slow.box.SendyVR = 0, slow.carry();
+  await slow.step(7000);
+  assert.deepEqual(slow.did.filter((d) => d !== "frames"), ["asked at 4000", "code", "in, carried"]);
+  const never = vrPage({ code: 1e9 });
+  never.box.SendyVR = 0, never.carry();
+  await never.step(13000);
+  assert.deepEqual(never.did.filter((d) => d !== "frames"), ["asked at 4000", "given back", "VR didn't start. Press Enter VR to try again"]);
+  // the browser says no after all: no word of it, nobody asked on this page; the button says Continue
+  const no = vrPage({ refuse: true });
+  no.offer(), no.box.granted();
+  await no.step(500);
+  assert.deepEqual(no.did.filter((d) => d !== "frames"), ["code", "asked at 50"]);
+  assert.match(no.button().textContent, /Continue in VR/);
+  assert.equal(no.keep["send.vr.on"], "1");
+});
+
+test("vr: code that didn't load can't be had again on that page: no headset is taken, and the button loads it anew", async () => {
+  const p = vrPage({ code: null });
+  p.offer(), p.box.granted();
+  await p.step(500);
+  assert.match(p.button().textContent, /Reload for VR/);
+  assert.equal(p.button().disabled, false);
+  assert.equal(await p.vr.enter(), false);
+  assert.deepEqual(p.did.filter((d) => d !== "frames"), ["reload"]);
+  // one that starts and fails gives the headset back, and the next press is a new try
+  const q = vrPage({ was: null, fails: true });
+  q.offer();
+  await q.step(500);
+  q.button().click();
+  await q.step(100);
+  assert.deepEqual(q.did.filter((d) => d !== "frames"), ["code", "asked at 500", "given back", "VR didn't start. Press Enter VR to try again"]);
+  assert.match(q.button().textContent, /Enter VR/);
+  assert.match(read("js/vr/card.js"), /vr\.broke \? "🥽 Reload for VR"/);
 });
 
 test("vr: a headset with its own chip gets the lighter make of everything, on whichever page VR began", () => {

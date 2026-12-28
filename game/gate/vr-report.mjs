@@ -16,7 +16,7 @@ export function vrLine(o) {
   if (!o || typeof o !== "object" || typeof o.part !== "string" || !/^(start|early|end|dark|trouble)$/.test(o.part)) return null;
   const at = Object.entries(o.at && typeof o.at === "object" ? o.at : {}).filter(([k, v]) => /^[a-z ]{2,10}\d?$/.test(k) && Number.isFinite(v)).slice(0, 10).map(([k, v]) => `${k} ${num(v)}`);
   const bad = (Array.isArray(o.bad) ? o.bad : []).slice(0, 6).map((b) => word(b, 170)).filter(Boolean);
-  const bits = [`/${word(o.page, 20).replace(/[^a-z0-9-]/gi, "")}`, word(o.device, 60), word(o.chip, 60), word(o.size, 12), `${num(o.s, 86400)} s`, num(o.came) && `asked for ${num(o.came)}, drew ${num(o.drew)}`, at.length && `ms: ${at.join(", ")}`, num(o.frames) && `${num(o.frames)} pictures, ${num(o.fps, 500)} a second, longest ${num(o.worst, 600000)} ms`, num(o.room) && `the waiting room's longest ${num(o.room, 600000)} ms`, word(o.state, 60) && `surface: ${word(o.state, 60)}`, bad.length && `WRONG: ${bad.join(" | ")}`];
+  const bits = [`/${word(o.page, 20).replace(/[^a-z0-9-]/gi, "")}`, word(o.device, 60), word(o.chip, 60), word(o.size, 12), `${num(o.s, 86400)} s`, num(o.came) && `asked for ${num(o.came)}, drew ${num(o.drew)}`, at.length && `ms: ${at.join(", ")}`, num(o.frames) && `${num(o.frames)} pictures, ${num(o.fps, 500)} a second, longest ${num(o.worst, 600000)} ms`, num(o.draws) && `each: ${num(o.work, 600000)} ms of the page's own, ${num(o.draws)} draws, ${num(o.tris, 1e5)}k triangles (step ${num(o.step, 99)}, detail ${num(o.tier, 9)})`, num(o.room) && `the waiting room's longest ${num(o.room, 600000)} ms`, word(o.state, 60) && `surface: ${word(o.state, 60)}`, bad.length && `WRONG: ${bad.join(" | ")}`];
   return `vr ${o.part}: ${bits.filter(Boolean).join("; ")}`;
 }
 
