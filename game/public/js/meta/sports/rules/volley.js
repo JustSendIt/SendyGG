@@ -9,6 +9,7 @@
 // set the hitter the block isn't on, and spike away from the defence.
 import { A, B, C, G, aimLaunch, athlete, ball, ballStep, clamp, gauss, len, levelOf, lobTo, moveAthlete, pointP, r2, raceP, readInput, roster, seek, shown } from "../core.js";
 import { mulberry } from "./goalgame.js";
+import { near, size as speedOf } from "./hand.js";
 
 export const SPORT = {
   id: "volley", name: "Send Volley", emoji: "🏐", sizes: [1, 6], real: 6, minutes: 10, draws: false,
@@ -16,7 +17,7 @@ export const SPORT = {
   help: { A: "Spike (jump) · Serve (hold for a jump serve)", B: "Pass · Set", C: "Block", RUN: "Run" },
 };
 export const COURT = { L: 18, W: 9, net: 2.43, attack: 3, half: 9 };
-const BALL = { r: 0.105, g: G, drag: 0.025, rest: 0.6, grip: 0.6, roll: 2, stick: 1.5 }; // drag: 0.5 ρ Cd A / m for a 0.27 kg ball (it floats)
+export const BALL = { r: 0.105, g: G, drag: 0.025, rest: 0.6, grip: 0.6, roll: 2, stick: 1.5 }; // drag: 0.5 ρ Cd A / m for a 0.27 kg ball (it floats)
 const SPEC = { walk: 3.8, run: 6.6, accel: 10, decel: 12, turn: 14 };
 const TO = 15, REACH = 1.25, JUMP = 3.9;
 // rotation spots 1–6 as (across, deep) in a side's own frame: across +1 its left, deep from the net
@@ -33,7 +34,7 @@ export function create({ size = 6, level = "pro", sides = [[], []], seed = 1 } =
       S.ath.push(a);
       if (a.human) S.humans.push({ key: a.key, side: s, ath: a.i, pk: 0, own: false });
     }
-  for (const h of S.humans) h.own = S.humans.filter((x) => x.side === h.side).length > 1;
+  for (const h of S.humans) h.own = h.mates = S.humans.filter((x) => x.side === h.side).length > 1;
   setUp(S);
   return S;
 }
@@ -66,30 +67,36 @@ function setUp(S) {
 }
 
 // --- touches ------------------------------------------------------------------------------------------------------
-function send(S, a, tx, ty, tz, T, kind) {
-  const b = S.ball;
-  // over the net: slow it (a higher arc) until it clears the tape
-  if (b.z * tz < 0 && kind !== "shank")
+/** From b to there in T s, through the air as it really slows. Over the net: slower (a higher arc) until it clears the tape. */
+function arc(b, tx, ty, tz, T, over = true) {
+  if (b.z * tz < 0 && over)
     for (let k = 0; k < 30; k++) {
       const [, vy0, vz0] = lobTo(b.x, b.y, b.z, tx, ty, tz, T, G), tn = -b.z / vz0;
       if (b.y + vy0 * tn - 0.5 * G * tn * tn > COURT.net + 0.3) break;
       T += 0.05;
     }
-  const [vx, vy, vz] = aimLaunch(b, tx, ty, tz, T, BALL); // through the air as it really slows
-  Object.assign(b, { vx, vy, vz });
+  return aimLaunch(b, tx, ty, tz, T, BALL);
+}
+const send = (S, a, tx, ty, tz, T, kind) => gone(S, a, arc(S.ball, tx, ty, tz, T, kind !== "shank"), kind);
+/** Touched: it leaves `a` at v. */
+function gone(S, a, [vx, vy, vz], kind, hand = false) {
+  Object.assign(S.ball, { vx, vy, vz });
   if (S.touchSide !== a.side) (S.touchSide = a.side), (S.touches = 0);
   S.touches++;
   S.lastBy = a.i;
   a.act = 0.4;
   a.anim = kind === "spike" || kind === "jumpserve" ? 7 : kind === "set" ? 9 : 2;
   S.plan = null;
-  S.events.push({ e: kind, by: a.i, n: S.touches });
+  S.events.push({ e: kind, by: a.i, n: S.touches, ...(hand ? { hand } : {}) });
 }
 function serve(S, a, power, aimX) {
   const f = facing(a.side), lv = a.lvl, jump = power > 0.75;
   const tx = clamp(aimX, -1, 1) * 3.6 + gauss(S.rnd) * lv.aim * 3, tz = f * (3 + S.rnd() * 4.5) + gauss(S.rnd) * lv.aim * 3;
   S.ball.y = jump ? 3.1 : 2.2;
   send(S, a, tx, BALL.r, tz, jump ? 0.85 + S.rnd() * 0.1 : 1.35, jump ? "jumpserve" : "serve");
+  served(S, a);
+}
+function served(S, a) {
   S.ph = "rally";
   S.touchSide = a.side;
   S.touches = 0; // a serve isn't one of the three
@@ -129,6 +136,46 @@ function hitterFor(S, a) {
   return { x, z: -f * 1.1 };
 }
 
+// --- by hand (VR: sports/hands.js) --------------------------------------------------------------------------------------
+const across = (b, v, z) => clamp(b[0] + (v[0] / Math.max(1.5, Math.abs(v[2]))) * Math.abs(z - b[2]) * 0.6, -6.5, 6.5);
+/**
+ * The ball at `b` met by your hands going `v`, your side having touched it `n` times: the first is a pass up to the setter,
+ * the second a set to the hitter on the side you push it to, the third (or any hard swing forward) goes over: spiked if it's
+ * up high, as deep as the swing was flat; else lobbed as deep as it was pushed. { v, kind }.
+ */
+export function offHands(b, v, side, n, players) {
+  const f = facing(side), at = { x: b[0], y: b[1], z: b[2] }, fwd = v[2] * f, high = b[1] > 2.25 && Math.abs(b[2]) < 5, hard = fwd > 3.2;
+  if (n >= 2 || players === 1 || hard) {
+    if (high && hard) {
+      const down = Math.atan2(-v[1], fwd), z = f * clamp(8.4 - 6.4 * clamp(down / 0.95, -0.5, 1), 2, 11.6), x = across(b, v, z);
+      return { v: arc(at, x, BALL.r, z, clamp(Math.hypot(x - b[0], z - b[2]) / (7 + fwd * 1.7), 0.4, 0.9)), kind: "spike" };
+    }
+    const z = f * clamp(2.6 + speedOf(v) * 0.95, 3, 10.6);
+    return { v: arc(at, across(b, v, z), BALL.r, z, 1.2), kind: "over" };
+  }
+  if (n === 1) return { v: arc(at, (Math.abs(v[0]) > 0.5 ? Math.sign(v[0]) : b[0] > 0 ? -1 : 1) * 3, 2.5, -f * 1.2, 1.2), kind: "set" };
+  return { v: arc(at, clamp(-f * 0.8 + v[0] * 0.5, -4, 4), 2.6, -f * clamp(1.7 - fwd * 0.4, 0.8, 5), 1.25 + clamp((v[1] - 1.5) * 0.08, 0, 0.3)), kind: "pass" };
+}
+/** A serve struck out of the air at `b` by a hand going `v`: the harder the flatter, the faster and the deeper (past 11 m/s it's long). */
+export function offServe(b, v, side) {
+  const f = facing(side), fwd = v[2] * f, z = f * clamp(1.6 + fwd * 0.72, 2.4, 11.5);
+  if (fwd < 1.2) return null;
+  return { v: arc({ x: b[0], y: b[1], z: b[2] }, across(b, v, z), BALL.r, z, clamp(1.65 - fwd * 0.075, 0.85, 1.5)), kind: b[1] > 2.6 && fwd > 7 ? "jumpserve" : "serve" };
+}
+function byHand(S, a, m) {
+  const put = () => Object.assign(S.ball, { x: m.b[0], y: m.b[1], z: m.b[2] });
+  if (m.s === "serve") {
+    const out = S.ph === "serve" && serverOf(S) === a && Math.hypot(m.b[0] - a.x, m.b[2] - a.z) < 3 ? offServe(m.b, m.v, a.side) : null;
+    if (out) put(), gone(S, a, out.v, out.kind, true), served(S, a);
+    return;
+  }
+  if (m.s !== "touch" || S.ph !== "rally" || (a.i === S.lastBy && S.touchSide === a.side && S.touches > 0) || m.b[2] * facing(a.side) > 0.35 || (S.served && S.touchSide === a.side) || !near(a, S.ball, m.b, 1.9, 2.8)) return;
+  const n = S.touchSide === a.side ? S.touches : 0, out = offHands(m.b, m.v, a.side, n, S.size);
+  put(), gone(S, a, out.v, out.kind, true);
+  a.press = null;
+}
+const handy = (S, a) => S.humans.some((h) => h.hv && h.ath === a.i);
+
 // --- people -------------------------------------------------------------------------------------------------------
 /** Who on `side` goes for the coming ball: nearest to where it'll be at reach, never the last toucher twice. */
 function toucher(S, side) {
@@ -137,7 +184,7 @@ function toucher(S, side) {
   let best = null, bd = Infinity;
   for (const a of S.ath) {
     if (a.side !== side || (a.i === S.lastBy && S.touchSide === side)) continue;
-    const d = len(a.x - p.x, a.z - p.z);
+    const d = len(a.x - p.x, a.z - p.z) * (handy(S, a) ? 0.5 : 1); // (who plays by hand gets more of them)
     if (d < bd) (bd = d), (best = a);
   }
   return best ? { a: best, p } : null;
@@ -150,6 +197,8 @@ function landingAt(b, y) {
 }
 const canTouch = (S, a) => S.ph === "rally" && !(a.i === S.lastBy && S.touchSide === a.side && S.touches > 0) && len(S.ball.x - a.x, S.ball.z - a.z) < REACH && S.ball.y < 2.5 + a.y && S.ball.y > 0.2 && S.ball.z * facing(a.side) < 0.3 && !(S.served && S.touchSide === a.side);
 function humanStep(S, h, raw, dt) {
+  h.hv = raw?.hv ?? 0;
+  h.own = h.mates || h.hv > 0; // (by hand you're one player, never whoever is next to touch it)
   // an only human plays whoever touches next
   if (!h.own && S.ph === "rally") {
     const t = toucher(S, h.side);
@@ -158,17 +207,19 @@ function humanStep(S, h, raw, dt) {
   const a = S.ath[h.ath], inp = readInput(h, raw, dt);
   a.wish = [inp.x, inp.z];
   a.run = inp.run;
+  if (raw?.m) byHand(S, a, raw.m);
   if (S.ph === "serve") {
     if (serverOf(S) !== a) return;
     a.wish = [inp.x * 0.4, 0];
     S.waitT += dt;
-    if (inp.up & A || S.waitT > 9) serve(S, a, inp.up & A ? inp.held[A] / 0.9 : 0.4, inp.x);
+    if (inp.up & A || S.waitT > (h.hv ? 25 : 9)) serve(S, a, inp.up & A ? inp.held[A] / 0.9 : 0.4, inp.x);
     return;
   }
   if (S.ph !== "rally") return;
   if (inp.down & (A | C) && a.y <= 0.01) (a.vy = JUMP), (a.anim = inp.down & C ? 8 : 7), (a.act = 0.7), (a.press = inp.down & A ? "spike" : "block"), (a.aim = inp.x);
   if (inp.down & B) (a.press = "set"), (a.pressT = 0.4);
   a.pressT = Math.max(0, (a.pressT ?? 0) - dt);
+  if (h.hv) return handStep(S, h, a, inp, Boolean(raw.c));
   if (canTouch(S, a)) {
     if (a.press === "spike" && a.y > 0.2) play(S, a, "spike", a.aim * 4, 1);
     else if (a.press === "set" && a.pressT > 0) play(S, a, "auto", inp.x !== 0 ? inp.x * 4 : null, 1);
@@ -180,6 +231,16 @@ function humanStep(S, h, raw, dt) {
     const t = toucher(S, a.side);
     if (t && t.a === a) a.wish = seek(a, t.p.x, t.p.z, 1.2);
   }
+}
+/** By hand: your feet take you behind the ball (or back to your spot) while you don't steer, and off the floor for a set with your arm up. */
+function handStep(S, h, a, inp, up) {
+  const t = toucher(S, a.side), f = facing(a.side), b = S.ball, n = S.touchSide === a.side ? S.touches : 0;
+  if (t?.a !== a) return void (len(inp.x, inp.z) < 0.1 && (a.wish = seek(a, ...spotOf(S, a), 1.2)));
+  const third = n >= 2 && Math.abs(t.p.z) < COURT.attack + 0.8, p = (third && landingAt(b, 2.5)) || t.p;
+  if (up && third && a.y <= 0.01 && b.vy < 0 && b.y < 3.9 && b.y > 2.5 && len(b.x - a.x, b.z - a.z) < 2) (a.vy = JUMP), (a.anim = 7), (a.act = 0.7);
+  if (len(inp.x, inp.z) > 0.1) return;
+  a.wish = seek(a, p.x - f * 0.12 * (h.hv === 2 ? -1 : 1), p.z - f * (third ? 0.55 : 0.4), 0.8);
+  a.run = len(p.x - a.x, p.z - a.z) > 1.2;
 }
 function npcStep(S, a, dt) {
   const lv = a.lvl, b = S.ball;
@@ -308,7 +369,7 @@ function pointTo(S, w, why) {
 export function snap(S) {
   const a = [];
   for (const p of S.ath) a.push(r2(p.x), r2(p.z), r2(p.ry), p.anim | 0, r2(p.y));
-  return { ph: S.ph, sc: S.score, srv: S.srv, n: S.touches, a, b: [r2(S.ball.x), r2(S.ball.y), r2(S.ball.z)], h: Object.fromEntries(S.humans.map((h) => [h.key, h.ath])) };
+  return { ph: S.ph, sc: S.score, srv: S.srv, n: S.touches, ts: S.touchSide, lb: S.lastBy, a, b: [r2(S.ball.x), r2(S.ball.y), r2(S.ball.z)], h: Object.fromEntries(S.humans.map((h) => [h.key, h.ath])) };
 }
 export function result(S) {
   return { over: S.over, winner: S.winner, score: [...S.score], line: `${S.score[0]}–${S.score[1]}` };

@@ -327,7 +327,7 @@ export function createSportsView(meta) {
       D.ballShadow.position.set(wb.x, floor, wb.z);
       D.ballShadow.scale.setScalar(Math.max(R, 0.05) * (1.3 + Math.max(0, by) * 0.12));
       D.ballShadow.visible = D.ballMesh.visible = !(D.sport === "putt" && b.balls);
-      if (D.marks) D.marks.update(camera, t, D.me >= 0 && D.me < n && !SEE.eyes ? D.feet ?? null : null, D.tap?.i === D.me ? tapK : 0, D.ballAt.copy(D.ballMesh.position), floor, D.mate >= 0 && D.mate < n && D.mate !== D.me ? D.mateFeet ?? null : null, Boolean(b.pf), meta.full && behind(D, camera));
+      if (D.marks) D.marks.update(SEE.eyes && SEE.cam ? SEE.cam : camera, t, D.me >= 0 && D.me < n && !SEE.eyes ? D.feet ?? null : null, D.tap?.i === D.me ? tapK : 0, D.ballAt.copy(D.ballMesh.position), floor, D.mate >= 0 && D.mate < n && D.mate !== D.me ? D.mateFeet ?? null : null, Boolean(b.pf), meta.full && behind(D, camera));
       if (D.pins && b.pins) setPins(D, a, b, k, dt);
       if (D.aimLine) aimAt(D, b);
       if (D.balls && b.balls) setBalls(D, b.balls);
@@ -547,12 +547,12 @@ export function createSportsView(meta) {
   }
   /** The ball is yours to say (sports/hands.js): fn(the two snapshots drawn, dt, where they have it) → [x, y, z] in the field, or null. */
   const mine = (id, fn) => void (hers.set(id, fn), shown.get(id) && (shown.get(id).mine = fn));
-  /** The match as it's drawn: { s (the snapshot), t (the server's time, once it tells it), b (its ball), v (how that goes, m/s) }, or null. */
+  /** The match as it's drawn: { s (the snapshot), t (the server's time, once it tells it), b (its ball), v (how that goes, m/s), seen (the ball in the world, in whoever's hands), go(i) (how fast athlete i goes: { vx, vz }) }, or null. */
   function drawn(id) {
     const D = shown.get(id), f = D?.pair;
     if (!f || !D.at || D.replay) return null;
     const { a, b, k } = f, T = a.vr && b.vr ? b.vr.t - a.vr.t : 0, h = T > 0.001 ? T : 1 / 30;
-    return { s: b, t: b.vr ? (a.vr ? a.vr.t + T * k : b.vr.t) : null, b: D.at, v: b.b.map((c, i) => (c - a.b[i]) / h) };
+    return { s: b, t: b.vr ? (a.vr ? a.vr.t + T * k : b.vr.t) : null, b: D.at, seen: D.ballAt ?? null, v: b.b.map((c, i) => (c - a.b[i]) / h), go: (i) => ({ vx: (b.a[i * 5] - a.a[i * 5]) / h, vz: (b.a[i * 5 + 1] - a.a[i * 5 + 1]) / h }) };
   }
   return { show, hide, push, mine, drawn, update, camFor, athleteAt, drawnAt, ballAt, you, replay, stopReplay, replaying, tap, shown, athletes, dispose: () => (scene.remove(root), athletes.dispose()) };
 }

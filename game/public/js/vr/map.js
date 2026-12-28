@@ -85,6 +85,13 @@ export const LAYOUTS = {
 // (byHand: what a sport your own arms play is told as, from your own eyes: sports/hands.js)
 LAYOUTS.racket = { ...LAYOUTS.bat, byHand: { arm: "Swing at the ball. To serve: squeeze, toss it up, hit it", LS: "Move", RG: "Run", Y: "Ready" } };
 LAYOUTS.plate = { ...LAYOUTS.bat, byHand: { arm: "Swing your bat. To pitch: squeeze, throw, let go", LS: "Run", RG: "Run", Y: "Ready" } };
+// (handPads: a ball's held with the triggers and the grips, so nothing else hangs on them; the stick pressed in runs)
+const free = { RT: null, RG: null, LT: null, LG: null, L3: 5 };
+LAYOUTS.court = { ...LAYOUTS.sport, handPads: free, byHand: { arm: "Squeeze to hold the ball, throw, let go. Both hands up: jump", LS: "Move (press it to run)", A: "Shoot (hold), or steal", X: "Pass, or the next player", B: "Spin, or jump", Y: "Ready" } };
+LAYOUTS.net = { ...LAYOUTS.bat, handPads: free, byHand: { arm: "Meet the ball with your hands. To serve: squeeze, toss it up, hit it", LS: "Move (press it to run)", A: "Jump", B: "Jump to block", Y: "Ready" } };
+LAYOUTS.gridiron = { ...LAYOUTS.sport, handPads: free, byHand: { arm: "Squeeze for the snap, throw, let go. Defending: grab the carrier", LS: "Move (press it to run)", A: "Snap, throw, juke, dive", X: "Next play, receiver or player", B: "Stiff arm", Y: "Ready" } };
+LAYOUTS.ice = { ...LAYOUTS.sport, handPads: free, byHand: { arm: "Swing your stick to pass or shoot. Push your other hand: a check", LS: "Skate (press it to go hard)", X: "Call for it, or the next player", B: "Body check", Y: "Ready" } };
+LAYOUTS.pitch = { ...LAYOUTS.soccer, handPads: free, byHand: { arm: "Swing an arm low: your leg kicks. Throw-ins: squeeze, throw, let go", LS: "Move (press it to sprint)", A: "Call for it, or the next player", X: "Slide tackle", R3: "The next camera" } };
 const less = (say, k, more) => ({ ...Object.fromEntries(Object.entries(say).filter(([n]) => n !== k)), ...more });
 LAYOUTS.arena = { ...LAYOUTS.guns, L3: FACE.L3, R3: FACE.R3, say: less(less(LAYOUTS.guns.say, "L3"), "R3") };
 LAYOUTS.land = { ...LAYOUTS.fight, L3: null, say: less(LAYOUTS.fight.say, "L3") };
@@ -103,7 +110,7 @@ export function layoutOf(name, { hand = "right", arms = "on", view = null } = {}
   if (swap) to = { ...to, RG: L.LG, LG: L.RG, say: { ...L.say, RG: L.say.LG, LG: L.say.RG } };
   if (still === "pull") to = { ...to, arms: null, say: { LS: "Climb", ...less(less(L.say, "grips"), "LS") } };
   else if (still) to = { ...to, arms: null, say: Object.fromEntries(Object.entries(to.say).map(([k, v]) => [k, v.replace(/ \(or swing your arm\)$/, "")])) };
-  if (own) to = { ...to, say: L.byHand };
+  if (own) to = { ...to, ...L.handPads, say: L.byHand };
   made.set(key, to);
   return to;
 }
@@ -112,8 +119,8 @@ export const HELD = new Set(["board", "climb"]);
 /** A game's own page → its layout (the sports by their page's name). */
 export const PAGE_LAYOUT = {
   golf: "golf", racing: "race", skiing: "snow", surfing: "wave", climbing: "wall", tournaments: "menu",
-  tennis: "racket", baseball: "plate", volleyball: "bat", soccer: "soccer", bowling: "bowl", minigolf: "putt", putting: "putt",
-  basketball: "sport", football: "sport", hockey: "sport",
+  tennis: "racket", baseball: "plate", volleyball: "net", soccer: "pitch", bowling: "bowl", minigolf: "putt", putting: "putt",
+  basketball: "court", football: "gridiron", hockey: "ice",
 };
 /** The Universe's modes (meta/bindings.js ids) → their layout. */
 export const MODE_LAYOUT = {

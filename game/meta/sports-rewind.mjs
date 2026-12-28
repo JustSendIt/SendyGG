@@ -99,7 +99,7 @@ const triple = (a, lo, hi) => {
  */
 export function handOf(m) {
   if (!isObj(m) || (m.hv !== 1 && m.hv !== 2)) return null;
-  const at = Number.isFinite(m.at) ? m.at : null, out = { hv: m.hv, at }; // (none yet: its first word, before it has been told the time)
+  const at = Number.isFinite(m.at) ? m.at : null, out = { hv: m.hv, at, ...(m.c === 1 ? { c: 1 } : {}) }; // (none yet: its first word, before it has been told the time)
   if (at !== null && isObj(m.m) && typeof m.m.s === "string" && Number.isInteger(m.m.n)) {
     const b = triple(m.m.b, POINT.min, POINT.max), v = triple(m.m.v, -60, 60);
     if (b && v) out.m = { n: m.m.n, at: Number.isFinite(m.m.at) ? Math.min(m.m.at, at) : at, s: m.m.s.slice(0, 12), b, v, w: num(m.m.w, -40, 40) ?? 0 };

@@ -413,7 +413,7 @@ el.board.setAttribute("role", "group");
 /** Football in a play: the call that's running, and (your quarterback in the pocket) your target and how to change it. */
 function callChip(s) {
   const mine = mySide(), on = s.o === mine, tg = s.tg?.[String(S.you)], g = glyphs();
-  const t = s.ph === "play" && on && tg !== undefined && s.held >= 0 && s.h?.[String(S.you)] === s.held ? `🎯 ${S.live.roster[tg]?.name ?? "Receiver"} · ${g.B}: next receiver · ${g.A}: throw` : s.ph === "play" && s.call ? `${on ? "🏈" : "🛡️"} ${on ? s.call : s.dc || "Defense"}` : "";
+  const t = s.ph === "play" && on && tg !== undefined && s.held >= 0 && s.h?.[String(S.you)] === s.held && !byHand() ? `🎯 ${S.live.roster[tg]?.name ?? "Receiver"} · ${g.B}: next receiver · ${g.A}: throw` : s.ph === "play" && s.call ? `${on ? "🏈" : "🛡️"} ${on ? s.call : s.dc || "Defense"}` : "";
   el.call.textContent = t;
   el.call.hidden = !t;
 }
@@ -729,7 +729,7 @@ let hudKey = "";
 function hud() {
   if (S.room?.phase !== "live") return;
   const c = S.calls?.c, canCall = Boolean(c && S.calls.mine && (c.open || c.any));
-  const arm = byHand() ? createHands.say(SPORT, S.snap, S.idx, mySide()) : null;
+  const arm = byHand() ? createHands.say(SPORT, S.snap, S.idx, mySide(), sideOf) : null;
   const a = arm != null ? { A: NONE, B: NONE, C: NONE, RUN: NONE } : actions(), key = (arm ?? "") + S.input + JSON.stringify(a) + canCall;
   if (key === hudKey) return;
   hudKey = key;
@@ -1129,7 +1129,10 @@ function input() {
     // (bowling: a tap never bowls, the meter must be held)
     if (SPORT === "bowling" && ha < R.METER.min && bowlReady()) (G.said = `Hold ${glyphs().A} to fill the meter, let go in the band`), (G.saidAt = performance.now());
   }
-  if (hands?.on) (k &= ~hands.mask), (ha = undefined), (G.down = 0); // (what your own arms do is no button's)
+  if (hands?.on) {
+    k = hands.keys(k, l); // (what your own arms do is no button's)
+    if (hands.mask & A) (ha = undefined), (G.down = 0);
+  }
   if (steer) return { x: steer.x, z: steer.z, k, ...(ha != null ? { ha } : {}) };
   // the stick turned from the camera's view into the field's frame
   camera.getWorldDirection(look);
@@ -1183,10 +1186,11 @@ SEE.page = {
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), FOCUS = new THREE.Vector3();
 /** Played by hand, in VR (hands.js): made with the match's first picture of your hands. */
 let hands = null;
-SEE.page.hands = createHands.plays(SPORT) ? (dt, main, off) => {
+const sideOf = (i) => S.live?.roster[i]?.side ?? -1;
+SEE.page.hands = createHands.plays(SPORT) ? (dt, main, off, head) => {
   if (!view || !S.live || S.over) return;
-  hands ??= createHands({ sport: SPORT, rules: R, field: FIELD, F, view, snd, base: () => (SPORT === "bowling" ? DECK_Y : 0.04), idx: () => S.idx, you: () => String(S.you), side: mySide, flush: () => S.room?.phase === "live" && sendInput() });
-  hands.step(dt, main, off);
+  hands ??= createHands({ sport: SPORT, rules: R, field: FIELD, F, view, snd, base: () => (SPORT === "bowling" ? DECK_Y : 0.04), idx: () => S.idx, you: () => String(S.you), side: mySide, sideOf, keeper: (i) => Boolean(S.live?.roster[i]?.gk), size: () => S.live?.size ?? Math.ceil((S.live?.roster.length ?? 2) / 2), flush: () => S.room?.phase === "live" && sendInput() });
+  hands.step(dt, main, off, head);
 } : null;
 /** Your arms play this match (or will, once it's on). */
 const byHand = () => Boolean(SEE.on && SEE.arms && SEE.page.hands);

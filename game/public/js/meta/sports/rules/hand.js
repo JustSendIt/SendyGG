@@ -1,7 +1,7 @@
 // The sports played by hand (VR: sports/hands.js), pure: what a ball does off something you swing. The page works it out
 // as your racket meets the ball it draws, and shows it at once; the server (meta/sports-rewind.mjs) checks it against the
 // ball it had at that moment and plays on from there with the very same rules. All in a field's frame, meters and seconds.
-import { clamp } from "../core.js";
+import { clamp, wrapPi } from "../core.js";
 
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const size = (a) => Math.hypot(a[0], a[1], a[2]);
@@ -33,6 +33,17 @@ export function nearRod(a, b, p, q) {
   const at = clamp((uw * k + wo) / ww, 0, 1);
   if (uu > 1e-9) k = clamp((uw * at - uo) / uu, 0, 1);
   return { d: Math.hypot(...o.map((c, i) => c + u[i] * k - w[i] * at)), at, k };
+}
+
+/** Of `list` ({ x, z }), the one a throw out of `b` at `v` points nearest to, within `most` rad: { to, d (m), off (rad, the throw's way less theirs) }, or null. */
+export function toward(b, v, list, most) {
+  const way = Math.atan2(v[0], v[2]);
+  let best = null;
+  for (const to of list) {
+    const dx = to.x - b[0], dz = to.z - b[2], d = Math.hypot(dx, dz), off = wrapPi(way - Math.atan2(dx, dz));
+    if (d > 0.8 && Math.abs(off) < most && (!best || Math.abs(off) + d * 0.004 < Math.abs(best.off) + best.d * 0.004)) best = { to, d, off };
+  }
+  return best;
 }
 
 /** The ball a move says it hit is about where this server's was, and near enough to whoever hit it. */

@@ -716,7 +716,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
       // (by hand, in VR: a move waits for the tick that plays it, whatever comes after it)
       const H = (M.hands ??= { back: createRewind(M.S, { random }), moves: {} }), move = hand.m && hand.m.n > (H.moves[key] ?? 0) ? hand.m : null;
       if (move) H.moves[key] = move.n;
-      Object.assign(M.inputs[key], { hv: hand.hv }, move ?? was ? { m: move ?? was } : null);
+      Object.assign(M.inputs[key], { hv: hand.hv, ...(hand.c ? { c: 1 } : {}) }, move ?? was ? { m: move ?? was } : null);
       if (hand.at !== null) H.back.lag(hand.at);
       return;
     }

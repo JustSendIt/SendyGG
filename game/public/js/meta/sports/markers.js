@@ -124,7 +124,7 @@ export function createMarkers(parent, sport = "soccer", { soft = false, r: ballR
       const p = Math.max(look.at[0] * 1.15, d * look.at[1] * 0.82);
       pool.position.set(ball.x, floor + 0.015, ball.z);
       pool.scale.set(p, 1, p);
-      beam.visible = ball.y - floor > (soft ? 2.3 : 0.9); // (on its own page a ball held or bounced needs none)
+      beam.visible = ball.y - floor > (soft ? 2.3 : 0.9) && Math.hypot(camera.position.x - ball.x, camera.position.z - ball.z) > 3; // (on its own page a ball held or bounced needs none; nor one over your own head)
       beam.position.set(ball.x, floor + 0.01, ball.z);
       beam.scale.set(1 + d * 0.02, Math.max(0.01, ball.y - floor - 0.1), 1 + d * 0.02);
     },

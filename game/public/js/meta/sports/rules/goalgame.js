@@ -21,6 +21,7 @@
 // NPCs think every `react` s at their level: carry, pass, shoot, chase, mark, keep.
 import { A, B, C, SWITCH, THRU, aimLaunch, athlete, ball, ballStep, clamp, face, goalOdds, goalRates, intercept, len, levelOf, lobTo, moveAthlete, nearest, powerOf, r2, readInput, roster, seek, separate, shown, wrapPi } from "../core.js";
 import { mulberry } from "../../../helpers.js";
+import { size as speedOf, toward } from "./hand.js";
 
 /** The rest of a goal sport's rules: `cfg` (soccer.js, hockey.js). */
 // A team's game plan (the call card at kick-off and at the break; game/meta/sports.mjs sends each side its own): the
@@ -165,13 +166,13 @@ export function goalGame(cfg) {
       S.events.push({ e: "won", side: a.side, by: a.i });
       // an only human on the side takes over the mate who won it
       const hs = S.humans.filter((h) => h.side === a.side);
-      if (hs.length === 1 && !a.human && a.role !== "gk") hs[0].ath = a.i;
+      if (hs.length === 1 && !hs[0].hv && !a.human && a.role !== "gk") hs[0].ath = a.i; // (by hand you stay who you are)
       if (pro) onTurnover(S, a);
     }
     if (pro) {
       (a.st = 0.5), (a.bry = null);
       const hs = S.humans.filter((h) => h.side === a.side);
-      if (hs.length === 1 && a.role !== "gk" && hs[0].ath !== a.i) hs[0].ath = a.i; // (a mate's pass that went to another: you're them)
+      if (hs.length === 1 && !hs[0].hv && a.role !== "gk" && hs[0].ath !== a.i) hs[0].ath = a.i; // (a mate's pass that went to another: you're them)
       for (const h of S.humans) if (h.ath !== a.i) (h.catch = 0), (h.buf = null);
     }
   }
@@ -320,13 +321,13 @@ export function goalGame(cfg) {
   /** You go with the ball: the mate it's played to is yours now, and comes to it by themself till it's theirs (catch). */
   function goWith(S, a, to) {
     const hs = S.humans.filter((h) => h.side === a.side), h = hs.find((x) => x.ath === a.i) ?? (hs.length === 1 ? hs[0] : null);
-    if (!h || to.role === "gk" || hs.some((x) => x !== h && x.ath === to.i)) return;
+    if (!h || h.hv || to.role === "gk" || hs.some((x) => x !== h && x.ath === to.i)) return;
     (h.ath = to.i), (h.catch = 3), (h.buf = null), (h.steer = null);
   }
   /** The other side has it: an only person there is the defender best placed, if theirs is well out of it. */
   function onTurnover(S, a) {
     const hs = S.humans.filter((h) => h.side !== a.side);
-    if (hs.length !== 1) return;
+    if (hs.length !== 1 || hs[0].hv) return;
     const d = dirOf(S, a.side), far = (o) => len(o.x - a.x, o.z - a.z) + ((o.z - a.z) * d < -1 ? 6 : 0); // (goal-side of them is worth six metres)
     const best = S.ath.filter((o) => o.side !== a.side && o.role !== "gk").sort((p, q) => far(p) - far(q))[0];
     if (best && far(S.ath[hs[0].ath]) > far(best) + 5) (hs[0].ath = best.i), S.events.push({ e: "switch", to: best.i });
@@ -487,6 +488,7 @@ export function goalGame(cfg) {
   }
   /** A ball in the air by someone's head: at goal from near it, clear from their own box, on to a mate. */
   function header(S, a, b) {
+    if (S.humans.some((h) => h.hv && h.ath === a.i)) return false; // (your own head does it: byHand)
     if (b.y < 1.15 || b.y > 2.45 || a.role === "gk" || a.cool > 0 || len(b.x - a.x, b.z - a.z) > 0.95) return false;
     const h = S.humans.find((x) => x.ath === a.i), d = dirOf(S, a.side), dg = goalDist(S, a), own = len(a.x, a.z + goalZ(S, a.side));
     if (h) {
@@ -522,11 +524,119 @@ export function goalGame(cfg) {
     return n < off ? [r.x + (dx / n) * off, r.z + (dz / n) * off] : [x, z];
   }
 
+  // --- by hand (VR: sports/hands.js) --------------------------------------------------------------------------------
+  /** The goal somebody attacks, their side's way being `d` (dirOf), on a field `F`: what offStroke aims at. */
+  const mouth = (F, d) => ({ z: d * F.goalZ, w: F.goalW, h: F.goalH });
+  /**
+   * The ball at `b` struck by your stick's blade, or by a leg that swings as your arm does, going `v`: hard and at the
+   * goal `g` (mouth) it's a shot, as fast as the swing, as high as it rises, where on the line it points (a third of what's
+   * wide of the post stays wide); else it's a pass to the mate ({ x, z, vx, vz }) it points at, through the air when it's swung up;
+   * else it just goes that way. { v, to, shot, lob }.
+   */
+  function offStroke(b, v, mates, g) {
+    const H = cfg.hand, at = { x: b[0], y: b[1], z: b[2] }, s = speedOf(v), flat = Math.hypot(v[0], v[2]) || 1e-6, rise = Math.atan2(v[1], flat);
+    const gz = g.z - b[2], onto = v[2] * gz > 0 ? b[0] + (v[0] / v[2]) * gz : null, in_ = g.w / 2 - 0.25, near = onto === null ? 0 : clamp(onto, -in_, in_);
+    const wide = onto === null ? 9 : Math.abs(wrapPi(Math.atan2(v[0], v[2]) - Math.atan2(near - b[0], gz))), far = len(near - b[0], gz);
+    const speed = clamp(H.base + s * H.k, cfg.pass[0], cfg.shot[1] * 1.05);
+    if (s >= H.shot && wide < 0.32 && far < H.far) {
+      const x = near + (onto - near) * 0.33, y = clamp(g.h * (0.12 + 1.35 * Math.max(0, rise)), cfg.ball.r, g.h * 2);
+      return { v: aimLaunch(at, x, y, g.z, len(x - b[0], gz) / speed, cfg.ball), to: null, shot: true };
+    }
+    const to = toward(b, v, mates, 0.55)?.to;
+    if (!to) return { v: [(v[0] / flat) * speed * 0.8, cfg.lob ? clamp(v[1] * 2, 0, 9) : clamp(v[1] * 0.4, 0, 2), (v[2] / flat) * speed * 0.8], to: null };
+    const lead = clamp(len(to.x - b[0], to.z - b[2]) / 14, 0.2, 1.4), tx = to.x + (to.vx ?? 0) * lead, tz = to.z + (to.vz ?? 0) * lead, d = len(tx - b[0], tz - b[2]) || 1;
+    if (cfg.lob && rise > 0.6) return { v: lobTo(b[0], b[1], b[2], tx, cfg.ball.r, tz, clamp(d / 13, 0.7, 2.2), cfg.ball.g), to, lob: true };
+    const sp = Math.max(clamp(cfg.pass[0] + d * cfg.pass[2], cfg.pass[0], cfg.pass[1]), Math.min(speed, cfg.pass[1]) * 0.7);
+    return { v: [((tx - b[0]) / d) * sp, 0, ((tz - b[2]) / d) * sp], to };
+  }
+  /** A throw-in out of your hands: to the mate it's thrown at. */
+  function offThrow(b, v, mates) {
+    const at = toward(b, v, mates, 0.7), flat = Math.hypot(v[0], v[2]) || 1e-6, d = Math.min(at?.d ?? 9, 7 + speedOf(v) * 2.2), t = clamp(d / 11, 0.5, 1.7), a = at ? Math.atan2(at.to.x + (at.to.vx ?? 0) * t - b[0], at.to.z + (at.to.vz ?? 0) * t - b[2]) : Math.atan2(v[0] / flat, v[2] / flat);
+    return { v: lobTo(b[0], b[1], b[2], b[0] + Math.sin(a) * d, 0.5, b[2] + Math.cos(a) * d, t, cfg.ball.g), to: at?.to ?? null };
+  }
+  /** A move of your own: a stroke at the ball (yours, a loose one, or off somebody's feet), a throw-in, a shove. */
+  function byHand(S, a, m) {
+    const b = S.ball, o = S.own >= 0 ? S.ath[S.own] : null, mates = S.ath.filter((p) => p.side === a.side && p !== a && p.role !== "gk");
+    if (Math.hypot(m.b[0] - a.x, m.b[2] - a.z) > cfg.hand.arm || m.b[1] > 3) return;
+    if (m.s === "shove") {
+      if (S.ph !== "play" || a.cool > 0 || !o || o.side === a.side || len(o.x - m.b[0], o.z - m.b[2]) > 1.3) return;
+      return cfg.check ? tackle(S, a, false) : undefined;
+    }
+    if (m.s !== "stroke" && m.s !== "throw") return;
+    if (S.ph === "dead") {
+      const r = S.restart;
+      if (r?.taker !== a.i || !r.held || (r.kind === "throw") !== (m.s === "throw")) return;
+      take(S, a);
+      if (S.own !== a.i) return;
+      (S.ph = "play"), (S.restart = null);
+      return gone(S, a, m, m.s === "throw" ? offThrow(m.b, m.v, mates) : offStroke(m.b, m.v, mates, mouth(S.F, dirOf(S, a.side))));
+    }
+    if (S.ph !== "play" || m.s !== "stroke" || a.cool > 0 || Math.hypot(b.x - m.b[0], b.z - m.b[2]) > 1.9 || (!o && b.y > 2.6)) return;
+    if (o && o !== a) {
+      // off an opponent's: knocked free the way you swing
+      if (o.side === a.side || (o.role === "gk" && inBox(S, o, b))) return;
+      const s = Math.min(6, speedOf(m.v)) / (speedOf(m.v) || 1);
+      loose(S, o, m.v[0] * s, 0, m.v[2] * s, 0.7);
+      (a.cool = 0.5), (a.act = 0.35), (a.anim = 3), (S.last = a.i), (S.lastSide = a.side);
+      return S.events.push({ e: "tackle", by: a.i, on: o.i, hand: true });
+    }
+    gone(S, a, m, offStroke(m.b, m.v, mates, mouth(S.F, dirOf(S, a.side))));
+  }
+  function gone(S, a, m, out) {
+    Object.assign(S.ball, { x: m.b[0], y: Math.max(cfg.ball.r, m.b[1]), z: m.b[2], spin: 0 });
+    if (cfg.offside && S.size >= cfg.offside && !out.shot && m.s !== "throw") S.offside = { side: a.side, flagged: offsideSet(S, a) };
+    loose(S, a, ...out.v, 0.4);
+    if (cfg.icing) S.ice = { side: a.side, from: S.ball.z * dirOf(S, a.side) };
+    S.shoot = out.shot ? { side: a.side, by: a.i, at: S.t } : null;
+    (a.act = 0.3), (a.anim = 2);
+    S.events.push(out.shot ? { e: "shot", by: a.i, power: r2(clamp(speedOf(out.v) / cfg.shot[1], 0, 1)), hand: true } : { e: "pass", by: a.i, ...(out.to ? { to: out.to.i } : {}), hand: true });
+  }
+  /** Played by hand: the stick is your legs, and they take you on to a ball that's yours to get while you leave it alone; an arm up calls for it. */
+  function handStep(S, h, a, inp, raw, dt) {
+    if (raw.m) byHand(S, a, raw.m);
+    h.gauge = 0;
+    h.target = -1;
+    if (S.ph === "dead") {
+      const r = S.restart;
+      if (r?.taker !== a.i) return;
+      if (!r.held) {
+        (a.wish = seek(a, r.x, r.z, 0.8)), (a.run = true);
+        if (len(a.x - r.x, a.z - r.z) > 0.9 && S.timer > 0) return;
+        (r.held = true), (r.t = 0), (a.ry = Math.atan2(-r.x, goalZ(S, a.side) - r.z));
+      }
+      r.t += dt;
+      a.wish = [0, 0];
+      const back = r.kind === "throw" ? 0.1 : 0.6;
+      (a.x = r.x - Math.sin(a.ry) * back), (a.z = r.z - Math.cos(a.ry) * back), (a.vx = a.vz = 0);
+      if (r.t > TAKE_S + 5) {
+        // (nothing came of it: played for you)
+        const to = mateFor(S, a, 0, 0);
+        take(S, a), (S.ph = "play"), (S.restart = null);
+        if (to && S.own === a.i) pass(S, a, to, false);
+      }
+      return;
+    }
+    if (S.ph !== "play" || S.own === a.i) return;
+    const o = S.own >= 0 ? S.ath[S.own] : null, d = len(S.ball.x - a.x, S.ball.z - a.z);
+    if (o?.side === a.side) return void ((raw.c || inp.down & B) && (o.call = a.i));
+    if (inp.down & C && a.cool <= 0) return tackle(S, a, !cfg.check);
+    if (inp.down & (B | SWITCH)) {
+      const taken = new Set(S.humans.map((x) => x.ath)), near = nearest(S.ath, S.ball.x, S.ball.z, (p) => p.side === a.side && p.role !== "gk" && !taken.has(p.i));
+      if (near && len(near.x - S.ball.x, near.z - S.ball.z) < d - 1) (h.ath = near.i), S.events.push({ e: "switch", to: near.i });
+      return;
+    }
+    if (o || len(inp.x, inp.z) > 0.1 || S.ath.some((p) => p.side === a.side && p !== a && p.role !== "gk" && len(p.x - S.ball.x, p.z - S.ball.z) < d - 0.5)) return;
+    const it = S.ball.y > 1.2 ? landingOf(S.ball) : intercept(a, S.ball, cfg.spec.run);
+    (a.wish = seek(a, it.x, it.z, 0.6)), (a.run = len(it.x - a.x, it.z - a.z) > 2);
+  }
+
   // --- humans -------------------------------------------------------------------------------------------------------
   function humanStep(S, h, raw, dt) {
     const a = S.ath[h.ath], inp = readInput(h, raw, dt);
     a.wish = [inp.x, inp.z];
     a.run = inp.run;
+    h.hv = raw?.hv ?? 0;
+    if (h.hv) return handStep(S, h, a, inp, raw, dt);
     if (pro) return (h.stickX = inp.x), S.ph === "play" || S.ph === "dead" ? proStep(S, h, a, inp, dt) : undefined;
     if (S.ph !== "play" && S.ph !== "dead") return;
     if (S.ph === "dead" && S.restart?.taker !== a.i) return;
@@ -844,12 +954,13 @@ export function goalGame(cfg) {
     S.events.push({ e: "out", kind, side });
     // a human whose side it is takes it
     const h = S.humans.find((h) => h.side === side);
-    if (h && taker && !keeper) h.ath = taker.i;
+    if (h && !h.hv && taker && !keeper) h.ath = taker.i;
+    else if (h?.hv && !keeper && len(S.ath[h.ath].x - x, S.ath[h.ath].z - z) < 18) S.restart.taker = h.ath; // (by hand: yours if you're about there)
     return true;
   }
   function clockStep(S, dt) {
     if (S.ph === "dead") {
-      const r = S.restart, t = r && !(pro && S.humans.some((h) => h.ath === r.taker)) ? S.ath[r.taker] : null; // (a person's: taking())
+      const r = S.restart, t = r && !S.humans.some((h) => h.ath === r.taker && (pro || h.hv)) ? S.ath[r.taker] : null; // (a person's: taking())
       // a restart nobody takes in time is taken where the ball is
       if (t && S.timer < -2.5) {
         t.x = r.x;
@@ -987,7 +1098,7 @@ export function goalGame(cfg) {
     if ([0, 1].every((s) => S.ready[s] || !S.humans.some((h) => h.side === s))) S.timer = Math.min(S.timer, 1);
     return true;
   }
-  return { create, wake, step, snap, result, liveP, dirOf, goalZ, calls, call };
+  return { create, wake, step, snap, result, liveP, dirOf, goalZ, calls, call, mouth, offStroke, offThrow, BALL: cfg.ball, HAND: cfg.hand };
 }
 
 export { mulberry };

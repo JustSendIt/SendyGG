@@ -3,22 +3,25 @@
 // seen flying here at once, and told to the server, which plays the same thing from that same moment
 // (game/meta/sports-rewind.mjs); its picture takes over as soon as it has it. vr/motion.js says how your hands move.
 import * as THREE from "three";
-import { G, ballStep } from "../meta/sports/core.js";
+import { G, RUN, ballStep } from "../meta/sports/core.js";
 import { nearRod, offFace } from "../meta/sports/rules/hand.js";
 import { fieldToWorld, worldToField } from "../meta/sports/stadiums.js";
+import * as BALLS from "./hands-ball.js";
+import { ahead, local, toss } from "./hands-kit.js";
 
 const RACKET = 0.44, BLEND = 0.13, PATIENCE = 0.9; // m from the hand to the strings' middle; s: into the server's picture; s it's waited for
-const V = new THREE.Vector3(), W = new THREE.Vector3(), Q = new THREE.Quaternion();
+const V = new THREE.Vector3(), W = new THREE.Vector3();
 
 /**
  * o: { sport, rules (its module), field (view.js's id), F (fieldOf), view, snd, base (m: the field's 0 in the world),
- *      idx() (your athlete), side(), flush() (send what you have) }
+ *      idx() (your athlete), side(), sideOf(i), keeper(i), size() (a side's players), flush() (send what you have) }
  */
 export function createHands(o) {
   const play = PLAY[o.sport];
   if (!play) return null;
   const was = [{ p: new THREE.Vector3(), q: new THREE.Quaternion() }, { p: new THREE.Vector3(), q: new THREE.Quaternion() }], ballWas = new THREE.Vector3();
-  let seen = -1e9, n = 0, queue = [], mine = null, last = null, right = true, age = 0;
+  let seen = -1e9, n = 0, queue = [], mine = null, last = null, right = true, age = 0, up = false, run = false;
+  const pressed = new Map(); // a button your arms press by themselves → ms, when it's let go
   // --- the field's frame ---
   const toField = (p) => (([x, z]) => [x, p.y - o.base(p), z])(worldToField(o.F, p.x, p.z));
   const [ox, oz] = worldToField(o.F, 0, 0), dirToField = (v) => (([x, z]) => [x - ox, v.y, z - oz])(worldToField(o.F, v.x, v.z));
@@ -26,11 +29,11 @@ export function createHands(o) {
 
   /** The ball where your hand has it: at() → [x, y, z]; null lets it go. */
   const hold = (at) => (mine = at ? { at, held: true } : mine?.held ? null : mine);
-  /** Told to the server, and flown here till its picture has it. fly(b, dt) → moves b. */
-  function sent(kind, b, v, w, fly) {
+  /** Told to the server, and flown here till its picture has it: fly(b, dt) moves b, which left at `out`. */
+  function sent(kind, b, v, w, fly, out = v) {
     if (last?.t == null) return; // (the server's first word of its time is still on its way)
     queue.push({ n: ++n, at: cm(last.t), s: kind, b: b.map(cm), v: v.map(cm), w: cm(w) });
-    const ball = { x: b[0], y: b[1], z: b[2], vx: v[0], vy: v[1], vz: v[2], spin: 0 };
+    const ball = { x: b[0], y: b[1], z: b[2], vx: out[0], vy: out[1], vz: out[2], spin: 0 };
     mine = { n, ball, fly, t: 0, blend: 0 };
     o.flush();
   }
@@ -46,10 +49,13 @@ export function createHands(o) {
       h.buzz(0.35 + 0.6 * k, 28 + 40 * k);
       o.snd.mine(name, h.p, 0.35 + 0.65 * k);
     },
-    /** Only told (no ball of yours in the air): a swing at nothing. */
-    tell(kind, b) {
-      if (last?.t != null) queue.push({ n: ++n, at: cm(last.t), s: kind, b: b.map(cm), v: [0, 0, 0], w: 0 }), o.flush();
+    /** Only told (no ball of yours in the air): a swing at nothing, a hand on somebody else's ball. */
+    tell(kind, b, v = [0, 0, 0]) {
+      if (last?.t != null) queue.push({ n: ++n, at: cm(last.t), s: kind, b: b.map(cm), v: v.map(cm), w: 0 }), o.flush();
     },
+    /** A button (its bit) pressed for you: your arms went up, so you jump. */
+    press: (bit) => void (pressed.set(bit, performance.now() + 130), o.flush()),
+    head: null,
   };
 
   /** What the view draws your ball as, if it's yours to say (view.js mine()): [x, y, z] in the field, or null. */
@@ -73,19 +79,29 @@ export function createHands(o) {
     /** Your hands play now (false: buttons, or no headset). */
     get on() { return performance.now() - seen < 300; },
     /** The buttons your hands have taken over. */
-    mask: play.mask,
+    mask: play.mask ?? 0,
+    /** Your buttons (the bits) with that in them: those let be, those your arms press, and a run that lasts till the stick's back. */
+    keys(k, push) {
+      const now = performance.now();
+      k &= ~this.mask;
+      for (const [bit, till] of pressed) now < till ? (k |= bit) : pressed.delete(bit);
+      run = push > 0.3 && (run || Boolean(k & RUN));
+      return run ? k | RUN : k;
+    },
     /** Is there a move to tell? */
     get ready() { return queue.length > 0; },
     /** What goes with your input: which hand, the time in your picture, a move. */
     word() {
       if (!this.on) return null;
       const m = queue.shift();
-      return { hv: right ? 1 : 2, ...(last?.t != null ? { at: cm(last.t) } : {}), ...(m ? { m } : {}) };
+      return { hv: right ? 1 : 2, ...(last?.t != null ? { at: cm(last.t) } : {}), ...(up ? { c: 1 } : {}), ...(m ? { m } : {}) };
     },
-    /** Each of the headset's frames, once the page has drawn its own: your main hand, and the other (vr/motion.js). */
-    step(dt, main, off) {
+    /** Each of the headset's frames, once the page has drawn its own: your main hand, the other, your head (vr/motion.js). */
+    step(dt, main, off, head) {
       seen = performance.now();
       right = main.side !== "left";
+      T.head = head;
+      up = [main, off].some((h) => h.on && head && h.p.y > head.p.y + 0.12);
       const now = o.view.drawn(o.field);
       if (!now || !main.on || o.idx() < 0) return void ((last = now), hold(null));
       if (last?.s.ph !== now.s.ph) age = 0;
@@ -98,10 +114,6 @@ export function createHands(o) {
     },
   };
 }
-
-/** Where a point of the hand's (along its handle, `d` m ahead) is. */
-const ahead = (h, d, out = new THREE.Vector3()) => out.set(0, 0, -d).applyQuaternion(h.q).add(h.p);
-const local = (at, h, out) => out.copy(at).sub(h.p).applyQuaternion(Q.copy(h.q).invert());
 
 // --- a racket --------------------------------------------------------------------------------------------------------
 const A = new THREE.Vector3(), B = new THREE.Vector3();
@@ -136,31 +148,9 @@ const tennis = {
   serve(T, dt, main, off, me, f) {
     if (T.flying) return;
     const { rules, side } = T.o, hand = off.on ? off : main, palm = () => ahead(hand, off.on ? 0.05 : 0.3).add(V.set(0, 0.05, 0));
-    if (!this.up) {
-      T.hold(() => (this.up ? T.toField(this.up.p) : T.toField(palm())));
-      // tossed: let go of by the other hand on its way up, or thrown up for you by a squeeze of the racket's
-      const threw = off.on && this.had && !off.squeeze, ask = main.squeeze && !this.asked && !main.ui;
-      (this.had = off.on && off.squeeze && !off.ui), (this.asked = main.squeeze);
-      if (T.age < 0.4 || (!threw && !ask)) return;
-      const v = threw ? off.fling() : new THREE.Vector3();
-      if (threw && v.y < 1.2) return; // (put down again, not tossed)
-      const p = palm(), to = T.toWorld([me[0] - f * (T.right ? 0.22 : -0.22), 0, me[1] + f * 0.5]);
-      v.y = threw ? Math.min(5.6, Math.max(4, v.y * 1.25)) : 4.8;
-      // (it goes up where a server's should: most of the way to a step in front of the racket's shoulder)
-      const t = (2 * v.y) / FLOAT;
-      v.x = (v.x * 0.3 + ((to.x - p.x) / t) * 1.2) / 1.5, v.z = (v.z * 0.3 + ((to.z - p.z) / t) * 1.2) / 1.5;
-      this.up = { p, v, was: p.clone() };
-      hand.buzz(0.25, 20);
-      return;
-    }
-    const u = this.up;
-    u.was.copy(u.p);
-    u.v.y -= FLOAT * dt;
-    u.p.addScaledVector(u.v, dt);
-    const at = T.toField(u.p);
-    if (at[1] < 0.4) return void (this.up = null); // (it came down: once more)
-    if (main.velocityAt(ahead(main, RACKET, W), V).length() < 2) return;
-    const out = strings(T, main, u.p, u.was, T.dirToField(u.v), rules.STRINGS);
+    const u = toss(this, T, dt, main, off, palm, T.toWorld([me[0] - f * (T.right ? 0.22 : -0.22), 0, me[1] + f * 0.5]));
+    if (!u || main.velocityAt(ahead(main, RACKET, W), V).length() < 2) return;
+    const at = T.toField(u.p), out = strings(T, main, u.p, u.was, T.dirToField(u.v), rules.STRINGS);
     if (!out) return;
     const v = rules.offServe({ x: at[0], y: at[1], z: at[2] }, out, side(), me[0]);
     T.knock(main, Math.min(1, Math.hypot(...v) / 30), "spPock");
@@ -168,7 +158,6 @@ const tennis = {
     T.sent("serve", at, v, 0, (p, h) => ballStep(p, h, rules.BALL));
   },
 };
-const FLOAT = 8.2; // m/s²: a tossed ball hangs a little longer than a real one
 
 // --- a bat, and a pitch ----------------------------------------------------------------------------------------------
 const HELP = 0.16; // m: the wood, the ball, and a hand's width
@@ -248,10 +237,12 @@ const bowling = {
   },
 };
 
-const PLAY = { tennis, slugger: baseball, bowling };
+const { hoops, volley, football, hockey, soccer } = BALLS;
+const PLAY = { tennis, slugger: baseball, bowling, hoops, volley, football, hockey, soccer };
 /** Is it one of the sports your hands play? */
 createHands.plays = (sport) => Boolean(PLAY[sport]);
 const HOW = {
+  ...BALLS.HOW,
   tennis: [["Your racket", "Swing it at the ball: the harder, the faster"], ["To serve", "Squeeze your other hand, toss the ball up, hit it"], ["Left stick", "Move (you run to the ball by yourself)"]],
   slugger: [["At bat", "Swing when the pitch reaches you"], ["Under the ball", "It flies. Over it, it rolls"], ["Pitching", "Squeeze, throw, let go. Turn your wrist: a curve"]],
   bowling: [["Your ball", "Squeeze, swing it back and through, let go"], ["Turn your wrist", "It hooks"], ["Left stick", "Line up"]],
@@ -259,9 +250,10 @@ const HOW = {
 /** Its how-to card's rows. */
 createHands.how = (sport) => HOW[sport] ?? [];
 /** What your arms do right now, short; "" while it's nobody's turn, null in a sport played with buttons. */
-createHands.say = (sport, s, i, side) => {
+createHands.say = (sport, s, i, side, sideOf) => {
   if (!PLAY[sport]) return null;
   if (!s) return "";
+  if (BALLS.SAY[sport]) return BALLS.SAY[sport](s, i, side, sideOf);
   if (sport === "tennis") return s.ph === "serve" && s.srv === side ? "Squeeze, toss it up, hit it" : "Swing at the ball";
   if (sport === "slugger") return s.bat === i ? "Swing your bat" : (s.top ? 0 : 1) !== side && s.ph === "pitch" ? "Squeeze, throw, let go" : "";
   return s.turn === i && s.ph === "aim" ? "Squeeze, swing, let go" : "";

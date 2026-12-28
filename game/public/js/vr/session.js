@@ -144,7 +144,7 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
     floats: createFloats(),
     arms: createArms(),
     squeeze: createSqueeze(),
-    motion: { left: createMotion("left"), right: createMotion("right") },
+    motion: { left: createMotion("left"), right: createMotion("right"), head: createMotion("head") },
     taps: [createTap(), createTap()], // (golf's grips: the main hand's, the other's)
     turn: createTurn(),
     tip: createTurn({ rate: 2 }),
@@ -642,16 +642,17 @@ function act(t, dt, frame) {
   return E;
 }
 
-/** A sport played by hand (sports/hands.js): both of yours, as the picture they're drawn in has them. */
+/** A sport played by hand (sports/hands.js): both of yours and your head, as the picture they're drawn in has them. */
 function byHand(dt, name, main, off) {
   const M = S.motion;
-  if (!SEE.arms || !SEE.eyes || SEE.world || name === "menu" || !SEE.page?.hands) return M.left.reset(), M.right.reset();
+  if (!SEE.arms || !SEE.eyes || SEE.world || name === "menu" || !SEE.page?.hands) return M.left.reset(), M.right.reset(), M.head.reset();
   const two = [main, off].map((h) => {
     const m = M[h.side].step(dt, h, S.view.rig);
     m.buzz = (k, ms) => pulse(h, k, ms);
     return m;
   });
-  SEE.page.hands(dt, two[0], two[1]);
+  const at = M.head.step(dt, { on: true, p: S.head.p, q: S.head.q, trigger: 0, grip: 0 }, S.view.rig);
+  SEE.page.hands(dt, two[0], two[1], at);
 }
 
 /** Whether something may be right at your eyes: a gun, your own hands, the rock you climb, what you lean up to. (And a second more.) */

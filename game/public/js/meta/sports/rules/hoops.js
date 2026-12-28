@@ -16,8 +16,9 @@
 // the gauge's sweet spot (sweetSpot), short of it the ball falls short, past it it comes off the backboard; sprinting
 // close in it's a dunk. B passes too, C spins past your man; without it, A goes for a steal, C jumps to block, B
 // switches to the mate nearest the ball. NPCs play man-to-man (or the sets on the call card).
-import { A, B, C, G, aimLaunch, athlete, ball, ballStep, clamp, face, len, levelOf, lobTo, marginP, moveAthlete, nearest, r2, readInput, roster, seek, separate, shown } from "../core.js";
+import { A, B, C, G, aimLaunch, wrapPi, athlete, ball, ballStep, clamp, face, len, levelOf, lobTo, marginP, moveAthlete, nearest, r2, readInput, roster, seek, separate, shown } from "../core.js";
 import { mulberry } from "./goalgame.js";
+import { size as speedOf, toward } from "./hand.js";
 
 export const SPORT = {
   id: "hoops", name: "Send Hoops", emoji: "🏀", sizes: [1, 5], real: 5, minutes: 14, draws: false,
@@ -116,15 +117,16 @@ function take(S, a) {
     S.events.push({ e: "won", side: a.side, by: a.i });
   }
   follow(S, a);
+  a.held = 0;
   S.own = a.i;
   S.last = a.i;
   S.poss = a.side;
   S.shot = null;
 }
-/** The side's only person goes with the ball: whoever has it is who they play. */
+/** The side's only person goes with the ball: whoever has it is who they play (not one who plays by hand: they stay who they are). */
 function follow(S, a) {
   const hs = S.humans.filter((h) => h.side === a.side);
-  if (hs.length === 1 && hs[0].ath !== a.i) (hs[0].ath = a.i), (hs[0].catch = 0);
+  if (hs.length === 1 && !hs[0].hv && hs[0].ath !== a.i) (hs[0].ath = a.i), (hs[0].catch = 0);
 }
 function loose(S, a, vx, vy, vz) {
   S.own = -1;
@@ -193,10 +195,11 @@ function shoot(S, a, touch, dunk = false, power = null) {
   S.shot = { side: a.side, by: a.i, make, value, at: S.t, T, h, fouled: fouled && !off, miss: make ? null : miss };
   S.events.push({ e: "shot", by: a.i, value, dunk, ...(power != null ? { power: Math.round(power * 100) / 100 } : {}) });
 }
-function pass(S, a, to) {
+function pass(S, a, to, hand = null) {
   const lead = 0.35, tx = to.x + to.vx * lead, tz = to.z + to.vz * lead, d = len(tx - a.x, tz - a.z);
-  const t = clamp(d / 11, 0.25, 1.1), [vx, vy, vz] = lobTo(S.ball.x, 1.3, S.ball.z, tx + (S.rnd() - 0.5) * a.lvl.aim * d, 1.3, tz + (S.rnd() - 0.5) * a.lvl.aim * d, t);
-  S.ball.y = 1.3;
+  if (hand) Object.assign(S.ball, { x: hand.b[0], y: hand.b[1], z: hand.b[2] });
+  const t = hand?.t ?? clamp(d / 11, 0.25, 1.1), [vx, vy, vz] = hand ? hand.v : lobTo(S.ball.x, 1.3, S.ball.z, tx + (S.rnd() - 0.5) * a.lvl.aim * d, 1.3, tz + (S.rnd() - 0.5) * a.lvl.aim * d, t);
+  if (!hand) S.ball.y = 1.3;
   loose(S, a, vx, vy, vz);
   a.act = 0.25;
   a.anim = 2;
@@ -210,9 +213,10 @@ function pass(S, a, to) {
         return take(S, o);
       }
     }
-  S.events.push({ e: "pass", by: a.i, to: to.i });
+  S.events.push({ e: "pass", by: a.i, to: to.i, ...(hand ? { hand: true } : {}) });
   // you go with the ball: the mate it's thrown to is yours now, and steps to it by themself till it's caught (catch)
   const hs = S.humans.filter((h) => h.side === a.side);
+  if (hs.find((x) => x.ath === a.i)?.hv || (hs.length === 1 && hs[0].hv)) return; // (by hand you stay who you are)
   if (hs.length === 1 || (hs.some((h) => h.ath === a.i) && !hs.some((h) => h.ath === to.i))) {
     const h = hs.find((x) => x.ath === a.i) ?? hs[0];
     (h.ath = to.i), (h.catch = t + 0.5);
@@ -268,7 +272,7 @@ export function freeThrows(S, a, n) {
   Object.assign(S.ball, { x: 0.25, y: 1.1, z: h.z - d * (FT_LINE - 0.4), vx: 0, vy: 0, vz: 0 });
   S.events.push({ e: "ft", by: a.i, n });
 }
-function shootFt(S, touch) {
+function shootFt(S, touch, hand = null) {
   const a = S.ath[S.ft.by], h = hoopOf(S, a.side), p = a.human ? 0.5 + 0.42 * clamp(touch, 0, 1) : 0.6 + 0.3 * a.lvl.smart;
   const make = S.rnd() < p, miss = make ? [0, 0] : [Math.cos(S.rnd() * 6.283) * 0.3, Math.sin(S.rnd() * 6.283) * 0.3];
   Object.assign(S.ball, { x: a.x, y: 2.3, z: a.z + Math.sign(h.z - a.z) * 0.3 });
@@ -276,6 +280,7 @@ function shootFt(S, touch) {
   Object.assign(S.ball, { vx, vy, vz });
   S.ft.left--;
   S.shot = { side: a.side, by: a.i, make, value: 1, at: S.t, T: 1.0, h, ft: true };
+  if (hand) inAir(S.ball, hand.m.b, hand.s.v), Object.assign(S.shot, { make: hand.s.make, T: hand.s.T });
   a.anim = 10;
   a.act = 0.6;
 }
@@ -296,12 +301,12 @@ function setInbound(S, side, x, z) {
   else (x = Math.sign(x || 1) * X), (z = clamp(z, -Z + 1, Z - 1));
   // a person's side: one of them takes it (the only one is moved to the nearest mate, who does)
   const hs = S.humans.filter((h) => h.side === side);
-  const taker = hs.length > 1 ? hs.map((h) => S.ath[h.ath]).sort((p, q) => len(p.x - x, p.z - z) - len(q.x - x, q.z - z))[0] : nearest(S.ath, x, z, (a) => a.side === side);
+  const taker = hs.length === 1 && hs[0].hv ? S.ath[hs[0].ath] : hs.length > 1 ? hs.map((h) => S.ath[h.ath]).sort((p, q) => len(p.x - x, p.z - z) - len(q.x - x, q.z - z))[0] : nearest(S.ath, x, z, (a) => a.side === side);
   if (hs.length === 1 && taker) hs[0].ath = taker.i;
   Object.assign(S, { own: -1, shot: null, poss: -1, looseT: 0, inbound: { side, x, z, end, nx: end ? 0 : -Math.sign(x), nz: end ? -Math.sign(z) : 0, taker: taker?.i ?? -1, t: 0, held: false, drop: 0 } });
 }
 /** The throw: to `to` (or the most open mate), and play is on. Alone, they step on with it. */
-function throwIn(S, a, to = mateFor(S, a, 0, 0)) {
+function throwIn(S, a, to = mateFor(S, a, 0, 0), hand = null) {
   const ib = S.inbound;
   S.ph = "play";
   S.inbound = null;
@@ -313,7 +318,7 @@ function throwIn(S, a, to = mateFor(S, a, 0, 0)) {
   }
   a.ry = Math.atan2(to.x - a.x, to.z - a.z);
   S.last = a.i;
-  pass(S, a, to);
+  pass(S, a, to, hand);
   S.ball.y = Math.max(S.ball.y, 1.9);
 }
 /** The throw-in, every step: its taker comes to the line, the ball is in their hands, and it's thrown (a person's press, or
@@ -331,8 +336,96 @@ function inboundStep(S, dt) {
     a.ry = Math.atan2(ib.nx, ib.nz);
   }
   inHands(S);
-  const person = S.humans.some((h) => h.ath === a.i);
-  if (size1(S) ? ib.t > 0.5 : ib.t > (person ? THROW_S : 0.7 + a.lvl.react)) throwIn(S, a);
+  const person = S.humans.find((h) => h.ath === a.i);
+  if (size1(S) ? ib.t > 0.5 : ib.t > (person ? THROW_S + (person.hv ? 4 : 0) : 0.7 + a.lvl.react)) throwIn(S, a);
+}
+
+// --- by hand (VR: sports/hands.js) ------------------------------------------------------------------------------------
+export { BALL };
+const inAir = (ball, b, v) => Object.assign(ball, { x: b[0], y: b[1], z: b[2], vx: v[0], vy: v[1], vz: v[2] });
+export const ARM = 1.6; // how far past its own speed an arm's throw goes (a headset's ball weighs nothing)
+const HARD = 0.22, WAY = 0.4; // how much of what's off in a shot counts: in how hard it went, and which way
+/**
+ * A throw out of your hands at `b`, at `v`, with the hoop at `h`: a shot when it goes up and at the rim, else null. How hard
+ * and which way it went decide where it comes down at the rim's height: through it, off its front or its back, off the
+ * glass (a little long and straight, the glass sends it in), or nowhere near. { v (the ball's), T (s to the rim), make, miss }.
+ */
+export function offShot(b, v, h) {
+  const dx = h.x - b[0], dz = h.z - b[2], d = Math.max(0.3, Math.hypot(dx, dz)), flat = Math.hypot(v[0], v[2]), close = d < 1.3;
+  const off = wrapPi(Math.atan2(v[0], v[2]) - Math.atan2(dx, dz));
+  if (d > 13 || v[1] < 0.7 || v[1] < flat * 0.3 || (!close && Math.abs(off) > 0.5)) return null;
+  const T = 0.75 + d * 0.06, from = { x: b[0], y: b[1], z: b[2] }, need = speedOf(aimLaunch(from, h.x, COURT.rimY + 0.05, h.z, T, BALL)) / ARM;
+  const q = clamp(speedOf(v) / need - 1, -0.9, 1.6) * HARD, along = d * 1.25 * q, lat = d * Math.tan(close ? 0 : off * WAY), r = Math.hypot(along, lat);
+  const ux = dx / d, uz = dz / d, to = (k, s, y) => aimLaunch(from, h.x + ux * k + uz * s, y, h.z + uz * k - ux * s, T, BALL);
+  if (r < 0.24 || (along > 0 && along < 0.62 && Math.abs(lat) < 0.2)) return { v: to(0, 0, COURT.rimY + 0.05), T, make: true, miss: null, clean: r < 0.1 };
+  if (along < -0.5 || Math.abs(lat) > 0.6) return { v: to(Math.max(along, 0.3 - d), clamp(lat, -3, 3), 0.5), T, make: false, miss: "short" };
+  if (along > 0.62) return { v: aimLaunch(from, h.x + uz * lat, COURT.rimY + 0.35 + Math.min(0.5, q), Math.sign(h.z) * (COURT.boardZ + 0.05), T, BALL), T, make: false, miss: "board" };
+  return { v: to(along, lat, COURT.rimY + 0.05), T, make: false, miss: along < -0.24 ? "front" : "rim" };
+}
+/** …or a pass: to whichever mate ({ x, z, vx, vz }) it's thrown at, as fast as it was thrown. { to, t, v }, or null (at nobody). */
+export function offPass(b, v, mates) {
+  const at = toward(b, v, mates, 0.65);
+  if (!at) return null;
+  const { to, d } = at, t = clamp(d / (5 + speedOf(v) * 1.5), 0.22, 1.1);
+  return { to, t, v: lobTo(b[0], b[1], b[2], to.x + (to.vx ?? 0) * t, 1.3, to.z + (to.vz ?? 0) * t, t) };
+}
+/** A move of your own hands: the ball thrown out of them, or a hand on somebody else's. */
+function byHand(S, a, m) {
+  if (Math.hypot(m.b[0] - a.x, m.b[2] - a.z) > 2.6 || m.b[1] > 3.9) return;
+  const mates = S.ath.filter((o) => o.side === a.side && o !== a), pass_ = () => offPass(m.b, m.v, mates);
+  if (m.s === "throw") {
+    const s = offShot(m.b, m.v, hoopOf(S, a.side));
+    if (S.ph === "ft") return s && S.ft.by === a.i && !S.shot && S.ft.timer <= 0 ? shootFt(S, 1, { m, s }) : undefined;
+    if (S.ph === "inbound") {
+      if (S.inbound.taker !== a.i || !S.inbound.held) return;
+      const p = pass_();
+      return throwIn(S, a, p?.to, p && { b: m.b, t: p.t, v: p.v });
+    }
+    if (S.ph !== "play" || S.own !== a.i) return;
+    if (s) return letFly(S, a, m, s);
+    const p = pass_();
+    if (p) return pass(S, a, p.to, { b: m.b, t: p.t, v: p.v });
+    inAir(S.ball, m.b, m.v);
+    return loose(S, a, m.v[0] * ARM, m.v[1] * ARM, m.v[2] * ARM); // (at nobody: it goes where it's thrown)
+  }
+  if ((m.s !== "grab" && m.s !== "tip") || S.ph !== "play" || a.cool > 0 || S.own === a.i || Math.hypot(S.ball.x - m.b[0], S.ball.z - m.b[2]) > 1.4) return;
+  const o = S.own >= 0 ? S.ath[S.own] : null, k = m.s === "grab", knock = () => (inAir(S.ball, m.b, [0, 0, 0]), loose(S, null, clamp(m.v[0], -6, 6), clamp(m.v[1], -2, 5), clamp(m.v[2], -6, 6)));
+  if (o) {
+    if (o.side === a.side || (o.spin ?? 0) > 0) return;
+    S.events.push({ e: "steal", by: a.i, on: o.i, hand: true });
+    (a.cool = 0.5), (a.act = 0.35), (a.anim = 3), (o.cool = 0.6);
+    return k ? take(S, a) : (knock(), void (S.last = a.i));
+  }
+  if (S.shot && !S.shot.done) {
+    if (S.shot.side === a.side || S.t - S.shot.at > S.shot.T * 0.65) return; // (on its way down it's the rim's)
+    S.events.push({ e: "block", by: a.i, on: S.shot.by, hand: true });
+    (S.shot = null), (S.poss = -1), (a.cool = 0.3);
+    return void (knock(), (S.last = a.i));
+  }
+  if (k) return take(S, a);
+  knock(), (S.last = a.i), (a.cool = 0.25);
+}
+function letFly(S, a, m, s) {
+  const def = nearest(S.ath, a.x, a.z, (o) => o.side !== a.side), dd = def ? len(def.x - a.x, def.z - a.z) : 9;
+  (a.act = 0.6), (a.anim = 10);
+  S.events.push({ e: "shot", by: a.i, value: shotValue(S, a), dunk: false, hand: true });
+  if (def && dd < 1.4 && def.y > 0.3 && S.rnd() < (def.human ? 0.3 : 0.12 + 0.25 * def.lvl.smart)) {
+    inAir(S.ball, m.b, [0, 0, 0]);
+    loose(S, a, (S.rnd() - 0.5) * 6, 2, -dirOf(S, a.side) * 4);
+    return S.events.push({ e: "block", by: def.i, on: a.i });
+  }
+  inAir(S.ball, m.b, s.v);
+  loose(S, a, ...s.v);
+  S.shot = { side: a.side, by: a.i, make: s.make, value: shotValue(S, a), at: S.t, T: s.T, h: hoopOf(S, a.side), fouled: false, miss: s.miss };
+}
+/** Your mate has it and you play by hand: thrown to you when you hold a hand up for it, and often when you're open. */
+function toYou(S, a, thinks) {
+  const h = S.humans.find((x) => x.side === a.side && x.hv && x.ath !== a.i), you = h && S.ath[h.ath];
+  if (!you || S.shotClock < 1.5 || a.held < 0.5 || len(you.x - a.x, you.z - a.z) < 1.5) return false;
+  const def = nearest(S.ath, you.x, you.z, (o) => o.side !== a.side), open = def ? len(def.x - you.x, def.z - you.z) : 9;
+  if (!h.call && !(thinks && open > 1.4 && S.rnd() < 0.55)) return false;
+  pass(S, a, you);
+  return true;
 }
 
 // --- people ---------------------------------------------------------------------------------------------------------
@@ -340,6 +433,8 @@ function humanStep(S, h, raw, dt) {
   const a = S.ath[h.ath], inp = readInput(h, raw, dt);
   a.wish = [inp.x, inp.z];
   a.run = inp.run;
+  (h.hv = raw?.hv ?? 0), (h.call = Boolean(raw?.c));
+  if (raw?.m) byHand(S, a, raw.m);
   if (S.ph === "ft") {
     a.wish = [0, 0];
     h.gauge = inp.k & A ? gaugeOf(inp.held[A] + dt) : 0;
@@ -426,6 +521,8 @@ function npcStep(S, a, dt) {
     return;
   }
   if (S.own === a.i) {
+    a.held = (a.held ?? 0) + dt;
+    if (toYou(S, a, a.think <= 0)) return;
     const hp = hoopOf(S, a.side), d = len(a.x - hp.x, a.z - hp.z);
     const def = nearest(S.ath, a.x, a.z, (o) => o.side !== a.side), dd = def ? len(def.x - a.x, def.z - a.z) : 9;
     if (a.think <= 0) {
@@ -726,6 +823,7 @@ export function snap(S) {
     // the dribble's phase (the clients draw the bounce from it), the pass each carrying human would make, their gauge
     ...(o ? { dp: Math.round((o.dp ?? 0) * 1000) / 1000, hs: r2(o.hs ?? 1) } : {}),
     ...(S.inbound && S.ph !== "play" ? { ib: [S.inbound.taker, S.inbound.held ? 1 : 0, S.ph === "inbound" && S.inbound.held ? Math.max(0, Math.ceil(THROW_S - S.inbound.t)) : 0] } : {}),
+    ...(S.ph === "ft" ? { ft: S.ft.by } : {}),
     tg: Object.fromEntries(S.humans.filter((h) => (S.own === h.ath || S.inbound?.taker === h.ath) && h.target >= 0).map((h) => [h.key, h.target])),
     gg: Object.fromEntries(S.humans.filter((h) => h.gauge > 0).map((h) => [h.key, r2(h.gauge)])),
   };

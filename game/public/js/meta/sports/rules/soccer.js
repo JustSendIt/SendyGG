@@ -23,6 +23,7 @@ const game = goalGame({
   ball: { r: 0.11, g: G, drag: 0.012, rest: 0.55, grip: 0.8, roll: 0.45, stick: 0.8 },
   spec: { walk: 4.6, run: 8, accel: 6, decel: 7, turn: 11, thrust: [17, 8, 13] },
   reach: 0.7, reachY: 1.0, gap: 1.0, feet: 0.64, shot: [12, 30], pass: [7, 24, 0.55], chargeS: 0.9, lob: true, curl: true, outs: true, check: false,
+  hand: { arm: 2.4, base: 5, k: 3.7, shot: 4.4, far: 38 }, // (by hand: a leg swings as your arm does. How far off; the ball's speed off a swing; how fast one is a shot, and from how far)
   circle: 9.15, range: 20, boxW: 40.3, boxDepth: 16.5, gkReach: 1.9, save: { rookie: 0.72, pro: 0.84, legend: 0.92 }, catchBelow: 17, goals: (size) => (size >= 9 ? 4 : size >= 6 ? 7 : 9),
   lift(power, d, chip) {
     const t = d / (12 + 18 * clamp(power, 0, 1)), y = 0.3 + 1.5 * power + (power > 1 ? (power - 1) * 6 : 0) + chip * 1.4;
@@ -33,4 +34,4 @@ const game = goalGame({
     a.z = clamp(a.z, -S.F.L / 2 - 3, S.F.L / 2 + 3);
   },
 });
-export const { create, wake, step, snap, result, liveP, dirOf, goalZ, calls, call } = game;
+export const { create, wake, step, snap, result, liveP, dirOf, goalZ, calls, call, mouth, offStroke, offThrow, BALL, HAND } = game;

@@ -10,6 +10,7 @@
 // and carry on offense (the ball carrier is yours after the catch, Madden-style) and fly to the ball on defense.
 import { G, clamp, len, roster, athlete, moveAthlete, face, separate, seek, nearest, levelOf, gauss, shown, marginP, readInput, A, B, C, r2 } from "../core.js";
 import { mulberry } from "./goalgame.js";
+import { size as speedOf, toward } from "./hand.js";
 
 export const SPORT = {
   id: "football", name: "Send Football", emoji: "🏈", sizes: [5, 11], real: 11, minutes: 12, draws: true,
@@ -243,11 +244,14 @@ function throwTo(S, qb, ri) {
   tx = clamp(tx, -FIELD.W / 2 - 1, FIELD.W / 2 + 1);
   const v = [(tx - qb.x) / t, (1.35 - 1.9 + 0.5 * G * t * t) / t, (tz - qb.z) / t];
   Object.assign(S.ball, { x: qb.x, y: 1.9, z: qb.z, vx: v[0], vy: v[1], vz: v[2] });
+  thrown(S, qb, ri);
+}
+function thrown(S, qb, ri) {
   S.held = -1;
-  S.air = { from: [qb.x, qb.z], t: 0, to: ri, reach: new Set([qb.i]) }; // (a passer never catches his own throw)
+  S.air = { from: [qb.x, qb.z], t: 0, to: ri, reach: [qb.i] }; // (a passer never catches his own throw)
   S.thrown = true;
   qb.anim = 2;
-  S.ev.push({ e: "pass", to: ri });
+  S.ev.push({ e: "pass", ...(ri >= 0 ? { to: ri } : {}), by: qb.i });
 }
 function flight(S, dt) {
   const b = S.ball, f = S.air;
@@ -259,27 +263,19 @@ function flight(S, dt) {
   // who gets there: the nearest body the ball comes within reach of, once each
   let best = null, bd = 1.15;
   for (const a of S.ath) {
-    if (f.reach.has(a.i) || a.down > 0 || f.t < 0.15) continue;
+    if (f.reach.includes(a.i) || a.down > 0 || f.t < 0.15) continue;
     // the offensive line are ineligible receivers; a rusher only gets a hand to a ball still low at the line
     if (LINEMEN.has(roleOf(S, a)) && (a.side === S.poss || b.y > 2.4)) continue;
     const dy = b.y - 1.25, d = Math.hypot(a.x - b.x, a.z - b.z, Math.max(0, Math.abs(dy) - 0.5));
     if (d < bd && b.y < 2.9) (bd = d), (best = a);
   }
   if (best) {
-    f.reach.add(best.i);
+    f.reach.push(best.i);
     const crowd = ofSide(S, 1 - best.side).filter((o) => len(o.x - best.x, o.z - best.z) < 1.4).length;
     if (best.side === S.poss) {
       const cov = nearest(ofSide(S, 1 - best.side), best.x, best.z), sep = cov ? len(cov.x - best.x, cov.z - best.z) : 9;
       const p = clamp((best.human ? 0.88 : 0.7 + best.lvl.smart * 0.2) - crowd * 0.14 - (sep < 2 ? (2 - sep) * 0.07 : 0) - bd * 0.15, 0.1, 0.95);
-      if (S.rnd() < p) {
-        S.held = best.i;
-        S.air = null;
-        S.ev.push({ e: "catch", by: best.i });
-        // the human QB carries on as the catcher (unless another human plays the catcher)
-        const mine = S.humans.find((h) => h.ath === best.i);
-        if (!mine) for (const h of S.humans) if (h.side === S.poss && S.ath[h.ath] && roleOf(S, S.ath[h.ath]) === "QB") h.ath = best.i;
-        return;
-      }
+      if (S.rnd() < p) return caught(S, best);
       S.ev.push({ e: "drop", by: best.i });
       (b.vx *= 0.3), (b.vz *= 0.3), (b.vy = Math.abs(b.vy) * 0.3);
     } else {
@@ -296,6 +292,52 @@ function flight(S, dt) {
   }
   if (b.y <= 0.11) return endPlay(S, { kind: "incomplete" });
   if (Math.abs(b.x) > FIELD.W / 2 + 2 || Math.abs(b.z) > FIELD.L / 2 + 2) endPlay(S, { kind: "incomplete" });
+}
+function caught(S, a) {
+  S.held = a.i;
+  S.air = null;
+  S.ev.push({ e: "catch", by: a.i });
+  // the human QB carries on as the catcher (unless another human plays the catcher, or he throws by hand: he stays himself)
+  if (!S.humans.some((h) => h.ath === a.i)) for (const h of S.humans) if (h.side === S.poss && !h.hv && S.ath[h.ath] && roleOf(S, S.ath[h.ath]) === "QB") h.ath = a.i;
+}
+
+// --- by hand (VR: sports/hands.js) ------------------------------------------------------------------------------------
+const canCatch = (S, a) => ["WR", "TE", "RB"].includes(roleOf(S, a));
+/** Can the offense's player `i` (of `size` a side) be thrown to? */
+export const catches = (i, size) => ["WR", "TE", "RB"].includes(OFF[size]?.[i % size]);
+/**
+ * A pass out of your hand at `b`, going `v`: at the receiver ({ x, z, vx, vz }) it's thrown nearest to, led to where they'll
+ * be when it comes down. The harder your arm, the flatter and the sooner; a soft one hangs, and falls short of a long one. What's
+ * off in its way stays off, a third of it. At nobody, it goes where it's thrown. { v, t (s), to }; null: no throw at all.
+ */
+export function offThrow(b, v, list) {
+  const flat = Math.hypot(v[0], v[2]), fast = clamp(speedOf(v) * 2.4, 9, 28), at = toward(b, v, list, 0.5);
+  if (flat < 1.6) return null;
+  if (!at) return { v: [(v[0] / flat) * fast * 0.9, clamp(v[1] * 1.6, 0, 9), (v[2] / flat) * fast * 0.9], t: 0, to: null };
+  const { to, off } = at, t = clamp(at.d / fast + 0.18, 0.35, 2.3), x = to.x + (to.vx ?? 0) * t, z = to.z + (to.vz ?? 0) * t;
+  const dx = x - b[0], dz = z - b[2], d = Math.hypot(dx, dz) || 1, k = Math.min(1, (fast * 2.5) / d), a = Math.atan2(dx, dz) + off * 0.32;
+  return { v: [(Math.sin(a) * d * k) / t, (1.35 - b[1] + 0.5 * G * t * t) / t, (Math.cos(a) * d * k) / t], t, to };
+}
+const canThrow = (S, a) => S.held === a.i && roleOf(S, a) === "QB" && !S.thrown && Boolean(PLAYS[S.play]?.pass) && (a.z - S.los) * dirOf(S, S.poss) < 0.5;
+/** A move of your own hands: the throw, a grab at a ball in the air, a tackle, a straight arm. */
+function byHand(S, a, m) {
+  if (S.ph !== "play" || a.down > 0 || Math.hypot(m.b[0] - a.x, m.b[2] - a.z) > 2.6 || m.b[1] > 3.4) return;
+  const car = carrier(S);
+  if (m.s === "throw") {
+    const p = canThrow(S, a) ? offThrow(m.b, m.v, ofSide(S, S.poss).filter((o) => o !== a && canCatch(S, o))) : null;
+    if (!p) return;
+    Object.assign(S.ball, { x: m.b[0], y: m.b[1], z: m.b[2], vx: p.v[0], vy: p.v[1], vz: p.v[2] });
+    return thrown(S, a, p.to?.i ?? -1);
+  }
+  if (m.s === "grab") {
+    const f = S.air, b = S.ball;
+    if (!f || f.t < 0.12 || (a.side === S.poss && (LINEMEN.has(roleOf(S, a)) || roleOf(S, a) === "QB")) || Math.hypot(b.x - m.b[0], b.y - m.b[1], b.z - m.b[2]) > 1.8) return;
+    if (a.side === S.poss) return caught(S, a);
+    S.ev.push({ e: "int", by: a.i });
+    return endPlay(S, { kind: "turnover", z: a.z, x: a.x, int: true });
+  }
+  if (m.s === "tackle" && car && car.side !== a.side && a.cool <= 0 && len(car.x - m.b[0], car.z - m.b[2]) < 1.3) return void tackle(S, car, a, 0.18);
+  if (m.s === "stiff" && car === a && a.cool <= 0) (a.stiff = 0.6), (a.cool = 0.9), (a.anim = 2);
 }
 /** The play's end: the spot, the down, the series, the score. */
 function endPlay(S, o) {
@@ -475,6 +517,8 @@ function humanStep(S, h, raw, dt) {
   const a = S.ath[h.ath];
   if (!a) return;
   const i = readInput(h, raw, dt), off = a.side === S.poss, r = roleOf(S, a), spec = LINEMEN.has(r) ? LINE : SPEC;
+  h.hv = raw?.hv ?? 0;
+  if (raw?.m) byHand(S, a, raw.m);
   if (S.ph === "pre") {
     // the huddle: the side's caller changes the call with B (or on the call card), the offense's QB snaps it with A
     if (i.down & B && callerOf(S, a.side) === h) {
@@ -522,28 +566,34 @@ function tackles(S, dt) {
     if (o.down > 0 || o.cool > 0 && !o.dive) continue;
     const d = len(o.x - car.x, o.z - car.z);
     if (d > (o.dive > 0 ? 1.3 : 0.95)) continue;
-    const close = Math.max(0, ((o.vx - car.vx) * (car.x - o.x) + (o.vz - car.vz) * (car.z - o.z)) / (d || 1));
-    const mom = len(car.vx, car.vz) / SPEC.run;
-    let p = 0.7 + close * 0.03 + (o.dive > 0 ? 0.12 : 0) + (1 - o.lvl.react) * 0.14 - mom * 0.12;
-    if (car.juke > 0) p *= 0.35;
-    if (car.stiff > 0 && (o.z - car.z) * dirOf(S, car.side) > 0) p *= 0.55;
-    if (roleOf(S, car) === "QB" && !S.thrown) p += 0.12;
-    p = clamp(p, 0.12, 0.97);
-    if (S.rnd() < p) {
-      const sack = roleOf(S, car) === "QB" && !S.thrown && (car.z - S.los) * dirOf(S, S.poss) < 0;
-      const fumble = S.rnd() < 0.018 + (o.dive > 0 ? 0.01 : 0);
-      car.anim = 3;
-      car.down = 1;
-      o.anim = o.dive > 0 ? 4 : 3;
-      return endPlay(S, { kind: "tackle", z: car.z, x: car.x, sack, fumble });
-    }
-    // a missed tackle: the defender stumbles, the carrier is slowed a beat
-    o.cool = 1.6;
-    o.slow = 0.4;
-    car.slow = 0.82;
-    if (o.dive > 0) (o.down = 0.8), (o.anim = 4);
-    S.ev.push({ e: "broken" });
+    if (tackle(S, car, o)) return;
   }
+}
+/** One try at it, `more` likely by so much (hands on the carrier). True: down he goes. */
+function tackle(S, car, o, more = 0) {
+  const d = len(o.x - car.x, o.z - car.z), close = Math.max(0, ((o.vx - car.vx) * (car.x - o.x) + (o.vz - car.vz) * (car.z - o.z)) / (d || 1));
+  const mom = len(car.vx, car.vz) / SPEC.run;
+  let p = 0.7 + close * 0.03 + (o.dive > 0 ? 0.12 : 0) + (1 - o.lvl.react) * 0.14 - mom * 0.12 + more;
+  if (car.juke > 0) p *= 0.35;
+  if (car.stiff > 0 && (o.z - car.z) * dirOf(S, car.side) > 0) p *= 0.55;
+  if (roleOf(S, car) === "QB" && !S.thrown) p += 0.12;
+  p = clamp(p, 0.12, 0.97);
+  if (S.rnd() < p) {
+    const sack = roleOf(S, car) === "QB" && !S.thrown && (car.z - S.los) * dirOf(S, S.poss) < 0;
+    const fumble = S.rnd() < 0.018 + (o.dive > 0 ? 0.01 : 0);
+    car.anim = 3;
+    car.down = 1;
+    o.anim = o.dive > 0 ? 4 : 3;
+    endPlay(S, { kind: "tackle", z: car.z, x: car.x, sack, fumble });
+    return true;
+  }
+  // a missed tackle: the defender stumbles, the carrier is slowed a beat
+  o.cool = 1.6;
+  o.slow = 0.4;
+  car.slow = 0.82;
+  if (o.dive > 0) (o.down = 0.8), (o.anim = 4);
+  S.ev.push({ e: "broken" });
+  return false;
 }
 
 // --- the step ----------------------------------------------------------------------------------------------------------

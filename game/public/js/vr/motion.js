@@ -3,7 +3,8 @@
 // the stick turning you, is no swing of yours), then turned into the world's.
 import * as THREE from "three";
 
-const KEEP = 0.14, SOFT = 0.02, THROW = 0.1; // s: how long a pose is remembered; how much of a swing's jitter is smoothed; how far back a throw looks
+const KEEP = 0.14, SOFT = 0.02, THROW = 0.1, LOST = 16; // (LOST, m/s: no arm goes that fast; the headset lost sight of the hand and found it again)
+// s: how long a pose is remembered; how much of a swing's jitter is smoothed; how far back a throw looks
 const Q = new THREE.Quaternion(), D = new THREE.Quaternion(), P = new THREE.Vector3();
 
 export function createMotion(side) {
@@ -32,6 +33,7 @@ export function createMotion(side) {
       if (now.set && dt > 0) {
         const k = 1 - Math.exp(-dt / SOFT);
         P.copy(from.p).sub(now.p).divideScalar(dt);
+        if (P.length() > LOST) past.length = 0, P.copy(vel.set(0, 0, 0)), turn.set(0, 0, 0), now.q.copy(from.q);
         for (const r of past) r.t += dt;
         past.push({ t: 0, v: P.clone() });
         while (past.length && past[0].t > KEEP) past.shift();

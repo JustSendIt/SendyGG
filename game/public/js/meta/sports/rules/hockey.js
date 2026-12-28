@@ -19,6 +19,7 @@ const game = goalGame({
   ball: { r: 0.03, g: G, drag: 0.004, rest: 0.15, grip: 0.95, roll: 0.12, stick: 0.8 },
   spec: { walk: 5.5, run: 10, accel: 2.6, decel: 1.2, turn: 6 },
   reach: 1.1, reachY: 0.6, gap: 1.0, shot: [16, 38], pass: [9, 26, 0.6], chargeS: 0.8, lob: false, curl: false, outs: false, check: true, puck: true,
+  hand: { arm: 3.2, base: 5, k: 3.1, shot: 4.6, far: 34 }, // (by hand: how far off a blade reaches; the puck's speed off a swing; how fast one is a shot, and from how far)
   circle: 4.5, range: 17, boxW: 3.6, boxDepth: 1.8, gkReach: 1.1, save: { rookie: 0.8, pro: 0.88, legend: 0.93 }, catchBelow: 14, goals: 5.5,
   lift: (power, d, chip) => (power > 0.8 ? (power - 0.8) * 4 : 0.25) + chip * 1.2,
   keepIn(S, a) {
@@ -49,4 +50,5 @@ const game = goalGame({
     }
   },
 });
-export const { create, wake, step, snap, result, liveP, dirOf, goalZ, calls, call } = game;
+export const { create, wake, step, snap, result, liveP, dirOf, goalZ, calls, call, mouth, offStroke, BALL, HAND } = game;
+export const field = () => RINK;
