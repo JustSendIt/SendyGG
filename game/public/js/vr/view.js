@@ -30,7 +30,7 @@ export function createView() {
   const rig = new THREE.Group();
   rig.name = "vr-rig";
   const base = { x: 0, y: 1.6, z: 0, yaw: 0, set: false }; // your head when you started (or pressed Recenter), in the room
-  let yaw = 0, homed = false, kind = "", engine = null, wasYaw = null, rideYaw = null, set = null, speed = 0, spin = 0, hid = null, still = false;
+  let yaw = 0, homed = false, kind = "", engine = null, wasYaw = null, rideYaw = null, camYaw = null, set = null, speed = 0, spin = 0, hid = null, still = false;
   const at = new THREE.Vector3(), was = new THREE.Vector3(), F = new THREE.Vector3(), low = {};
 
   /** Which way a camera looks, as our yaw (0 is -z). */
@@ -59,15 +59,19 @@ export function createView() {
     },
     /** How fast it all goes by, 0 … 1 (the comfort tunnel's). */
     get rush() {
-      return Math.max(Math.min(1, Math.max(0, speed - 3.5) / 14), Math.min(1, spin / 2));
+      return Math.max(Math.min(1, Math.max(0, speed - 3.5) / 14), Math.min(1, spin / 4.5));
     },
     /** From here on, your head as it is now stands in the middle, looking ahead. */
     recenter() {
       base.set = false;
       homed = false;
     },
-    turn(by) {
+    /** The right stick turns you; round: smoothly, about your own head (the middle comes under it as you turn). */
+    turn(by, round = null) {
       yaw = wrap(yaw + by);
+      if (!round || !base.set) return;
+      const k = 1 - Math.exp(-Math.abs(by) * 1.5);
+      (base.x += (round.x - base.x) * k), (base.z += (round.z - base.z) * k);
     },
     /**
      * Before the game's frame: your look, given to the world as its camera's own. head: { p, yaw, pitch } in the rig's
@@ -124,9 +128,11 @@ export function createView() {
         }
         if (snap) want = w ? wrap(w.cam.state.yaw - (eyes ? head.yaw - base.yaw : 0)) : look;
         if (!w) {
-          // a field seen from the camera's place: it turns only when the camera has gone well round
-          const d = wrap(look - yaw);
-          if (!snap && Math.abs(d) > 0.7) (yaw = wrap(yaw + d)), blink(1);
+          // a field seen from the camera's place: it turns only when the camera has gone well round (by itself: where
+          // you've turned to since stays yours)
+          const d = snap || camYaw == null ? 0 : wrap(look - camYaw);
+          if (Math.abs(d) > 0.7) (yaw = wrap(yaw + d)), blink(1);
+          if (snap || camYaw == null || Math.abs(d) > 0.7) camYaw = look;
         }
       } else if (now === "field") {
         // (put somewhere else, a kickoff, your turn to bat: you face what they face)
@@ -183,7 +189,7 @@ export function createView() {
       homed = false;
       base.set = false;
       kind = "";
-      rideYaw = wasYaw = hid = null;
+      rideYaw = wasYaw = camYaw = hid = null;
       speed = spin = 0;
     },
   };

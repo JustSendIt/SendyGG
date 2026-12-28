@@ -15,7 +15,7 @@ import { createLobby } from "./lobby.js";
 import { HELD, LAYOUTS, MODE_LAYOUT, layoutOf, PAGE_LAYOUT, createTurn, emptyPad, padOf, pressed, raw } from "./map.js";
 import { VP, onPref } from "./prefs.js";
 import { createQuiet } from "./quiet.js";
-import { createReport } from "./report.js";
+import { chipOf, createReport } from "./report.js";
 import { createScreen } from "./screen.js";
 import { SEE, standalone } from "./see.js";
 import { createView } from "./view.js";
@@ -53,6 +53,7 @@ export async function warm() {
     await prepare(L, () => Boolean(S)).then(() => (L.madeReady = true), () => {});
     if (S) return void (S.lobby !== L && L.dispose());
     spare?.dispose();
+    L.chip = chipOf(L.renderer.getContext());
     spare = L;
     // (and then the place itself, while you're still on the page: Enter VR and you're there)
     if (E && !eased.has(E)) eased.add(E), prepare(E, () => Boolean(S), { easy: true }).catch(() => {});
@@ -117,6 +118,7 @@ export async function begin(session, { ended = () => {} } = {}) {
     if (S !== s) return;
     s.drawer.use(L);
   }
+  s.report.surface("", L.chip, s.drawer.layer); // (known before the first note goes: it may be the only one)
   s.report.at("surface");
   Object.assign(s, {
     view: createView(),
@@ -435,7 +437,7 @@ function tick(t, frame) {
     s.drawer.light();
     s.drawn++;
   }
-  if (s.drawn === 3) s.report.surface(s.drawer.health(), s.drawer.gl, s.drawer.layer);
+  if (s.drawn === 3) s.report.surface(s.drawer.health(), chipOf(s.drawer.gl), s.drawer.layer);
   s.report.frame(dt, E === s.lobby);
 }
 
@@ -448,7 +450,12 @@ function act(t, dt, frame) {
   S.mode = SEE.world ? modeOf(SEE.world) : null;
   S.play = playing();
   const name = S.screen.menu || S.acts.isOpen ? "menu" : S.play, L = layoutOf(name, VP), aiming = Boolean(L.aims), eyes = VP.view === "eyes";
-  if (name !== S.layout) (S.layout = name), S.arms.reset(), document.documentElement.classList.toggle("vr-menu", name === "menu");
+  if (name !== S.layout) {
+    S.layout = name;
+    S.arms.reset();
+    const root = document.documentElement.classList;
+    root.toggle("vr-menu", name === "menu"), root.toggle("vr-busy", name !== "menu" && name !== "foot");
+  }
   if (name !== "menu") teach(name);
   // what you point at: the page in front of you, the wrist's button
   S.screen.canvas = SEE.engine?.canvas ?? null;
@@ -519,9 +526,10 @@ function act(t, dt, frame) {
     (ax[0] = x * c + v * s), (ax[1] = -x * s + v * c);
   }
   // the turn
-  if ((L.rs === "turn" || L.turn) && name !== "menu" && off.on) {
-    const by = S.turn(main.x, main.y, dt, VP.turn === "smooth");
-    if (by) view.turn(by), VP.turn === "snap" && S.visor.blink(0.7);
+  if ((L.rs === "turn" || L.turn) && off.on) {
+    // (in a menu too, unless it's scrolling a list)
+    const smooth = VP.turn === "smooth", busy = name === "menu" && S.screen.scrolls, by = S.turn(busy ? 0 : main.x, main.y, dt, smooth, L.rs !== "turn");
+    if (by) view.turn(by, smooth ? head.p : null), smooth || S.visor.blink(0.7);
   }
   // your aim, for a world's crosshair
   view.rig.updateMatrixWorld(true);
@@ -643,7 +651,7 @@ function stop() {
   SEE.cam = SEE.gun = SEE.held = SEE.words = HANDS.words = null;
   SEE.eyes = false;
   SEE.who = -1;
-  document.documentElement.classList.remove("in-vr", "vr-menu");
+  document.documentElement.classList.remove("in-vr", "vr-menu", "vr-busy");
   for (const u of s.undo.reverse()) {
     try {
       u();

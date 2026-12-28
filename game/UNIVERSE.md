@@ -306,7 +306,17 @@ its own manifest part (`manifest.chars.json`, `manifest.world.json`), and
       `meta/test/vr.test.mjs` fails when an action of any mode has no way in.
     - **Your arms:** swing to hit, pull with the grips to climb, draw back and swing through for golf. A gun is in your
       hand and shoots where you point it: no aim help and no auto fire.
-    - **Comfort:** turning in steps, a little darkness at the edges while you move fast, a blink when you're moved.
+    - **Looking round:** the right stick turns you smoothly, all the way round for as long as it's held, slowly for a small
+      push, about your own head (`map.js createTurn`). Settings → VR view → Turning → In steps is the other way.
+    - **Comfort:** a little darkness at the edges while you move fast, a blink when you're moved.
+    - **Never dark.** The headset gets its surface in the very call that starts VR, and its first frames are a plain color or
+      the waiting room (`lobby.js`, made ahead while the button shows). Every frame ends with a picture, whatever breaks;
+      with no pose from the floor it asks for simpler spaces; 2 s with nothing drawn gets a new surface, 6 s ends VR
+      with a word. In a Quest's browser a page drawn in steps must keep its pixels between them (`see.js keepPixels`).
+    - **How it went:** the page sends a few short notes a visit (`report.js` → `POST /api/vr-report`, `gate/vr-report.mjs`):
+      which headset, how soon, how smooth, what broke, never who. `grep "vr "` in the server's log reads them.
+    - **The page in VR is the page:** the sheet comes a step nearer with a menu up, opens straight ahead, and copies the
+      page's own canvases right after its frame. Ask Sendy and Support show on menus and as you walk.
     - **Checks without a headset:** `game/tools/vr-headset.js` pretends to be one for `tools/playtest.mjs`.
 - **The sea.** Water fills the space between the islands (`ocean.js`, `swim.js`, `sealife.js`, `waves.js`;
   `?sea=0` leaves it out).

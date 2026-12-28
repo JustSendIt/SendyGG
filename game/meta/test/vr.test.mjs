@@ -12,7 +12,7 @@ import { keepPixels, lightChip, standalone } from "../../public/js/vr/see.js";
 import { handheld } from "../../public/js/vr/boot.js";
 import { frames, installFrames } from "../../public/js/vr/frames.js";
 import { LAYOUTS, MODE_LAYOUT, PAGE_LAYOUT, createTurn, emptyPad, layoutOf, padOf, pressed, raw } from "../../public/js/vr/map.js";
-import { shadows, split, spoken, stops, turned } from "../../public/js/vr/paint.js";
+import { fresh, shadows, split, spoken, stops, sum, turned } from "../../public/js/vr/paint.js";
 import { CHOICES, DEFAULTS, clean } from "../../public/js/vr/prefs.js";
 import { createReport, device } from "../../public/js/vr/report.js";
 import { createQuiet } from "../../public/js/vr/quiet.js";
@@ -196,7 +196,29 @@ test("vr: the turn is one step a flick, or smooth", () => {
   assert.equal(T(1, 0, 0.014, false), 0, "held, it doesn't spin");
   T(0, 0, 0.014, false);
   assert.ok(T(-1, 0, 0.014, false) > 0);
-  assert.ok(T(1, 0, 0.5, true) < 0 && T(0.1, 0, 0.5, true) === 0);
+});
+
+test("vr: held, the right stick turns you smoothly all the way around, as fast as you push it", () => {
+  const dt = 1 / 72, hold = (T, x, y, s, tall) => Array.from({ length: Math.round(s / dt) }, () => T(x, y, dt, true, tall)), sum = (l) => l.reduce((a, b) => a + b, 0);
+  const T = createTurn(), on = hold(T, 1, 0, 3), off = hold(T, 0, 0, 0.5);
+  assert.ok(-sum(on) > Math.PI * 2, `once around in 3 s: ${sum(on)}`);
+  assert.ok(on.every((v) => v < 0 && v > -0.05), "no step you'd see");
+  for (let i = 1; i < on.length; i++) assert.ok(Math.abs(on[i] - on[i - 1]) < 0.009, "it eases in");
+  assert.ok(Math.abs(sum(off)) < 0.16 && off.at(-1) === 0, "let go, it stops at once, softly");
+  assert.ok(sum(hold(createTurn(), -1, 0, 1)) > 2, "and the other way");
+  const slow = -sum(hold(createTurn(), 0.4, 0, 1));
+  assert.ok(slow > 0.2 && slow < 0.8, `a little push looks round slowly: ${slow}`);
+  assert.equal(sum(hold(createTurn(), 0.1, 0, 1)), 0, "a stick at rest never drifts");
+  assert.ok(Math.abs(sum(hold(createTurn(), 0.7, 0.72, 1)) - sum(hold(createTurn(), 0.7, 0, 1))) < 1e-9, "a thumb that slants goes on turning");
+  assert.equal(sum(hold(createTurn(), 0.4, 0.9, 1, true)), 0, "where up and down do something, a push up never turns you");
+  assert.ok(sum(hold(createTurn(), 0.9, 0.3, 1, true)) < -1);
+});
+
+test("vr: turning is smooth from the start, also for who had VR's old settings kept", () => {
+  assert.equal(DEFAULTS.turn, "smooth");
+  assert.equal(clean({ kept: 1, turn: "snap", view: "behind" }).turn, "smooth", "steps were the default then, never a choice");
+  assert.equal(clean({ kept: 1, turn: "snap", view: "behind" }).view, "behind");
+  assert.equal(clean({ kept: 2, turn: "snap" }).turn, "snap", "steps chosen since stay");
 });
 
 test("vr: one frame queue, run by the browser or by the headset", (t) => {
@@ -257,7 +279,7 @@ test("vr: one frame queue, run by the browser or by the headset", (t) => {
 
 test("vr: your choices: whatever was stored, a whole valid set", () => {
   assert.deepEqual(clean(null), DEFAULTS);
-  assert.deepEqual(clean({ turn: "smooth", hand: "middle", junk: 1 }), { ...DEFAULTS, turn: "smooth" });
+  assert.deepEqual(clean({ turn: "snap", hand: "middle", junk: 1 }), { ...DEFAULTS, turn: "snap" });
   for (const c of Object.values(CHOICES)) assert.ok(c.values.length >= 2 && c.label && c.tip);
 });
 
@@ -382,12 +404,31 @@ test("vr: a Quest's browser keeps the page's picture between its steps, or the g
   for (const f of drawn) assert.match(read(f), /keepPixels\(new THREE\.WebGLRenderer\(/, `${f} draws in steps and drops its picture on a Quest`);
 });
 
+test("vr: a canvas on the page is copied right after the page drew it, and only what it covers is drawn again", () => {
+  const o = { x: 0, y: 0, w: 10, h: 10, base: 77, art: { c: null, n: 0 } }, one = fresh(o);
+  o.art.n++;
+  assert.notEqual(fresh(o), one);
+  assert.equal(fresh(o), fresh({ ...o, art: { n: 1 } }));
+  const wall = { x: 50, y: 50, w: 10, h: 10, sig: 5 }, was = sum([{ ...o, sig: one }, wall], 40, 40, 30, 30);
+  assert.equal(sum([{ ...o, sig: fresh(o) }, wall], 40, 40, 30, 30), was, "another part of the page stays as it was");
+  assert.notEqual(sum([{ ...o, sig: fresh(o) }], 0, 0, 20, 20), sum([{ ...o, sig: one }], 0, 0, 20, 20));
+  // (one drawn in 3D holds its picture only until its frame ends: taken there)
+  assert.match(read("js/vr/session.js"), /frames\.run\(t\);\n\s*S\.screen\.grab\(/);
+});
+
+test("vr: Ask Sendy and Support are there on a menu and as you walk, never where a trigger plays", () => {
+  const css = read("css/vr.css");
+  assert.match(css, /\.in-vr\.vr-busy \.sg-root \{ display: none; \}/);
+  assert.match(read("js/vr/session.js"), /root\.toggle\("vr-busy", name !== "menu" && name !== "foot"\)/);
+});
+
 test("vr: how a visit went is told in a few short notes, and never who", () => {
   let t = 0;
   const sent = [], R = createReport({ send: (o) => sent.push(JSON.parse(JSON.stringify(o))), now: () => t }), err = console.error;
   console.error = () => {};
   try {
     t = 40;
+    R.surface("", "Adreno 740", { framebufferWidth: 3360, framebufferHeight: 1760 });
     R.at("surface"), R.at("surface");
     for (let i = 0; i < 1200; i++) (t += 14), R.frame(0.014, false);
     for (let i = 0; i < 9; i++) R.oops("dark", new Error("nothing drawn"));
@@ -398,6 +439,7 @@ test("vr: how a visit went is told in a few short notes, and never who", () => {
   assert.ok(sent.length <= 6);
   assert.deepEqual(sent.slice(0, 3).map((o) => o.part), ["start", "early", "dark"]);
   assert.equal(sent[0].at.surface, 40);
+  assert.deepEqual([sent[0].chip, sent[0].size], ["Adreno 740", "3360×1760"], "the first note may be the only one");
   for (const o of sent) assert.deepEqual(Object.keys(o).filter((k) => /id|name|user|wallet|address/i.test(k)), []);
   assert.equal(device("Mozilla/5.0 (X11; Linux x86_64; Quest 3S) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/38.0.0 Chrome/138.0 VR Safari/537.36"), "Quest 3S, OculusBrowser 38.0.0");
   assert.equal(isFit(null), false);

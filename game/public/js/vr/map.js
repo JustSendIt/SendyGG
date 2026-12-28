@@ -46,7 +46,7 @@ export function raw(src, held = false, out = zero()) {
 // down as two buttons. arms: the gesture your hands make (arms.js). aims: your main hand points at the world, not the page.
 const FACE = { A: 0, B: 1, X: 2, Y: 3, L3: 10, R3: 11 };
 export const LAYOUTS = {
-  foot: { ...FACE, RT: 2, RG: 2, LT: 5, LG: 4, rs: "turn", say: { RT: "Use what's in front of you", RG: "Grab", LT: "Nitro", LG: "The other prompt", A: "Jump, twice to fly", B: "Down", X: "Use", Y: "Your objective", L3: "Fight stance", R3: "Use what you hold" } },
+  foot: { ...FACE, RT: 2, RG: 2, LT: 5, LG: 4, rs: "turn", say: { RT: "Use what's in front of you", RG: "Grab", LT: "Nitro", LG: "The other prompt", A: "Jump, twice to fly", B: "Down", X: "Use", Y: "Your objective", RS: "Look all around", L3: "Fight stance", R3: "Use what you hold" } },
   // (no lock-on: in VR you always aim, by hand or by eye)
   fight: { ...FACE, R3: null, aims: true, RT: 7, RG: 2, LT: 6, LG: 4, rs: "turn", arms: "swing", hit: 7, say: { RT: "Swing (or swing your arm)", RG: "Use", LT: "Cast", LG: "Guard", A: "Jump", B: "Roll", X: "Use", Y: "Your objective", L3: "Fight stance" } },
   guns: { ...FACE, aims: true, RT: 7, RG: 2, LT: 6, LG: 4, rs: [14, 15], turn: true, say: { RT: "Shoot where you point", RG: "Pick up, open, get in", LT: "Aim down the sights", LG: "The weapon before", A: "Jump, twice to fly", B: "Down", X: "Use, or reload", Y: "The next weapon", RS: "Turn; up heals, down shields" } },
@@ -164,12 +164,22 @@ export function padOf(pad, L, main, off, add = {}, now = 0) {
   return pad;
 }
 
-/** The right stick's turn: snap (one step a flick) or smooth (rad/s): the radians to turn you by this frame. */
-export function createTurn({ step = Math.PI / 6, rate = 1.9 } = {}) {
-  let armed = true;
-  return (x, y, dt, smooth) => {
-    const side = Math.abs(x) > Math.abs(y);
-    if (smooth) return side && Math.abs(x) > 0.2 ? (-Math.sign(x) * (Math.abs(x) - 0.2)) / 0.8 * rate * dt : 0;
+/**
+ * The right stick's turn: smooth, round and round for as long as it's held (a little is a slow look round, all the way
+ * a full circle in under 3 s, and it eases in and out), or one step a flick. tall: the stick's up and down do something
+ * of their own here, so only a push to the side turns. Answers the radians to turn you by this frame.
+ */
+export function createTurn({ step = Math.PI / 6, rate = 2.4, dead = 0.14, ease = 0.055 } = {}) {
+  let armed = true, v = 0;
+  return (x, y, dt, smooth, tall = false) => {
+    const ax = Math.abs(x), side = ax > Math.abs(y);
+    if (smooth) {
+      const k = Math.min(1, Math.max(0, ax - dead) / (0.96 - dead)), aside = tall ? Math.min(1, Math.max(0, ax / (Math.abs(y) + 1e-6) - 0.72) / 0.28) : 1;
+      v += (-Math.sign(x) * k ** 1.5 * aside * rate - v) * (1 - Math.exp(-dt / ease));
+      if (Math.abs(v) < 0.004) v = 0;
+      return v * dt;
+    }
+    v = 0;
     if (Math.abs(x) < 0.4) armed = true;
     if (!armed || !side || Math.abs(x) < 0.7) return 0;
     armed = false;

@@ -7,7 +7,7 @@ import { frames } from "./frames.js";
 import { createKeys } from "./keys.js";
 import { pressed } from "./map.js";
 
-const R = 2.3; // m to the sheet
+const R = 2.3, NEAR = 0.3; // m to the sheet, and how much nearer it comes with a menu up
 const WIDE = 1.36, TALL = 0.92; // radians across, and up and down, at most
 const TW = 320, TH = 240; // one tile, page pixels
 const PRESSABLE = "a[href], button, input, select, textarea, label, summary, [role=button], [role=tab], [role=option], [role=checkbox], [role=switch], [role=menuitem], [onclick], [data-go], [data-act]";
@@ -15,7 +15,7 @@ const PRESSABLE = "a[href], button, input, select, textarea, label, summary, [ro
 const SAYS = ".toast, .ski-pop-label, .cir-pop, .pk-hint, .pk-pop, .quirk-bubble, .meta-surf b, .meta-surf-flash, .ry-drop b, .ry-hint";
 /** What the sheet leaves out: the 3D picture itself, what's pinned to things in the world (floats.js), the crosshair (your
  *  hand's own mark stands in), a phone's thumb controls and the headset's own button. */
-export const NOT_HERE = ".meta-canvas, .meta-labels, .fun-float, .cb-float, .meta-crosshair, .ry-scope, .vr-enter, .sendy-fps, script, style, link, template, noscript, .meta-touch, .meta-stick, .sp-pad, .sp-touch, .sf-stickpad, .cl-stickpad, .rc-touch, .pk-touch, .ry-touch";
+export const NOT_HERE = ".meta-canvas, .meta-labels, .fun-float, .cb-float, .meta-crosshair, .ry-scope, .vr-enter, script, style, link, template, noscript, .meta-touch, .meta-stick, .sp-pad, .sp-touch, .sf-stickpad, .cl-stickpad, .rc-touch, .pk-touch, .ry-touch";
 
 export function createScreen() {
   const root = new THREE.Group(), keys = createKeys();
@@ -25,7 +25,7 @@ export function createScreen() {
   /** Part of the page the game's own picture is in: clear, the world shows through it. */
   const under = (e) => Boolean(keep.canvas && e.contains(keep.canvas));
   let W = 0, H = 0, A = 0, tall = 0, k = 1.5, tiles = [], ops = [], scan = null, done = 0, dirty = true, until = 0, seen = -1, queue = [];
-  let yaw = 0, eye = 1.5, going = false, menu = false, menuAt = 0, placed = false;
+  let yaw = 0, eye = 1.5, near = 0, going = false, menu = false, menuAt = 0, placed = false;
 
   function layout() {
     if (W === innerWidth && H === innerHeight) return;
@@ -308,6 +308,10 @@ export function createScreen() {
     },
     /** Where a point of the page (px) hangs in the room (the playtests' pointing). */
     where: (x, y) => at(x / W, y / H, new THREE.Vector3(), R).applyQuaternion(root.quaternion).add(root.position).toArray(),
+    /** Is your main hand's stick moving a list now (then it doesn't turn you). */
+    get scrolls() {
+      return Boolean(P[0].row);
+    },
     get stats() {
       return { tiles: tiles.length, shown: tiles.filter((t) => t.m.visible).length, ops: ops.length, menu, W, H, k };
     },
@@ -356,7 +360,8 @@ export function createScreen() {
     update(dt, head, hands, { aiming = false, slow = false, ms = 2, pulse = () => {} } = {}) {
       const now = performance.now();
       layout();
-      menuUp(now);
+      const was = menu;
+      if (menuUp(now) && !was) going = true; // (a menu comes up straight ahead of you, wherever you've turned meanwhile)
       const d = Math.atan2(Math.sin(head.yaw - yaw), Math.cos(head.yaw - yaw)), far = menu ? 0.95 : 0.4;
       if (!placed) (yaw = head.yaw), (eye = head.p.y), (placed = true);
       else {
@@ -364,7 +369,9 @@ export function createScreen() {
         if (going) (yaw += d * Math.min(1, dt * 5)), Math.abs(d) < 0.06 && (going = false);
         eye += (head.p.y - eye) * Math.min(1, dt * (menu ? 0.5 : 3));
       }
-      root.position.set(head.p.x, eye - 0.1, head.p.z);
+      // (a menu comes a step nearer, so its words are easy to read; as you play the sheet stands back, all of it in view)
+      near += ((menu ? NEAR : 0) - near) * Math.min(1, dt * 9);
+      root.position.set(head.p.x + Math.sin(yaw) * near, eye - 0.1, head.p.z + Math.cos(yaw) * near);
       root.rotation.y = yaw;
       root.updateMatrixWorld(true);
       const a = point(P[0], hands[0], menu || !aiming || slow, dt, pulse, slow), b = point(P[1], hands[1], true, dt, pulse), it = a ?? b;

@@ -11,6 +11,12 @@ export function device(ua = globalThis.navigator?.userAgent ?? "") {
   return `${what.trim()}${how ? `, ${how[1]} ${how[2]}` : ""}`;
 }
 
+/** The chip that draws, as it names itself. */
+export function chipOf(gl) {
+  const info = gl.getExtension?.("WEBGL_debug_renderer_info");
+  return String(gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) ?? "").slice(0, 80);
+}
+
 export function createReport({ send = post, now = () => performance.now() } = {}) {
   const t0 = now(), at = {}, bad = new Map();
   let frames = 0, sum = 0, worst = 0, chip = "", size = "", state = "", over = false, sent = 0;
@@ -35,11 +41,9 @@ export function createReport({ send = post, now = () => performance.now() } = {}
       if (where === "dark") say("dark");
       else if (!soon && !over) soon = setTimeout(() => over || say("trouble"), 1500);
     },
-    /** What the surface says of itself, and which chip draws it. */
-    surface(health, gl, layer) {
-      state = health;
-      const info = gl.getExtension?.("WEBGL_debug_renderer_info");
-      chip = String(gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) ?? "").slice(0, 80);
+    /** The surface: how big, which chip draws it, and what it says of itself. */
+    surface(health, who, layer) {
+      (state = health), (chip = who || chip);
       size = `${layer.framebufferWidth}×${layer.framebufferHeight}`;
     },
     /** One picture drawn, dt s after the last. inRoom: of the waiting room (a place's own pace is what counts). */

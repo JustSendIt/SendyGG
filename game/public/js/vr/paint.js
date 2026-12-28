@@ -437,9 +437,9 @@ export function createPainter({ skip = () => false, clear = () => false } = {}) 
       if (!el.width || !el.height || (el.id === "fx-canvas" && !("on" in el.dataset))) return; // (the page's confetti, while none falls)
       // (a canvas says nothing when it changes: it's copied eight times a second, a big one four. And one drawn in 3D holds
       // its picture only as long as the frame that drew it: the copy is taken there, grab())
-      const a = art.get(el) ?? { c: document.createElement("canvas"), n: 0, t: 0 };
+      const a = art.get(el) ?? { c: document.createElement("canvas"), n: 0, t: 0, seen: 0 };
       if (!art.has(el)) art.set(el, a);
-      a.every = at.w * at.h > 400000 ? 250 : 120;
+      (a.every = at.w * at.h > 400000 ? 250 : 120), (a.seen = performance.now());
       put({ ...at, live: true, art: a, sig: "c", draw: (c) => a.n && c.drawImage(a.c, at.x, at.y, at.w, at.h) });
     } else if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
       const type = tag === "INPUT" ? el.type : tag, accent = el.disabled ? "#93a19a" : cs.accentColor && cs.accentColor !== "auto" ? cs.accentColor : "#8fd400";
@@ -515,7 +515,7 @@ export function createPainter({ skip = () => false, clear = () => false } = {}) 
     grab(now) {
       for (const [el, a] of art) {
         if (!el.isConnected) art.delete(el);
-        else if (now - a.t > a.every && el.width && el.height) {
+        else if (now - a.t > a.every && now - a.seen < 2000 && el.width && el.height) {
           const s = Math.min(1, 900 / Math.max(el.width, el.height)), w = Math.ceil(el.width * s), h = Math.ceil(el.height * s), g = a.c.getContext("2d");
           if (a.c.width !== w || a.c.height !== h) (a.c.width = w), (a.c.height = h);
           else g.clearRect(0, 0, w, h);

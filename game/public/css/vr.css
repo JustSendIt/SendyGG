@@ -18,6 +18,8 @@ body:has(:is(.meta-menu, .meta-sheet, .sheet, .dlg).open, .pm-panel:not([hidden]
 .vr-enter:hover { background: #d8ff2e; }
 .vr-enter:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
 .vr-enter:disabled { opacity: 0.75; cursor: default; }
+/* (Ask Sendy and Support: on a menu and as you walk, never where a trigger drives, swings or shoots) */
+.in-vr.vr-busy .sg-root { display: none; }
 /* a headset counts as a touch screen: its thumb controls stay out of the picture */
 /* (and the keyboard's own hints: your hands hold no keys) */
 .in-vr :is(.meta-hint, .rc-keys, .sf-keys, .cl-keys, .vr-enter, .meta-touch, .meta-stick, .meta-stick-zone, .sp-pad, .sp-stick, .sf-stick, .sf-stickpad, .cl-stick, .cl-stickpad, .rc-touch, .pk-touch, .ry-keys-touch) { visibility: hidden; pointer-events: none; }
