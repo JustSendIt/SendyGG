@@ -281,9 +281,16 @@ function take() {
   S.undo.push(onPref(() => S && (S.view.recenter(), S.arms.reset())));
 }
 
+/**
+ * A trigger pulled or let go, by the headset's own word. A controller may join with its trigger already pulled (picked up
+ * by it), before any frame has seen it: it's its own side's from its first word on, or the other hand's trigger stays down.
+ */
 function press(e, down) {
-  const h = [S?.left, S?.right].find((k) => k?.src === e.inputSource) ?? (S && (VP.hand === "left" ? S.left : S.right));
-  if (h) h.held = down;
+  if (!S) return;
+  const src = e.inputSource, side = src?.handedness === "left" || src?.handedness === "right" ? src.handedness : VP.hand;
+  const h = [S.left, S.right].find((k) => k.src === src) ?? S[side];
+  if (src) h.src ??= src;
+  h.held = down;
 }
 const pulse = (h, k, ms = 26) => {
   const gp = h?.src?.gamepad, a = gp?.hapticActuators?.[0];

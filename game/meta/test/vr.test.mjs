@@ -401,7 +401,7 @@ test("vr: a headset is given its picture before its first frame: a real one send
     assert.equal(ran, 1);
     assert.ok(drawer.ready());
     assert.equal(session.renderState.depthFar, 2400);
-    // another place drawn by the same 3D: the same surface goes on; and one that showed nothing gets the browser's own plain one
+    // another place drawn by the same 3D: the same surface goes on; and one that showed nothing gets a smaller, plainer one
     const layer = drawer.layer, F = { renderer: E.renderer, camera: { far: 100 }, madeReady: true };
     drawer.use(F);
     assert.equal(drawer.layer, layer);
@@ -409,7 +409,7 @@ test("vr: a headset is given its picture before its first frame: a real one send
     assert.ok(drawer.prepared(F, () => {}), "a room made ahead is ready at once");
     drawer.again();
     frame();
-    assert.ok(drawer.layer !== layer && drawer.ready() && asked[1][2] === undefined);
+    assert.ok(drawer.layer !== layer && drawer.ready() && !asked[1][2].antialias && asked[1][2].framebufferScaleFactor < asked[0][2].framebufferScaleFactor);
     // its graphics chip lets go of it: it's made ready again, never drawn with what's gone
     E.renderer.domElement.dispatchEvent(new Event("webglcontextlost"));
     assert.ok(!drawer.ready() && drawer.engine === null);
@@ -491,6 +491,45 @@ test("vr: nobody starts in the dark: the place stands still while the headset se
   assert.equal(dark, 1);
   assert.ok(Math.abs(wrapped(V.look(head).yaw - 0.4)) < 1e-6, "ahead is where you look");
   assert.match(src, /S\.visor\.update\(S\.gap,/);
+});
+
+test("vr: going fast is no jump: a launch pad or a car never turns the view dark, however slow the headset draws", (t) => {
+  const was = { ...SEE }, cam = new THREE.PerspectiveCamera(), at = { x: 0, y: 1.4, z: 0, yaw: 0, goes: true };
+  t.after(() => Object.assign(SEE, was));
+  Object.assign(SEE, { engine: { camera: cam }, world: null, page: { me: () => at } });
+  assert.match(read("js/engine/loop.js"), /Math\.min\(0\.1, \(t - last\) \/ 1000\)/, "the world's longest step: view.js goes by it");
+  for (const fps of [90, 72, 36, 30, 24, 18, 12, 6]) {
+    // (the pads' 115 m/s, the fastest car's 120; VR's own step is never more than 0.05 s, the world's never more than 0.1)
+    const V = createView(), dt = Math.min(0.05, 1 / fps), head = { p: new THREE.Vector3(0, 1.6, 0), yaw: 0, pitch: 0 };
+    let dark = 0;
+    const step = (by) => ((at.y += by), V.after(dt, head, true, () => dark++));
+    step(0), step(0), (dark = 0);
+    for (let i = 0; i < 60; i++) step(120 * Math.min(0.1, 1 / fps));
+    assert.equal(dark, 0, `${fps} pictures a second`);
+    step(20);
+    assert.equal(dark, 1, "put somewhere else: one blink");
+  }
+});
+
+test("vr: a controller that joins with its trigger pulled has its own hand's trigger, and lets go of it", () => {
+  const src = read("js/vr/session.js"), S = { left: { side: "left", src: null, held: false }, right: { side: "right", src: null, held: false } }, VP = { hand: "right" };
+  const press = runInNewContext(`(S, VP) => {${src.match(/function press\(e, down\) \{[\s\S]*?\n\}/)[0]} return press; }`)(S, VP);
+  const R = { handedness: "right" }, L = { handedness: "left" }, look = { handedness: "none" };
+  S.right.src = R;
+  press({ inputSource: L }, true); // (no frame has seen it yet)
+  assert.deepEqual([S.left.held, S.right.held, S.left.src === L], [true, false, true], "and the next frame finds it there, still pulled");
+  press({ inputSource: L }, false);
+  assert.deepEqual([S.left.held, S.right.held], [false, false]);
+  // a pinch that comes as a source of its own beside a hand that's listed (a Vision Pro's): by its side
+  press({ inputSource: { handedness: "left" } }, true);
+  assert.deepEqual([S.left.held, S.right.held, S.left.src === L], [true, false, true]);
+  press({ inputSource: { handedness: "left" } }, false);
+  // one with no side: your main hand's
+  press({ inputSource: look }, true);
+  assert.deepEqual([S.left.held, S.right.held], [false, true]);
+  press({ inputSource: look }, false);
+  assert.deepEqual([S.left.held, S.right.held], [false, false]);
+  assert.match(src, /if \(h\.src !== src\) \(h\.src = src\), \(h\.held = false\)/, "a hand with another source is another hand's");
 });
 
 test("vr: Enter VR can be pressed once VR's code is in: a headset taken before that is dark until it is", () => {

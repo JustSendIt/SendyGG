@@ -209,7 +209,10 @@ export function createView() {
       homed = true;
       kind = now;
       // how fast you go, and jumps
-      const moved = at.distanceTo(was), jump = moved > Math.max(4, 90 * dt);
+      // (the launch pad flings you at 115 m/s and the fastest car does 120: on a slow headset that's 6 m a picture, or 12 in
+      // the world, whose own step goes up to 0.1 s (engine/loop.js) where dt stops at 0.05. That's no jump: taken for one,
+      // every picture would be a blink, and the whole ride dark)
+      const moved = at.distanceTo(was), jump = moved > Math.max(4, 160 * (dt < 0.05 ? dt : 0.1));
       if (jump) blink(1), (speed *= 0.5);
       else if (dt > 0) speed += (moved / dt - speed) * Math.min(1, dt * 6);
       turned(Q);

@@ -189,8 +189,9 @@ export function createDrawer(session) {
 
   /** A surface of the headset's for this context, and from its next frame on that's what it shows. */
   function surface(g) {
-    // (as most of the web asks for one; plain: whatever the browser picks itself, for one that showed nothing)
-    const own = new globalThis.XRWebGLLayer(session, g, plain ? undefined : { antialias: true, alpha: true, depth: true, stencil: false, framebufferScaleFactor: 1 });
+    // (as most of the web asks for one, and what a browser takes by itself; plain: for one that showed nothing, half as big
+    // and nothing smoothed, so that something is different the second time)
+    const own = new globalThis.XRWebGLLayer(session, g, { antialias: !plain, alpha: true, depth: true, stencil: false, framebufferScaleFactor: plain ? 0.7 : 1 });
     if ("fixedFoveation" in own && !plain) own.fixedFoveation = standalone() ? 0.75 : 0;
     session.updateRenderState({ baseLayer: own, depthNear: near, depthFar: far });
     rt?.dispose();
