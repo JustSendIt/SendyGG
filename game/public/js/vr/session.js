@@ -175,7 +175,7 @@ export async function begin(session, { ended = () => {} } = {}) {
   document.documentElement.classList.add("in-vr");
   frames.start();
   S.screen.start();
-  session.requestAnimationFrame(tick);
+  ask(S);
   watch(S);
   dispatchEvent(new Event("vr:on"));
   const at = await space(session);
@@ -237,7 +237,7 @@ function watch(s) {
       s.report.at("again");
       try {
         s.drawer.again();
-        s.session.requestAnimationFrame(tick);
+        ask(s);
       } catch (e) {
         s.report.oops("again", e);
       }
@@ -382,12 +382,16 @@ function wrist(main, off, aiming) {
   return now && !was;
 }
 
+/**
+ * The headset's next frame, asked for once, however often this is called: one picture a frame. (A headset may hand over the
+ * very same frame object every time, and round its times: neither tells two frames apart.)
+ */
+const ask = (s) => (s.session.cancelAnimationFrame?.(s.next), (s.next = s.session.requestAnimationFrame(tick)));
 /** One frame of the headset's: whatever goes wrong in it, it ends with a picture. */
 function tick(t, frame) {
   const s = S;
-  if (!s || s.frame === frame) return;
-  s.frame = frame;
-  s.session.requestAnimationFrame(tick);
+  if (!s) return;
+  ask(s);
   const gap = Math.max(0, s.last ? (t - s.last) / 1000 : 1 / 72) || 0, dt = Math.min(0.05, gap);
   s.last = t;
   s.age += dt;

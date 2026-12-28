@@ -186,6 +186,7 @@
     }
     #next = null;
     #calls = new Map();
+    #frame;
     #n = 0;
     #over = false;
     get over() {
@@ -243,7 +244,8 @@
       const now = () => {
         if (!open) throw new DOMException("This frame is over", "InvalidStateError");
       };
-      const frame = { session: this, getViewerPose: ({ type }) => (now(), ["local-floor", "local", "viewer"].indexOf(type) < HEADSET.lost ? null : { transform: at, views: [eye(-1), eye(1)] }), getPose: ({ side }) => { now(); const h = HEADSET[side]; return h.on ? { transform: rigid(h.pos, quat(h.yaw, h.pitch, h.roll)) } : null; } };
+      // (one frame object for the whole session, as the standard has it: nothing may tell two frames apart by it)
+      const frame = Object.assign((this.#frame ??= {}), { session: this, getViewerPose: ({ type }) => (now(), ["local-floor", "local", "viewer"].indexOf(type) < HEADSET.lost ? null : { transform: at, views: [eye(-1), eye(1)] }), getPose: ({ side }) => { now(); const h = HEADSET[side]; return h.on ? { transform: rigid(h.pos, quat(h.yaw, h.pitch, h.roll)) } : null; } });
       const list = [...this.#calls.values()], t0 = performance.now();
       this.#calls.clear();
       for (const fn of list) fn(t, frame);

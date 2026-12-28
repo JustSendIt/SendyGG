@@ -421,14 +421,38 @@ test("vr: a headset is given its picture before its first frame: a real one send
   const src = read("js/vr/session.js"), begin = src.slice(src.indexOf("export async function begin"), src.indexOf("\n}\n", src.indexOf("export async function begin")));
   assert.match(begin, /\n {2}try \{\n {4}s\.drawer\.use\(L\);\n {2}\} catch/);
   assert.ok(!/await/.test(begin.slice(0, begin.indexOf("s.drawer.use(L)"))), "nothing is waited for before the headset has its surface");
-  assert.match(begin, /\n {2}session\.requestAnimationFrame\(tick\);\n {2}watch\(S\);/);
+  assert.match(begin, /\n {2}ask\(S\);\n {2}watch\(S\);/);
   assert.match(src, /const SPACES = \["local-floor", "local", "viewer"\]/);
+});
+
+test("vr: a headset that hands over the same frame object every time goes on and on", async () => {
+  // (a real Quest stopped after one picture: the second frame looked like the first. The pretend one does the same now)
+  const waiting = [], win = { requestAnimationFrame: (fn) => waiting.push(fn), cancelAnimationFrame() {}, setTimeout, setInterval };
+  class Navigator {}
+  class Gl {
+    constructor() {
+      return new Proxy(this, { get: (o, k) => (k in o || typeof k === "symbol" ? o[k] : /^[A-Z_0-9]+$/.test(k) ? 1 : () => null) });
+    }
+  }
+  const box = { window: win, Navigator, WebGL2RenderingContext: Gl, sessionStorage: { getItem: () => null }, performance, setTimeout, Event, EventTarget, DOMException, Object, Map, WeakSet, Float32Array, document: { getAnimations: () => [] } };
+  runInNewContext(fs.readFileSync(new URL("../../tools/vr-headset.js", import.meta.url), "utf8"), box);
+  const session = await new Navigator().xr.requestSession("immersive-vr"), gl = new Gl(), seen = [];
+  await gl.makeXRCompatible();
+  session.updateRenderState({ baseLayer: new win.XRWebGLLayer(session, gl) });
+  // as session.js asks: from inside the frame, and once more from outside (its watchdog)
+  const src = read("js/vr/session.js"), ask = runInNewContext(`(tick) => ${src.match(/const ask = (.*);\n/)[1]}`)((t, f) => (seen.push(f), ask(s)));
+  const s = { session };
+  ask(s), ask(s);
+  for (let i = 0; i < 6; i++) waiting.splice(0).forEach((fn) => fn(0));
+  assert.ok(seen.length >= 5, `${seen.length} frames`);
+  assert.ok(seen.every((f) => f === seen[0]), "one object all along");
+  await session.end();
 });
 
 test("vr: whatever goes wrong in a frame, the headset still gets a picture, and never stays dark", () => {
   const src = read("js/vr/session.js"), tick = src.slice(src.indexOf("function tick("), src.indexOf("\n}\n", src.indexOf("function tick(")));
-  assert.match(tick, /session\.requestAnimationFrame\(tick\)/);
-  assert.ok(tick.indexOf("requestAnimationFrame(tick)") < tick.indexOf("act("), "the next frame is asked for before anything can throw");
+  assert.match(tick, /^function tick\(t, frame\) \{\n {2}const s = S;\n {2}if \(!s\) return;\n {2}ask\(s\);\n/, "the next frame is asked for before anything else, whatever the frame looks like");
+  assert.equal(src.match(/requestAnimationFrame\(tick\)/g).length, 1, "and only ever by ask(), which takes back the last one: one picture a frame");
   assert.match(src, /drawer\.light\(\)/);
   assert.match(src, /drawer\.again\(\)/);
 });
