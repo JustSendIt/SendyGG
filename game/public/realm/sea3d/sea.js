@@ -31,6 +31,7 @@ import('/js/lastplay.js').then((m) => m.rememberPlay()).catch(() => {}); // (the
 import { SFX } from '/js/sfx.js';
 import { Chip } from '/js/meta/sounds.js';
 import { clamp, wrapAngle as wrap, damp } from '../../js/helpers.js';
+import { keepPixels } from '/js/vr/see.js';
 
 const $ = (id) => document.getElementById(id);
 const SEA_R = 420; // the sea ends here (fog hides the edge)
@@ -63,7 +64,7 @@ const save = () => {
 
 /* ---------- renderer, scene, lights ---------- */
 const canvas = $('scene');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+const renderer = keepPixels(new THREE.WebGLRenderer({ canvas, antialias: true }));
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;

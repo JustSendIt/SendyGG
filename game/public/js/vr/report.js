@@ -1,0 +1,64 @@
+// How VR went, told to the site's own log (gate/vr-report.mjs): which headset, how soon it had its first picture, how
+// many a second, and what went wrong. A headset can't be watched from outside, so without this a dark one looks the same
+// as a good one. Never who, never what you did: six short notes a visit at most: as it starts, a
+// little in, when something breaks, at the end.
+export const REPORT = "/api/vr-report";
+
+/** The headset and its browser as they name themselves, and no more of the browser's own long name than that. */
+export function device(ua = globalThis.navigator?.userAgent ?? "") {
+  const what = /\b(Quest[^;)]*|Pico[^;)]*|Vision[^;)]*)/i.exec(ua)?.[1] ?? /\b(Windows|Macintosh|Android|Linux)/.exec(ua)?.[1] ?? "?";
+  const how = /(OculusBrowser|PicoBrowser|Wolvic|Edg|Firefox|Chrome|Version)\/([\d.]+)/.exec(ua);
+  return `${what.trim()}${how ? `, ${how[1]} ${how[2]}` : ""}`;
+}
+
+export function createReport({ send = post, now = () => performance.now() } = {}) {
+  const t0 = now(), at = {}, bad = new Map();
+  let frames = 0, sum = 0, worst = 0, chip = "", size = "", state = "", over = false, sent = 0;
+  const say = (part) => {
+    if (sent >= 6) return;
+    sent++;
+    send({ part, page: globalThis.location?.pathname.split("/")[1] || "home", device: device(), chip, size, state, at, s: Math.round((now() - t0) / 1000), frames, fps: sum ? Math.round(frames / sum) : 0, worst: Math.round(worst * 1000), bad: [...bad].slice(0, 6).map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)) });
+  };
+  let soon = 0;
+  return {
+    /** A step reached, the first time: ms since VR was asked for. */
+    at(what) {
+      if (what in at) return;
+      at[what] = Math.round(now() - t0);
+      if (what === "surface") say("start");
+    },
+    /** Something went wrong: said once in the page's own log, counted here. */
+    oops(where, e) {
+      const k = `${where}: ${String(e?.message ?? e).slice(0, 140)}`, n = bad.get(k) ?? 0;
+      bad.set(k, n + 1);
+      if (!n) console.error("VR", where, e);
+      if (where === "dark") say("dark");
+      else if (!soon && !over) soon = setTimeout(() => over || say("trouble"), 1500);
+    },
+    /** What the surface says of itself, and which chip draws it. */
+    surface(health, gl, layer) {
+      state = health;
+      const info = gl.getExtension?.("WEBGL_debug_renderer_info");
+      chip = String(gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) ?? "").slice(0, 80);
+      size = `${layer.framebufferWidth}×${layer.framebufferHeight}`;
+    },
+    /** One picture drawn, dt s after the last. inRoom: of the waiting room (a place's own pace is what counts). */
+    frame(dt, inRoom) {
+      if (!at.early && now() - t0 > 12000) this.at("early"), say("early");
+      if (inRoom) return;
+      frames++;
+      if (frames > 1) (sum += dt), (worst = Math.max(worst, dt));
+    },
+    end() {
+      if (over) return;
+      over = true;
+      say("end");
+    },
+  };
+}
+
+function post(o) {
+  try {
+    fetch(REPORT, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(o), keepalive: true, credentials: "omit" }).catch(() => {});
+  } catch {}
+}

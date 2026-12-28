@@ -1,12 +1,22 @@
-// Where you stand in VR on a page with no 3D of its own (the launch pad, a party's lobby): a round deck under a calm
-// night sky, with the page in front of you. Small on purpose: it's there while you pick where to go.
+// Where you stand in VR on a page with no 3D of its own (the launch pad, a party's lobby), and anywhere at all while the
+// place you asked for is made ready: a round deck under a green evening sky, with the page in front of you. Small on
+// purpose, and made before you press Enter VR (session.js): it's the first thing a headset shows, at once.
 import * as THREE from "three";
+import { LIGHT } from "./draw.js";
 
-export function createLobby() {
-  const canvas = document.createElement("canvas"), renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", stencil: false });
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.info.autoReset = false;
+/** renderer: the page's own 3D, if it can lend it (then a headset never has to change from one to another). */
+export function createLobby(renderer = null) {
+  const own = !renderer;
+  if (own) {
+    const canvas = document.createElement("canvas");
+    // (asked for a headset from the start: on a computer with two graphics chips that's the only way it's never made twice)
+    const context = canvas.getContext("webgl2", { alpha: true, antialias: false, depth: true, stencil: false, powerPreference: "high-performance", xrCompatible: true });
+    renderer = new THREE.WebGLRenderer({ canvas, context: context ?? undefined, antialias: false, stencil: false });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.info.autoReset = false;
+  }
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(90, 1, 0.1, 400);
+  scene.background = new THREE.Color(LIGHT);
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(300, 32, 20),
     new THREE.ShaderMaterial({
@@ -16,8 +26,8 @@ export function createLobby() {
       fragmentShader: `varying vec3 vDir;
         void main() {
           vec3 d = normalize(vDir); float y = clamp(d.y, -0.3, 1.0);
-          vec3 c = mix(vec3(0.016, 0.085, 0.045), vec3(0.003, 0.012, 0.014), smoothstep(-0.05, 0.75, y));
-          c += vec3(0.10, 0.16, 0.0) * exp(-abs(y) * 9.0) * 0.55;
+          vec3 c = mix(vec3(0.030, 0.205, 0.095), vec3(0.010, 0.052, 0.070), smoothstep(-0.05, 0.8, y));
+          c += vec3(0.30, 0.42, 0.0) * exp(-abs(y) * 8.0) * 0.6;
           gl_FragColor = vec4(c, 1.0);
         }`,
     }),
@@ -33,16 +43,37 @@ export function createLobby() {
   g.setAttribute("position", new THREE.BufferAttribute(p, 3)), g.setAttribute("color", new THREE.BufferAttribute(c, 3));
   const stars = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.6, vertexColors: true, sizeAttenuation: true, transparent: true, depthWrite: false, fog: false }));
   scene.add(stars);
-  const deck = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.75, 0.16, 72), new THREE.MeshStandardMaterial({ color: "#12331f", roughness: 0.55, metalness: 0.2 }));
+  const deck = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.75, 0.16, 72), new THREE.MeshStandardMaterial({ color: "#2a6b45", roughness: 0.55, metalness: 0.1 }));
   deck.position.y = -0.08;
   scene.add(deck);
-  const lime = new THREE.MeshBasicMaterial({ color: "#c6f000" }), rings = [2.6, 1.15].map((r, i) => {
-    const m = new THREE.Mesh(new THREE.TorusGeometry(r, i ? 0.008 : 0.022, 10, 96).rotateX(Math.PI / 2), lime);
+  const lime = new THREE.MeshBasicMaterial({ color: "#c6f000" }), ring = (r, thick, arc = Math.PI * 2) => {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(r, thick, 10, 96, arc).rotateX(Math.PI / 2), lime);
     m.position.y = 0.006;
     scene.add(m);
     return m;
-  });
-  scene.add(new THREE.HemisphereLight("#dff5d8", "#0a1a10", 1.4));
+  };
+  // (the last one runs round your feet while a place is made ready, and a sign at the deck's edge says how far it is)
+  const rings = [ring(2.6, 0.022), ring(1.15, 0.008), ring(1.15, 0.03, 1.1)], busy = rings[2];
+  const words = document.createElement("canvas"), ink = words.getContext("2d");
+  (words.width = 1024), (words.height = 160);
+  const said = new THREE.CanvasTexture(words), sign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.25), new THREE.MeshBasicMaterial({ map: said, transparent: true, depthWrite: false }));
+  said.colorSpace = THREE.SRGBColorSpace;
+  sign.position.set(0, 0.3, -2.05), (sign.rotation.x = -0.5);
+  scene.add(sign);
+  let was = -1;
+  const write = (k) => {
+    if (k === was) return;
+    was = k;
+    ink.clearRect(0, 0, 1024, 160);
+    (ink.font = '54px "Luckiest Guy", system-ui, sans-serif'), (ink.textAlign = "center"), (ink.fillStyle = "#ffffff");
+    ink.fillText(`Getting this place ready · ${k}%`, 512, 68);
+    (ink.fillStyle = "#0c2c1b"), ink.fillRect(212, 100, 600, 22);
+    (ink.fillStyle = "#c6f000"), ink.fillRect(212, 100, 6 * k, 22);
+    said.needsUpdate = true;
+  };
+  write(0);
+  busy.visible = sign.visible = false;
+  scene.add(new THREE.HemisphereLight("#e6f7df", "#1c3a27", 1.8));
   const key = new THREE.DirectionalLight("#ffffff", 1.6);
   key.position.set(3, 8, 4);
   scene.add(key);
@@ -50,13 +81,19 @@ export function createLobby() {
     renderer,
     scene,
     camera,
-    canvas,
+    canvas: renderer.domElement,
+    own,
     look: null,
-    update(dt) {
+    madeReady: false, // (its shaders are in: session.js warm())
+    /** far: how far the place you wait for is, 0 … 1 (null: you wait for none). */
+    update(dt, far = null) {
       stars.rotation.y += dt * 0.004;
+      if ((busy.visible = sign.visible = far != null)) (busy.rotation.y -= dt * 3.2), write(Math.round(far * 100));
     },
     dispose() {
-      for (const o of [sky, stars, deck, ...rings]) o.geometry.dispose(), o.material.dispose();
+      for (const o of [sky, stars, deck, sign, ...rings]) o.geometry.dispose(), o.material.dispose();
+      said.dispose();
+      if (!own) return;
       renderer.dispose();
       renderer.forceContextLoss?.();
     },

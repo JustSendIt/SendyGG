@@ -1,0 +1,42 @@
+/**
+ * POST /api/vr-report: how a visit in VR went, from the page itself (public/js/vr/report.js), one line of the owner's log
+ * each. A headset can't be watched from outside, so this is how a dark or a slow one is ever known of. Nothing is kept but
+ * the line, and never who. Always answered 204; a report past an address's count or size is dropped without a word.
+ */
+import { MIN, ipTag } from "../sendrh/util.mjs";
+
+export const VR_REPORT = { path: "/api/vr-report", body: 4096, perMin: 12, allPerMin: 60 };
+
+// (it comes from a browser, so from anyone: only what's known of, short, and in plain letters)
+const word = (v, n = 60) => (typeof v === "string" ? v.replace(/[^\x20-\x7e×]/g, " ").replace(/\s+/g, " ").trim().slice(0, n) : "");
+const num = (v, top = 1e6) => (Number.isFinite(v) ? Math.max(0, Math.min(top, Math.round(v))) : 0);
+
+/** One report as a line of the log, or null when it isn't one. */
+export function vrLine(o) {
+  if (!o || typeof o !== "object" || typeof o.part !== "string" || !/^(start|early|end|dark|trouble)$/.test(o.part)) return null;
+  const at = Object.entries(o.at && typeof o.at === "object" ? o.at : {}).filter(([k, v]) => /^[a-z ]{2,10}\d?$/.test(k) && Number.isFinite(v)).slice(0, 10).map(([k, v]) => `${k} ${num(v)}`);
+  const bad = (Array.isArray(o.bad) ? o.bad : []).slice(0, 6).map((b) => word(b, 170)).filter(Boolean);
+  const bits = [`/${word(o.page, 20).replace(/[^a-z0-9-]/gi, "")}`, word(o.device, 60), word(o.chip, 60), word(o.size, 12), `${num(o.s, 86400)} s`, at.length && `ms: ${at.join(", ")}`, num(o.frames) && `${num(o.frames)} pictures, ${num(o.fps, 500)} a second, longest ${num(o.worst, 60000)} ms`, word(o.state, 60) && `surface: ${word(o.state, 60)}`, bad.length && `WRONG: ${bad.join(" | ")}`];
+  return `vr ${o.part}: ${bits.filter(Boolean).join("; ")}`;
+}
+
+export function vrReports({ limit, log }) {
+  return {
+    async handle(req, res) {
+      const done = () => (res.writeHead(204, { "cache-control": "no-store" }), res.end());
+      if (!limit(`vr:${ipTag(req)}`, VR_REPORT.perMin, MIN) || !limit("vr:all", VR_REPORT.allPerMin, MIN)) return req.resume(), done();
+      let size = 0;
+      const chunks = [];
+      try {
+        for await (const c of req) {
+          size += c.length;
+          if (size > VR_REPORT.body) return req.resume(), done();
+          chunks.push(c);
+        }
+        const line = vrLine(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+        if (line) log(line);
+      } catch {}
+      return done();
+    },
+  };
+}

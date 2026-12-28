@@ -73,12 +73,13 @@ const FLAME = /(^|_)Flame$/;
 
 /**
  * Vertex clustering: snaps the vertices of one part to a grid `cell` m wide, merges each cell's vertices into their
- * average (normals averaged too), and drops the triangles that collapse. Returns { pos, nor, index } (plain arrays).
+ * average (normals averaged too, and colours: col, when the part has its own), and drops the triangles that collapse.
+ * Returns { pos, nor, index, col? } (plain arrays).
  */
 export function cluster(geo, cell) {
-  const P = geo.attributes.position, N = geo.attributes.normal;
+  const P = geo.attributes.position, N = geo.attributes.normal, C = geo.attributes.color;
   const keyOf = new Map(), remap = new Uint32Array(P.count);
-  const pos = [], nor = [], cnt = [];
+  const pos = [], nor = [], cnt = [], col = C ? [] : undefined;
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
     const k = `${Math.round(x / cell)},${Math.round(y / cell)},${Math.round(z / cell)}`;
@@ -89,15 +90,17 @@ export function cluster(geo, cell) {
       pos.push(0, 0, 0);
       nor.push(0, 0, 0);
       cnt.push(0);
+      if (C) col.push(0, 0, 0);
     }
     pos[v * 3] += x;
     pos[v * 3 + 1] += y;
     pos[v * 3 + 2] += z;
     if (N) (nor[v * 3] += N.getX(i)), (nor[v * 3 + 1] += N.getY(i)), (nor[v * 3 + 2] += N.getZ(i));
+    if (C) (col[v * 3] += C.getX(i)), (col[v * 3 + 1] += C.getY(i)), (col[v * 3 + 2] += C.getZ(i));
     cnt[v]++;
     remap[i] = v;
   }
-  for (let v = 0; v < cnt.length; v++) for (let c = 0; c < 3; c++) pos[v * 3 + c] /= cnt[v];
+  for (let v = 0; v < cnt.length; v++) for (let c = 0; c < 3; c++) (pos[v * 3 + c] /= cnt[v]), C && (col[v * 3 + c] /= cnt[v]);
   const src = geo.index ? geo.index.array : Array.from({ length: P.count }, (_, i) => i);
   const index = [], seen = new Set();
   for (let i = 0; i + 2 < src.length; i += 3) {
@@ -126,7 +129,7 @@ export function cluster(geo, cell) {
     va.normalize();
     va.toArray(nor, v * 3);
   }
-  return { pos, nor, index };
+  return { pos, nor, index, col };
 }
 
 /**

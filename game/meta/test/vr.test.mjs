@@ -7,13 +7,14 @@ import fs from "node:fs";
 import { runInNewContext } from "node:vm";
 import { MODES, resolve } from "../../public/js/meta/bindings.js";
 import { createArms, createSqueeze, createTap } from "../../public/js/vr/arms.js";
-import { TONE, around, createDrawer, finished, fit, pieces, toneOf } from "../../public/js/vr/draw.js";
-import { lightChip, standalone } from "../../public/js/vr/see.js";
+import { TONE, around, createDrawer, finished, fit, isFit, pieces, toneOf } from "../../public/js/vr/draw.js";
+import { keepPixels, lightChip, standalone } from "../../public/js/vr/see.js";
 import { handheld } from "../../public/js/vr/boot.js";
 import { frames, installFrames } from "../../public/js/vr/frames.js";
 import { LAYOUTS, MODE_LAYOUT, PAGE_LAYOUT, createTurn, emptyPad, layoutOf, padOf, pressed, raw } from "../../public/js/vr/map.js";
 import { shadows, split, spoken, stops, turned } from "../../public/js/vr/paint.js";
 import { CHOICES, DEFAULTS, clean } from "../../public/js/vr/prefs.js";
+import { createReport, device } from "../../public/js/vr/report.js";
 import { createQuiet } from "../../public/js/vr/quiet.js";
 import { lowered } from "../../public/js/vr/view.js";
 import { PAGE_KEYS, actions, keyWay, named, namesFor, opens, phrase, rowsOf, sayRows, wayIn } from "../../public/js/vr/words.js";
@@ -49,6 +50,7 @@ test("vr: everything a keyboard or a gamepad does in every mode is on the contro
       if (inputs.some((k) => /^(Key[WASD]|Arrow)/.test(k))) continue; // (your walking stick)
       if (inputs.every((k) => /^(Touch|Mouse):/.test(k))) continue; // (a button on the screen: you point at it and press)
       if (/^(close what's open|the Menu$|show the controls|camera:|zoom$|record a clip|lock on)/.test(does)) continue; // (the card's own top row, B, your head)
+      if (does === "your objective" && (L === LAYOUTS.realm || L === LAYOUTS.build)) continue; // (the Kingdom Realm's is often another land away: its own Go button takes you, never a tap of Y)
       if (inputs.join() === "Pad:Back") continue; // (a gamepad's aura where the key does it with something else: the card has the key)
       const way = inputs.map((k) => wayIn(k, L)).find(Boolean);
       if (!way && !card.get(does)?.key) lost.push(`${does} [${inputs.join(", ")}]`);
@@ -291,9 +293,13 @@ test("vr: the site lets its own pages use a headset, and nobody else's", () => {
 
 test("vr: a headset is given its picture before its first frame: a real one sends none until it has one", async () => {
   // the pretend headset keeps that rule, so a playtest stays as dark as a real one would
-  const waiting = [], win = { requestAnimationFrame: (fn) => waiting.push(fn), cancelAnimationFrame() {} }, frame = () => waiting.splice(0).forEach((fn) => fn(0));
+  const waiting = [], win = { requestAnimationFrame: (fn) => waiting.push(fn), cancelAnimationFrame() {}, setTimeout, setInterval }, frame = () => waiting.splice(0).forEach((fn) => fn(0));
   class Navigator {}
-  class Gl {}
+  class Gl {
+    constructor() {
+      return new Proxy(this, { get: (o, k) => (k in o || typeof k === "symbol" ? o[k] : /^[A-Z_0-9]+$/.test(k) ? 1 : () => null) });
+    }
+  }
   const box = { window: win, Navigator, WebGL2RenderingContext: Gl, sessionStorage: { getItem: () => null }, performance, setTimeout, Event, EventTarget, DOMException, Object, Map, WeakSet, Float32Array };
   runInNewContext(fs.readFileSync(new URL("../../tools/vr-headset.js", import.meta.url), "utf8"), box);
   const session = await new Navigator().xr.requestSession("immersive-vr");
@@ -304,19 +310,33 @@ test("vr: a headset is given its picture before its first frame: a real one send
   assert.throws(() => new win.XRWebGLLayer(session, new Gl()), /XR compatible/);
   // the drawer hands it over with no frame at all
   const was = globalThis.XRWebGLLayer;
+  const asked = [];
   globalThis.XRWebGLLayer = class {
     framebufferWidth = 8;
     framebufferHeight = 8;
+    lit = () => false;
+    constructor(...a) {
+      asked.push(a);
+    }
   };
   try {
     const gl = new Gl(), drawer = createDrawer(session);
     await gl.makeXRCompatible();
     const E = { renderer: { getContext: () => gl, domElement: new EventTarget() }, camera: { far: 2400 } };
-    drawer.use(E);
+    drawer.use(E); // (its shaders needn't be in: a plain color is a picture)
     frame();
     assert.equal(ran, 1);
     assert.ok(drawer.ready());
     assert.equal(session.renderState.depthFar, 2400);
+    // another place drawn by the same 3D: the same surface goes on; and one that showed nothing gets the browser's own plain one
+    const layer = drawer.layer, F = { renderer: E.renderer, camera: { far: 100 }, madeReady: true };
+    drawer.use(F);
+    assert.equal(drawer.layer, layer);
+    assert.equal(asked.length, 1);
+    assert.ok(drawer.prepared(F, () => {}), "a room made ahead is ready at once");
+    drawer.again();
+    frame();
+    assert.ok(drawer.layer !== layer && drawer.ready() && asked[1][2] === undefined);
     // its graphics chip lets go of it: it's made ready again, never drawn with what's gone
     E.renderer.domElement.dispatchEvent(new Event("webglcontextlost"));
     assert.ok(!drawer.ready() && drawer.engine === null);
@@ -324,9 +344,63 @@ test("vr: a headset is given its picture before its first frame: a real one send
   } finally {
     globalThis.XRWebGLLayer = was;
   }
-  // and the session asks for it as it begins, not in a frame
+  // and the session has it before anything is waited for, and asks for its first frame at the very end of the same call
   const src = read("js/vr/session.js"), begin = src.slice(src.indexOf("export async function begin"), src.indexOf("\n}\n", src.indexOf("export async function begin")));
-  assert.match(begin, /\n {2}picture\(\);\n {2}session\.requestAnimationFrame\(tick\);\n {2}watch\(S\);/);
+  assert.match(begin, /\n {2}try \{\n {4}s\.drawer\.use\(L\);\n {2}\} catch/);
+  assert.ok(!/await/.test(begin.slice(0, begin.indexOf("s.drawer.use(L)"))), "nothing is waited for before the headset has its surface");
+  assert.match(begin, /\n {2}session\.requestAnimationFrame\(tick\);\n {2}watch\(S\);/);
+  assert.match(src, /const SPACES = \["local-floor", "local", "viewer"\]/);
+});
+
+test("vr: whatever goes wrong in a frame, the headset still gets a picture, and never stays dark", () => {
+  const src = read("js/vr/session.js"), tick = src.slice(src.indexOf("function tick("), src.indexOf("\n}\n", src.indexOf("function tick(")));
+  assert.match(tick, /session\.requestAnimationFrame\(tick\)/);
+  assert.ok(tick.indexOf("requestAnimationFrame(tick)") < tick.indexOf("act("), "the next frame is asked for before anything can throw");
+  assert.match(src, /drawer\.light\(\)/);
+  assert.match(src, /drawer\.again\(\)/);
+});
+
+test("vr: a Quest's browser keeps the page's picture between its steps, or the glow would fall on black", () => {
+  const drop = () => "dropped", page = () => {
+    const gl = { invalidateFramebuffer: drop };
+    return keepPixels({ getContext: () => gl }).getContext().invalidateFramebuffer;
+  };
+  const was = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  try {
+    Object.defineProperty(globalThis, "navigator", { configurable: true, value: { userAgent: "Mozilla/5.0 (X11; Linux x86_64; Quest 3S) OculusBrowser/38.0 Chrome/138.0" } });
+    assert.notEqual(page(), drop);
+    Object.defineProperty(globalThis, "navigator", { configurable: true, value: { userAgent: "Mozilla/5.0 (Macintosh) Chrome/138.0" } });
+    assert.equal(page(), drop);
+  } finally {
+    if (was) Object.defineProperty(globalThis, "navigator", was);
+    else delete globalThis.navigator;
+  }
+  // every page whose picture is drawn in steps does it
+  const drawn = [];
+  for (const dir of ["js", "realm"]) for (const f of fs.readdirSync(new URL(dir, PUBLIC), { recursive: true })) if (f.endsWith(".js") && /new EffectComposer\(/.test(read(`${dir}/${f}`))) drawn.push(`${dir}/${f}`);
+  assert.ok(drawn.length >= 4);
+  for (const f of drawn) assert.match(read(f), /keepPixels\(new THREE\.WebGLRenderer\(/, `${f} draws in steps and drops its picture on a Quest`);
+});
+
+test("vr: how a visit went is told in a few short notes, and never who", () => {
+  let t = 0;
+  const sent = [], R = createReport({ send: (o) => sent.push(JSON.parse(JSON.stringify(o))), now: () => t }), err = console.error;
+  console.error = () => {};
+  try {
+    t = 40;
+    R.at("surface"), R.at("surface");
+    for (let i = 0; i < 1200; i++) (t += 14), R.frame(0.014, false);
+    for (let i = 0; i < 9; i++) R.oops("dark", new Error("nothing drawn"));
+    R.end(), R.end();
+  } finally {
+    console.error = err;
+  }
+  assert.ok(sent.length <= 6);
+  assert.deepEqual(sent.slice(0, 3).map((o) => o.part), ["start", "early", "dark"]);
+  assert.equal(sent[0].at.surface, 40);
+  for (const o of sent) assert.deepEqual(Object.keys(o).filter((k) => /id|name|user|wallet|address/i.test(k)), []);
+  assert.equal(device("Mozilla/5.0 (X11; Linux x86_64; Quest 3S) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/38.0.0 Chrome/138.0 VR Safari/537.36"), "Quest 3S, OculusBrowser 38.0.0");
+  assert.equal(isFit(null), false);
 });
 
 test("vr: while the browser is quiet, the page's fades go on and end, and what waits for that hears of it", () => {
@@ -436,12 +510,30 @@ test("vr: a trigger squeezed round the racket never hides your swing", () => {
   assert.deepEqual(R(dt, false, true), { spent: false, hit: true });
 });
 
+test("vr: each land has its own controls and its own card, and building on a farm swings nothing", () => {
+  const card = (mode) => Object.fromEntries(actions(rowsOf(mode), LAYOUTS[MODE_LAYOUT[mode]]).map((a) => [a.does, a]));
+  const S = card("sendlands"), R = card("realm"), B = card("farm-build"), C = card("land");
+  assert.equal(S["your quests"].key, "KeyJ"), assert.equal(S["your skills"].key, "KeyK"), assert.ok(!S["drink your best potion"] && !S["a smoke bomb"]);
+  assert.equal(R["drink your best potion"].key, "KeyZ"), assert.equal(R["a smoke bomb"].key, "KeyN"), assert.ok(!R["your quests"] && !R["your skills"]);
+  assert.ok(!C["your bag"] && !C["your quests"] && !C["a smoke bomb"], "the Colosseum has none of them");
+  const L = LAYOUTS[MODE_LAYOUT["farm-build"]];
+  assert.ok(L.aims && L.RT === 2 && L.LT === null && L.arms == null, "a trigger places, nothing swings or casts");
+  assert.equal(B["turn the piece"].way, "X"), assert.equal(B["break a block, or pick the piece up"].way, "B"), assert.equal(B["stop building"].key, "KeyG"), assert.equal(card("farm")["pick a seed"].keys.length, 9);
+  assert.equal(LAYOUTS.realm.Y, null), assert.ok(!("Y" in LAYOUTS.realm.say) && LAYOUTS.land.Y === 3);
+  const A = read("js/vr/acts.js");
+  assert.match(A, /land === "sendlands" \? land : !\/\^realm\/\.test\(land\) \? "land" : seen\("\.realm-building"\) \? "farm-build"/);
+  assert.match(read("js/meta/land/realm-farm.js"), /classList\.toggle\("realm-building"/, "the class it asks for is one the farm sets");
+  // whoever talks to you in the Sendlands is a menu, and the marker over your next step goes by your own head
+  assert.match(read("js/vr/screen.js"), /n >= 3 \|\| Boolean\(document\.querySelector\("\.cit-dialog"\)\)/);
+  assert.match(read("js/meta/land/guide.js"), /view = seeing\(camera\);[\s\S]*?applyMatrix4\(view\.matrixWorldInverse\)[\s\S]*?view\.fov[^\n]*view\.aspect/);
+});
+
 test("vr: an arm's swing goes where you look, the trigger's where the hand points, and no layout promises a lock-on", () => {
   const V = read("js/vr/session.js");
   assert.match(V, /S\.look = add\.hit != null && !S\.hitWas && L\.arms === "swing" \? 0\.3/);
   assert.ok(V.indexOf("S.look = add.hit") < V.indexOf("S.hitWas = add.hit != null;"), "seen as the swing begins");
   assert.match(V, /if \(S\.look > 0\) A\.origin\.copy\(S\.cam\.position\)/);
-  for (const [n, L] of Object.entries(LAYOUTS)) assert.doesNotMatch(JSON.stringify(L.say), /lock/i, n);
+  for (const [n, L] of Object.entries(LAYOUTS)) assert.doesNotMatch(JSON.stringify(L.say), /\block/i, n);
   assert.equal(LAYOUTS.fight.R3, null), assert.equal(LAYOUTS.land.R3, null);
 });
 

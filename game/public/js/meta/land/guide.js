@@ -10,6 +10,7 @@
 //   guide.dispose()
 import * as THREE from "three";
 import { goalOf, wayTo } from "/realm/citadel/path.js";
+import { SEE, seeing } from "../../vr/see.js";
 
 const ICONS = { talk: "💬", learn: "📖", kill: "⚔️", gather: "🌿", reach: "📍", craft: "🔨", meditate: "🕯️", build: "🛠️", light: "🔥", bank: "🏦", barter: "🛒", work: "🧤" };
 const ARROWS = 9, GAP = 2.7; // the ground's arrows, and the metres between them
@@ -177,10 +178,13 @@ export function createGuide({ meta, ctx, S }) {
       const say = to && !busy && !goal?.near && !here();
       mark.hidden = !say;
       if (!say) return;
-      const w = layer.clientWidth, h = layer.clientHeight;
-      V.set(to.x, ground(to.x, to.y) + (to.last ? 3.4 : 6), to.y).applyMatrix4(camera.matrixWorldInverse);
-      const small = w < 700, m = placeMark(V, Math.tan((camera.fov * Math.PI) / 360) / (camera.zoom || 1), camera.aspect, w, h, small ? { l: 46 + half, r: 78 + half, t: 268, b: 260 } : { l: 24 + half, r: 226 + half, t: 60, b: 180 }); // (its own half width in from the map, the cards and the buttons)
-      if (m.off && !small && m.x < 350 && m.y < 240) m.y = 240; // (under the quest card, as the right margin is clear of the map's column)
+      const w = layer.clientWidth, h = layer.clientHeight, view = seeing(camera);
+      V.set(to.x, ground(to.x, to.y) + (to.last ? 3.4 : 6), to.y).applyMatrix4(view.matrixWorldInverse);
+      const small = w < 700 && !SEE.cam;
+      // (its own half width in from the map, the cards and the buttons; in VR the view is far wider than your eyes: well inside it)
+      const pad = SEE.cam ? { l: w * 0.3, r: w * 0.3, t: h * 0.28, b: h * 0.28 } : small ? { l: 46 + half, r: 78 + half, t: 268, b: 260 } : { l: 24 + half, r: 226 + half, t: 60, b: 180 };
+      const m = placeMark(V, Math.tan((view.fov * Math.PI) / 360) / (view.zoom || 1), view.aspect, w, h, pad);
+      if (m.off && !small && !SEE.cam && m.x < 350 && m.y < 240) m.y = 240; // (under the quest card, as the right margin is clear of the map's column)
       mark.style.transform = `translate(${Math.round(m.x)}px, ${Math.round(m.y)}px) translate(-50%, -50%)`;
       if (mark.classList.contains("off") !== m.off) mark.classList.toggle("off", m.off);
       if (m.off) { // (the little arrow: just off the label's own edge, whatever its width)

@@ -57,6 +57,23 @@ export function around(list, out = { l: 0, r: 0, t: 0, b: 0 }) {
 }
 
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+// (a headset's browser may run the page's timers once a second while its picture is up: nothing on the way to a picture
+// waits on one. turn(): what else is due goes first, then on. nap(): until the headset's next frame)
+const line = [], port = new MessageChannel(), naps = new Set();
+port.port1.onmessage = () => line.shift()?.();
+port.port1.unref?.(); // (a test's process ends)
+const turn = () => new Promise((ok) => (line.push(ok), port.port2.postMessage(0)));
+const nap = () => new Promise((ok) => (naps.add(ok), setTimeout(() => naps.delete(ok) && ok(), 60)));
+/** A headset frame has come: whatever naps goes on. */
+export const woken = () => {
+  for (const ok of naps) ok();
+  naps.clear();
+};
+
+/** The color a headset sees before anything else, and wherever a picture can't be drawn: never black. */
+export const LIGHT = "#1d6b43";
+const FIT = new WeakSet(); // contexts made ready for a headset
+export const isFit = (r) => Boolean(r && FIT.has(r.getContext()) && !r.getContext().isContextLost?.());
 /** What's drawn in a scene, one of each: three.js makes a shader by the material and by these things of its object. */
 export function pieces(scene, seen = new Set()) {
   const out = [];
@@ -83,7 +100,7 @@ export async function fit(canvas, g, ms = 5000) {
     }
     try {
       await g.makeXRCompatible?.();
-      if (!lost()) return;
+      if (!lost()) return void FIT.add(g);
     } catch (e) {
       if (turn > 1) throw e;
       if (!lost()) await wait(400);
@@ -92,70 +109,90 @@ export async function fit(canvas, g, ms = 5000) {
   }
 }
 
+/** The headset's surface keeps an alpha too, and a shader may leave less than one in it: all of it solid, or it'd show dark. */
+function solid(g) {
+  const mask = g.getParameter(g.COLOR_WRITEMASK), c = g.getParameter(g.COLOR_CLEAR_VALUE);
+  g.colorMask(false, false, false, true), g.clearColor(0, 0, 0, 1), g.clear(g.COLOR_BUFFER_BIT);
+  g.colorMask(...mask), g.clearColor(...c);
+}
+/** The part of an engine's far plane a headset draws: its depth has fewer steps than a composer's. */
+const farOf = (e) => Math.max(1000, Math.min(9000, e.camera.far));
+/** What fn draws or compiles is the headset's own: its target, and the game's grade in every shader. Then all as it was. */
+function dressed(e, target, fn) {
+  const r = e.renderer, was = { rt: r.getRenderTarget(), tone: r.toneMapping, light: r.toneMappingExposure, auto: r.autoClear };
+  THREE.ShaderChunk.tonemapping_pars_fragment = HEAD + TONE;
+  (r.toneMapping = THREE.CustomToneMapping), (r.toneMappingExposure = toneOf(e)), (r.autoClear = true);
+  THREE.ShaderMaterial.prototype.onBeforeCompile = finishing;
+  try {
+    r.setRenderTarget(target);
+    return fn(r);
+  } finally {
+    THREE.ShaderMaterial.prototype.onBeforeCompile = THREE.Material.prototype.onBeforeCompile;
+    THREE.ShaderChunk.tonemapping_pars_fragment = PARS;
+    (r.toneMapping = was.tone), (r.toneMappingExposure = was.light), (r.autoClear = was.auto);
+    r.setRenderTarget(was.rt);
+  }
+}
+const targetOf = (w, h) => Object.assign(new THREE.WebGLRenderTarget(w, h, { colorSpace: THREE.SRGBColorSpace, depthBuffer: true }), { isXRRenderTarget: true });
+
+/**
+ * An engine made ready for the headset, a few ms at a time, so what the headset shows meanwhile never stands still: its
+ * context on the headset's graphics chip, every shader built the headset's way, every picture on the chip.
+ * gone(): nobody waits for it any more. so(k): how far it is, 0 … 1. easy: while the page is still on the screen, so with
+ * a rest after every two shaders.
+ */
+export async function prepare(next, gone = () => false, { so = () => {}, easy = false } = {}) {
+  const r = next.renderer, g = r.getContext();
+  await fit(r.domElement, g);
+  if (gone()) return;
+  // (a land's own files are part of it: waited for as the page's loading screen does, main.js)
+  if (SEE.world?.api.engine === next) await Promise.race([SEE.world.api.landReady, wait(15000)]);
+  if (gone()) return;
+  const seen = new Set(), mats = new Set(), still = targetOf(4, 4), end = performance.now() + (easy ? 180000 : 20000), few = easy ? 2 : standalone() ? 8 : 24;
+  let t = performance.now();
+  const breathe = async () => {
+    if (performance.now() - t < 6) return;
+    await turn();
+    t = performance.now();
+  };
+  // (looked at again until nothing new has joined meanwhile)
+  for (let list; !gone() && performance.now() < end && (list = pieces(next.scene, seen)).length; ) for (let i = 0; i < list.length && !gone(); i += few) {
+    const part = list.slice(i, i + few);
+    // (the scene's own lights count once: the part brings none)
+    const some = [...dressed(next, still, () => r.compile({ traverse: (fn) => part.forEach(fn), traverseVisible() {} }, next.camera, next.scene))].filter((k) => !mats.has(k));
+    // (a few at a time, each lot in before the next is asked for: a headset's chip makes them one by one, and the place
+    // you stand in meanwhile, the page before you, even the headset's own picture would wait behind all of them)
+    while (!gone() && performance.now() < end && some.some((k) => r.properties.get(k).currentProgram?.isReady() === false)) await nap();
+    for (const k of some) mats.add(k), r.properties.get(k).currentProgram?.getUniforms(), await breathe();
+    so((i + part.length) / list.length);
+    if (easy) await wait(some.length ? 60 : 0);
+  }
+  still.dispose();
+  for (const k of mats) {
+    for (const x of [...Object.values(k), ...Object.values(k.uniforms ?? {}).map((u) => u?.value)]) {
+      if (gone()) return;
+      if (x?.isTexture && !x.isRenderTargetTexture && !x.isVideoTexture && x.version > 0 && x.image && x.image.complete !== false) r.initTexture(x), await breathe();
+    }
+  }
+}
+
 export function createDrawer(session) {
-  const both = new THREE.ArrayCamera([]), M = new THREE.Matrix4(), T = {}, eyes = [];
+  const both = new THREE.ArrayCamera([]), M = new THREE.Matrix4(), T = {}, eyes = [], CLEAR = new THREE.Color();
   both.matrixWorldAutoUpdate = false;
-  let E = null, gl = null, layer = null, rt = null, near = 0.1, far = 4000;
-
-  /** The part of an engine's far plane a headset draws: its depth has fewer steps than a composer's. */
-  const farOf = (e) => Math.max(1000, Math.min(9000, e.camera.far));
-  /** What fn draws or compiles is the headset's own: its target, and the game's grade in every shader. Then all as it was. */
-  function dressed(e, target, fn) {
-    const r = e.renderer, was = { rt: r.getRenderTarget(), tone: r.toneMapping, light: r.toneMappingExposure, auto: r.autoClear };
-    THREE.ShaderChunk.tonemapping_pars_fragment = HEAD + TONE;
-    (r.toneMapping = THREE.CustomToneMapping), (r.toneMappingExposure = toneOf(e)), (r.autoClear = true);
-    THREE.ShaderMaterial.prototype.onBeforeCompile = finishing;
-    try {
-      r.setRenderTarget(target);
-      return fn(r);
-    } finally {
-      THREE.ShaderMaterial.prototype.onBeforeCompile = THREE.Material.prototype.onBeforeCompile;
-      THREE.ShaderChunk.tonemapping_pars_fragment = PARS;
-      (r.toneMapping = was.tone), (r.toneMappingExposure = was.light), (r.autoClear = was.auto);
-      r.setRenderTarget(was.rt);
-    }
-  }
-  const targetOf = (w, h) => Object.assign(new THREE.WebGLRenderTarget(w, h, { colorSpace: THREE.SRGBColorSpace, depthBuffer: true }), { isXRRenderTarget: true });
-
-  /**
-   * An engine made ready for the headset, a few ms at a time, so what the headset shows meanwhile never stands still: its
-   * context on the headset's graphics chip, every shader built the headset's way, every picture on the chip.
-   */
-  async function prepare(next, m) {
-    const r = next.renderer, g = r.getContext();
-    await fit(r.domElement, g);
-    const gone = () => session.ended_ || made.get(next) !== m;
-    if (gone()) return;
-    // (a land's own files are part of it: waited for as the page's loading screen does, main.js)
-    if (SEE.world?.api.engine === next) await Promise.race([SEE.world.api.landReady, wait(15000)]);
-    if (gone()) return;
-    const seen = new Set(), mats = new Set(), still = targetOf(4, 4), end = performance.now() + 20000;
-    let t = performance.now();
-    const breathe = async () => {
-      if (performance.now() - t < 6) return;
-      await wait(0);
-      t = performance.now();
-    };
-    // (fewer at once while nothing's been drawn yet: the very first picture, the waiting room's, waits behind one lot)
-    // (and looked at again until nothing new has joined meanwhile)
-    for (let list; !gone() && performance.now() < end && (list = pieces(next.scene, seen)).length; ) for (let i = 0, lot; i < list.length && !gone(); i += lot) {
-      const part = list.slice(i, i + (lot = E ? 24 : 6));
-      // (the scene's own lights count once: the part brings none)
-      const some = [...dressed(next, still, () => r.compile({ traverse: (fn) => part.forEach(fn), traverseVisible() {} }, next.camera, next.scene))].filter((k) => !mats.has(k));
-      // (a few at a time, each lot in before the next is asked for: a headset's chip makes them one by one, and the place
-      // you stand in meanwhile, the page before you, even the headset's own picture would wait behind all of them)
-      while (!gone() && performance.now() < end && some.some((k) => r.properties.get(k).currentProgram?.isReady() === false)) await wait(4);
-      for (const k of some) mats.add(k), r.properties.get(k).currentProgram?.getUniforms(), await breathe();
-    }
-    still.dispose();
-    for (const k of mats) {
-      for (const x of [...Object.values(k), ...Object.values(k.uniforms ?? {}).map((u) => u?.value)]) {
-        if (gone()) return;
-        if (x?.isTexture && !x.isRenderTargetTexture && !x.isVideoTexture && x.version > 0 && x.image && x.image.complete !== false) r.initTexture(x), await breathe();
-      }
-    }
-  }
+  let E = null, gl = null, layer = null, rt = null, near = 0.1, far = 4000, plain = false, over = false;
   const made = new Map(); // engine → { ok }: made ready, or on its way
+  const watched = new WeakSet();
+
+  /** A surface of the headset's for this context, and from its next frame on that's what it shows. */
+  function surface(g) {
+    // (as most of the web asks for one; plain: whatever the browser picks itself, for one that showed nothing)
+    const own = new globalThis.XRWebGLLayer(session, g, plain ? undefined : { antialias: true, alpha: true, depth: true, stencil: false, framebufferScaleFactor: 1 });
+    if ("fixedFoveation" in own && !plain) own.fixedFoveation = standalone() ? 0.75 : 0;
+    session.updateRenderState({ baseLayer: own, depthNear: near, depthFar: far });
+    rt?.dispose();
+    rt = targetOf(own.framebufferWidth, own.framebufferHeight);
+    (gl = g), (layer = own);
+  }
 
   return {
     get engine() {
@@ -167,30 +204,57 @@ export function createDrawer(session) {
     get layer() {
       return layer;
     },
-    /** Whether an engine is ready for the headset; asked the first time, it's being made so. done(): it is now; fail(e): it can't be. */
-    prepared(next, done, fail) {
+    /** Whether an engine is ready for the headset; asked the first time, it's being made so. fail(e): it can't be. */
+    prepared(next, fail) {
       const had = made.get(next);
       if (had) return had.ok;
-      const m = { ok: false };
+      const m = { ok: Boolean(next.madeReady), far: 0 }, gone = () => over || made.get(next) !== m; // (.madeReady: a room made ahead)
       made.set(next, m);
-      prepare(next, m).then(() => made.get(next) === m && !session.ended_ && ((m.ok = true), done()), (e) => made.get(next) === m && !session.ended_ && fail(e));
-      return false;
+      if (!m.ok) prepare(next, gone, { so: (k) => (m.far = Math.max(m.far, k)) }).then(() => gone() || (m.ok = true), (e) => gone() || fail(e));
+      return m.ok;
     },
-    /** Draw with this engine from now on (one that's prepared). */
+    /** How far an engine is on its way to being ready: 0 … 1. */
+    far: (next) => made.get(next)?.far ?? 0,
+    /** Draw with this engine from now on. Its context has to be fit for the headset; its shaders needn't be ready (light()). */
     use(next) {
       if (next === E) return;
-      const g = next.renderer.getContext(), own = new globalThis.XRWebGLLayer(session, g, { antialias: true, alpha: false, depth: true, stencil: false, framebufferScaleFactor: 1 });
-      if ("fixedFoveation" in own) own.fixedFoveation = standalone() ? 0.75 : 0;
+      const canvas = next.renderer.domElement, g = next.renderer.getContext();
       far = farOf(next);
-      session.updateRenderState({ baseLayer: own, depthNear: near, depthFar: far });
-      rt?.dispose();
-      rt = targetOf(own.framebufferWidth, own.framebufferHeight);
-      (E = next), (gl = g), (layer = own);
+      if (g !== gl || !layer) surface(g);
+      else session.updateRenderState({ depthFar: far });
+      E = next;
+      if (watched.has(canvas)) return;
+      watched.add(canvas);
       // (its graphics chip let go of it: what it had there is gone, so it's made ready again)
-      next.renderer.domElement.addEventListener("webglcontextlost", () => (made.delete(next), E === next && (E = null)), { once: true });
+      canvas.addEventListener("webglcontextlost", () => {
+        watched.delete(canvas);
+        for (const k of made.keys()) if (k.renderer.domElement === canvas) made.delete(k), (k.madeReady = false);
+        if (E?.renderer.domElement === canvas) E = layer = gl = null;
+      }, { once: true });
+    },
+    /** The same place on a new surface, the plainest there is: the last one never showed a thing. */
+    again() {
+      if (!E) return;
+      plain = true;
+      surface(gl);
     },
     /** Whether the frame can be drawn: the layer the session shows is this one. */
     ready: () => Boolean(E && layer && session.renderState.baseLayer === layer && !gl.isContextLost?.()),
+    /** One frame of plain color, both eyes: before a place's shaders are in, or your head has been found. */
+    light(color = LIGHT) {
+      const r = E.renderer, was = r.getRenderTarget(), a = r.getClearAlpha();
+      r.getClearColor(CLEAR);
+      try {
+        rt.viewport.set(0, 0, layer.framebufferWidth, layer.framebufferHeight);
+        r.setRenderTargetFramebuffer(rt, layer.framebuffer);
+        r.setRenderTarget(rt);
+        r.setClearColor(color, 1);
+        r.clear(true, true, false);
+      } finally {
+        r.setClearColor(CLEAR, a);
+        r.setRenderTarget(was);
+      }
+    },
     /** One frame: the scene from your head. pose: the viewer's; rig: the room's place in the world; extra: what VR adds. */
     draw(pose, rig, extra) {
       const r = E.renderer, views = pose.views, scene = E.scene, src = E.camera;
@@ -223,13 +287,22 @@ export function createDrawer(session) {
         rt.viewport.set(0, 0, layer.framebufferWidth, layer.framebufferHeight);
         r.setRenderTargetFramebuffer(rt, layer.framebuffer);
         r.info.reset();
-        dressed(E, rt, () => r.render(scene, both));
+        dressed(E, rt, () => (r.render(scene, both), solid(gl)));
       } finally {
         for (const o of extra) scene.remove(o);
       }
     },
+    /** What the headset's surface says of itself, inside a frame ("" is all well): for the report. */
+    health() {
+      const r = E.renderer, was = r.getRenderTarget();
+      r.setRenderTargetFramebuffer(rt, layer.framebuffer);
+      r.setRenderTarget(rt);
+      const s = gl.checkFramebufferStatus(gl.FRAMEBUFFER), e = gl.getError();
+      r.setRenderTarget(was);
+      return [s !== gl.FRAMEBUFFER_COMPLETE && `surface 0x${s.toString(16)}`, e && `gl 0x${e.toString(16)}`].filter(Boolean).join(", ");
+    },
     stop() {
-      session.ended_ = true;
+      over = true;
       made.clear();
       rt?.dispose();
       rt = E = layer = null;

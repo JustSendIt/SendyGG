@@ -348,13 +348,16 @@ function prepare(src, base, vcol, gain, cell) {
   else g.computeVertexNormals();
   if (src.index) g.setIndex(src.index.clone());
   const count = g.attributes.position.count;
+  let own = vcol?.count === count ? vcol : null;
   if (cell > 0 && count > 24) {
+    if (own) g.setAttribute("color", own); // (its own colours, averaged where its corners are)
     const c = cluster(g, cell);
     if (c.index.length < 3) return null;
     const cg = new THREE.BufferGeometry();
     cg.setAttribute("position", new THREE.Float32BufferAttribute(c.pos, 3));
     cg.setAttribute("normal", new THREE.Float32BufferAttribute(c.nor, 3));
     cg.setIndex(c.index);
+    if (own) own = new THREE.Float32BufferAttribute(c.col, 3);
     g.dispose();
     g = cg;
   } else if (!g.index) {
@@ -364,7 +367,6 @@ function prepare(src, base, vcol, gain, cell) {
   }
   const n = g.attributes.position.count, col = new Float32Array(n * 3);
   const r = base.r * gain, gg = base.g * gain, b = base.b * gain;
-  const own = vcol && vcol.count === n && cell <= 0 ? vcol : null;
   for (let i = 0; i < n; i++) {
     col[i * 3] = r * (own ? own.getX(i) : 1);
     col[i * 3 + 1] = gg * (own ? own.getY(i) : 1);

@@ -12,6 +12,7 @@ import { Wallet } from "ethers";
 import { readConfig } from "../config.mjs";
 import { CSP_REPORT, STYLE_POLICY_ASKED, allowedRequest, contentSecurityPolicy, cspReports, errorAnswer, guardResponse, inlineScriptHashes, readCspReports, securityHeaders, visitorCache, visitorCookie } from "../http.mjs";
 import { GENERIC_ERROR, clientIp, isLocal } from "../../sendrh/util.mjs";
+import { VR_REPORT, vrLine, vrReports } from "../vr-report.mjs";
 import { harness } from "../../sendrh/test/harness.mjs";
 import { raw, withEnv } from "./helpers.mjs";
 
@@ -248,4 +249,28 @@ test("http: a browser's report becomes fixed words for the log (never its own te
   C.tally.flush({ all: true });
   assert.equal(lines.length, 4);
   assert.deepEqual([CSP_REPORT.perMin, CSP_REPORT.body, CSP_REPORT.kinds], [20, 16384, 40]);
+});
+
+test("how a visit in VR went: a line in the log, plain letters only, 204 whatever came", async () => {
+  const good = { part: "start", page: "world", device: "Quest 3S, OculusBrowser 38.0", chip: "Adreno (TM) 740", size: "3360×1760", s: 1, at: { surface: 34, "space 1": 60 }, frames: 0 };
+  assert.match(vrLine(good), /^vr start: \/world; Quest 3S, OculusBrowser 38\.0; Adreno \(TM\) 740; 3360×1760; 1 s; ms: surface 34, space 1 60/);
+  for (const junk of [null, 7, "x", {}, { part: "other" }, { part: ["start"] }]) assert.equal(vrLine(junk), null);
+  const odd = vrLine({ part: "end", page: "../../x\n[2026] forged", device: "a\nb\u001b[31mc", chip: {}, at: { "bad\nkey": 1, ok: "x" }, bad: ["tick: one\ntwo", 5, "y".repeat(900)] });
+  assert.ok(!/[\n\r\u001b]/.test(odd) && odd.length < 900, "one line, and no longer than a line");
+  const lines = [];
+  let taken = 0;
+  const V = vrReports({ limit: () => ++taken <= VR_REPORT.perMin, log: (l) => lines.push(l) });
+  const send = async (text) => {
+    const res = { status: 0, writeHead: (s) => (res.status = s), end: () => {} };
+    await V.handle(Object.assign((async function* () { yield Buffer.from(text); })(), { headers: {}, socket: { remoteAddress: "203.0.113.5" }, resume: () => {} }), res);
+    return res.status;
+  };
+  assert.equal(await send(JSON.stringify(good)), 204);
+  assert.equal(await send("junk"), 204);
+  assert.equal(await send("x".repeat(VR_REPORT.body + 1)), 204);
+  assert.deepEqual(lines.length, 1);
+  assert.ok(!/203\.0/.test(lines[0]), "never the address");
+  taken = 99;
+  assert.equal(await send(JSON.stringify(good)), 204);
+  assert.equal(lines.length, 1);
 });

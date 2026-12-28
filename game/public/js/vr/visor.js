@@ -13,7 +13,8 @@ export function createVisor() {
       depthTest: false,
       depthWrite: false,
       toneMapped: false,
-      vertexShader: "varying vec3 vRay; void main() { gl_Position = vec4(position.xy, 0.0, 1.0); vec4 r = inverse(projectionMatrix) * vec4(position.xy, 1.0, 1.0); vRay = r.xyz / r.w; }",
+      // (by the eye's own four slopes: its far plane, whatever a headset makes of it, has no part in it)
+      vertexShader: "varying vec3 vRay; void main() { gl_Position = vec4(position.xy, 0.0, 1.0); vRay = vec3((position.x + projectionMatrix[2].x) / projectionMatrix[0].x, (position.y + projectionMatrix[2].y) / projectionMatrix[1].y, -1.0); }",
       fragmentShader: `uniform float uDark, uTun; uniform vec3 uTint; varying vec3 vRay;
         void main() {
           float a = acos(clamp(-normalize(vRay).z, -1.0, 1.0)), rim = mix(1.2, 0.5, uTun);

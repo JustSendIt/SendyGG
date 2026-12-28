@@ -71,7 +71,7 @@ async function enter() {
     s = await xr().requestSession(MODE, ASK); // (first: the press that asked is only good for a moment)
     kept(true);
     installFrames(); // (VR carried on from the page before may be quicker than look())
-    const m = await ready();
+    const m = mod ?? (await ready());
     await m.begin(s, { ended: (left) => (left && kept(false), draw(), say()) });
     return true;
   } catch (e) {
@@ -103,7 +103,8 @@ function draw() {
       if (btn && btn.parentElement !== home) home.append(btn);
     };
     seat();
-    watch = setInterval(seat, 500);
+    // (and the room a headset shows first is made ahead, by this page's own 3D once there is one: session.js)
+    watch = setInterval(() => (seat(), !starting && mod?.warm()), 500);
   }
   btn.disabled = starting;
   btn.textContent = starting ? "🥽 Starting…" : kept() ? "🥽 Continue in VR" : "🥽 Enter VR";
@@ -120,7 +121,7 @@ async function look() {
     // (before any game asks for its next frame: the headset's clock takes them all over)
     installFrames();
     vrStyles();
-    ready().catch((e) => console.warn("VR didn't load", e));
+    ready().then((m) => setTimeout(m.warm, 300), (e) => console.warn("VR didn't load", e));
   }
   draw();
   say();

@@ -893,7 +893,7 @@ export async function installFarm(host) {
         if (!a) return { tip: phone ? `${it.name} · tap your soil` : `${it.name} · point at your soil · R turns · G done` };
         if (tapMode === "break" && phone) return { tip: a.breakable ? "Break · tap the block again to break it" : "Break · tap a block" };
         if (a.why) return { tip: `${it.name} · ${a.why}` };
-        return { verb: "Place", label: `${it.name} (${R.field.bag[`block_${blockType()}`]} left)`, run: placeBlock, tip: phone ? "Tap the same spot again to place it" : "Click to place · right-click or X breaks · R turns" };
+        return { verb: "Place", label: `${it.name} (${R.field.bag[`block_${blockType()}`]} left)`, run: placeBlock, tip: phone ? "Tap the same spot again to place it" : SEE.on ? "X breaks · R turns" : "Click to place · right-click or X breaks · R turns" };
       }
       const t = buildTarget(), it = BUILDS[building.k];
       if (t.why) return { tip: `${it.name} · ${t.why}${t.hit ? ` · X picks up the ${BUILDS[t.hit.k].name}` : ""}` };

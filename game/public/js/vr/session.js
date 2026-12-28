@@ -6,40 +6,120 @@ import * as THREE from "three";
 import { toast } from "../ui.js";
 import { createActs, modeOf, pressKey } from "./acts.js";
 import { createArms, createSqueeze, createTap } from "./arms.js";
-import { createDrawer } from "./draw.js";
+import { createDrawer, fit, isFit, prepare, woken } from "./draw.js";
 import { createFloats } from "./floats.js";
 import { headset } from "../meta/perf.js";
 import { frames } from "./frames.js";
 import { createHands } from "./hands.js";
+import { createLobby } from "./lobby.js";
 import { HELD, LAYOUTS, MODE_LAYOUT, layoutOf, PAGE_LAYOUT, createTurn, emptyPad, padOf, pressed, raw } from "./map.js";
 import { VP, onPref } from "./prefs.js";
 import { createQuiet } from "./quiet.js";
+import { createReport } from "./report.js";
 import { createScreen } from "./screen.js";
 import { SEE, standalone } from "./see.js";
 import { createView } from "./view.js";
 import { createVisor } from "./visor.js";
 import { keyWay, opens, phrase, rowsOf, sayRows } from "./words.js";
-import { HANDS, firstTime } from "../engine/broadcast.js";
+import { HANDS, endHow, firstTime } from "../engine/broadcast.js";
 
 let S = null; // the session going on
 export const live = () => Boolean(S);
 export const leave = () => S?.session.end().catch(() => {});
 /** What it's doing (tests, and the playtest's own headset). */
-export const state = () => S && { layout: S.layout, mode: S.mode, kind: S.view.kind, yaw: S.view.yaw, pad: S.pad, screen: S.screen.stats, where: S.screen.where, visor: S.visor.stats, frames: S.n, drawn: S.drawn, floats: S.floats.count, engine: S.drawer.engine === S.lobby ? "lobby" : S.drawer.engine ? "game" : null, rig: S.view.rig.position.toArray(), acts: S.acts.isOpen };
+export const state = () => S?.view && { layout: S.layout, mode: S.mode, kind: S.view.kind, yaw: S.view.yaw, pad: S.pad, screen: S.screen.stats, where: S.screen.where, visor: S.visor.stats, frames: S.n, drawn: S.drawn, floats: S.floats.count, engine: S.drawer.engine === S.lobby ? "lobby" : S.drawer.engine ? "game" : null, rig: S.view.rig.position.toArray(), acts: S.acts.isOpen };
 
 const YHOLD = 0.55; // s: Y held this long opens the Actions card (let go sooner, it's the game's own Y)
 const REACH = 0.055; // m from the wrist's button: touching it
 
 const hand = (side) => ({ side, src: null, on: false, p: new THREE.Vector3(), q: new THREE.Quaternion(), aim: { o: new THREE.Vector3(), d: new THREE.Vector3(0, 0, -1), q: new THREE.Quaternion() }, held: false, ui: false, reach: 2, pinch: null, x: 0, y: 0, trigger: 0, grip: 0, a: false, b: false, click: false, menu: false });
 
+/**
+ * The first thing a headset shows is made before you ask for it: a small room (lobby.js), its shaders in, drawn by the
+ * page's own 3D where that can be had ready for a headset without starting it again (one with a chip of its own), so the
+ * headset has one surface from the first frame to the last. Asked again while the button shows: a page's 3D may come late.
+ */
+let spare = null, warming = false;
+const eased = new WeakSet(); // the pages' own 3D whose shaders were made ahead too
+export async function warm() {
+  if (S || warming) return;
+  const E = standalone() ? SEE.engine : null, lost = spare?.renderer.getContext().isContextLost();
+  if (spare && !lost && (!E || spare.renderer === E.renderer)) return;
+  warming = true;
+  try {
+    if (E) await fit(E.renderer.domElement, E.renderer.getContext());
+    if (S) return;
+    const L = createLobby(E?.renderer);
+    await prepare(L, () => Boolean(S)).then(() => (L.madeReady = true), () => {});
+    if (S) return void (S.lobby !== L && L.dispose());
+    spare?.dispose();
+    spare = L;
+    // (and then the place itself, while you're still on the page: Enter VR and you're there)
+    if (E && !eased.has(E)) eased.add(E), prepare(E, () => Boolean(S), { easy: true }).catch(() => {});
+  } catch (e) {
+    console.warn("VR's room isn't ready ahead", e);
+  } finally {
+    warming = false;
+  }
+}
+/** The room to stand in now: the one made ahead, else one made on the spot. */
+function room() {
+  const s = S, dead = (L) => !L || L.renderer.getContext().isContextLost?.();
+  if (!dead(s.lobby)) return s.lobby;
+  const L = dead(spare) ? createLobby(isFit(SEE.engine?.renderer) ? SEE.engine.renderer : null) : spare;
+  spare = null;
+  return (s.lobby = L);
+}
+
+// (a space with no floor in it starts at your eyes: brought down to where a floor would be)
+const SPACES = ["local-floor", "local", "viewer"], TALL = 1.6;
+async function space(session, from = 0) {
+  for (let i = from; i < SPACES.length; i++) {
+    try {
+      const r = await session.requestReferenceSpace(SPACES[i]);
+      return { i, r: i && r.getOffsetReferenceSpace && globalThis.XRRigidTransform ? r.getOffsetReferenceSpace(new globalThis.XRRigidTransform({ x: 0, y: -TALL, z: 0 })) : r };
+    } catch {}
+  }
+  throw new Error("the headset gives no space to stand in");
+}
+function stand(s, { i, r }) {
+  (s.ref = r), (s.space = i), (s.blind = 0);
+  r.addEventListener?.("reset", () => S === s && s.view.recenter()); // (the headset's own Recenter)
+}
+
+/**
+ * Nothing before the headset has a picture may wait, or can go wrong and leave it dark: it's given its surface in this very
+ * call, its first frame is a plain color if nothing else is ready, and whatever breaks after that, a picture still comes.
+ */
 export async function begin(session, { ended = () => {} } = {}) {
-  const ref = await session.requestReferenceSpace("local-floor").catch(() => session.requestReferenceSpace("local"));
   S = {
     session,
-    ref,
     ended,
-    view: createView(),
     drawer: createDrawer(session),
+    report: createReport(),
+    ref: null, // the space your head and hands are told in; none yet, or your head not found: a plain color
+    space: 0,
+    blind: 0, // s without your head in it
+    lobby: null,
+    n: 0,
+    drawn: 0,
+    age: 0,
+    last: 0,
+    undo: [],
+  };
+  const s = S;
+  session.addEventListener("end", stop); // (first of all: whatever goes wrong from here on, the page gets its own things back)
+  const L = room();
+  try {
+    s.drawer.use(L);
+  } catch {
+    await fit(L.renderer.domElement, L.renderer.getContext()); // (a context that wasn't asked for with a headset in mind)
+    if (S !== s) return;
+    s.drawer.use(L);
+  }
+  s.report.at("surface");
+  Object.assign(s, {
+    view: createView(),
     screen: createScreen(),
     quiet: createQuiet({ quiet: () => frames.quiet }),
     hands: createHands(),
@@ -52,21 +132,13 @@ export async function begin(session, { ended = () => {} } = {}) {
     pad: emptyPad(),
     left: hand("left"),
     right: hand("right"),
-    head: { p: new THREE.Vector3(0, 1.6, 0), q: new THREE.Quaternion(), yaw: 0, pitch: 0 },
+    head: { p: new THREE.Vector3(0, TALL, 0), q: new THREE.Quaternion(), yaw: 0, pitch: 0 },
     cam: new THREE.PerspectiveCamera(90, 1.6, 0.1, 4000),
-    layout: "menu",
+    layout: "", // (none yet: the first frame's is new, whichever it is)
     mode: null,
-    last: 0,
-    age: 0,
-    n: 0,
-    drawn: 0,
-    posed: false,
-    lost: false,
     yHeld: 0,
     yTap: 0,
-    lobby: null,
     wait: 0, // since when the page's own 3D is being made ready for the headset (ms; 0: it isn't)
-    undo: [],
     wear: { key: "" },
     play: "foot",
     rows: { key: "", list: [] },
@@ -76,10 +148,9 @@ export async function begin(session, { ended = () => {} } = {}) {
     bMenu: false, // (this press of B began in a menu)
     bCard: false, // (or on the Actions card)
     look: 0, // (s left in which an arm's swing goes where you look)
-    keyWas: {},
+    keyWas: {}, // (the buttons that are keys of their own, as they were)
     anyWas: false,
-  };
-  session.addEventListener("end", stop); // (first of all: whatever goes wrong from here on, the page gets its own things back)
+  });
   S.acts = createActs({ leave, recenter: () => S?.view.recenter(), turnAround: () => S && (S.view.turn(Math.PI), S.visor.blink(1)) });
   S.view.rig.add(S.screen.root, S.hands.root, S.visor.mesh);
   S.pad.vibrationActuator = { type: "dual-rumble", playEffect: (_, o = {}) => (rumble(o), Promise.resolve("complete")), reset: () => Promise.resolve("complete") };
@@ -87,7 +158,6 @@ export async function begin(session, { ended = () => {} } = {}) {
   take();
   session.addEventListener("selectstart", (e) => press(e, true));
   session.addEventListener("selectend", (e) => press(e, false));
-  ref.addEventListener?.("reset", () => S?.view.recenter()); // (the headset's own Recenter)
   // (72 pictures a second is plenty and leaves the chip room; it asks for more by itself on a computer)
   const rate = () => S?.session === session && Object.assign(headset, { on: true, hz: session.frameRate || 0 }); // (what Auto quality holds: meta/perf.js)
   rate();
@@ -101,39 +171,44 @@ export async function begin(session, { ended = () => {} } = {}) {
   document.documentElement.classList.add("in-vr");
   frames.start();
   S.screen.start();
-  // (a headset sends no frame at all until it has a picture to show: it's given one here, never first in a frame)
-  picture();
   session.requestAnimationFrame(tick);
   watch(S);
   dispatchEvent(new Event("vr:on"));
+  const at = await space(session);
+  if (S === s) stand(s, at);
 }
 
 /**
  * What the headset draws now: the page's own 3D, or a place to stand while there's none, or while there's one that isn't
- * ready for the headset yet (its shaders: draw.js). One that's ready in a moment is waited for where you are.
+ * ready for the headset yet (its shaders: draw.js). One that's ready in a moment is waited for where you are: the last
+ * picture stands (null).
  */
 const SOON = 300; // ms
 function picture() {
-  const s = S, next = () => S === s && picture(), E = SEE.engine;
-  let now = null;
-  if (E && s.drawer.prepared(E, next, dark)) (now = E), (s.wait = 0);
+  const s = S, D = s.drawer, E = SEE.engine;
+  let now = E && D.prepared(E, dark) ? E : null;
+  if (now) s.wait = 0;
   else {
-    if (E && !s.wait) (s.wait = performance.now()), setTimeout(next, SOON + 20);
-    // (the last picture stands while the next page's is made; before the first, the headset's own waiting room does)
-    const L = !E || performance.now() - s.wait >= SOON || s.drawer.engine === s.lobby ? (s.lobby ??= lobby()) : null;
-    if (L && s.drawer.prepared(L, next, dark)) now = L;
+    if (E && !s.wait) s.wait = performance.now();
+    if (E && D.ready() && D.engine !== s.lobby && performance.now() - s.wait < SOON) return null;
+    now = room();
+    D.prepared(now, (e) => s.report.oops("room", e)); // (its own shaders: till they're in, a plain color)
   }
-  if (!now || now === s.drawer.engine) return now;
-  try {
-    s.drawer.use(now);
-  } catch (e) {
-    return dark(e), null;
+  if (now !== D.engine) {
+    try {
+      D.use(now);
+    } catch (e) {
+      s.report.oops("use", e);
+      if (now === s.lobby) return dark(e), null;
+      if (!isFit(now.renderer)) return null;
+      return dark(e), null;
+    }
+    s.report.at(now === E ? "world" : "room");
   }
-  if (now === s.lobby && E) toast("Getting this place ready for your headset", { ms: 4000 });
-  else if (now === E && s.lobby) {
+  if (now === E && s.lobby?.own) {
     // (out of the waiting room for good: its own small 3D goes once the headset has let go of it)
     const old = s.lobby;
-    (s.lobby = null), (s.lobbyAsked = false);
+    s.lobby = null;
     setTimeout(() => old.dispose(), 1000);
   }
   return now;
@@ -143,17 +218,26 @@ function dark(e) {
   if (!S || S.lost) return;
   S.lost = true;
   console.error("VR can't draw this", e);
+  S.report.oops("dark", e);
   leave();
   toast("Your headset got no picture, so we left VR. Press Enter VR to try again", { ms: 9000 });
 }
-/** Nobody is left in the dark: awake for this many seconds with nothing drawn, and VR ends by itself. */
-const DARK = 10;
+/** Nobody is left in the dark: two seconds with nothing drawn and it's tried again the plainest way, and at six VR ends by itself. */
+const DARK = 6;
 function watch(s) {
   let t = 0;
   const id = setInterval(() => {
     if (S !== s || s.drawn) return clearInterval(id);
-    // (a headset that's off your head, or can't see the room yet, has nothing to draw: that's no fault)
-    if (s.session.visibilityState !== "hidden" && (!s.n || s.posed) && ++t >= DARK) clearInterval(id), dark(new Error(`${s.n} frames, none drawn`));
+    if (s.session.visibilityState === "hidden") return; // (off your head: no fault)
+    if (++t === 2) {
+      s.report.at("again");
+      try {
+        s.drawer.again();
+        s.session.requestAnimationFrame(tick);
+      } catch (e) {
+        s.report.oops("again", e);
+      }
+    } else if (t >= DARK) clearInterval(id), dark(new Error(`${s.n} frames, none drawn`));
   }, 1000);
 }
 
@@ -208,6 +292,7 @@ const WAS = new THREE.Vector3(), Q = new THREE.Quaternion(), V = new THREE.Vecto
 const facing = (q, out) => (EU.setFromQuaternion(q), (out.yaw = EU.y), (out.pitch = EU.x), out);
 
 function readHands(frame) {
+  if (!S.ref) return void (S.left.on = S.right.on = false); // (no space to be told in yet)
   const seen = { left: null, right: null };
   for (const src of S.session.inputSources) {
     const side = src.handedness === "left" || src.handedness === "right" ? src.handedness : VP.hand;
@@ -247,8 +332,8 @@ function words(label) {
   return way ?? (hand === "bare" ? "☰" : null); // (with no button at all, the card on your wrist has it)
 }
 // (said only while your arms are on)
-const ARMS_TIP = { bat: "Swing your arm and you swing.", fight: "Swing your arm to strike.", land: "Swing your arm to strike.", climb: "Hold a grip, pull, and reach on with the other hand." };
-const TIP = { guns: "Your hand is the gun: it shoots where you point it.", arena: "Your hand is the gun: it shoots where you point it.", ...Object.fromEntries(["drive", "car", "board", "slope", "swell"].map((k) => [k, "Tip your head to steer, if you like: ☰, VR view."])) };
+const ARMS_TIP = { bat: "Swing your arm and you swing.", fight: "Swing your arm to strike.", land: "Swing your arm to strike.", realm: "Swing your arm to strike.", climb: "Hold a grip, pull, and reach on with the other hand." };
+const TIP = { guns: "Your hand is the gun: it shoots where you point it.", arena: "Your hand is the gun: it shoots where you point it.", build: "Blocks go where you point, buildings in front of you.", ...Object.fromEntries(["drive", "car", "board", "slope", "swell"].map((k) => [k, "Tip your head to steer, if you like: ☰, VR view."])) };
 /** The first time you do something new in the world in VR: its controls, once (a game's own page has its own card). */
 function teach(name) {
   if (S.age < 2 || S.taught === name || S.screen.menu || !SEE.world || document.querySelector(".bc-how, .bc-lu")) return;
@@ -293,20 +378,70 @@ function wrist(main, off, aiming) {
   return now && !was;
 }
 
+/** One frame of the headset's: whatever goes wrong in it, it ends with a picture. */
 function tick(t, frame) {
-  if (!S) return;
-  const { session, view, head } = S;
-  session.requestAnimationFrame(tick);
-  const dt = Math.min(0.05, S.last ? (t - S.last) / 1000 : 1 / 72);
-  S.last = t;
-  S.age += dt;
-  S.n++;
-  const pose = frame.getViewerPose(S.ref);
+  const s = S;
+  if (!s || s.frame === frame) return;
+  s.frame = frame;
+  s.session.requestAnimationFrame(tick);
+  const dt = Math.min(0.05, Math.max(0, s.last ? (t - s.last) / 1000 : 1 / 72)) || 0;
+  s.last = t;
+  s.age += dt;
+  if (!s.n++) s.report.at("frame");
+  woken();
+  let pose = null, E = null;
+  try {
+    pose = s.ref && frame.getViewerPose(s.ref);
+  } catch (e) {
+    s.report.oops("pose", e);
+  }
   if (pose) {
     const at = pose.transform;
-    head.p.copy(at.position), head.q.copy(at.orientation), facing(head.q, head);
-    S.posed = true;
+    s.head.p.copy(at.position), s.head.q.copy(at.orientation), facing(s.head.q, s.head);
+    s.blind = 0;
+  } else if (s.ref && (s.blind += dt) > 1.5 && s.space < SPACES.length - 1 && s.session.visibilityState === "visible") {
+    // (it can't say where your head is from here: from a space that asks less of the room, then)
+    const from = s.space + 1;
+    (s.blind = -1e9), s.report.at(`space ${from}`);
+    space(s.session, from).then((at) => S === s && stand(s, at), (e) => s.report.oops("space", e));
   }
+  s.ran = false;
+  try {
+    E = act(t, dt, frame);
+  } catch (e) {
+    s.report.oops("act", e);
+    // (the game goes on, and so does its picture)
+    if (S === s && !s.ran) frames.run(t);
+    try {
+      if (S === s) E = placed(dt, s.head, VP.view === "eyes");
+    } catch {
+      if (S === s) E = s.drawer.engine;
+    }
+  }
+  if (S !== s || !E || !s.drawer.ready()) return;
+  try {
+    if (pose && s.drawer.prepared(E, dark)) {
+      unseen(s.view.hides);
+      try {
+        s.drawer.draw(pose, s.view.rig, [s.view.rig, s.hands.mark, s.floats.root]);
+      } finally {
+        for (const o of HID) o.layers.mask = o._was;
+      }
+      if (!s.seen) (s.seen = true), s.report.at("picture");
+    } else s.drawer.light();
+    s.drawn++;
+  } catch (e) {
+    s.report.oops("draw", e);
+    s.drawer.light();
+    s.drawn++;
+  }
+  if (s.drawn === 3) s.report.surface(s.drawer.health(), s.drawer.gl, s.drawer.layer);
+  s.report.frame(dt, E === s.lobby);
+}
+
+/** All of a frame but its picture. Answers what's to be drawn (null: the last picture stands). */
+function act(t, dt, frame) {
+  const { view, head } = S;
   if (S.age < 0.7) view.recenter(); // (the headset is still settling on your head: ahead is where you look once it has)
   readHands(frame);
   const main = VP.hand === "left" ? S.left : S.right, off = main === S.left ? S.right : S.left;
@@ -318,7 +453,7 @@ function tick(t, frame) {
   // what you point at: the page in front of you, the wrist's button
   S.screen.canvas = SEE.engine?.canvas ?? null;
   const open = wrist(main, off, aiming);
-  S.screen.update(dt, head, [main, off], { aiming, ms: S.age < 2 ? 5 : 2.2, pulse });
+  S.screen.update(dt, head, [main, off], { aiming, slow: L.arms === "swing", ms: S.age < 2 ? 5 : 2.2, pulse });
   if (main.worn) main.a = false; // (it's the ☰'s press, no jump)
   if (open) pulse(main, 0.6), S.acts.toggle(S.mode, S.play, naming());
   // the pad: your thumbs and fingers, your arms, your lean
@@ -359,7 +494,7 @@ function tick(t, frame) {
   S.menuWas = main.menu || off.menu;
   padOf(S.pad, L, main, off, add, t);
   // (a layout's button that is a key, not one of the pad's)
-  for (const [k, down] of [["A", main.a], ["B", main.b]]) {
+  for (const [k, down] of [["A", main.a], ["B", main.b], ["X", off.a]]) {
     if (typeof L[k] === "string" && down && !S.keyWas[k]) pressKey(L[k]);
     S.keyWas[k] = down;
   }
@@ -401,10 +536,11 @@ function tick(t, frame) {
   view.before(head, eyes, aiming);
   see();
   // the page's own frame: the game, its HUD, its menus
+  S.ran = true;
   frames.run(t);
+  S.screen.grab(performance.now());
   if (S.quiet.step(performance.now())) S.screen.stir();
-  const E = picture();
-  if (E) E === SEE.engine ? view.after(dt, head, eyes, S.visor.blink) : inLobby(dt, head);
+  const E = placed(dt, head, eyes);
   aimNow(main);
   SEE.held?.position.add(WAS.subVectors(GUN.p, WAS)); // (you moved in the game's frame: your gun with you)
   see();
@@ -418,15 +554,8 @@ function tick(t, frame) {
   } else S.hands.aimAt(null);
   wear(world ? w : null, eyes ? name : "", main);
   S.floats.update();
-  S.visor.update(dt, view.kind === "ride" || view.kind === "you" ? view.rush : view.rush * 0.6, VP.tunnel, S.age < 0.9 ? 1 : 0);
-  if (!pose || !E || !S.drawer.ready()) return;
-  unseen(view.hides);
-  try {
-    S.drawer.draw(pose, view.rig, [view.rig, S.hands.mark, S.floats.root]);
-    S.drawn++;
-  } finally {
-    for (const o of HID) o.layers.mask = o._was;
-  }
+  S.visor.update(dt, view.kind === "ride" || view.kind === "you" ? view.rush : view.rush * 0.6, VP.tunnel);
+  return E;
 }
 
 /** Your own Sendling's pieces out of this picture, all but what a page says you still see of it (your skis). */
@@ -462,7 +591,7 @@ function hook(eyes) {
   const w = SEE.world;
   if (!w || w.hooked) return;
   w.hooked = true;
-  const { cam } = w, set = cam.setView, aim = cam.aim, A = { origin: new THREE.Vector3(), dir: new THREE.Vector3() };
+  const { cam } = w, set = cam.setView, aim = cam.aim, { pitch } = cam.state, A = { origin: new THREE.Vector3(), dir: new THREE.Vector3() };
   w.view = eyes ? "first" : "third";
   cam.setView = (m) => set.call(cam, w.view ?? m);
   cam.aim = () => {
@@ -471,13 +600,13 @@ function hook(eyes) {
     else A.origin.copy(SEE.gun.o), A.dir.copy(SEE.gun.d);
     return A;
   };
-  S.undo.push(() => ((cam.setView = set), (cam.aim = aim), (cam.state.aimedAt = -1e9), (w.hooked = false), (w.view = null)));
+  S.undo.push(() => ((cam.setView = set), (cam.aim = aim), (cam.state.pitch = pitch), (cam.state.aimedAt = -1e9), (w.hooked = false), (w.view = null)));
 }
 
 /** What your Sendling holds, in your own hands (guns are guns3d.js's own: it reads SEE.gun). */
 function wear(w, name, main) {
   const mine = !w && SEE.eyes ? SEE.page?.gear?.() : null; // (a racket, a bat, a club)
-  const key = mine ? `${main.side}|${mine.key}` : w && /^(fight|land|foot)$/.test(name) ? `${main.side}|${w.avatar.handsN}` : "";
+  const key = mine ? `${main.side}|${mine.key}` : w && /^(fight|land|realm|foot)$/.test(name) ? `${main.side}|${w.avatar.handsN}` : "";
   if (key === S.wear.key) return;
   S.wear.key = key;
   S.hands.hold("left", null), S.hands.hold("right", null);
@@ -494,20 +623,15 @@ function wear(w, name, main) {
   }
 }
 
-/** A page with nothing in 3D of its own (the launch pad, a party's lobby): a calm place to stand while you pick. */
-function lobby() {
-  if (S.lobbyAsked) return S.lobby;
-  S.lobbyAsked = true;
-  const s = S;
-  import("./lobby.js").then((m) => {
-    if (S !== s) return;
-    s.lobby = m.createLobby();
-    picture();
-  }).catch((e) => S === s && dark(e));
-  return null;
+/** What's to be drawn, and where in it you stand. */
+function placed(dt, head, eyes) {
+  const E = picture();
+  if (E) E === SEE.engine ? S.view.after(dt, head, eyes, S.visor.blink) : inLobby(dt, head);
+  return E;
 }
+/** In the room: a page with nothing in 3D of its own (the launch pad, a party's lobby), or one that's being made ready. */
 function inLobby(dt, head) {
-  S.lobby.update(dt);
+  S.lobby.update(dt, SEE.engine ? S.drawer.far(SEE.engine) : null);
   S.view.stand(head);
 }
 
@@ -529,8 +653,12 @@ function stop() {
   }
   if (s.own) SEE.page?.eyes?.(false);
   s.acts?.close();
-  if (document.querySelector(".bc-how")) hush(); // (its buttons are the controllers')
-  s.quiet.stop(), s.screen.stop(), s.floats.dispose(), s.hands.dispose(), s.drawer.stop(), s.lobby?.dispose();
+  endHow(); // (a card of the controllers' buttons)
+  s.quiet?.stop(), s.screen?.stop(), s.floats?.dispose(), s.hands?.dispose(), s.drawer.stop();
+  // (the room is kept for the next time, if it still has its 3D)
+  if (!spare && s.lobby && !s.lobby.renderer.getContext().isContextLost?.()) spare = s.lobby;
+  else s.lobby?.dispose();
+  s.report.end();
   frames.stop();
   SEE.engine?.resize?.(true);
   dispatchEvent(new Event("vr:off"));

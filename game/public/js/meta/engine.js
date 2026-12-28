@@ -30,7 +30,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { offer } from "../vr/boot.js";
-import { SEE, lightChip } from "../vr/see.js";
+import { SEE, keepPixels, lightChip } from "../vr/see.js";
 import { LADDER, MAX_PR, createAutoQuality, createPacer, fpsBadge, pixelRatio } from "./perf.js";
 
 // the grade: exposure, tone mapping (TONEMAP, set per engine), a small saturation lift, a vignette
@@ -77,7 +77,7 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
   canvas.className = "meta-canvas";
   canvas.setAttribute("aria-hidden", "true");
   host.append(canvas);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", stencil: false });
+  const renderer = keepPixels(new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", stencil: false }));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap; // soft-filtered in r186 (PCFSoftShadowMap is gone)

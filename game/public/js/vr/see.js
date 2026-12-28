@@ -27,6 +27,15 @@ export const standalone = () => /OculusBrowser|Quest|Pico|Wolvic/i.test(globalTh
  * buttons show, is another question: in VR nothing is touched, so "(pointer: coarse)" is never true there.)
  */
 export const lightChip = () => standalone() || (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches);
+/**
+ * A renderer whose picture is drawn in steps (EffectComposer). In a Quest's browser, and there alone, three.js throws a
+ * smoothed picture's own pixels away as each step ends, and the next one laid on top (the glow) falls on nothing: a black
+ * page with only its lights. Here they're kept.
+ */
+export function keepPixels(renderer) {
+  if (standalone()) renderer.getContext().invalidateFramebuffer = () => {};
+  return renderer;
+}
 /** A key as a hint names it: your controllers' button in VR. */
 export const keyed = (label) => SEE.words?.(label) ?? label;
 /** The camera to cull and listen by: your head in VR, else the one given. */

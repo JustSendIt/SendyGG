@@ -61,6 +61,23 @@ test("vertex clustering keeps a part's shape in fewer triangles", () => {
     assert.ok(r > 0.4 && r < 0.51, "still a sphere");
   }
   for (const v of c.nor) assert.ok(Number.isFinite(v));
+  assert.equal(c.col, undefined, "no colours of its own");
+});
+
+test("clustering keeps a part's own colours, and so does what stands in for it far off", async () => {
+  const g = new THREE.SphereGeometry(0.5, 48, 32), P = g.attributes.position, col = new Float32Array(P.count * 3);
+  for (let i = 0; i < P.count; i++) col[i * 3 + (P.getY(i) > 0 ? 0 : 2)] = 1; // (red above, blue below)
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  const split = (pos, c) => { for (let i = 0; i < pos.length / 3; i++) if (Math.abs(pos[i * 3 + 1]) > 0.1) assert.ok(pos[i * 3 + 1] > 0 ? c[i * 3] > 0.99 && c[i * 3 + 2] < 0.01 : c[i * 3] < 0.01 && c[i * 3 + 2] > 0.99, "its colour where it was"); };
+  const c = cluster(g, 0.08);
+  assert.equal(c.col.length, c.pos.length);
+  split(c.pos, c.col);
+  const { liteOf } = await import("../../public/js/meta/stream.js"), root = new THREE.Group();
+  root.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true })));
+  const far = liteOf(root, { cell: 0.08 }).children[0].geometry;
+  assert.ok(far.index.count < g.index.count * 0.5);
+  split(far.attributes.position.array, far.attributes.color.array);
+  assert.equal(g.attributes.color.array, col, "the part itself is untouched");
 });
 
 test("the bake: the real Sendling at a quarter of its triangles, 1.8 m tall, in its tint slots (and its mouth), the full model untouched", async () => {

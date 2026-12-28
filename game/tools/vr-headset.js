@@ -5,7 +5,8 @@
 // It is as strict as a real one where a page can get stuck: no frame comes until the session has a layer to show, a
 // layer takes only a context made ready for a headset, and a frame's poses are only good inside that frame. And while it
 // draws, the page itself gets no frames: its own requestAnimationFrame, animations, scroll events and size watchers all
-// wait (HEADSET.still = false: a browser that goes on drawing both).
+// wait (HEADSET.still = false: a browser that goes on drawing both). HEADSET.slow = true: the hardest case, a page whose
+// timers run once a second (as a page a browser calls hidden) and a chip that makes one shader at a time, 60 ms each.
 //
 //   HEADSET.head.yaw = 0.4;  HEADSET.right.trigger = 1;  HEADSET.left.stick = [0, -1];  HEADSET.right.pos = [0.2, 1.3, -0.5]
 //   await HEADSET.press("right", "a")        a button for 120 ms (a b click menu, or trigger, grip)
@@ -32,6 +33,11 @@
   const hand = (side) => ({ pos: [side * 0.22, 1.15, -0.35], yaw: 0, pitch: -0.35, roll: 0, trigger: 0, grip: 0, stick: [0, 0], a: 0, b: 0, click: 0, menu: 0, on: true, buzz: 0 });
   const HEADSET = (window.HEADSET = {
     still: true,
+    slow: false,
+    lost: 0, // (1: it can't say where your head is from the floor; 2: not from your eyes either)
+    shader: 60, // (ms one shader takes the chip, when it's slow)
+    first: 0, // when the headset had its first picture that isn't black (ms after VR was asked for), and which of its frames that was
+    asked: 0,
     bare: false, // (true: no controllers, your own two hands)
     hz: 72, // how many pictures a second it says it takes (0: it doesn't say)
     chips: 1, // (2: the headset's on another graphics chip, so a picture's context is lost and given back as it's made ready)
@@ -72,6 +78,26 @@
   });
   let want = null;
   const READY = new WeakSet(); // (contexts made ready for a headset)
+
+  // a slow headset: timers on the second, shaders one by one
+  const later = window.setTimeout.bind(window), each = window.setInterval.bind(window);
+  const lazy = () => HEADSET.slow && hushed;
+  window.setTimeout = (fn, ms = 0, ...a) => {
+    if (!lazy() || typeof fn !== "function") return later(fn, ms, ...a);
+    const t = performance.now() + Math.max(0, ms);
+    return later(fn, Math.ceil(t / 1000) * 1000 - performance.now(), ...a);
+  };
+  window.setInterval = (fn, ms = 0, ...a) => each(fn, lazy() ? Math.max(1000, ms) : ms, ...a);
+  const made = new WeakMap(), { linkProgram, getProgramParameter } = WebGL2RenderingContext.prototype;
+  let busy = 0;
+  WebGL2RenderingContext.prototype.linkProgram = function (p) {
+    if (HEADSET.slow) made.set(p, (busy = Math.max(busy, performance.now()) + HEADSET.shader));
+    return linkProgram.call(this, p);
+  };
+  WebGL2RenderingContext.prototype.getProgramParameter = function (p, what) {
+    if (what === 0x91b1 && made.get(p) > performance.now()) return false; // (COMPLETION_STATUS_KHR)
+    return getProgramParameter.call(this, p, what);
+  };
 
   // the page stands still while the headset draws
   const held = new Map(), off = window.cancelAnimationFrame.bind(window);
@@ -119,6 +145,18 @@
     }
     getViewport(v) {
       return { x: v.eye === "left" ? 0 : W, y: 0, width: W, height: H };
+    }
+    /** Whether anything but black is in the middle of the left eye's picture. */
+    lit() {
+      const { gl } = this, px = new Uint8Array(24 * 24 * 4), was = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
+      let most = 0;
+      for (const [x, y] of [[0.5, 0.5], [0.3, 0.6], [0.7, 0.3]]) {
+        gl.readPixels(W * x - 12, H * y - 12, 24, 24, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        for (let i = 0; i < px.length; i += 4) most = Math.max(most, px[i], px[i + 1], px[i + 2]);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, was);
+      return most > 24;
     }
     read() {
       const { gl } = this, px = new Uint8ClampedArray(2 * W * H * 4), was = gl.getParameter(gl.FRAMEBUFFER_BINDING);
@@ -205,13 +243,14 @@
       const now = () => {
         if (!open) throw new DOMException("This frame is over", "InvalidStateError");
       };
-      const frame = { session: this, getViewerPose: () => (now(), { transform: at, views: [eye(-1), eye(1)] }), getPose: ({ side }) => { now(); const h = HEADSET[side]; return h.on ? { transform: rigid(h.pos, quat(h.yaw, h.pitch, h.roll)) } : null; } };
+      const frame = { session: this, getViewerPose: ({ type }) => (now(), ["local-floor", "local", "viewer"].indexOf(type) < HEADSET.lost ? null : { transform: at, views: [eye(-1), eye(1)] }), getPose: ({ side }) => { now(); const h = HEADSET[side]; return h.on ? { transform: rigid(h.pos, quat(h.yaw, h.pitch, h.roll)) } : null; } };
       const list = [...this.#calls.values()], t0 = performance.now();
       this.#calls.clear();
       for (const fn of list) fn(t, frame);
       open = false;
       HEADSET.ms += (performance.now() - t0 - HEADSET.ms) * 0.05;
       HEADSET.frames++;
+      if (!HEADSET.first && this.renderState.baseLayer.lit()) HEADSET.first = Math.round(performance.now() - HEADSET.asked);
       if (want && this.renderState.baseLayer) want(this.renderState.baseLayer.read()), (want = null);
     };
   }
@@ -219,6 +258,7 @@
     isSessionSupported: async (mode) => mode === "immersive-vr",
     requestSession: async () => {
       const s = (HEADSET.session = new Session());
+      (HEADSET.first = HEADSET.frames = 0), (HEADSET.asked = performance.now());
       hush(HEADSET.still);
       raf(s.run);
       return s;

@@ -2,7 +2,7 @@
 // every card as the page has them (paint.js), and a pointer from either hand to press them. While you play it follows
 // your look lazily and only its words are there (the rest is clear); with a menu open it stands still to be pointed at.
 import * as THREE from "three";
-import { createPainter, paint, sum } from "./paint.js";
+import { createPainter, fresh, paint, sum } from "./paint.js";
 import { frames } from "./frames.js";
 import { createKeys } from "./keys.js";
 import { pressed } from "./map.js";
@@ -89,7 +89,7 @@ export function createScreen() {
     const t0 = performance.now(), end = t0 + ms;
     layout();
     if (painter.news !== seen) (seen = painter.news), (dirty = true);
-    if (!scan && (dirty || t0 < until || ops.some((o) => o.live)) && t0 - done > (dirty ? 60 : 220)) (dirty = false), rename(), (scan = painter.scan(document.body));
+    if (!scan && (dirty || t0 < until || ops.some((o) => o.live)) && t0 - done > (dirty ? 60 : t0 < until ? 220 : 600)) (dirty = false), rename(), (scan = painter.scan(document.body));
     while (scan && performance.now() < end) {
       let r;
       for (let i = 0; i < 6 && !r?.done; i++) r = scan.next();
@@ -152,7 +152,7 @@ export function createScreen() {
     }
   }
   // own: whose the trigger is while it's held: whoever had it as it was pressed ("page", or "game")
-  const P = [0, 1].map((i) => ({ i, on: false, x: 0, y: 0, el: null, down: null, was: false, own: null, a: null, row: null, snap: "", range: null, moved: 0 }));
+  const P = [0, 1].map((i) => ({ i, on: false, x: 0, y: 0, el: null, down: null, was: false, own: null, a: null, row: null, snap: "", range: null, moved: 0, over: null, at: 0 }));
   /** A row that snaps to its cards would spring back at each small step: not while your stick moves it. */
   function loose(p, e) {
     if (p.row === e) return;
@@ -170,13 +170,15 @@ export function createScreen() {
     if (step) v = lo + Math.round((v - lo) / step) * step;
     if (String(+v.toFixed(6)) !== e.value) (e.value = String(+v.toFixed(6))), e.dispatchEvent(new Event("input", { bubbles: true }));
   };
+  /** No longer over what it was over (a tip there goes). */
+  const off = (p) => p.el && (p.el.isConnected ? 0 : (p.el = document.body), fire(p.el, "pointerout", p), fire(p.el, "pointerleave", p), fire(p.el, "mouseout", p), fire(p.el, "mouseleave", p));
   const target = (el) => el?.closest?.(PRESSABLE) ?? (el && getComputedStyle(el).cursor === "pointer" ? el : null);
 
   /**
    * One hand: its ray (in the rig's space), its trigger and stick. Sets h.ui while its trigger is the page's (h.worn: it's on
    * the wrist's ☰, which counts as the page), h.game while it's held in the game. pulse(h, k): a tick.
    */
-  function point(p, h, may, dt, pulse) {
+  function point(p, h, may, dt, pulse, slow = false) {
     if (!h.a) p.a = null;
     else p.a ??= menu && !h.worn; // (an A pressed before the menu came up is no press in it)
     const now = pressed(Math.max(h.trigger, menu && p.a ? 1 : 0), p.was); // (in a menu A presses too)
@@ -200,7 +202,11 @@ export function createScreen() {
     // (what began in the game stays the game's: a swing, a held gas or a sight never breaks off over a button)
     if (hit && !h.worn && !(p.was && p.own === "game")) el = document.elementFromPoint(hit.x, hit.y);
     if (el && under(el) && !menu) el = null;
-    const it = target(el), on = menu ? el : it; // (in play only what can be pressed takes the trigger: a clear bar or a score never does)
+    let it = target(el);
+    // (a hand with a sword in it: a button takes it once it has pointed there a moment, never as it sweeps by)
+    if (it !== p.over) (p.over = it), (p.at = performance.now());
+    if (slow && !menu && it && !p.was && it !== p.el && performance.now() - p.at < 160) it = el = null;
+    const on = menu ? el : it; // (in play only what can be pressed takes the trigger: a clear bar or a score never does)
     if (now && !p.was) p.own = on || h.worn ? "page" : "game";
     else if (!now && !p.was) p.own = null;
     h.game = now && p.own === "game";
@@ -209,7 +215,7 @@ export function createScreen() {
     if (used && hit) at(p.x / W, p.y / H, dot.position, R - 0.02), (dot.rotation.y = -(p.x / W - 0.5) * A), (dot.visible = true), dot.scale.setScalar(it ? 1.25 : 0.8), (h.reach = far);
     // over a new thing: the page's own hover, and a tick in your hand
     if (it !== p.el) {
-      if (p.el?.isConnected) fire(p.el, "pointerout", p), fire(p.el, "pointerleave", p), fire(p.el, "mouseout", p), fire(p.el, "mouseleave", p);
+      off(p);
       p.el = it;
       if (it) fire(it, "pointerover", p), fire(it, "pointerenter", p), fire(it, "mouseover", p), fire(it, "mouseenter", p), pulse(h, 0.12);
       stir();
@@ -291,7 +297,7 @@ export function createScreen() {
       const e = document.elementFromPoint(W * u, H * v);
       if (e && !under(e) && !e.closest(".bc-how") && (read || solid(e))) n++; // (a how-to card over a game that goes on is no menu)
     }
-    return (menu = n >= 3);
+    return (menu = n >= 3 || Boolean(document.querySelector(".cit-dialog"))); // (the Sendlands' talk box sits low: it's one all the same)
   }
 
   return {
@@ -327,19 +333,27 @@ export function createScreen() {
       patch(false);
       watch.disconnect();
       keys.close();
-      for (const p of P) loose(p, null), (p.el = p.down = p.range = p.own = p.a = null);
+      for (const p of P) loose(p, null), off(p), (p.el = p.down = p.range = p.own = p.a = p.over = null);
       outline(null);
     },
     stir,
+    /** The page has just had its frame: its own small 3D pictures (your Sendling on the launch pad) are taken now. */
+    grab(now) {
+      const a = painter.grab(now);
+      if (!a) return;
+      for (const o of ops) if (o.art === a) o.sig = fresh(o);
+      for (const t of tiles) if ((t.now = sum(ops, t.x, t.y, t.w, t.h)) !== t.sum && !queue.includes(t)) queue.push(t);
+    },
     /** Straight ahead again. */
     recenter() {
       placed = false;
     },
     /**
      * Each frame. head: { p, yaw } in the rig's space; hands: [main, off]; aiming: the main hand is a weapon now (then
-     * only the other one presses what's on the page, unless a menu is up). ms: what it may take for itself.
+     * only the other one presses what's on the page, unless a menu is up); slow: it's a sword, and a button it stays on
+     * is pressed. ms: what it may take for itself.
      */
-    update(dt, head, hands, { aiming = false, ms = 2, pulse = () => {} } = {}) {
+    update(dt, head, hands, { aiming = false, slow = false, ms = 2, pulse = () => {} } = {}) {
       const now = performance.now();
       layout();
       menuUp(now);
@@ -353,7 +367,7 @@ export function createScreen() {
       root.position.set(head.p.x, eye - 0.1, head.p.z);
       root.rotation.y = yaw;
       root.updateMatrixWorld(true);
-      const a = point(P[0], hands[0], menu || !aiming, dt, pulse), b = point(P[1], hands[1], true, dt, pulse), it = a ?? b;
+      const a = point(P[0], hands[0], menu || !aiming || slow, dt, pulse, slow), b = point(P[1], hands[1], true, dt, pulse), it = a ?? b;
       outline(it?.isConnected ? it.getBoundingClientRect() : null);
       work(ms);
     },

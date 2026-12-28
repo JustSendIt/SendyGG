@@ -157,8 +157,8 @@ export function installPlayer(host) {
     if (e.code === "KeyN") return e.preventDefault(), useItem("smoke_bomb");
   }
   addEventListener("keydown", onKey);
-  // Z is a ride's roll to the world's controls: in a land it's your best potion (meta/bindings.js "land")
-  const offClaim = meta.controls.claim("land", takes("land"));
+  // Z is a ride's roll to the world's controls: in a land it's your best potion (meta/bindings.js "realm")
+  const offClaim = meta.controls.claim("realm", takes("realm"));
   draw();
 
   return {

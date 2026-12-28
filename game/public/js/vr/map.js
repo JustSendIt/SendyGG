@@ -54,6 +54,10 @@ export const LAYOUTS = {
   arena: null,
   // (a land's fight: no other stance to change to)
   land: null,
+  // (the Kingdom Realm's: its objective is often in another land, so only its own button takes you there, never a tap of Y)
+  realm: null,
+  // (on your own farm plot: a trigger places what you'd build, and nothing swings)
+  build: { ...FACE, aims: true, RT: 2, RG: 2, LT: null, LG: null, X: "KeyR", B: "KeyX", Y: null, L3: null, R3: null, rs: "turn", say: { RT: "Place it", RG: "Place it", A: "Jump", X: "Turn it", B: "Break a block, or pick a building up" } },
   drive: { ...FACE, RT: "+", RG: 5, LT: "-", LG: 4, rs: "turn", lean: true, say: { RT: "Go", LT: "Slow down", RG: "Nitro", LG: "The other prompt", A: "Hop", B: "Grab (in the air)", X: "Get off", LS: "Steer" } },
   // (a car's item is a key of its own, with no pad button: B presses it)
   car: { ...FACE, B: "KeyQ", RT: "+", RG: 5, LT: "-", LG: 4, rs: "turn", lean: true, say: { RT: "Go", LT: "Brake, then reverse", RG: "Nitro", LG: "Race, or a pit stop", A: "Handbrake", B: "Use your item", X: "Get out", LS: "Steer" } },
@@ -79,6 +83,7 @@ export const LAYOUTS = {
 const less = (say, k, more) => ({ ...Object.fromEntries(Object.entries(say).filter(([n]) => n !== k)), ...more });
 LAYOUTS.arena = { ...LAYOUTS.guns, rs: "turn", say: less(LAYOUTS.guns.say, "RS") };
 LAYOUTS.land = { ...LAYOUTS.fight, L3: null, say: less(LAYOUTS.fight.say, "L3") };
+LAYOUTS.realm = { ...LAYOUTS.land, Y: null, say: less(LAYOUTS.land.say, "Y") };
 const made = new Map();
 /**
  * A layout as you have it: with your left hand as the main one, "left" and "right" stay on the hands of that side (sides);
@@ -108,7 +113,7 @@ export const PAGE_LAYOUT = {
 export const MODE_LAYOUT = {
   world: "foot", foot: "foot", fly: "foot", swim: "foot", zero: "foot", portal: "foot", stops: "foot", talk: "foot", freefall: "foot",
   ride: "drive", ski: "slope", surf: "swell", skate: "board", car: "car", climb: "climb",
-  royale: "guns", arenas: "arena", land: "land", stance: "fight", farm: "land", "farm-build": "land",
+  royale: "guns", arenas: "arena", land: "land", sendlands: "land", stance: "fight", realm: "realm", farm: "realm", "farm-build": "build",
   sports: "sport", basketball: "sport", soccer: "soccer", bowling: "bowl", golf: "golf",
 };
 

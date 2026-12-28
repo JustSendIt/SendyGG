@@ -21,6 +21,7 @@
  *   POST /api/visitor         makes it (or returns it) and funds it once
  *   POST /api/visitor/claim   after a practice email sign-in: keep this account with the login
  *   POST /api/visitor/signout {everywhere?, stay?, forget?}  signs the account's cookie out (visitorRoute)
+ *   POST /api/vr-report       how a visit in VR went, from the page itself: one line in the log, never who, answered 204 (vr-report.mjs)
  *   POST /api/csp-report      a browser's report of what the page's policy refused: counted for the log, answered 204 (http.mjs)
  *   POST /api/owner/claim     { code }: the owner's one-time code makes this account @send (owner.mjs)
  *   GET  /api/sendrh/connect | /callback | /me | /badges   "Sign in with SendRH.com" (sendrh-connect.mjs)
@@ -43,6 +44,7 @@ import { refreshNotice } from "./config.mjs";
 import { createHandleWatch } from "./handle-watch.mjs";
 import { PUBLISHED_RECHECK_MS, WORLD_SETUP, createPublishedGuard } from "./published-guard.mjs";
 import { CSP_REPORT, allowedRequest, cspReports, errorAnswer, guardResponse, pageScriptHashes, visitorCache } from "./http.mjs";
+import { VR_REPORT, vrReports } from "./vr-report.mjs";
 import { RpcRefusal, createRpcGate } from "./rpc.mjs";
 import { createSaveStore, saveLimits, testnetSaveKey } from "./saves.mjs";
 import { MACHINE_ONLY_CALLS, createOwner } from "./owner.mjs";
@@ -114,6 +116,7 @@ export function createGate(o) {
   const isVisitor = (req) => cfg.public && !isLocal(req);
   const limit = rateLimiter(clock); // the gate's own per-address counts (whole copies of /api/artifacts)
   const csp = cspReports({ limit, log: (line) => log(line), origin: cfg.origin ?? "" }); // what browsers say the page's policy refused: a log line a minute a kind
+  const vr = vrReports({ limit, log: (line) => log(line) }); // how a visit in a headset went: a log line each
   const artifactAnswer = createArtifactAnswer({ artifacts: o.artifacts, build: o.build ?? null });
   const sockets = new Map();
   /** Send Tournaments' sockets are counted on their own, to the same numbers: a player in one has it open beside their game's. */
@@ -691,6 +694,7 @@ export function createGate(o) {
       if (p === "/api/sendrh/badges" && req.method === "GET") return sendJson(res, 200, await connect.badges(url.searchParams.get("accounts"), ipTag(req))), true;
       if (p.startsWith("/api/sendrh/picture/") && (req.method === "GET" || req.method === "HEAD")) return await connect.picture(req, res, p.slice(20), ipTag(req)), true;
       if (p === CSP_REPORT.path && req.method === "POST") return await csp.handle(req, res), true; // a browser's word of what the page's policy refused
+      if (p === VR_REPORT.path && req.method === "POST") return await vr.handle(req, res), true;
       if (p === "/api/owner/claim" && req.method === "POST") {
         const body = await readJsonBody(req, 1024);
         return sendJson(res, 200, await owner.claim(openVisitors().current(req), body?.code, ipTag(req), { local: isLocal(req) })), true;

@@ -544,7 +544,7 @@ export async function startArt(env) {
   const beaconIdx = new Map(beacons.map((b, i) => [b.id, i]));
   // plots: nine sprouts per plot, growing from the planting
   const plots = A.sites.plots, crops = addInstances(dyn, CROP, plots.flatMap((p) => Array.from({ length: 9 }, () => [p.x, p.y, 0, 0])), plots.flatMap(() => Array.from({ length: 9 }, () => new THREE.Color('#5ac84a'))), false);
-  const plotIdx = new Map(plots.map((p, i) => [p.id, i]));
+  const farmAt = [plots.reduce((a, p) => a + p.x, 0) / plots.length, plots.reduce((a, p) => a + p.y, 0) / plots.length], CROP_R = 320;
   // structures players build: a pool per kind
   const POOL = 96, pools = {};
   for (const [k, kit] of Object.entries(STRUCT)) pools[k] = { ims: addInstances(dyn, kit, Array.from({ length: POOL }, () => [0, 0, 0, 0]), null, true), used: new Map(), free: [...Array(POOL).keys()].reverse() };
@@ -696,28 +696,34 @@ export async function startArt(env) {
         structTags.set(id, { el, x: s.x, z: s.y });
       }
     },
-    plot(id) { updatePlot(plotIdx.get(id)); },
+    plot() { showCrops(); },
     info() {
       return { tiles: built.size, nodes: nodeAt.size, beacons: beacons.length, region: curRegion, colliders: solid.length, weather: weather?.info?.(), land: land.stats(), scenery: env.scenery?.stats?.() };
     },
   };
-  function updatePlot(pi) {
-    if (pi == null) return;
-    const p = plots[pi], st = STATE.plots.get(p.id), now = Date.now();
-    const tier = st ? Number(String(st.crop ?? '').match(/(\d+)/)?.[1] || 1) : 1;
-    const grow = st ? clamp((now - (st.plantedAt || now)) / (30 * tier * 60000 * (1 - 0.1 * Math.min(3, st.waters || 0))), 0, 1) : 0;
-    const col = tierColor(tier).clone().lerp(new THREE.Color('#5ac84a'), 1 - grow);
-    for (let k = 0; k < 9; k++) {
-      const i = pi * 9 + k, x = p.x + 0.7 + (k % 3) * 1.3, z = p.y + 0.7 + Math.floor(k / 3) * 1.3;
-      setInst(crops, i, x, heightAt(x, z), z, k * 1.3, st ? 0.35 + 0.85 * grow : 0);
-      setCol(crops, i, col);
+  /** The sprouts of the plots that are planted, when you're near the farm (nothing planted: nothing drawn). */
+  function showCrops() {
+    const now = Date.now(), near = Math.hypot(env.P.x - farmAt[0], env.P.z - farmAt[1]) < CROP_R;
+    let n = 0;
+    for (const p of near ? plots : []) {
+      const st = STATE.plots.get(p.id);
+      if (!st) continue;
+      const tier = Number(String(st.crop ?? '').match(/(\d+)/)?.[1] || 1);
+      const grow = clamp((now - (st.plantedAt || now)) / (30 * tier * 60000 * (1 - 0.1 * Math.min(3, st.waters || 0))), 0, 1);
+      const col = tierColor(tier).clone().lerp(new THREE.Color('#5ac84a'), 1 - grow);
+      for (let k = 0; k < 9; k++, n++) {
+        const x = p.x + 0.7 + (k % 3) * 1.3, z = p.y + 0.7 + Math.floor(k / 3) * 1.3;
+        setInst(crops, n, x, heightAt(x, z), z, k * 1.3, 0.35 + 0.85 * grow);
+        setCol(crops, n, col);
+      }
     }
+    for (const im of crops) { im.count = n; im.visible = n > 0; }
   }
   for (const id of STATE.beacons.keys()) ENGINE.beacon(id);
   beacons.forEach((b) => ENGINE.beacon(b.id));
   for (const id of STATE.nodes.keys()) ENGINE.node(id);
   for (const id of STATE.structures.keys()) ENGINE.structure(id);
-  plots.forEach((_, i) => updatePlot(i));
+  showCrops();
   const splashes = [];
   function splashAt(x, z) {
     const m = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.06, 6, 24), new THREE.MeshBasicMaterial({ color: '#c8f0ff', transparent: true }));
@@ -813,7 +819,7 @@ export async function startArt(env) {
     flame.userData.ring.rotation.y = -t * 1.3;
     flame.userData.ring.position.y = Math.sin(t * 1.1) * 0.6;
     for (let i = 0; i < splashes.length; i++) { const s = splashes[i]; s.t += dt; s.m.scale.setScalar(1 + s.t * 2); s.m.material.opacity = Math.max(0, 1 - s.t); if (s.t > 1) { scene.remove(s.m); s.m.geometry.dispose(); s.m.material.dispose(); splashes.splice(i--, 1); } }
-    if (now - lastPlots > 2000) { lastPlots = now; plots.forEach((_, i) => { if (STATE.plots.get(plots[i].id)) updatePlot(i); }); for (const id of STATE.beacons.keys()) ENGINE.beacon(id); }
+    if (now - lastPlots > 2000) { lastPlots = now; showCrops(); for (const id of STATE.beacons.keys()) ENGINE.beacon(id); }
     for (const tag of structTags.values()) {
       const pos = Math.hypot(tag.x - px, tag.z - pz) < 24 ? env.toScreen(tag.x, at(tag.x, tag.z) + 3.2, tag.z) : null;
       tag.el.hidden = !pos;

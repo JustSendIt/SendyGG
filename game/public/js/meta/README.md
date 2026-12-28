@@ -580,23 +580,35 @@ the world's controls swallow. The car's E (out, the start line's Race and Go, th
 | W, A, S, D, ↑, ←, ↓, →, pad LS, touch stick | track and turn; under the canopy, steer (back: both brakes) |
 | Space, pad A, touch ⤒ | pull the canopy; under it, flare (held) |
 
-**The Sendlands and the realm's lands (with combat)**: everything under *On foot* too, and
+**A land with combat (the Send Colosseum, the Sendlands, the Kingdom Realm)**: everything under *On foot* too, and
 
 | Input | Does |
 | --- | --- |
-| mouse click, pad RT, touch ⚔ | swing (held: a charged spin) |
-| J | your quests |
-| K | your skills |
-| mouse right, pad LT, touch ✨ | cast |
+| mouse click, J, pad RT, touch ⚔ | swing (held: a charged spin) |
+| mouse right, K, pad LT, touch ✨ | cast |
 | F, pad LB, touch 🛡 | guard (held; just before a blow: a parry) |
 | Q, pad B, touch 🌀 | roll (in the air B still pounds) |
 | X, mouse middle, pad R3, touch 🎯 | lock on, or let go |
 | C | ground-pound (in the air) |
+| touch 🫱, touch 🥊, pad L3, G | nothing here |
+
+**The Sendlands**: everything under *A land with combat (the Send Colosseum, the Sendlands, the Kingdom Realm)* too, and
+
+| Input | Does |
+| --- | --- |
+| J | your quests |
+| K | your skills |
+| B | your bag |
+| G | build (out past the walls) |
+
+**The Kingdom Realm**: everything under *A land with combat (the Send Colosseum, the Sendlands, the Kingdom Realm)* too, and
+
+| Input | Does |
+| --- | --- |
 | B | your bag |
 | Z | drink your best potion |
 | N | a smoke bomb |
 | G | build (on your own farm) |
-| touch 🫱, touch 🥊, pad L3 | nothing here |
 
 **The fight stance out in the world (G; stance.js: what you hold is your weapon)**: everything under *On foot* too, and
 
@@ -609,7 +621,7 @@ the world's controls swallow. The car's E (out, the start line's Race and Go, th
 | X, mouse middle, pad R3, touch 🎯 | lock on, or let go |
 | touch 🫱 | nothing here |
 
-**On your own farm plot**: everything under *The Sendlands and the realm's lands (with combat)* too, and
+**On your own farm plot**: everything under *The Kingdom Realm* too, and
 
 | Input | Does |
 | --- | --- |

@@ -15,7 +15,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sendyMat, propParts, landmark } from '/realm/lib/sendy3d.js';
 import { makeSafeCamp } from '/realm/world3d/safe.js';
 import { standY } from '/realm/world3d/arena.js';
-import { streamObject } from '/js/meta/stream.js';
+import { liteOf, streamObject, swap } from '/js/meta/stream.js';
+import { cluster } from '/js/meta/lod.js';
+import { lightChip } from '/js/vr/see.js';
 import { bakedNature, bakedPlant } from '/js/meta/nature.js';
 import { CRYSTAL, GILT, LIME, RUG, dressWall, finishOf, pendant, shade } from '/js/meta/land/house-shell.js';
 import { T, hash, distSeg } from './data.js';
@@ -840,11 +842,21 @@ export async function buildRealmArt({ scene, renderer, stream = null, g, P, prog
   const boats = [];   // { g, x, y, z, ph, sail? } bob on the water; sailing ones cruise back and forth
   // Trees are Sendy's props (crystal trees, neon palms and puff bushes from Sendy's Universe), instanced: each part
   // of each kind is one geometry drawn hundreds of times.
-  const SENDY_TREES = { tree_pine: ['crystalTree', 1.0], tree_oak: ['neonPalm', 0.8], tree_round: ['bush', 3.2] };
+  // [prop, scale, how fine it is (m): near you on a phone's or a headset's own chip, and far off]
+  const SENDY_TREES = { tree_pine: ['crystalTree', 1.0, 0, 0.24], tree_oak: ['neonPalm', 0.8, 0.16, 0.36], tree_round: ['bush', 3.2, 0, 0.9] };
   const TREE_KIT = {};
-  await Promise.all(Object.entries(SENDY_TREES).map(async ([k, [prop, s]]) => {
+  /** A tree's part in fewer triangles, its own colours kept: corners closer than `cell` are one. */
+  const thin = (geo, cell) => {
+    if (!cell) return geo;
+    const c = cluster(geo, cell), g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(c.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(c.nor, 3));
+    if (c.col) g.setAttribute('color', new THREE.Float32BufferAttribute(c.col, 3));
+    return g.setIndex(c.index);
+  };
+  await Promise.all(Object.entries(SENDY_TREES).map(async ([k, [prop, s, near, far]]) => {
     const parts = await propParts(prop);
-    if (parts) TREE_KIT[k] = { parts, s, spots: [] };
+    if (parts) TREE_KIT[k] = { parts: parts.map(({ geo, mat }) => ({ geo: thin(geo, lightChip() ? near / s : 0), lite: thin(geo, far / s), mat })), s, spots: [] };
   }));
   // The town's named buildings are Sendy's own (the Kingdom's Armoury, Hero Hall, Blacksmith… from Sendy's Universe)
   const LANDMARKS = { 'The Armory': 'equip', 'Hero Hall': 'hero', 'The Blacksmith': 'craft', 'General Store': 'shop', 'Seed Shop': 'harvest',
@@ -885,21 +897,28 @@ export async function buildRealmArt({ scene, renderer, stream = null, g, P, prog
     ((TOWN && TOWN_BUILD[key]) || BUILD[key] || BUILD.crate)(r, w, h, name || '');
   });
 
-  // One instanced mesh per tree kind per 80-tile chunk, so chunks off screen (or outside the
-  // shadow camera) are culled instead of drawing every tree on the map every frame.
+  // The trees per 40-tile chunk, one instanced mesh per part of a kind: a chunk off screen (or outside the shadow camera)
+  // is culled, and one far off is its stand-in, every tree of it in one light mesh.
+  const groves = new Map();
   {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), sc = new THREE.Vector3();
     for (const { parts, spots } of Object.values(TREE_KIT)) {
       const chunks = new Map();
-      for (const sp of spots) { const k = `${Math.floor(sp[0] / 80)},${Math.floor(sp[1] / 80)}`; (chunks.get(k) || chunks.set(k, []).get(k)).push(sp); }
-      for (const list of chunks.values()) for (const { geo, mat } of parts) {
-        const im = new THREE.InstancedMesh(geo, mat, list.length);
-        list.forEach(([x, z, ry, s], i) => im.setMatrixAt(i, m.compose(p.set(x, 0, z), q.setFromEuler(e.set(0, ry, 0)), sc.set(s, s, s))));
-        im.computeBoundingSphere();
-        im.castShadow = im.receiveShadow = true;
-        scene.add(im);
+      for (const sp of spots) { const k = `${Math.floor(sp[0] / CHUNK)},${Math.floor(sp[1] / CHUNK)}`; (chunks.get(k) || chunks.set(k, []).get(k)).push(sp); }
+      for (const [key, list] of chunks) {
+        const grove = groves.get(key) ?? groves.set(key, { root: new THREE.Group(), far: new THREE.Group() }).get(key);
+        for (const { geo, lite, mat } of parts) {
+          const im = new THREE.InstancedMesh(geo, mat, list.length), far = new THREE.InstancedMesh(lite, mat, 0);
+          list.forEach(([x, z, ry, s], i) => im.setMatrixAt(i, m.compose(p.set(x, 0, z), q.setFromEuler(e.set(0, ry, 0)), sc.set(s, s, s))));
+          im.computeBoundingSphere();
+          im.castShadow = im.receiveShadow = true;
+          grove.root.add(im);
+          far.instanceMatrix = im.instanceMatrix, far.count = list.length;
+          grove.far.add(far);
+        }
       }
     }
+    for (const [key, { root }] of groves) (root.name = `realm-trees-${key}`), scene.add(root);
   }
 
   // piers and the quay: plank boards (alternating tones) on posts over the water
@@ -1402,6 +1421,15 @@ export async function buildRealmArt({ scene, renderer, stream = null, g, P, prog
 
   /* ---------- streaming: the chunks and the landmarks full near you, a stand-in further out ---------- */
   const entries = stream ? pieces.map((p) => streamObject(stream, p.root, { id: p.id, at: p.at, r: p.r, near: p.near ?? 60, far: Infinity, cell: 0.6 })) : [];
+  for (const [key, { root, far }] of stream ? groves : []) {
+    const [cx, cz] = key.split(',').map(Number), show = swap(root);
+    const lite = () => {
+      const l = liteOf(far, { name: 'trees' });
+      if (l) (l.visible = false), root.add(l);
+      show.lite = l;
+    };
+    entries.push(stream.add({ id: `realm:trees:${key}`, at: [(cx + 0.5) * CHUNK, (cz + 0.5) * CHUNK], r: CHUNK * 0.71, near: 60, far: Infinity, lite, show }));
+  }
 
   /* ---------- the area's picture: the painted ground, what stands on it ---------- */
   const pictures = new Map();

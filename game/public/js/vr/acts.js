@@ -21,7 +21,7 @@ export function modeOf({ api, player, controls, cam }) {
   if (s.airborne) return "freefall";
   if (st.swim) return "swim";
   if (seen(".dlg.open:not(.dlg-min)")) return "talk";
-  if (land && controls.state.fight) return seen(".kr-build, .farm-build") ? "farm-build" : "land";
+  if (land && controls.state.fight) return land === "sendlands" ? land : !/^realm/.test(land) ? "land" : seen(".realm-building") ? "farm-build" : seen(".realm-bar:not([hidden])") ? "farm" : "realm";
   if (controls.state.fight) return "stance";
   if (player.flying) return "fly";
   if (player.gravityScale === 0) return "zero";

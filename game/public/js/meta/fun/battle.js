@@ -32,6 +32,7 @@ import { TYPE_LOOK, catchOdds, tryCatch, typeMul } from "./progress.js";
 import { crtPass } from "./retro.js";
 import { play } from "./sounds.js";
 import { between as rand } from "../../helpers.js";
+import { keepPixels } from "../../vr/see.js";
 
 const ME_HP = 34;
 const MOVES = ["pump", "dump", "hodl"];
@@ -174,7 +175,7 @@ export function openBattle({ enc, species, colors = null, look = null, retro = f
     hpDraw();
 
     // --- the 3D diorama ---------------------------------------------------------------------------------------
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", stencil: false });
+    const renderer = keepPixels(new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", stencil: false }));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.toneMappingExposure = 1.05;

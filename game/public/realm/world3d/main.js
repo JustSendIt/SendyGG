@@ -33,6 +33,7 @@ import * as CM from '../citadel/combat-math.js'; // the combat numbers: pure, sh
 import { doubler } from '/js/meta/doubletap.js'; // W W nitro and A A / D D dodges, as in Sendy Universe
 import { LADDER, PERF, createAutoQuality, createPacer, fpsBadge, pixelRatio } from '/js/meta/perf.js'; // the frame rate: the cap, the counter, the auto lag handler
 import { clamp, wrapAngle, mix3 as mix, damp, easeOut } from '../../js/helpers.js';
+import { keepPixels } from '/js/vr/see.js';
 for (const id of BLOCK_IDS) FARM_ITEMS['block_' + id] = { name: BLOCKS[id].name, emoji: BLOCKS[id].emoji, info: 'Building block · place it on your plot in build mode (G)' };
 
 // Who is playing (realm.js): a guest plays from this device and earns no loot; a signed-in
@@ -447,7 +448,7 @@ const canvas = document.getElementById('scene');
 // Phones (touch screens) get a lighter frame: fewer pixels, no glow pass, cheaper shadows and
 // sparser grass. Desktop is untouched. ?phone=0 / ?phone=1 forces either for testing.
 const PHONE = new URLSearchParams(location.search).has('phone') ? new URLSearchParams(location.search).get('phone') !== '0' : matchMedia('(pointer: coarse)').matches;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const renderer = keepPixels(new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
 // the device's full resolution (a phone two steps under it): the auto lag handler sets it from here (applyLook, by the
 // main loop)
 renderer.setPixelRatio(pixelRatio(devicePixelRatio, LADDER[PHONE ? 2 : 0].scale));

@@ -189,7 +189,9 @@ function shape(e) {
  * between elements (run it on until your time is up); its value is the list of what to draw, in order, each
  * { x, y, w, h, sig, draw(ctx) }: replay it on any canvas with paint().
  */
+const PICTURE = /^(IMG|VIDEO|CANVAS)$/;
 export function createPainter({ skip = () => false, clear = () => false } = {}) {
+  const art = new Map(); // the page's own canvases → { c: a copy, n: how many times it's been taken, t: when, every: ms }
   const layer = (z = 0) => ({ z, neg: [], flow: [], zero: [], pos: [] });
   const flat = (L, out) => {
     for (const k of L.neg.sort((a, b) => a.z - b.z)) flat(k, out);
@@ -230,6 +232,7 @@ export function createPainter({ skip = () => false, clear = () => false } = {}) 
       o.clip = clip;
       o.filter = S.filter;
       o.sig = hash(`${o.sig}|${Math.round(o.x * 2)},${Math.round(o.y * 2)},${Math.round(o.w)},${Math.round(o.h)}|${op.toFixed(2)}|${clip ? `${clip.x | 0},${clip.y | 0},${clip.w | 0},${clip.h | 0}` : ""}|${S.filter}`);
+      if (o.art) (o.base = o.sig), (o.sig = fresh(o));
       mine.flow.push(o);
     };
     const S2 = { a: op, clip, filter: S.filter, face };
@@ -247,6 +250,8 @@ export function createPainter({ skip = () => false, clear = () => false } = {}) 
           box?.draw(c, x, y, w, h);
           if (text) (c.font = font), (c.fillStyle = color), (c.textAlign = "center"), (c.textBaseline = "middle"), c.fillText(text, 0, 0);
         } });
+        // (a picture that sways: the logo, a hat)
+        if (PICTURE.test(tag)) own(el, tag, cs, { left: x, top: y, width: w, height: h }, 1, (o) => put({ ...o, x: b.left, y: b.top, w: b.width, h: b.height, sig: `${o.sig}r${rot.toFixed(2)}`, draw: (c) => (c.translate(cx, cy), c.rotate(rot), o.draw(c)) }));
         if (!el.childElementCount) return;
       } else {
         const box = clear(el) || (cs.maskImage && cs.maskImage !== "none") ? null : boxOf(cs, b.width, b.height, k);
@@ -430,8 +435,12 @@ export function createPainter({ skip = () => false, clear = () => false } = {}) 
       } });
     } else if (tag === "CANVAS") {
       if (!el.width || !el.height || (el.id === "fx-canvas" && !("on" in el.dataset))) return; // (the page's confetti, while none falls)
-      // (a canvas says nothing when it changes: it's copied four times a second)
-      put({ ...at, live: true, sig: `c${Math.floor(performance.now() / 250)}`, draw: (c) => c.drawImage(el, at.x, at.y, at.w, at.h) });
+      // (a canvas says nothing when it changes: it's copied eight times a second, a big one four. And one drawn in 3D holds
+      // its picture only as long as the frame that drew it: the copy is taken there, grab())
+      const a = art.get(el) ?? { c: document.createElement("canvas"), n: 0, t: 0 };
+      if (!art.has(el)) art.set(el, a);
+      a.every = at.w * at.h > 400000 ? 250 : 120;
+      put({ ...at, live: true, art: a, sig: "c", draw: (c) => a.n && c.drawImage(a.c, at.x, at.y, at.w, at.h) });
     } else if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
       const type = tag === "INPUT" ? el.type : tag, accent = el.disabled ? "#93a19a" : cs.accentColor && cs.accentColor !== "auto" ? cs.accentColor : "#8fd400";
       if (type === "range") {
@@ -501,6 +510,21 @@ export function createPainter({ skip = () => false, clear = () => false } = {}) 
   }
 
   return {
+    /** Right after the page's own frame, while what it drew is still there: the canvases' pictures, one a frame at most
+     *  (that one: { c, n }, or undefined). */
+    grab(now) {
+      for (const [el, a] of art) {
+        if (!el.isConnected) art.delete(el);
+        else if (now - a.t > a.every && el.width && el.height) {
+          const s = Math.min(1, 900 / Math.max(el.width, el.height)), w = Math.ceil(el.width * s), h = Math.ceil(el.height * s), g = a.c.getContext("2d");
+          if (a.c.width !== w || a.c.height !== h) (a.c.width = w), (a.c.height = h);
+          else g.clearRect(0, 0, w, h);
+          g.drawImage(el, 0, 0, w, h);
+          (a.t = now), a.n++;
+          return a;
+        }
+      }
+    },
     /** Bumped when a picture finished loading: what's drawn may be drawn again. */
     get news() {
       return news;
@@ -538,6 +562,8 @@ export function paint(c, ops, x, y, w, h, k) {
     c.restore();
   }
 }
+/** What a canvas's number is now that it's been copied again. */
+export const fresh = (o) => (o.base + Math.imul(o.art.n, 2654435761)) >>> 0;
 /** One number for everything in a part of the page: the same number, the same picture. */
 export function sum(ops, x, y, w, h) {
   let k = 0;

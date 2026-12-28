@@ -10,7 +10,7 @@
 import * as THREE from "three";
 import { FullScreenQuad, Pass } from "three/addons/postprocessing/Pass.js";
 import { FILM } from "./film.js";
-import { lightChip } from "../vr/see.js";
+import { lightChip, standalone } from "../vr/see.js";
 
 const rad = Math.PI / 180;
 /** sun: [bearing°, height°, colour, strength]; sky: zenith, horizon, the glow round the sun; clouds: cover 0 … 1, lit, shade; hemi: [up, down, k]. */
@@ -156,7 +156,7 @@ void main() {
 
 /** `high`: the sun stands at least this high (°): a small court between tall stands would lie in their shade all day. */
 export function createCinema(E, { mood = "golden", at = [0, 0], reach = 40, turn = 0, high = 0, patch = null } = {}) {
-  const { scene, renderer, camera, composer } = E, coarse = lightChip();
+  const { scene, renderer, camera, composer } = E, coarse = lightChip(), headset = standalone();
   const u = Object.fromEntries(["uSun", "uZenith", "uHorizon", "uGlow", "uLit", "uShade", "uGround"].map((k) => [k, { value: new THREE.Color() }]));
   Object.assign(u, { uSun: { value: new THREE.Vector3() }, uCover: { value: 0 }, uDisc: { value: 1 }, uStars: { value: 0 }, uFall: { value: new THREE.Vector2(-0.03, 0.005) } });
   const dome = skyMesh(u), skyScene = new THREE.Scene();
@@ -172,7 +172,8 @@ export function createCinema(E, { mood = "golden", at = [0, 0], reach = 40, turn
   const dir = new THREE.Vector3();
 
   // the picture's passes: contact shade after the scene (it reads the scene's depth), the grade in place of the world's
-  for (const rt of [composer.renderTarget1, composer.renderTarget2]) rt.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
+  // (never on a headset's own chip: its picture is the headset's, and the page's stays the plain one)
+  if (!headset) for (const rt of [composer.renderTarget1, composer.renderTarget2]) rt.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
   const contact = new ContactPass(camera);
   composer.insertPass(contact, 1);
   const g = E.grade.material;
@@ -183,7 +184,7 @@ export function createCinema(E, { mood = "golden", at = [0, 0], reach = 40, turn
   g.needsUpdate = true;
   E.bloom.strength = 0.42;
   E.bloom.threshold = 1.7;
-  const offLook = E.onLook((L) => (contact.enabled = E.tier >= 2 && L.bloom && !(coarse && L.scale < 0.75)));
+  const offLook = E.onLook((L) => (contact.enabled = !headset && E.tier >= 2 && L.bloom && !(coarse && L.scale < 0.75)));
   offShadow = E.onShadowSize((size) => {
     key.castShadow = size > 0;
     if (!size || key.shadow.mapSize.x === size) return;
