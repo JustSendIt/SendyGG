@@ -21,6 +21,7 @@
 // under one tile across a gun. So each gun's paint is built wrapUnits(id) times bigger (3 to 12: gunparts.js) and its
 // mesh scaled back down by as much, and the skin's pattern repeats along a gun about as it does along a car, with
 // nothing changed in wrap.js. Every paint material is plain (no vertex colors), so the skin shows at its own colors.
+import { SEE } from "../../vr/see.js";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { GUNS, RARITY_COLOR } from "./arsenal.js";
@@ -321,11 +322,15 @@ export function createGuns3d({ meta, scene }) {
         ).applyQuaternion(vmQ.copy(camera.getWorldQuaternion(vmQ)));
         camera.getWorldPosition(vmPos);
         vm.position.copy(vmPos).add(vmOff);
+        const hand = SEE.gun; // (in VR it's in your own hand, and goes where you point it: no bob, no sway)
+        SEE.held = hand && first ? vm : null;
+        if (hand) vm.position.set(0, 0.015, -0.05 + kickK * 0.05).applyQuaternion(vmQ.copy(hand.q)).add(hand.p);
         V.roll += ((dip * 0.55 + V.sprint * 0.35 - V.swayX * 3) - V.roll) * Math.min(1, dt * 10);
-        ea.set(-kickK * (0.12 - 0.06 * e) + dip * 0.45 + V.sprint * 0.55 + V.draw * 0.7 + V.swayY * 2, V.sprint * 0.45 + V.swayX * 2, V.roll + kickK * (Math.random() - 0.5) * 0.02);
+        if (hand) (V.roll = 0), ea.set(-kickK * 0.1 + dip * 0.35, 0, 0);
+        else ea.set(-kickK * (0.12 - 0.06 * e) + dip * 0.45 + V.sprint * 0.55 + V.draw * 0.7 + V.swayY * 2, V.sprint * 0.45 + V.swayX * 2, V.roll + kickK * (Math.random() - 0.5) * 0.02);
         vm.quaternion.copy(vmQ).multiply(FLIP).multiply(qa.setFromEuler(ea));
         // a scope aimed: its own view (the model away, the scope's ring and reticle on the screen)
-        const scoped = first && V.scoped && V.ads > 0.86;
+        const scoped = first && V.scoped && V.ads > 0.86 && !hand; // (in VR you look along the gun itself)
         vm.visible = first && !scoped;
         scopeView(scoped);
         cross()?.classList.toggle("ry-ads", first && e > 0.6 && !scoped);

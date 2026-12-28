@@ -10,6 +10,7 @@
 // S glyph (which glows while the block is fresh), the crystal's base, neon ring
 // and floating gem. Positions come from world-items.json offsets through
 // meta.placeToWorld, on the ground found there.
+import { seeing } from "../../vr/see.js";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { fileUrl, getManifest, loadGLB } from "../assets.js";
@@ -387,7 +388,7 @@ function crystalSpots(world, taken) {
 
 /** A 3D point → client pixels (for things that fly to the HUD). */
 export function toScreen(world, x, y, z) {
-  const v = new THREE.Vector3(x, y, z).project(world.camera);
+  const v = new THREE.Vector3(x, y, z).project(seeing(world.camera));
   const r = world.engine.canvas.getBoundingClientRect();
   return { x: r.left + (v.x * 0.5 + 0.5) * r.width, y: r.top + (-v.y * 0.5 + 0.5) * r.height };
 }

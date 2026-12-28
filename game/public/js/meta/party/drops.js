@@ -10,6 +10,7 @@
 // calls for every drop in the world. It runs a frame loop of its own that rests whenever the world does.
 //
 //   const drops = createDrops(meta, { onCatch });  drops.onMsg(m);  drops.count;  drops.nearest()
+import { seeing } from "../../vr/see.js";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { reducedMotion } from "../../engine/loop.js";
@@ -218,7 +219,7 @@ export function createDrops(meta, { onCatch = () => {}, canCatch = () => null, o
 
   function cueTo(p, d) {
     if (!p || !eng?.canvas || !window.metaSocial?.link?.open) return void cue.classList.remove("on");
-    v.copy(p).project(camera);
+    v.copy(p).project(seeing(camera));
     const W = eng.canvas.clientWidth, H = eng.canvas.clientHeight;
     const behind = v.z > 1;
     let sx = (v.x * 0.5 + 0.5) * W, sy = (-v.y * 0.5 + 0.5) * H;
@@ -243,7 +244,7 @@ export function createDrops(meta, { onCatch = () => {}, canCatch = () => null, o
   function toScreen(p) {
     if (!eng?.canvas) return null;
     const r = eng.canvas.getBoundingClientRect();
-    v.copy(p).project(camera);
+    v.copy(p).project(seeing(camera));
     if (v.z > 1) return null;
     return { x: r.left + (v.x * 0.5 + 0.5) * r.width, y: r.top + (-v.y * 0.5 + 0.5) * r.height };
   }

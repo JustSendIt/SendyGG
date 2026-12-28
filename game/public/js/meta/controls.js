@@ -460,7 +460,7 @@ export function createControls({ canvas, layer, active, onAction }) {
       padDown = b[1]; // held in flight: down
       // nitro: RB/R1, or the left stick flicked forward twice
       padOn = padOn ? -ly > 0.3 : -ly > 0.7;
-      if (edge(5) || padFwd(padOn, (pad.timestamp || performance.now()) / 1000)) s.nitro = true;
+      if ((edge(5) && !claimed("Pad:RB")) || padFwd(padOn, (pad.timestamp || performance.now()) / 1000)) s.nitro = true;
       if (edge(2)) s.interact = true;
       if (padAct !== Boolean(b[2])) (padAct = Boolean(b[2])), held();
       if (edge(3) && !claimed("Pad:Y")) onAction("objective");

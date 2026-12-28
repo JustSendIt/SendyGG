@@ -4,6 +4,7 @@
 // crossings, its weather leaning the Universe's day and night), the land on the minimap and the Menu's map (map.js),
 // and its systems, players and combat through the host adapter (host.js). Returns the land hook world.js runs each
 // frame: afterPlayer (the fight), update, escape (Esc), dispose.
+import { seeing } from "../../vr/see.js";
 import * as THREE from "three";
 import { LAND } from "/realm/citadel/geo.js";
 import { AVENUE_HALF, PLAZA_R, RING_STREET } from "/realm/citadel/land.js";
@@ -32,7 +33,7 @@ export async function install({ meta, hud, layer, lights, sky, A, cat, ground })
   meta.labels.clearOf = () => [mapEl, document.querySelector(".cit-track")]; // (name plates keep out from under the map and the quest card)
   const v = new THREE.Vector3();
   const toScreen = (x, y, z) => {
-    v.set(x, y, z).project(camera);
+    v.set(x, y, z).project(seeing(camera));
     if (v.z > 1) return null;
     return [((v.x + 1) / 2) * eng.canvas.clientWidth, ((1 - v.y) / 2) * eng.canvas.clientHeight];
   };

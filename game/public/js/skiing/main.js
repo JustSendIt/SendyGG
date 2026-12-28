@@ -21,6 +21,7 @@
 // - Controls (the resort's): A/D or ←/→ carve, W/↑ tuck (and push off at the start), S/↓ snowplough, Space jump, E grab
 //   in the air, R back on the course, C the camera; a pad (left stick, A jump, X grab, B back on the course); on a
 //   phone, ◀ ▶ and TUCK, BRAKE and JUMP buttons.
+import { SEE, keyed } from "../vr/see.js";
 import * as THREE from "three";
 import { COURSES, COURSE_IDS, GROUPS, LEVELS, MOGUL_RULES, PARK_RULES, RULES, countTurn, courseCard, courseOf, featureAt, finishAt, judgeGates, onCourse, parkScore } from "./courses.js";
 import { SKIER_LEVELS, SKIER_LEVEL_IDS, createSkier, flank, jumpInput, nordicInput, parkInput, skateInput, skierInput, sledInput } from "./npc.js";
@@ -778,37 +779,37 @@ function startCard(v) {
   // (the park's card comes once for each way of scoring: rails and kickers, airs, the pipe, moguls, flips)
   const kind = !park || c.format === "features" ? "" : `.${c.flips ? "flips" : c.format}`, moguls = c?.format === "moguls";
   const turn = moguls ? "Turn in the bumps · spin in the air" : "Spin in the air · balance on a rail", lean = moguls ? "Tuck and brake · flip in the air" : "Flip in the air · press on a rail", pop = moguls ? "Pop off a lip" : "Pop off a lip, hop onto a rail";
-  const card = () => S.race?.n === v.n && S.race.phase !== "over" && (c?.curl ? firstTime(coarse ? "skiing.curl.touch" : "skiing.curl.keys", {
+  const card = () => S.race?.n === v.n && S.race.phase !== "over" && (c?.curl ? firstTime(coarse && !SEE.on ? "skiing.curl.touch" : "skiing.curl.keys", {
     title: "🥌 How to curl",
-    rows: coarse ? [["◀ ▶", "Set the broom: your line"], ["− +", "Lighter or heavier"], ["TURN", "Which way it curls"], ["THROW", "Let it go, then hold to sweep"]] : [["A D", "Set the broom: your line"], ["W S", "Heavier or lighter"], ["E", "Which way it curls"], ["Space", "Throw, then hold to sweep"], ["C", "Change the camera"]],
+    rows: coarse && !SEE.on ? [["◀ ▶", "Set the broom: your line"], ["− +", "Lighter or heavier"], ["TURN", "Which way it curls"], ["THROW", "Let it go, then hold to sweep"]] : [["A D", "Set the broom: your line"], ["W S", "Heavier or lighter"], ["E", "Which way it curls"], ["Space", "Throw, then hold to sweep"], ["C", "Change the camera"]],
     note: "Two stones each, in turn. A stone curls about a meter the way it turns, so aim beside your mark. No throw is perfect: sweep a slow one home. Your best stone counts.",
-  }) : c?.motor ? firstTime(`skiing.motor.${c.motor}.${coarse ? "touch" : "keys"}`, {
+  }) : c?.motor ? firstTime(`skiing.motor.${c.motor}.${coarse && !SEE.on ? "touch" : "keys"}`, {
     title: `${c.emoji} How to ride a ${MOTORS[c.motor].name}`,
-    rows: coarse ? [["GAS", "Hold to go"], ["◀ ▶", c.motor === "bike" ? "Lean it into the turn" : "Steer"], ["BRAKE", "Slow down before a turn"], ["GRAB", "In the air: hang off the seat"], ["↺", "Back on the track"]] : [["W / ↑", "Hold the gas"], ["A D", c.motor === "bike" ? "Lean it into the turn" : "Steer"], ["S / ↓", "Brake before a turn"], ["Space", "Pop off a lip"], ["E", "In the air: hang off the seat"], ["R", "Back on the track"], ["C", "Change the camera"]],
+    rows: coarse && !SEE.on ? [["GAS", "Hold to go"], ["◀ ▶", c.motor === "bike" ? "Lean it into the turn" : "Steer"], ["BRAKE", "Slow down before a turn"], ["GRAB", "In the air: hang off the seat"], ["↺", "Back on the track"]] : [["W / ↑", "Hold the gas"], ["A D", c.motor === "bike" ? "Lean it into the turn" : "Steer"], ["S / ↓", "Brake before a turn"], ["Space", "Pop off a lip"], ["E", "In the air: hang off the seat"], ["R", "Back on the track"], ["C", "Change the camera"]],
     note: `${c.track.laps} laps, everyone at once, turning left. Brake before the banked turns and ride high on them. Land a jump straight: the bars spin you in the air. A fence costs speed.`,
-  }) : c?.rink ? firstTime(coarse ? "skiing.skate.touch" : "skiing.skate.keys", {
+  }) : c?.rink ? firstTime(coarse && !SEE.on ? "skiing.skate.touch" : "skiing.skate.keys", {
     title: "⛸️ How to skate",
-    rows: coarse ? [["STRIDE", "Hold to skate"], ["SPRINT", "Hold to sprint while your legs last"], ["◀ ▶", "Turn: the blades hold only so tight a line"], ["BRAKE", "Slow down before a turn"], ["↺", "Back on the ice"]] : [["W / ↑", "Hold to skate"], ["Space", "Hold to sprint while your legs last"], ["A D", "Turn: the blades hold only so tight a line"], ["S / ↓", "Slow down before a turn"], ["R", "Back on the ice"], ["C", "Change the camera"]],
+    rows: coarse && !SEE.on ? [["STRIDE", "Hold to skate"], ["SPRINT", "Hold to sprint while your legs last"], ["◀ ▶", "Turn: the blades hold only so tight a line"], ["BRAKE", "Slow down before a turn"], ["↺", "Back on the ice"]] : [["W / ↑", "Hold to skate"], ["Space", "Hold to sprint while your legs last"], ["A D", "Turn: the blades hold only so tight a line"], ["S / ↓", "Slow down before a turn"], ["R", "Back on the ice"], ["C", "Change the camera"]],
     note: `${c.rink.laps} laps, everyone at once, turning left. Too fast into a turn and you run wide into the pads. Watch the Legs bar.`,
-  }) : c?.sled ? firstTime(coarse ? "skiing.sled.touch" : "skiing.sled.keys", {
+  }) : c?.sled ? firstTime(coarse && !SEE.on ? "skiing.sled.touch" : "skiing.sled.keys", {
     title: "🛷 How to slide",
-    rows: coarse ? [["PUSH", "Hold to run it off the block"], ["◀ ▶", "Steer: a touch is enough"], ["BRAKE", "If a wall has you too high"], ["↺", "Back in the track"]] : [["W / ↑", "Hold to run it off the block"], ["A D", "Steer: a touch is enough"], ["S / ↓", "Brake, if a wall has you too high"], ["R", "Back in the track"], ["C", "Change the camera"]],
+    rows: coarse && !SEE.on ? [["PUSH", "Hold to run it off the block"], ["◀ ▶", "Steer: a touch is enough"], ["BRAKE", "If a wall has you too high"], ["↺", "Back in the track"]] : [["W / ↑", "Hold to run it off the block"], ["A D", "Steer: a touch is enough"], ["S / ↓", "Brake, if a wall has you too high"], ["R", "Back in the track"], ["C", "Change the camera"]],
     note: "One sled at a time, each on their own clock. The ice carries you round the bends: ride low and smooth, and stay off the lips.",
-  }) : c?.hill ? firstTime(coarse ? "skiing.jump.touch" : "skiing.jump.keys", {
+  }) : c?.hill ? firstTime(coarse && !SEE.on ? "skiing.jump.touch" : "skiing.jump.keys", {
     title: "🦅 How to ski jump",
-    rows: coarse ? [["JUMP", "Take off at the end of the table"], ["V", "Hold in the air to fly"], ["LAND", "Just before you touch down: a telemark"]] : [["Space", "Take off at the end of the table"], ["W / ↑", "Hold in the air to fly the V"], ["S / ↓", "Just before you touch down: a telemark"], ["C", "Change the camera"]],
+    rows: coarse && !SEE.on ? [["JUMP", "Take off at the end of the table"], ["V", "Hold in the air to fly"], ["LAND", "Just before you touch down: a telemark"]] : [["Space", "Take off at the end of the table"], ["W / ↑", "Hold in the air to fly the V"], ["S / ↓", "Just before you touch down: a telemark"], ["C", "Change the camera"]],
     note: `One jump each, in turn. ${c.hill.perM} points a meter past the lime K line, and style for the landing.`,
-  }) : park ? firstTime(`${coarse ? "skiing.park.touch" : "skiing.park.keys"}${kind}`, {
+  }) : park ? firstTime(`${coarse && !SEE.on ? "skiing.park.touch" : "skiing.park.keys"}${kind}`, {
     title: moguls ? "🥊 How to ski moguls" : c.flips ? "🤸 How to jump aerials" : "🏂 How to ride the park",
-    rows: coarse ? [["◀ ▶", turn], ["TUCK / BRAKE", lean], ["GRAB", "Hold in the air to grab"], ["JUMP", pop], ["↺", "Back on the course"]] : [["A D", turn], ["W S", lean], ["E", "Hold in the air to grab"], ["Space", pop], ["R", "Back on the course"], ["C", "Change the camera"]],
+    rows: coarse && !SEE.on ? [["◀ ▶", turn], ["TUCK / BRAKE", lean], ["GRAB", "Hold in the air to grab"], ["JUMP", pop], ["↺", "Back on the course"]] : [["A D", turn], ["W S", lean], ["E", "Hold in the air to grab"], ["Space", pop], ["R", "Back on the course"], ["C", "Change the camera"]],
     note: `${FORMAT_NOTE[c.format] ?? ""}${c.flips ? " Stand tall into the kickers: a tuck sends you too far." : ""} Let go before you land, and land it straight.`,
-  }) : c?.nordic ? firstTime(`${coarse ? "skiing.nordic.touch" : "skiing.nordic.keys"}${c.ranges ? ".range" : ""}`, {
+  }) : c?.nordic ? firstTime(`${coarse && !SEE.on ? "skiing.nordic.touch" : "skiing.nordic.keys"}${c.ranges ? ".range" : ""}`, {
     title: c.ranges ? "🎯 How to race a biathlon" : "💨 How to ski Nordic",
-    rows: coarse ? [["TUCK", "Hold to push along, and to tuck downhill"], ["SPRINT", "Hold to sprint while your legs last"], ["◀ ▶", "Steer"], ["BRAKE", "Slow down"], ...(c.ranges ? [["On the mat", "Stop: ◀ ▶ TUCK BRAKE aim, FIRE shoots"]] : []), ["↺", "Back on the course"]] : [["W / ↑", "Hold to push along, and to tuck downhill"], ["Space", "Hold to sprint while your legs last"], ["A D", "Steer"], ["S / ↓", "Slow down"], ...(c.ranges ? [["On the mat", "Stop: A D W S aim, Space fires"]] : []), ["R", "Back on the course"], ["C", "Change the camera"]],
+    rows: coarse && !SEE.on ? [["TUCK", "Hold to push along, and to tuck downhill"], ["SPRINT", "Hold to sprint while your legs last"], ["◀ ▶", "Steer"], ["BRAKE", "Slow down"], ...(c.ranges ? [["On the mat", "Stop: ◀ ▶ TUCK BRAKE aim, FIRE shoots"]] : []), ["↺", "Back on the course"]] : [["W / ↑", "Hold to push along, and to tuck downhill"], ["Space", "Hold to sprint while your legs last"], ["A D", "Steer"], ["S / ↓", "Slow down"], ...(c.ranges ? [["On the mat", "Stop: A D W S aim, Space fires"]] : []), ["R", "Back on the course"], ["C", "Change the camera"]],
     note: c.ranges ? `Stop on each range's mat and shoot five targets. The sights steady as you wait. A miss adds ${RANGE.missMs / 1000} seconds.` : "Watch the Legs bar: sprint the climbs and the finish, rest on the way down.",
-  }) : firstTime(coarse ? "skiing.touch" : "skiing.keys", {
+  }) : firstTime(coarse && !SEE.on ? "skiing.touch" : "skiing.keys", {
     title: "⛷️ How to ski",
-    rows: coarse ? [["◀ ▶", "Carve left and right"], ["TUCK", "Hold to go faster"], ["BRAKE", "Snowplough to slow down"], ["JUMP", "Hop, or pop off a lip"], ["↺", "Back on the course"]] : [["A D", "Carve left and right"], ["W / ↑", "Tuck: go faster"], ["S / ↓", "Snowplough: slow down"], ["Space", "Jump"], ["R", "Back on the course"], ["C", "Change the camera"]],
+    rows: coarse && !SEE.on ? [["◀ ▶", "Carve left and right"], ["TUCK", "Hold to go faster"], ["BRAKE", "Snowplough to slow down"], ["JUMP", "Hop, or pop off a lip"], ["↺", "Back on the course"]] : [["A D", "Carve left and right"], ["W / ↑", "Tuck: go faster"], ["S / ↓", "Snowplough: slow down"], ["Space", "Jump"], ["R", "Back on the course"], ["C", "Change the camera"]],
     note: "Ski between each gate's two flags. A missed gate adds 2 seconds.",
   }));
   setTimeout(card, Math.max(0, v.goAt - (v.count ?? 3000) - serverNow()));
@@ -1060,9 +1061,9 @@ function curlUi(G, mine = false, aiming = false, sNow = 0) {
       h("b.sk-range-head", {}, `🥌 Your stone · ${Math.max(0, Math.ceil((G.at + G.aimMs - sNow) / 1000))} s`),
       h("div.sk-curl-bar", { style: `--v:${bar.toFixed(3)};--tee:${tee.toFixed(3)}` }, h("i"), h("u")),
       h("small.sk-range-foot", {}, `Weight: ${word} · Turn: ${curl.turn > 0 ? "right ↻" : "left ↺"} · Broom ${Math.abs(curl.aim) < 0.05 ? "on the middle" : `${Math.abs(curl.aim).toFixed(1)} m ${curl.aim > 0 ? "left" : "right"}`}`),
-      ...(coarse ? [] : [h("small.sk-range-foot", {}, "A D broom · W S weight · E turn · Space throws")]), // (a phone's pads say what they are)
+      ...(coarse && !SEE.on ? [] : [h("small.sk-range-foot", {}, `${keyed("A D")} broom · ${keyed("W S")} weight · ${keyed("E")} turn · ${keyed("Space")} throws`)]), // (a phone's pads say what they are)
     );
-  } else if (state.startsWith("sweep")) el.range.replaceChildren(h("b.sk-range-head", {}, curl.sweeping ? "🧹 Sweeping!" : "🥌 Your stone"), h("small.sk-range-foot", {}, coarse ? "Hold THROW to sweep: further and straighter" : "Hold Space to sweep: further and straighter"));
+  } else if (state.startsWith("sweep")) el.range.replaceChildren(h("b.sk-range-head", {}, curl.sweeping ? "🧹 Sweeping!" : "🥌 Your stone"), h("small.sk-range-foot", {}, coarse && !SEE.on ? "Hold THROW to sweep: further and straighter" : `Hold ${keyed("Space")} to sweep: further and straighter`));
   else el.range.replaceChildren(h("small.sk-range-foot", {}, `🥌 ${who} to throw`));
 }
 /** One step on an ice oval: the stride, the sprint and the legs; the laps as this page counts them (the server's count stands). */
@@ -1145,7 +1146,7 @@ function rangeUi(b) {
   el.range.replaceChildren(
     h("b.sk-range-head", {}, `🎯 Range ${b.i + 1} · ${RANGE.kinds[b.kind].name}`),
     h("div.sk-range-view", {}, ...Array.from({ length: RANGE.shots }, (_, k) => h(`i.sk-target${b.down & (1 << k) ? ".down" : ""}`, { style: `--k:${k - 2}` })), h("u.sk-sight")),
-    h("small.sk-range-foot", {}, `Shot ${Math.min(RANGE.shots, b.shots + 1)} of ${RANGE.shots} · ${coarse ? "◀ ▶ TUCK BRAKE aim · FIRE shoots" : "A D W S aim · Space fires"} · miss: +${RANGE.missMs / 1000} s`),
+    h("small.sk-range-foot", {}, `Shot ${Math.min(RANGE.shots, b.shots + 1)} of ${RANGE.shots} · ${coarse && !SEE.on ? "◀ ▶ TUCK BRAKE aim · FIRE shoots" : `${SEE.on ? keyed("A D") : "A D W S"} aim · ${keyed("Space")} fires`} · miss: +${RANGE.missMs / 1000} s`),
   );
 }
 /** Each frame at a range: the sights where the aim and the sway put them. */
@@ -1192,6 +1193,25 @@ let shake = 0;
 function setCam(m) {
   camMode = m;
   camSet = false;
+}
+// in VR (vr/see.js): your own eyes, your skis' way ahead
+SEE.page = { eyes: (on) => setCam(on ? 2 : 0), me: () => (me && camMode === 2 && camSet ? { x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw: camYaw + Math.PI, goes: true, hide: me.o.av.root } : null),
+  // (you see your own skis or board under you, and your poles are in your hands)
+  get keep() {
+    return me?.o.av.skiRig ?? null;
+  },
+  gear: () => (me && !me.done && !K?.curl && !K?.chute && !K?.motor && !K?.rink && !K?.hill && myGear.ride !== "board" ? { key: `poles ${myGear.poles?.color}`, both: true, make: () => vrPole(myGear.poles?.color ?? "#c6f000") } : null),
+};
+/** A ski pole, down from your hand. */
+function vrPole(color) {
+  const g = new THREE.Group(), p = new THREE.Group(), paint = new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.4 }), dark = new THREE.MeshStandardMaterial({ color: "#1a1f22", roughness: 0.8 });
+  const add = (top, low, h, y, m) => {
+    const o = new THREE.Mesh(new THREE.CylinderGeometry(top, low, h, 14), m);
+    (o.position.y = y), p.add(o);
+  };
+  add(0.0105, 0.007, 1.12, -0.6, paint), add(0.019, 0.017, 0.15, 0.01, dark), add(0.022, 0.02, 0.02, 0.09, paint), add(0.03, 0.052, 0.016, -1.06, dark), add(0.004, 0.002, 0.05, -1.18, dark);
+  (p.rotation.x = Math.PI / 2), (p.position.y = 0.09);
+  return g.add(p);
 }
 /** Follows p { x, y, z, yaw, speed, air }. In the air it looks at you: a trick is always in the middle of the picture (aircam.js). */
 function chase(dt, p) {

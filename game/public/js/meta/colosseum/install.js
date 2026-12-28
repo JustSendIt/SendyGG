@@ -12,6 +12,7 @@
 import * as THREE from "three";
 import { NET } from "../../net.js";
 import { bus } from "../bus.js";
+import { SEE } from "../../vr/see.js";
 import { toast } from "../../ui.js";
 import { handOff } from "../../nav.js";
 import { Menu } from "../menu.js";
@@ -123,9 +124,9 @@ export async function install({ meta, hud, layer, sky, lights, spec }) {
   const myName = ME.name || ch.name || "You";
   /** The controls, once per browser (engine/broadcast.js firstTime): any key or tap puts the card away. */
   const howToFight = (note, more = {}) =>
-    firstTime(phone ? "colosseum.touch" : "colosseum.keys", {
+    firstTime(phone && !SEE.on ? "colosseum.touch" : "colosseum.keys", {
       title: "⚔️ How to fight",
-      rows: phone
+      rows: phone && !SEE.on
         ? [["⚔", "Swing: light, light, heavy (hold for your weapon's skill)"], ["🛡", "Guard (just before a blow: a parry)"], ["🌀", "Roll through a blow"], ["✨", "Cast"], ["🎯", "Lock on to a fighter"]]
         : [["Click / J", "Swing: light, light, heavy (hold for your weapon's skill)"], ["F", "Guard (just before a blow: a parry)"], ["Q", "Roll through a blow"], ["Right click / K", "Cast"], ["X", "Lock on to a fighter"]],
       note,

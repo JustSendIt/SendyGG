@@ -1,0 +1,73 @@
+/* VR (js/vr/): the way in, the Actions card, the keyboard and the list a headset needs in place of the browser's own.
+   Loaded only where a headset is (boot.js), or with Settings open. Every font-size is max(var(--text-floor), …). */
+.vr-enter { position: fixed; left: calc(env(safe-area-inset-left, 0px) + 12px); top: 42%; z-index: 620; min-height: 52px; padding: 0.6rem 1.5rem; border: 2px solid #eaffb0; border-radius: 999px; background: #c6f000; color: #10210a; font: 900 max(var(--text-floor, 13px), 1.1rem)/1 system-ui, sans-serif; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); cursor: pointer; }
+/* (a game's own page: beside its ☰ and 🔊) */
+.pm-on > .vr-enter { left: 116px; top: calc(env(safe-area-inset-top, 0px) + 9px); min-height: 44px; }
+/* (the launch pad: in its own top row; the title: its top corner) */
+.lp-head .vr-enter { position: static; margin-left: auto; min-height: 44px; padding: 0.4rem 1.2rem; box-shadow: none; }
+body:has(> .title-screen) > .vr-enter { left: calc(env(safe-area-inset-left, 0px) + 76px); top: calc(env(safe-area-inset-top, 0px) + 16px); }
+/* (never over an open Menu, a card or somebody talking) */
+body:has(:is(.meta-menu, .meta-sheet, .sheet, .dlg, .pm-panel).open, > .modal, > .vr-veil) .vr-enter { display: none; }
+.vr-enter:hover { background: #d8ff2e; }
+.vr-enter:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
+.vr-enter:disabled { opacity: 0.75; cursor: default; }
+/* a headset counts as a touch screen: its thumb controls stay out of the picture */
+/* (and the keyboard's own hints: your hands hold no keys) */
+/* (Sendy's help and Support: on a menu, not over the game) */
+.in-vr:not(.vr-menu) .sg-root { display: none; }
+.in-vr :is(.meta-hint, .rc-keys, .sf-keys, .cl-keys, .vr-enter, .meta-touch, .meta-stick, .meta-stick-zone, .sp-pad, .sp-stick, .sf-stick, .sf-stickpad, .cl-stick, .cl-stickpad, .rc-touch, .pk-touch, .ry-keys-touch) { visibility: hidden; pointer-events: none; }
+
+.vr-acts { position: fixed; inset: 0; margin: auto; width: min(940px, 94vw); height: fit-content; max-height: 92vh; overflow: auto; z-index: 2147482500; box-sizing: border-box; padding: 16px; border-radius: 20px; border: 2px solid #3f7a2a; background: #0b2014; color: #f2fbe9; font: 600 max(var(--text-floor, 13px), 15px)/1.3 system-ui, sans-serif; box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6); }
+.vr-acts button { font: inherit; color: inherit; cursor: pointer; }
+.va-top { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.vr-acts .va-big { flex: 1 1 auto; min-height: 46px; padding: 0 14px; border-radius: 12px; border: 0; background: #c6f000; color: #10210a; font-weight: 900; }
+.vr-acts .va-x { flex: 0 0 auto; min-height: 46px; padding: 0 16px; border-radius: 12px; border: 2px solid #3f7a2a; background: #14331f; font-weight: 800; }
+.va-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.va-item { display: grid; align-content: start; gap: 2px; min-height: 52px; padding: 8px 12px; border-radius: 12px; border: 1.5px solid #2f5c26; background: #14331f; text-align: left; box-sizing: border-box; }
+.va-item:is(button):hover, .va-n:hover { background: #1f4a2b; border-color: #c6f000; }
+.va-item b, .va-many b { font-weight: 800; }
+.va-item small { font-size: max(var(--text-floor, 13px), 13px); font-weight: 500; color: #c2dcb4; }
+.va-item i { justify-self: start; font-style: normal; font-size: max(var(--text-floor, 13px), 13px); font-weight: 800; color: #c6f000; }
+.va-note { background: none; }
+.va-many { display: grid; gap: 6px; padding: 8px 12px; border-radius: 12px; border: 1.5px solid #2f5c26; background: #14331f; }
+.va-many > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.va-n { min-width: 40px; min-height: 40px; border-radius: 10px; border: 1.5px solid #3f7a2a; background: #0b2014; font-weight: 900; }
+
+.vr-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); gap: 10px 28px; }
+.vr-choices[hidden], .vr-half[hidden] { display: none; }
+.vr-choices .gfx-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-content: start; gap: 2px 12px; }
+.vr-choices .gfx-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.vr-choices small { grid-column: 1 / -1; }
+.vr-choices .vr-now { grid-column: 1 / -1; grid-template-columns: 1fr; gap: 8px; }
+.vr-choices small, .vr-set small { font-size: max(var(--text-floor, 13px), 0.82rem); }
+.vr-ctl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 14px; margin: 0; font-size: max(var(--text-floor, 13px), 0.88rem); }
+.vr-ctl dt { font-weight: 800; }
+.vr-ctl dd { margin: 0; }
+@media (min-width: 760px) { .vr-ctl { grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr); } }
+
+.vr-keys, .vr-list { position: fixed; left: 50%; bottom: 3vh; transform: translateX(-50%); z-index: 2147482600; display: grid; gap: 6px; width: min(760px, 96vw); box-sizing: border-box; padding: 12px; border-radius: 18px; border: 2px solid #3f7a2a; background: #0b2014; box-shadow: 0 14px 50px rgba(0, 0, 0, 0.6); }
+.vr-list { top: 0; bottom: 0; margin: auto; height: fit-content; max-height: 88vh; overflow: auto; width: min(420px, 92vw); }
+.vr-row { display: flex; justify-content: center; gap: 6px; }
+.vr-key { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 0 6px; border-radius: 10px; border: 1.5px solid #2f5c26; background: #14331f; color: #f2fbe9; font: 800 max(var(--text-floor, 13px), 18px)/1.1 system-ui, sans-serif; cursor: pointer; }
+.vr-key:hover { background: #1f4a2b; border-color: #c6f000; }
+.vr-key-wide { flex: 4 1 0; }
+.vr-key-go, .vr-key[aria-selected="true"] { background: #c6f000; border-color: #c6f000; color: #10210a; }
+
+/* the VR view card on a game's own page (a phone on its side: closer together) */
+@media (max-height: 460px) { .vr-card { padding: 8px 14px; max-height: 98vh; } .vr-card .va-top { margin-bottom: 4px; } .vr-card .vr-set { gap: 6px; } .vr-card .vr-set :is(.btn, select), .vr-card .va-x { min-height: 40px; } }
+.vr-veil { position: fixed; inset: 0; z-index: 2147482400; background: rgba(4, 14, 8, 0.6); }
+.vr-title { flex: 1 1 auto; align-self: center; font-size: max(var(--text-floor, 13px), 1.25rem); font-weight: 900; }
+.vr-set { display: grid; gap: 12px; grid-column: 1 / -1; }
+.vr-go { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.vr-go p { margin: 0; min-width: 0; }
+.vr-go .btn { flex: 0 0 auto; }
+.vr-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.vr-half { display: grid; gap: 10px; }
+.vr-half .field { margin: 0; }
+/* (a small screen: the tip is the row's own, so all seven choices fit) */
+@media (max-width: 1100px), (max-height: 820px) { .vr-set .vr-choices small { display: none; } .vr-set .vr-choices { gap: 6px 28px; } }
+.vr-acts .vr-set .btn { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1.5px solid #3f7a2a; background: #14331f; color: #f2fbe9; font-weight: 800; }
+.vr-acts .vr-set .btn-primary { background: #c6f000; border-color: #c6f000; color: #10210a; }
+.vr-acts .vr-set .btn:disabled { opacity: 0.55; cursor: default; }
+.vr-acts select { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid #3f7a2a; background: #14331f; color: #f2fbe9; font: inherit; font-weight: 800; }
+.vr-acts .vr-set p { margin: 0; }

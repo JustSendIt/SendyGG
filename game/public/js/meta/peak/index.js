@@ -19,6 +19,7 @@
 //   take you down to the float as always. Everyone near sees anyone streaking down so.
 //
 //   const pk = installPeak({ meta, hud, layer, M, groundAt, stopSki });  pk.update(dt, t, reduced) every frame (ski/index.js);  window.metaPeak (tests)
+import { keyed } from "../../vr/see.js";
 import * as THREE from "three";
 import { TUNE } from "../player.js";
 import { Menu } from "../menu.js";
@@ -304,7 +305,7 @@ export function installPeak({ meta, hud = null, layer = null, M, groundAt, stopS
     if (atTop || sent) {
       L.save();
       Chip.play("pkSent");
-      if (atTop) setTimeout(() => toast("🪂 You're on the summit: walk out onto the prow and press E to BASE jump", { ms: 4200 }), 2500);
+      if (atTop) setTimeout(() => toast(`🪂 You're on the summit: walk out onto the prow and press ${keyed("E")} to BASE jump`, { ms: 4200 }), 2500);
       celebrate(atTop ? { kind: "summit", tier: "big", title: "You made the top!", sub: run.ground ? `Send Spire in ${secs}${best ? " · your best" : ""}` : "Send Spire" } : { kind: "done", title: "Route sent!", sub: `${sent.name} ${sent.grade} in ${secs}` });
       if (atTop) run = null;
     } else ui.pop(`✅ ${S.ledges.find((q) => Math.abs(q.y - lip) < 0.5)?.name ?? "A ledge"} · keep going to climb on`, "", 2600);
@@ -409,7 +410,7 @@ export function installPeak({ meta, hud = null, layer = null, M, groundAt, stopS
         L.save();
         Chip.play("pkSent");
         ui.pop(`🏆 Sent! ${R.name} ${R.grade}${clean ? (c.rope ? " · clean" : " · free solo!") : ` · ${c.falls} fall${c.falls > 1 ? "s" : ""}`} · ${Math.round(climbT)} s`, "gold", 4200);
-        if (atTop) setTimeout(() => toast("🪂 You're on the summit: walk out onto the prow and press E to BASE jump", { ms: 4200 }), 2500);
+        if (atTop) setTimeout(() => toast(`🪂 You're on the summit: walk out onto the prow and press ${keyed("E")} to BASE jump`, { ms: 4200 }), 2500);
         // Sendy's moment (engine/celebrate.js): you are standing on a ledge with the climb done, so the summit is a cut scene
         celebrate(atTop ? { kind: "summit", tier: "big", title: "You made the top!", sub: `${R.name} ${R.grade}${clean ? (c.rope ? " · clean" : " · free solo") : ""} · ${Math.round(climbT)} s` } : { kind: "done", title: "Route sent!", sub: `${R.name} ${R.grade}` });
       } else ui.pop(`✅ Pitch ${pitch.k} done: on ${S.ledgeAt(top, c.hips.u)?.name ?? "the ledge"}. E at the wall to climb on`, "", 3800);

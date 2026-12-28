@@ -38,6 +38,7 @@ import { LOCATIONS } from "./engine/locations.js";
 import { titleFor } from "./engine/pagetitle.js";
 import { did } from "./engine/did.js";
 import { TO_PAD, errorBox } from "./engine/oops.js";
+import { offer } from "./vr/boot.js";
 
 // the 3D world, loaded on first use (three.js and all); if it can't start, the classic map stands in. A land (/citadel:
 // js/meta/land/) is the same engine with a world of its own: one world a page, so between the islands and a land the
@@ -180,6 +181,7 @@ async function route(e) {
     cleanup = mountHome(root, { fresh: freshHome });
     freshHome = false;
     Music?.play?.("title", { intensity: 0.3 });
+    offer(); // (a headset here: Enter VR from the launch pad)
     scrollTo({ top: 0 });
     return;
   }

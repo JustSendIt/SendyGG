@@ -17,6 +17,7 @@
 // see goes out; theirs come back as the bus's "worldMsg"), the Quirk Hunt
 // (quirk-hunt.js: one of each on the main islands; a first find is game XP,
 // never Send Power, the server's record for a Send ID), and window.metaQuirks for tests.
+import { seeing } from "../../vr/see.js";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { LOCATIONS } from "../../engine/locations.js";
@@ -216,7 +217,7 @@ export async function attachQuirks(world, fun = null, { plan: own = null } = {})
   // --- words over the world --------------------------------------------------------------------------------
   const fv = new THREE.Vector3();
   function float(x, y, z, text, kind = "") {
-    if (fv.set(x, y, z).project(world.camera).z > 1) return; // behind the camera
+    if (fv.set(x, y, z).project(seeing(world.camera)).z > 1) return; // behind the camera
     const pt = toScreen(world, x, y, z), r = layer.getBoundingClientRect();
     if (pt.x < r.left - 40 || pt.x > r.right + 40 || pt.y < r.top - 40 || pt.y > r.bottom + 40) return;
     const el = document.createElement("span");

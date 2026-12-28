@@ -366,13 +366,17 @@ export function endHow() {
   howUp?.card.remove();
   howUp = null;
 }
+/** What VR calls each key: (key's label) => the controller's button, or null (vr/session.js sets it while you're in VR). */
+export const HANDS = { words: null };
 /**
  * A game's controls card, the first time it is played in this browser: `rows` [[key, what it does]], `note` a line
  * under them. Got it (or any key) closes it for good; the game underneath keeps running and keeps its keys. Returns
  * the card's `{ close }`, or null when it was seen before or is up already. `ok` names its button, and `done` runs once
  * it's been read (a game that would rather start then).
  */
-export function firstTime(id, { title = "How to play", rows = [], note = "", ok: okText = "Got it", done = null } = {}) {
+export function firstTime(id, { title = "How to play", rows = [], note = "", ok: okText = "Got it", done = null, named = false } = {}) {
+  // (in VR the same card names your controllers' buttons, once of its own; a key they don't have is left out. `named`: it does already)
+  if (HANDS.words) (id = `vr.${id}`), (rows = named ? rows : rows.map(([k, what]) => [HANDS.words(k) ?? (/^(Left|Right|Both) /.test(k) ? k : ""), what]).filter(([k]) => k));
   if (!has() || sawHow(id) || !rows.length || howUp?.id === id) return null;
   css();
   endHow();

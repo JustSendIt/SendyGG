@@ -22,6 +22,7 @@
 //
 // `at`: { x, y, z } (copied), a three.js Object3D (followed while the sound lasts) or a function returning { x, y, z }.
 
+import { seeing } from "../../vr/see.js";
 export const HEAR = {
   ref: 4, // m: full loudness inside this (a sound's own `ref` scales it: a car is loud from further off)
   rolloff: 1.1, // the inverse law's rolloff
@@ -292,6 +293,7 @@ export function createSpace(core, { on = true } = {}) {
     },
     /** The ears: the camera's matrixWorld (an Object3D or its elements) and your head ({ x, y, z }), every frame. */
     listen(camera, head = null) {
+      camera = seeing(camera); // (in VR the ears are your own head's)
       const e = camera?.matrixWorld?.elements ?? camera;
       if (!e) return;
       listenerPose(e, head, HEAR.near, L);

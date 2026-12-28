@@ -217,6 +217,11 @@
       "where": "world"
     },
     {
+      "id": "vr",
+      "name": "VR: open sendy.gg in your headset and press Enter VR, and the whole world and every game is all around you, seen from your Sendling's own eyes; swing your arm to hit, pull with the grips to climb, point your hand to shoot. Made for Meta Quest 3S controllers and just as ready for the other common ones and bare hands (Settings → VR view)",
+      "where": "world"
+    },
+    {
       "id": "skyCircuitRaces",
       "name": "Send Sky Circuit races with items: drive up to the start line and press E for a grid box, everyone hits Go, 3, 2, 1, Send It! and three laps, first home wins; boost pads on the straights and Send crates that give you a Send Rocket, Neon Slick, Shock Pulse, Nitro Can or Bubble Shield to use on the cars around you",
       "where": "world"

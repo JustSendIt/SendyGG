@@ -2,6 +2,7 @@
 // bottom of the middle band (a posture line under them while it holds something), the numbers that pop off what you
 // hit, the lock-on ring over your target, the charge ring at your feet, slow time's blue edge and a hurt's red one.
 // Nothing here allocates per frame; a bar writes its style only when it changed.
+import { seeing } from "../../vr/see.js";
 import * as THREE from "three";
 
 const FLOATS = 28;
@@ -66,7 +67,7 @@ export function createCombatHud({ meta, layer }) {
         f.el.hidden = true;
         continue;
       }
-      V.set(f.x, f.y + f.age * 1.1, f.z).project(camera);
+      V.set(f.x, f.y + f.age * 1.1, f.z).project(seeing(camera));
       if (V.z > 1 || Math.abs(V.x) > 1.2 || Math.abs(V.y) > 1.2) {
         f.el.style.opacity = "0";
         continue;

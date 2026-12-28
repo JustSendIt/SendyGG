@@ -1174,6 +1174,25 @@ export function createAvatar({ height = 1.8, colors = null, shadows = true } = {
       const k = got[1].kind;
       return { kind: k ? Object.keys(KIND).find((n) => KIND[n] === k) : null, typeId: got[1].typeId ?? null, two: Boolean(k?.two), key: got[0] };
     },
+    /**
+     * What shows in each hand, copied for a hand of your own (VR: vr/session.js): { R, L }, each a group whose -z is the
+     * way the piece points out of the fist, or null.
+     */
+    heldPieces() {
+      const out = { R: null, L: null };
+      for (const hand of ["R", "L"]) {
+        const h = pieceIn(hand)?.[1];
+        if (!h || h.slot !== (hand === "L" ? "handL" : "hand")) continue;
+        h.holder.updateWorldMatrix(true, true);
+        const g = new THREE.Group(), c = h.obj.clone(true);
+        c.matrix.copy(h.holder.matrixWorld).invert().multiply(h.obj.matrixWorld).decompose(c.position, c.quaternion, c.scale);
+        c.visible = true;
+        g.scale.setScalar(h.holder.getWorldScale(new THREE.Vector3()).x * 0.8);
+        g.rotation.x = -Math.PI / 2;
+        out[hand] = g.add(c);
+      }
+      return out;
+    },
     /** Something shows in a hand (no allocation: read every frame), and a count that changes with what's held. */
     get holdsAny() {
       return st.holdsAny;

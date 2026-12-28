@@ -90,6 +90,7 @@ function install() {
     { class: "pm-tabpanel", role: "tabpanel", id: "pm-pane-here", "aria-labelledby": "pm-tab-here" },
     tools,
     el("button", { class: "pm-item", type: "button", onclick: () => (open(false), setUiHidden(true)) }, el("span", { class: "pm-ico", "aria-hidden": "true" }, "🙈"), el("span", { class: "pm-txt" }, el("b", {}, "Hide the buttons"), el("small", {}, "The 👁 in the corner (or U) brings them back"))),
+    el("button", { class: "pm-item", type: "button", "data-tip": "This game all around you, in a VR headset", onclick: () => (open(false), import("../vr/card.js").then((m) => m.openVr())) }, el("span", { class: "pm-ico", "aria-hidden": "true" }, "🥽"), el("span", { class: "pm-txt" }, el("b", {}, "VR view"), el("small", {}, "Quest 3S and other headsets"))),
     here === TOURNAMENT.word ? null : item(`/${TOURNAMENT.word}`, TOURNAMENT.icon, TOURNAMENT.name, "Best of 3, 5 or 10 games, one table"),
     el("p", { class: "pm-h" }, "🏟️ Sports"),
     el(

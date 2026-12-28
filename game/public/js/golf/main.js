@@ -3,6 +3,7 @@
 // Sendling at the ball with a club and a cap, your caddy (an NPC of your choosing, in a polo, a cap and carrying the bag)
 // walking with you, and the round: every swing goes to the server (game/meta/golf.mjs), which plays it and sends back
 // the ball's path, drawn here as it flew. The lobby, the meter and the HUD are ui.js.
+import { SEE } from "../vr/see.js";
 import * as THREE from "three";
 import { buildCourse, BOUNDS, CORRIDOR, CUP, ROW, waterLevel } from "./course.js";
 import { CLUB, playShot, powerFor, reach } from "./physics.js";
@@ -31,7 +32,7 @@ import { cinematic } from "../engine/figure.js";
 import { createRibbon } from "../engine/ribbon.js";
 import { createTurf } from "./turf.js";
 import { HIT, STAND, TOP, swingAt } from "./swing.js";
-import { createGolfer } from "./golfer.js";
+import { createClub, createGolfer } from "./golfer.js";
 import { WIND, createBoard, createGallery, createMarker, createPin, createSpray, golfBall, golfWear } from "./props.js";
 
 const Q = (() => {
@@ -1085,6 +1086,14 @@ async function galleryAt(h) {
   if (galleryFor !== h.n) return g.dispose();
   (gallery = g), scene.add(g.group);
 }
+// in VR (vr/see.js): the golfer's eyes, the ball on your right and the line on your left, the club in your hand
+SEE.page = {
+  line: 0.6,
+  me: () => (S.round && S.ball && me?.visible ? { x: me.position.x, y: me.position.y + 1.5, z: me.position.z, yaw: S.aim + Math.PI - 0.6, goes: true, hide: me } : null),
+  swipe: () => Boolean(ui.swipeMode),
+  gear: () => (S.round && S.ball ? { key: `club ${S.club}`, make: () => { const c = createClub(), g = new THREE.Group(); return c.kind(S.club), (c.rotation.x = Math.PI), g.add(c); } } : null),
+  ground: () => ballMesh.position.y,
+};
 let last = performance.now(), padPrev = [], aimHeldT = 0, stickOn = false, stickRest = 0;
 const FOCUS = new THREE.Vector3();
 function frame(now) {

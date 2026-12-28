@@ -161,6 +161,16 @@ void main() {
   gl_FragColor.rgb += (fract((p3.x + p3.y) * p3.z) - 0.5) * uGrain;
 }`;
 
+/** The same grade for VR, where it goes into every shader (vr/draw.js): no vignette and no grain over your eyes. */
+const TONE = `${GRADE.slice(GRADE.indexOf("vec3 film("), GRADE.indexOf("void main()"))}
+vec3 CustomToneMapping( vec3 color ) {
+  vec3 c = film( clamp( color, 0.0, 400.0 ) );
+  float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+  c += ( 1.0 - l ) * ( 1.0 - l ) * vec3( -0.006, 0.0, 0.012 ) + l * l * vec3( 0.014, 0.006, -0.012 );
+  c = mix( c, c * c * ( 3.0 - 2.0 * c ), 0.2 );
+  return clamp( l + SAT * ( c - l ), 0.0, 1.0 );
+}`;
+
 /** `high`: the sun stands at least this high (°): a small court between tall stands would lie in their shade all day. */
 export function createCinema(E, { mood = "golden", at = [0, 0], reach = 40, turn = 0, high = 0, patch = null } = {}) {
   const { scene, renderer, camera, composer } = E, coarse = matchMedia("(pointer: coarse)").matches;
@@ -186,6 +196,7 @@ export function createCinema(E, { mood = "golden", at = [0, 0], reach = 40, turn
   g.fragmentShader = GRADE;
   Object.assign(E.grade.uniforms, { uTime: { value: 0 }, uGrain: { value: 0.014 } });
   g.uniforms = E.grade.uniforms;
+  E.tone = TONE;
   g.needsUpdate = true;
   E.bloom.strength = 0.42;
   E.bloom.threshold = 1.7;

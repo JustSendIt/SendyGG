@@ -5,6 +5,7 @@
 // Warp button), the controls hint, photo mode's bar, the warp flash, the nitro
 // gauge (ready, burning, recharging) and the speed lines of a blast-off or a
 // nitro. All text at the text floor.
+import { SEE, keyed } from "../vr/see.js";
 import { CAT_OF, emblemSVG } from "../engine/art/style.js";
 import { LOOKS } from "./islands.js";
 import { contours } from "./layout.js";
@@ -516,12 +517,13 @@ export function createHud3d(layer, { layout, onMinimap, onWarpTo, onWalkTo, coar
   const prompt = el("div", "meta-prompt");
   prompt.setAttribute("aria-live", "polite");
   layer.append(prompt);
-  let promptIt = null, promptVerb = null, promptHold = null, promptAlt = null;
+  let promptIt = null, promptVerb = null, promptHold = null, promptAlt = null, promptHtml = "", promptKey = "E";
   // it: what E does; alt: on a ride, what F does there (interact.js's second slot), or null
   function setPrompt(it, alt = null) {
-    if (it === promptIt && alt === promptAlt && (!it || (it.verb === promptVerb && it.hold === promptHold))) return;
+    if (it === promptIt && alt === promptAlt && promptKey === keyed("E") && (!it || (it.verb === promptVerb && it.hold === promptHold))) return;
     promptIt = it;
     promptAlt = alt;
+    promptKey = keyed("E");
     promptVerb = it?.verb ?? null;
     promptHold = it?.hold ?? null;
     if (!it) {
@@ -529,7 +531,8 @@ export function createHud3d(layer, { layout, onMinimap, onWarpTo, onWalkTo, coar
       return;
     }
     const cat = it.place ? CAT_OF[it.place] : null;
-    prompt.innerHTML = `${coarse ? "" : '<kbd aria-hidden="true">E</kbd>'}${cat ? `<span class="meta-prompt-token">${emblemSVG(cat, 26)}</span>` : ""}<span class="meta-prompt-what">${esc(it.verb)} <b>${esc(it.label)}</b>${it.hold && it.onHold ? ` <i class="meta-prompt-hold">· ${coarse ? "hold" : "hold E"}: ${esc(it.hold)}</i>` : ""}</span>${alt ? `<span class="meta-prompt-alt">${coarse ? "F:" : '<kbd aria-hidden="true">F</kbd>'} ${esc(alt.verb)} <b>${esc(alt.label)}</b></span>` : ""}`;
+    const html = `${coarse && !SEE.on ? "" : `<kbd aria-hidden="true" data-own>${promptKey}</kbd>`}${cat ? `<span class="meta-prompt-token">${emblemSVG(cat, 26)}</span>` : ""}<span class="meta-prompt-what">${esc(it.verb)} <b>${esc(it.label)}</b>${it.hold && it.onHold ? ` <i class="meta-prompt-hold">· ${coarse && !SEE.on ? "hold" : `hold ${SEE.on ? "it" : "E"}`}: ${esc(it.hold)}</i>` : ""}</span>${alt ? `<span class="meta-prompt-alt">${coarse && !SEE.on ? "F:" : `<kbd aria-hidden="true" data-own>${keyed("F")}</kbd>`} ${esc(alt.verb)} <b>${esc(alt.label)}</b></span>` : ""}`;
+    if (html !== promptHtml) prompt.innerHTML = promptHtml = html; // (a ride's prompt is a new one every frame: the same words stay)
     prompt.classList.add("on");
   }
   /** How far into a press-and-hold (0–1): a bar fills along the prompt's foot. */

@@ -18,6 +18,7 @@
 //   const crowd = createCrowd(scene);                  // bakes once the Sendling GLB is in (crowd.ready)
 //   crowd.begin(camera); crowd.put(root, tints, pose); … crowd.end();   every frame
 //   lodLevel(was, d)  farPose(state, motion, dt, t, reduced)  bakeSendling(gltf, height)   (pure parts, for tests)
+import { seeing } from "../vr/see.js";
 import * as THREE from "three";
 import { boundsOf, fileUrl, getManifest, loadGLB } from "./assets.js";
 import { PAL, withRim } from "./mats.js";
@@ -309,6 +310,7 @@ export function createCrowd(scene, { cap = LOD.cap, gltf: given = null } = {}) {
     },
     /** Starts a frame: the camera's frustum for the per-stand-in culling. */
     begin(camera) {
+      camera = seeing(camera);
       n = 0;
       stats.far = 0;
       if (!kit) return;

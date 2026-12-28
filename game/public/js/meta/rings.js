@@ -8,6 +8,7 @@
 // is told so, once.
 //
 //   const rings = createRings({ meta, sky, layer, marks });  rings.onMsg(m);  rings.update(dt, t, reduced)
+import { seeing } from "../vr/see.js";
 import * as THREE from "three";
 import { gainXP } from "../state.js";
 import { toast } from "../ui.js";
@@ -199,7 +200,7 @@ export function createRings({ meta, sky, layer, marks = null }) {
         if (cue.classList.contains("on")) cue.classList.remove("on");
         return;
       }
-      v.set(...ring.p).project(camera);
+      v.set(...ring.p).project(seeing(camera));
       const W = eng.canvas.clientWidth, H = eng.canvas.clientHeight;
       const behind = v.z > 1;
       let sx = (v.x * 0.5 + 0.5) * W, sy = (-v.y * 0.5 + 0.5) * H;

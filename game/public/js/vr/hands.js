@@ -1,0 +1,100 @@
+// Your hands in VR: a round mitten on each controller (every Sendling's own hands), its pointer when it's on something
+// to press, and the mark where your aim lands while you fight. Colored as your Sendling is.
+import * as THREE from "three";
+
+/** The ☰ worn on the wrist: a small dark disc with three lime bars. */
+function badge() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d");
+  (g.fillStyle = "#0b2014"), g.beginPath(), g.arc(64, 64, 62, 0, 7), g.fill();
+  (g.strokeStyle = g.fillStyle = "#c6f000"), (g.lineWidth = 6), g.beginPath(), g.arc(64, 64, 58, 0, 7), g.stroke();
+  for (const y of [42, 60, 78]) g.beginPath(), g.roundRect(36, y, 56, 9, 4), g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.Mesh(new THREE.CircleGeometry(0.021, 28), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, fog: false }));
+}
+
+export function createHands() {
+  const root = new THREE.Group();
+  root.name = "vr-hands";
+  const skin = new THREE.MeshStandardMaterial({ color: "#c6f000", roughness: 0.62, transparent: true }), cuff = new THREE.MeshStandardMaterial({ color: "#f4f8ee", roughness: 0.8, transparent: true });
+  // (they glow a little of their own: at night, and in a page with few lights, you still see them)
+  skin.emissive.set("#c6f000"), (skin.emissiveIntensity = 0.16), cuff.emissive.set("#ffffff"), (cuff.emissiveIntensity = 0.14);
+  const ball = new THREE.SphereGeometry(1, 24, 16), ring = new THREE.TorusGeometry(0.029, 0.011, 12, 28);
+  const part = (g, m, s, p, r) => {
+    const o = new THREE.Mesh(g, m);
+    o.scale.set(...s), o.position.set(...p), r && o.rotation.set(...r);
+    o.renderOrder = 9200; // (over the page's screen: it's further off than your hands are)
+    return o;
+  };
+  const beamG = new THREE.CylinderGeometry(0.0022, 0.0035, 1, 6, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.5);
+  const make = (side) => {
+    const g = new THREE.Group(), mitt = new THREE.Group(), held = new THREE.Group();
+    const palm = part(ball, skin, [0.043, 0.037, 0.06], [0, 0, 0.004]), thumb = part(ball, skin, [0.018, 0.018, 0.029], [-side * 0.036, 0.012, -0.012], [0, side * 0.5, 0]);
+    const tips = part(ball, skin, [0.039, 0.031, 0.034], [0, -0.004, -0.036]);
+    mitt.add(palm, tips, thumb, part(ring, cuff, [1, 1, 1], [0, 0, 0.05]));
+    const beam = new THREE.Mesh(beamG, new THREE.MeshBasicMaterial({ color: "#c6f000", transparent: true, opacity: 0.75, depthTest: false, depthWrite: false, toneMapped: false, fog: false }));
+    (beam.renderOrder = 9080), (beam.visible = false);
+    g.add(mitt, held);
+    root.add(g, beam);
+    return { g, mitt, held, tips, thumb, beam, squeeze: 0 };
+  };
+  const pair = { left: make(-1), right: make(1) };
+  const watch = badge(), B = new THREE.Vector3();
+  watch.renderOrder = 9210;
+  const mark = new THREE.Group();
+  const inkA = new THREE.MeshBasicMaterial({ color: "#c6f000", transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false }), inkB = new THREE.MeshBasicMaterial({ color: "#10210a", transparent: true, opacity: 0.55, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
+  const under = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.16, 32), inkB), over = new THREE.Mesh(new THREE.RingGeometry(0.84, 1.05, 32), inkA), pip = new THREE.Mesh(new THREE.CircleGeometry(0.16, 16), inkA);
+  (under.renderOrder = 8990), (over.renderOrder = pip.renderOrder = 8991);
+  mark.add(under, over, pip);
+  mark.visible = false;
+  const F = new THREE.Vector3();
+  return {
+    root,
+    mark,
+    pair,
+    paint(color) {
+      skin.color.set(color), skin.emissive.set(color);
+    },
+    /** Each frame, a hand's pose in the rig's space: { on, p, q (the grip), aim: { o, d, q } (its ray), trigger, grip, ui }. */
+    place(side, h, dt, show = true) {
+      const m = pair[side];
+      m.g.visible = Boolean(h.on) && show;
+      m.beam.visible = false;
+      if (!h.on) return;
+      m.g.position.copy(h.p), m.g.quaternion.copy(h.q);
+      m.squeeze += (Math.max(h.trigger, h.grip) - m.squeeze) * Math.min(1, dt * 18);
+      m.tips.position.set(0, -0.004 - m.squeeze * 0.012, -0.036 + m.squeeze * 0.012), m.tips.scale.z = 0.034 - m.squeeze * 0.008;
+      if (h.ui && h.aim) (m.beam.visible = true), m.beam.position.copy(h.aim.o), m.beam.quaternion.copy(h.aim.q), (m.beam.scale.z = h.reach ?? 2);
+    },
+    /** Where your aim lands (a point in the world), as big from any distance; null: nothing's aimed. */
+    aimAt(point, eye) {
+      mark.visible = Boolean(point);
+      if (!point) return;
+      mark.position.copy(point);
+      const d = F.copy(point).sub(eye).length();
+      mark.scale.setScalar(Math.max(0.012, d * 0.0085));
+      mark.lookAt(eye);
+    },
+    /** The ☰ on a hand's wrist, on its back and a little toward you: where it is in the rig's space, or null. */
+    wrist(side, on) {
+      const m = pair[side];
+      if (watch.parent !== m.g) m.g.add(watch), watch.position.set(0, 0.046, 0.034), watch.rotation.set(-0.95, 0, 0);
+      watch.visible = on && m.g.visible;
+      return watch.visible ? B.copy(watch.position).applyQuaternion(m.g.quaternion).add(m.g.position) : null;
+    },
+    lit(on) {
+      watch.scale.setScalar(on ? 1.3 : 1);
+    },
+    /** Something in a hand (what your Sendling holds); null: only the mitten. */
+    hold(side, obj) {
+      const m = pair[side].held;
+      m.clear();
+      if (obj) m.add(obj);
+    },
+    dispose() {
+      root.removeFromParent(), mark.removeFromParent();
+    },
+  };
+}

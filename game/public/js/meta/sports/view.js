@@ -9,6 +9,7 @@
 //   const view = createSportsView(meta);   view.show(fieldId, info) / view.hide(fieldId)   view.push(fieldId, snap)
 //   view.update(dt, t, camera)   view.camFor(fieldId, myAthlete, { view, zoom }) → { pos, look, key } | null (a new key: a cut)
 //   view.athleteAt(fieldId, i)   view.ballAt(fieldId) (as drawn)   view.you(fieldId, i, mate): the athlete that is you now, and the mate a pass goes to (markers.js)
+import { SEE } from "../../vr/see.js";
 import * as THREE from "three";
 import { createAthletes } from "../athlete/draw.js";
 import { createMotion, stepMotion } from "../athlete/motion.js";
@@ -238,6 +239,8 @@ export function createSportsView(meta) {
   const P = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), ONE = new THREE.Vector3(1, 1, 1), SC = new THREE.Vector3(1, 1, 1), CARRY = new THREE.Vector3();
   const lerpA = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
+  /** Somebody stood on your very spot (a dugout's bench is one spot): in VR you'd be looking out from inside them. */
+  const inside = (me, root) => Boolean(me) && Math.hypot(me.position.x - root.position.x, me.position.z - root.position.z) < 0.6;
   function update(dt, t, camera) {
     const now = performance.now();
     athletes.begin();
@@ -278,7 +281,7 @@ export function createSportsView(meta) {
           joy: b.ph === "goal" && D.scored === r.side && !r.gk, dive, plate: batter ? (Math.sign(-fx) || 1) * (Math.cos(ry) < 0 ? -1 : 1) : D.sport === "putt" ? 1 : 0,
           crouch: D.sport === "slugger" && !batter && fz < -40.5 && Math.abs(fx) < 1.2, pocket: D.sport === "football" && b.ph === "play" && b.held === i && b.qb !== false && Math.hypot(b.a[o] - a.a[o], b.a[o + 1] - a.a[o + 1]) * hz < 3,
         }, dt);
-        athletes.put(how, lookFor(D, i, r, b));
+        if (!SEE.eyes || (i !== SEE.who && !inside(D.roots[SEE.who], root))) athletes.put(how, lookFor(D, i, r, b)); // (in VR you look from its eyes)
         if (D.marks && i === D.mate) (D.mateFeet ??= new THREE.Vector3()).set(w.x, gy, w.z);
         if (D.marks && i === D.me) (D.feet ??= new THREE.Vector3()).set(w.x, gy, w.z);
         else if ((ctl ? ctl.has(i) : r.human) && rings < 24) {
@@ -318,7 +321,7 @@ export function createSportsView(meta) {
       D.ballShadow.position.set(wb.x, floor, wb.z);
       D.ballShadow.scale.setScalar(Math.max(R, 0.05) * (1.3 + Math.max(0, by) * 0.12));
       D.ballShadow.visible = D.ballMesh.visible = !(D.sport === "putt" && b.balls);
-      if (D.marks) D.marks.update(camera, t, D.me >= 0 && D.me < n ? D.feet ?? null : null, D.tap?.i === D.me ? tapK : 0, D.ballAt.copy(D.ballMesh.position), floor, D.mate >= 0 && D.mate < n && D.mate !== D.me ? D.mateFeet ?? null : null, Boolean(b.pf), meta.full && behind(D, camera));
+      if (D.marks) D.marks.update(camera, t, D.me >= 0 && D.me < n && !SEE.eyes ? D.feet ?? null : null, D.tap?.i === D.me ? tapK : 0, D.ballAt.copy(D.ballMesh.position), floor, D.mate >= 0 && D.mate < n && D.mate !== D.me ? D.mateFeet ?? null : null, Boolean(b.pf), meta.full && behind(D, camera));
       if (D.pins && b.pins) setPins(D, a, b, k, dt);
       if (D.aimLine) aimAt(D, b);
       if (D.balls && b.balls) setBalls(D, b.balls);
@@ -529,12 +532,14 @@ export function createSportsView(meta) {
     nameThem(D);
   }
   /** Where athlete i of a field stands now (world { x, z }) or null. */
+  /** An athlete as drawn now: an Object3D (its place and its turn), or null. */
+  const drawnAt = (id, i) => (shown.get(id)?.drawn ? shown.get(id).roots?.[i] ?? null : null);
   function athleteAt(id, i) {
     const D = shown.get(id), s = D?.snaps[D.snaps.length - 1]?.s;
     if (!s || s.a[i * 5] === undefined) return null;
     return fieldToWorld(D.f, s.a[i * 5], s.a[i * 5 + 1]);
   }
-  return { show, hide, push, update, camFor, athleteAt, ballAt, you, replay, stopReplay, replaying, tap, shown, athletes, dispose: () => (scene.remove(root), athletes.dispose()) };
+  return { show, hide, push, update, camFor, athleteAt, drawnAt, ballAt, you, replay, stopReplay, replaying, tap, shown, athletes, dispose: () => (scene.remove(root), athletes.dispose()) };
 }
 function pinMesh(g) {
   // a pin: its real turned profile, white with its two red neck stripes (alley.js pinGeometry)

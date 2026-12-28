@@ -291,6 +291,23 @@ its own manifest part (`manifest.chars.json`, `manifest.world.json`), and
       dock, the world's HUD, the Menu and panels, the dialogue boxes, the reward pop-up and the title.
       `game/tools/playtest.mjs --safe-area top,right,bottom,left` emulates one.
   - **Gamepad:** supported. A double-tap of A flies; A climbs and B comes down; RB is nitro.
+  - **VR** (`public/js/vr/`): the whole world, every game's own page, Send Royale and its Arenas, in a headset.
+    - **Going in.** Where the browser says a headset is here (Meta Quest and Pico browsers, or a computer with one plugged
+      in) an Enter VR button shows; Settings → VR view and a game page's Menu have it too. Going from page to page VR
+      carries on by itself where the browser allows it. Without a headset none of it loads but `boot.js`.
+    - **What you see.** Your Sendling's own eyes, or behind it. The page's HUD and menus hang on a round screen in front of
+      you (`screen.js`, `paint.js` draw the page's own elements), and a hand points and presses; text fields open a
+      keyboard.
+    - **Controllers.** Quest 3S (Touch Plus) first, and any `xr-standard` controller: Quest 2, 3 and Pro, Pico, Index, WMR,
+      Vive wands, and bare hands. `map.js LAYOUTS` lays both hands out on the gamepad the games already read, one
+      layout for what you're doing; `words.js` puts the right button's name on every hint. The first time you do
+      something new a card shows its buttons.
+    - **Everything else** a keyboard does is on the Actions card (`acts.js`): hold Y, or press the ☰ on your other wrist.
+      `meta/test/vr.test.mjs` fails when an action of any mode has no way in.
+    - **Your arms:** swing to hit, pull with the grips to climb, draw back and swing through for golf. A gun is in your
+      hand and shoots where you point it: no aim help and no auto fire.
+    - **Comfort:** turning in steps, a little darkness at the edges while you move fast, a blink when you're moved.
+    - **Checks without a headset:** `game/tools/vr-headset.js` pretends to be one for `tools/playtest.mjs`.
 - **The sea.** Water fills the space between the islands (`ocean.js`, `swim.js`, `sealife.js`, `waves.js`;
   `?sea=0` leaves it out).
   - **The water:** its rest level is y −2.2, just under the islands' neon lip. Six Gerstner waves (a calm

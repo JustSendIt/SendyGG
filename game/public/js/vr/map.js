@@ -1,0 +1,137 @@
+// Your VR controllers as the gamepad every game here already reads. Quest 3S (Touch Plus) first, and the same for any
+// "xr-standard" controller: Quest 2, 3 and Pro, Pico, Index, WMR, Vive wands, and bare hands (a pinch is the trigger).
+// raw() reads one controller; padOf() lays both out for what you're doing right now (LAYOUTS). Pure: vr.test.mjs proves
+// every action of every mode (meta/bindings.js) has a way in here or on the Actions card (acts.js).
+const zero = () => ({ on: false, x: 0, y: 0, trigger: 0, grip: 0, a: false, b: false, click: false, menu: false, hand: false });
+const v = (b) => (b ? Math.max(b.value || 0, b.pressed ? 1 : 0) : 0);
+
+/**
+ * One controller: { x, y: the stick (y down), trigger, grip: 0 … 1, a, b: the two face buttons (X and Y on the left),
+ * click: the stick pressed in, menu }. `held`: the trigger by its select events, for what has no gamepad.
+ */
+export function raw(src, held = false, out = zero()) {
+  Object.assign(out, zero(), { on: Boolean(src), hand: Boolean(src?.hand) });
+  const gp = src?.gamepad, b = gp?.buttons ?? [], ax = gp?.axes ?? [];
+  out.trigger = Math.max(v(b[0]), held ? 1 : 0);
+  if (!gp || out.hand) return out;
+  out.grip = v(b[1]);
+  const stick = ax.length >= 4, touch = !stick && ax.length >= 2; // (a stick at 2 and 3; a wand's touchpad at 0 and 1)
+  out.x = (stick ? ax[2] : ax[0]) || 0;
+  out.y = (stick ? ax[3] : ax[1]) || 0;
+  out.click = Boolean(b[3]?.pressed);
+  out.a = Boolean(b[4]?.pressed);
+  out.b = Boolean(b[5]?.pressed);
+  out.menu = Boolean(b[6]?.pressed && b.length > 7); // (seven is a thumb rest; a menu button comes after it)
+  // a wand: its touchpad pressed low is the lower button, high the upper one, in the middle the stick's own press
+  if (touch && b[2]?.pressed) {
+    if (out.y > 0.35) out.a = true;
+    else if (out.y < -0.35) out.b = true;
+    else out.click = true;
+  }
+  return out;
+}
+
+// The pad's buttons by number: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 back, 9 start, 10 L3, 11 R3, 12 to 15 the
+// D-pad (up, down, left, right). RT, LT, RG, LG: which of them each trigger and grip is; "+" and "-": the stick's
+// up and down (the gas and the brake). rs: what the right stick does: "turn" you, "look" (the game's own), or its up and
+// down as two buttons. arms: the gesture your hands make (arms.js).
+const FACE = { A: 0, B: 1, X: 2, Y: 3, L3: 10, R3: 11 };
+export const LAYOUTS = {
+  foot: { ...FACE, RT: 2, RG: 2, LT: 5, LG: 4, rs: "turn", say: { RT: "Use what's in front of you", RG: "Grab", LT: "Nitro", LG: "The other prompt", A: "Jump, twice to fly", B: "Down", X: "Use", Y: "Your objective", L3: "Fight stance", R3: "Use what you hold" } },
+  fight: { ...FACE, RT: 7, RG: 2, LT: 6, LG: 4, rs: "turn", arms: "swing", hit: 7, say: { RT: "Swing (or swing your arm)", RG: "Use", LT: "Cast", LG: "Guard", A: "Jump", B: "Roll", X: "Use", Y: "Your objective", L3: "Fight stance", R3: "Lock on" } },
+  guns: { ...FACE, RT: 7, RG: 2, LT: 6, LG: 4, rs: [14, 15], turn: true, say: { RT: "Shoot where you point", RG: "Pick up, open, get in", LT: "Aim down the sights", LG: "The weapon before", A: "Jump, twice to fly", B: "Down", X: "Use, or reload", Y: "The next weapon", RS: "Turn; up heals, down shields" } },
+  drive: { ...FACE, RT: "+", RG: 5, LT: "-", LG: 4, rs: "turn", lean: true, say: { RT: "Go", LT: "Slow down", RG: "Nitro", LG: "The other prompt", A: "Hop", B: "Grab (in the air)", X: "Get off", LS: "Steer" } },
+  // (a car's item is a key of its own, with no pad button: B presses it)
+  car: { ...FACE, B: "KeyQ", RT: "+", RG: 5, LT: "-", LG: 4, rs: "turn", lean: true, say: { RT: "Go", LT: "Brake, then reverse", RG: "Nitro", LG: "Race, or a pit stop", A: "Handbrake", B: "Use your item", X: "Get out", LS: "Steer" } },
+  board: { ...FACE, RT: "+", RG: 5, LT: "-", LG: 4, rs: "turn", lean: true, say: { RT: "Push; twice quickly for the rocket", LT: "Slow down", RG: "Grind a rail or a ledge", LG: "Manual", A: "Crouch, let go to ollie", B: "Flip trick", Y: "Grab (in the air)", X: "Step off, or back on", LS: "Turn, spin, pick the trick" } },
+  slope: { ...FACE, RT: "+", RG: 5, LT: "-", LG: 4, rs: "turn", lean: true, say: { RT: "Push off", LT: "Slow down", RG: "Nitro", A: "Hop, or send it off a lip", B: "Grab (in the air)", X: "Get on a lift", LS: "Carve" } },
+  swell: { ...FACE, RT: "+", RG: 5, LT: "-", LG: 4, rs: "turn", lean: true, say: { RT: "Paddle, then pump", LT: "Stall, or duck under", RG: "Nitro", LG: "Trail a hand on the wave", A: "Stand up, then launch", X: "Use", LS: "Carve" } },
+  climb: { ...FACE, RT: 0, RG: null, LT: 4, LG: null, rs: "turn", arms: "pull", say: { grips: "Hold and pull: climb hand over hand", RT: "Leap", A: "Leap", LT: "Feet", B: "Let go", X: "Let go, or chalk up", Y: "Rest" } },
+  // (/climbing, where the wall asks for less: climb and leap)
+  wall: { A: 0, B: null, X: null, Y: null, L3: null, R3: null, RT: 0, RG: null, LT: 0, LG: null, rs: "turn", arms: "pull", say: { grips: "Hold and pull: climb hand over hand", RT: "Leap", LT: "Leap", A: "Leap", LS: "Climb, if you'd rather" } },
+  sport: { ...FACE, RT: 0, RG: 5, LT: 2, LG: 1, rs: "turn", say: { RT: "The main move", LT: "The second move", LG: "The third move", RG: "Run", A: "The main move", X: "The second move", B: "The third move", Y: "Ready" } },
+  bat: { ...FACE, RT: 0, RG: 5, LT: 2, LG: 1, rs: "turn", arms: "swing", hit: 0, say: { RT: "Swing (or swing your arm)", LT: "The second move", LG: "The third move", RG: "Run", Y: "Ready" } },
+  soccer: { ...FACE, RT: 1, RG: 5, LT: 0, LG: 4, rs: "look", turn: true, say: { RT: "Shoot (hold), or tackle", LT: "Pass", RG: "Sprint", LG: "Next player", A: "Pass", B: "Shoot", X: "Lob", Y: "Ball into space", RS: "Turn; up and down zoom" } },
+  bowl: { ...FACE, RT: 0, RG: 2, LT: 0, LG: 1, rs: "turn", say: { RT: "Hold for power, let go to bowl", LG: "Aim left", RG: "Aim right", LS: "Line up, and spin" } },
+  putt: { ...FACE, RT: 0, RG: 1, LT: 0, LG: 2, rs: "turn", say: { RT: "Hold for the stroke, let go to putt", LG: "Aim left", RG: "Aim right", LS: "Aim" } },
+  golf: { A: 0, X: 2, Y: 9, B: null, L3: null, R3: null, RT: 0, RG: 5, LT: 2, LG: 4, rs: "look", turn: true, say: { RT: "Press at the top, press again at the ball", A: "The same", LS: "Aim", LG: "A club down", RG: "A club up", X: "The caddy", Y: "The scorecard" } },
+  // (golf with the pulled swing: the trigger is your grip on the club, not the meter's press)
+  swing: { A: 0, X: 2, Y: 9, B: null, L3: null, R3: null, RT: null, RG: 5, LT: 2, LG: 4, rs: "look", turn: true, arms: "club", say: { RT: "Hold, pull your hand back, swing through", LS: "Aim", LG: "A club down", RG: "A club up", X: "The caddy", Y: "The scorecard" } },
+  race: { ...FACE, RT: 7, RG: 5, LT: 6, LG: 0, rs: "turn", lean: true, say: { RT: "Gas", LT: "Brake", RG: "Nitro", LG: "Handbrake", A: "Handbrake", B: "Back on the road", LS: "Steer" } },
+  snow: { ...FACE, RT: 7, RG: 2, LT: 6, LG: 2, rs: "turn", lean: true, say: { RT: "Tuck", LT: "Brake", A: "Jump", RG: "Grab (in the air)", LG: "Grab (in the air)", B: "Back on the course", LS: "Carve" } },
+  wave: { ...FACE, RT: 7, RG: 5, LT: 6, LG: 5, rs: "turn", lean: true, say: { RT: "Paddle, then pump", LT: "Stall", A: "Stand up, and launch", RG: "Grab the rail", LG: "Grab the rail", B: "Let this wave go", LS: "Carve" } },
+  menu: { A: null, B: null, X: null, Y: null, L3: null, R3: null, RT: null, RG: null, LT: null, LG: null, rs: "turn", up: true, say: { RT: "Press what you point at", B: "Back", LS: "Scroll" } },
+};
+/** A game's own page → its layout (the sports by their page's name). */
+export const PAGE_LAYOUT = {
+  golf: "golf", racing: "race", skiing: "snow", surfing: "wave", climbing: "wall", tournaments: "menu",
+  tennis: "bat", baseball: "bat", volleyball: "bat", soccer: "soccer", bowling: "bowl", minigolf: "putt", putting: "putt",
+  basketball: "sport", football: "sport", hockey: "sport",
+};
+/** The Universe's modes (meta/bindings.js ids) → their layout. */
+export const MODE_LAYOUT = {
+  world: "foot", foot: "foot", fly: "foot", swim: "foot", zero: "foot", portal: "foot", stops: "foot", talk: "foot", freefall: "foot",
+  ride: "drive", ski: "slope", surf: "swell", skate: "board", car: "car", climb: "climb",
+  royale: "guns", arenas: "guns", land: "fight", stance: "fight", farm: "fight", "farm-build": "fight",
+  sports: "sport", basketball: "sport", soccer: "soccer", bowling: "bowl", golf: "golf",
+};
+
+const DEAD = 0.14;
+/** A press: over the half (let go under a third, so a trigger held lightly never flutters). */
+export const pressed = (x, was) => (was ? x > 0.32 : x > 0.55);
+
+/** The standard gamepad the games read: 4 axes, 17 buttons. One object, filled each frame. */
+export function emptyPad() {
+  return { id: "Send VR controllers (STANDARD GAMEPAD)", index: 0, connected: true, mapping: "standard", timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+}
+/**
+ * Lays the two controllers (raw: main is the hand that aims, off the other) out on the pad. L: a layout; add: what your
+ * arms and your lean give { x, y: the left stick, ry: the right stick's, hit: a button's number to press }. A hand that
+ * points at a button on the screen (main.ui, off.ui) gives the game nothing: its press is that button's.
+ */
+export function padOf(pad, L, main, off, add = {}, now = 0) {
+  const B = pad.buttons, was = B.map((b) => b.pressed);
+  for (const b of B) (b.value = 0), (b.pressed = false);
+  const give = (i, k) => {
+    if (i == null || typeof i !== "number") return;
+    const b = B[i];
+    b.value = Math.max(b.value, k);
+    b.pressed ||= pressed(k, was[i]);
+  };
+  // the sticks: walking is the other hand's, turning the main hand's
+  const ls = off.on ? off : main, rs = off.on ? main : null;
+  const still = L.up && ls.ui; // (in a menu it scrolls what you point at; in play a hand that crosses a button goes on walking)
+  let x = still ? 0 : ls.x, y = still ? 0 : ls.y;
+  if (Math.hypot(x, y) < DEAD) x = y = 0;
+  const gas = (i, k) => (i === "+" ? (y -= k) : i === "-" ? (y += k) : give(i, k));
+  if (!main.ui) gas(L.RT, main.trigger), give(L.RG, main.grip), give(L.A, main.a ? 1 : 0), give(L.B, main.b ? 1 : 0), give(L.R3, main.click ? 1 : 0);
+  if (!off.ui) gas(L.LT, off.trigger), give(L.LG, off.grip), give(L.X, off.a ? 1 : 0), give(L.Y, off.b ? 1 : 0), give(L.L3, off.click ? 1 : 0);
+  let ry = 0;
+  if (rs && !rs.ui) {
+    const tall = Math.abs(rs.y) > 0.6 && Math.abs(rs.y) > Math.abs(rs.x) * 1.4;
+    if (Array.isArray(L.rs)) give(tall ? (rs.y < 0 ? L.rs[0] : L.rs[1]) : null, tall ? 1 : 0);
+    else if (L.rs === "look" && Math.abs(rs.y) > Math.abs(rs.x)) ry = rs.y;
+  }
+  if (add.hit != null) give(add.hit, 1);
+  const pin = (n) => Math.max(-1, Math.min(1, n));
+  pad.axes[0] = pin(x + (add.x ?? 0));
+  pad.axes[1] = pin(y + (add.y ?? 0));
+  pad.axes[2] = 0;
+  pad.axes[3] = pin(ry + (add.ry ?? 0));
+  for (const b of B) b.touched = b.pressed;
+  pad.timestamp = now;
+  return pad;
+}
+
+/** The right stick's turn: snap (one step a flick) or smooth (rad/s): the radians to turn you by this frame. */
+export function createTurn({ step = Math.PI / 6, rate = 1.9 } = {}) {
+  let armed = true;
+  return (x, y, dt, smooth) => {
+    const side = Math.abs(x) > Math.abs(y);
+    if (smooth) return side && Math.abs(x) > 0.2 ? (-Math.sign(x) * (Math.abs(x) - 0.2)) / 0.8 * rate * dt : 0;
+    if (Math.abs(x) < 0.4) armed = true;
+    if (!armed || !side || Math.abs(x) < 0.7) return 0;
+    armed = false;
+    return -Math.sign(x) * step;
+  };
+}

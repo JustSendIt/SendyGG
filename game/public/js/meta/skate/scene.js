@@ -304,9 +304,9 @@ export function buildBoard(look, { px = 384 } = {}) {
     p.setY(i, p.getY(i) + k * k * 0.06);
   }
   geo.computeVertexNormals();
-  // uv: the graphic down the underside, nose at the top of the canvas
-  const uv = geo.attributes.uv;
-  for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + DECK_W / 2) / DECK_W, (p.getZ(i) + DECK_L / 2) / DECK_L);
+  // uv: the graphic down the underside, nose at the top of the canvas; the top has it too, turned so its words read right
+  const uv = geo.attributes.uv, nm = geo.attributes.normal, over = (i, u) => (nm.getY(i) > 0.5 ? 1 - u : u);
+  for (let i = 0; i < p.count; i++) uv.setXY(i, over(i, (p.getX(i) + DECK_W / 2) / DECK_W), (p.getZ(i) + DECK_L / 2) / DECK_L);
   const under = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 });
   const grip = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 1 });
   // (the extrude's groups: 0 the caps (top and bottom), 1 the sides: the grip on top is drawn by a second, thin layer)

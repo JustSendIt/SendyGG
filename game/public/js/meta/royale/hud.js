@@ -3,6 +3,7 @@
 // hit markers, where a hurt came from, the drop's hint, the island's map (M: the zone now and next, the
 // rocket's line, you and your team), and the results. Thin gilt rules and pearl panels: a touch of the Crystal Palace.
 // Nothing here allocates per frame; each part writes only when what it shows changed.
+import { SEE } from "../../vr/see.js";
 import { AMMO, GUNS, ITEMS, RARITY, RARITY_COLOR } from "./arsenal.js";
 import { ROYALE } from "./rules.js";
 import { ITEM_KEYS } from "./heal.js";
@@ -373,7 +374,7 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
     /** The heal and shield keys: `q` is heal.js quick(); `btn` the touch button for it; `busy` what's being used; `pad` a gamepad has the controls. */
     quick(kind, q, btn, busy, pad) {
       const mine = Boolean(busy) && (busy === "crystalbrew" ? q.id === busy : ITEMS[busy]?.kind === (kind === "hp" ? "heal" : "shield"));
-      put(`q-${kind}`, `${q.n}|${q.ready}|${q.want}|${mine}|${Boolean(pad)}`, () => {
+      put(`q-${kind}`, `${q.n}|${q.ready}|${q.want}|${mine}|${Boolean(pad)}|${SEE.on}`, () => {
         for (const b of [quick[kind], btn]) {
           if (!b) continue;
           b.classList.toggle("none", !q.n);
@@ -382,7 +383,7 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
           b.dataset.n = q.n ? `×${q.n}` : "";
         }
         quick[kind].querySelector("small").textContent = q.n ? `×${q.n}` : "0";
-        quick[kind].querySelector("i").textContent = pad ? (kind === "hp" ? "◀" : "▶") : kind === "hp" ? "Z" : "X";
+        quick[kind].querySelector("i").textContent = SEE.on ? (kind === "hp" ? "▲" : "▼") : pad ? (kind === "hp" ? "◀" : "▶") : kind === "hp" ? "Z" : "X";
       });
     },
     left(n, kills) {

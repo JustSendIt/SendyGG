@@ -11,6 +11,7 @@
 // - Controls: A/D (←/→) lean, W pump, S stall (in the air: flip), Space pop up and jump off the lip, Shift or E grab,
 //   Q let the wave go; a pad (the stick, A jump, X or RB grab, B let it go); on a phone the left thumb is the stick,
 //   wherever it lands, the right has JUMP and GRAB.
+import { SEE, keyed } from "../vr/see.js";
 import * as THREE from "three";
 import { BOARD_KINDS, FORMATS, FORMAT_IDS, HEATS, LEVEL_NAMES, SPOTS, SPOT_IDS, cleanBoard, spotOf } from "./spots.js";
 import { TRAIN, breakAt, createTrain, crestZ, surfaceAt, tubeEnd } from "./wave.js";
@@ -347,9 +348,9 @@ function leadCall(was, v) {
 function lineUp(v) {
   const s = spotOf(v.spot), F = FORMATS[v.format] ?? FORMATS.heat;
   showLineUp({ emoji: s.emoji, title: s.name, sub: `${F.name} · ${v.secs / 60} minutes · ${v.surfers.length} in the water`, sides: [{ name: "In the water", color: "#c6f000", wrap: true, players: v.surfers.slice(0, 8).map((r) => ({ name: r.name, you: r.id === S.seat, human: !r.npc })), more: 0 }] }, { ms: 3000 });
-  firstTime(coarse ? "surfing.touch" : "surfing.keys", {
+  firstTime(coarse && !SEE.on ? "surfing.touch" : "surfing.keys", {
     title: "🏄 How to surf",
-    rows: coarse
+    rows: coarse && !SEE.on
       ? [["Left thumb", "Lean the board. Up pumps for speed, down slows you for the tube"], ["JUMP", "Pop up as the wave lifts you, and fly off the lip"], ["GRAB", "Hold it in the air, or drag a hand in the tube"]]
       : [["A D", "Lean the board into a turn"], ["W", "Pump for speed"], ["S", "Slow down for the tube (in the air: flip)"], ["Space", "Pop up, and jump off the lip"], ["Shift", "Grab in the air"], ["Q", "Let this wave go"]],
     note: `${F.blurb} Drop down, turn hard at the bottom, and take the speed up to the lip.`,
@@ -698,6 +699,18 @@ function cameraStep(dt, t, eye, v) {
   const fov = camera.aspect < 0.8 ? 74 : 60;
   if (Math.abs(camera.fov - fov) > 0.1) (camera.fov = fov), camera.updateProjectionMatrix();
 }
+// in VR (vr/see.js): your surfer's eyes (low while you paddle), looking down the line the way you ride
+const eyesAt = { h: 0.7, yaw: null };
+SEE.page = {
+  me() {
+    const s = me?.rd.state, o = me?.model.root;
+    if (!o?.visible || !["paddle", "ride", "air"].includes(s.phase)) return void (eyesAt.yaw = null);
+    const up = s.phase !== "paddle", way = Math.cos(s.psi) >= 0 ? spot.dir : -spot.dir, want = -way * (up ? 1.15 : 0.35);
+    eyesAt.h += ((up ? 1.32 - 0.35 * (s.crouch ?? 0) : 0.62) - eyesAt.h) * 0.08;
+    eyesAt.yaw = eyesAt.yaw == null ? want : eyesAt.yaw + (want - eyesAt.yaw) * 0.03;
+    return { x: o.position.x, y: o.position.y + eyesAt.h, z: o.position.z, yaw: eyesAt.yaw, goes: true, hide: me.model.av.root };
+  },
+};
 /** Another surfer's board and shoulder against yours: both are pushed off, both feel it. */
 const crowd = [];
 function jostle(o, dt) {
@@ -813,7 +826,7 @@ function ringOf(s) {
   const left = RIDE.popAt - s.T, k = clamp(1 + left * 1.5, 0.55, 2.6), now = Math.abs(left) < 0.24;
   el.ring.firstChild.style.setProperty("--k", k.toFixed(3));
   el.ring.classList.toggle("now", now);
-  const text = now ? "NOW!" : left > 0 ? (coarse ? "JUMP" : "SPACE") : "UP!";
+  const text = now ? "NOW!" : left > 0 ? (coarse && !SEE.on ? "JUMP" : keyed("Space").toUpperCase()) : "UP!";
   if (el.ring.lastChild.textContent !== text) el.ring.lastChild.textContent = text;
 }
 function card(...kids) {

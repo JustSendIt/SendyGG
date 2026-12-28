@@ -29,6 +29,8 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+import { offer } from "../vr/boot.js";
+import { SEE } from "../vr/see.js";
 import { LADDER, MAX_PR, createAutoQuality, createPacer, fpsBadge, pixelRatio } from "./perf.js";
 
 // the grade: exposure, tone mapping (TONEMAP, set per engine), a small saturation lift, a vignette
@@ -180,6 +182,13 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
       nextStep = -1;
       applyTier();
     }
+    SEE.engine = api;
+    if (SEE.on) {
+      // (in VR the headset's own picture is drawn from this scene, both eyes at once: vr/session.js)
+      const step = pacer.end();
+      if (step >= 0 && !pinned) nextStep = step;
+      return void fpsBox.update(performance.now());
+    }
     renderer.info.reset();
     composer.render(dt);
     // the auto lag handler's verdict on this frame (only one pace() began: a photo's or a test's draw isn't a frame)
@@ -195,7 +204,7 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
   }
 
   applyTier();
-  return {
+  const api = {
     THREE,
     renderer,
     scene,
@@ -207,7 +216,7 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
     resize,
     render,
     /** First thing in every animation frame (now: its time stamp): false when the frame-rate cap leaves this one out. */
-    pace: (now) => pacer.begin(now),
+    pace: (now) => pacer.begin(now) || SEE.on, // (a headset sets the pace itself)
     pacer,
     sceneInfo,
     debugText: extra,
@@ -265,6 +274,9 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
       dbg?.remove();
       fpsBox.dispose();
       removeEventListener("resize", onResize);
+      if (SEE.engine === api) SEE.engine = null;
     },
   };
+  offer(); // (a headset here: Enter VR)
+  return api;
 }

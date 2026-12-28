@@ -16,6 +16,7 @@
 // boing plays. Others' bounces dent the cloud too. Low quality thins the puffs and draws only the near clouds.
 //
 //   const clouds = createClouds({ meta, sky, dn });  clouds.update(dt, t, reduced);  meta.clouds
+import { seeing } from "../vr/see.js";
 import * as THREE from "three";
 import { P, save } from "../state.js";
 import { toast } from "../ui.js";
@@ -396,8 +397,9 @@ export function createClouds({ meta, sky, dn }) {
     const dens = fog?.density ?? 0;
     const far = tier >= 2 ? 2400 : 1100;
     const maxD = Math.min(far, dens > 0 ? 2.3 / dens : far);
-    camera.updateMatrixWorld();
-    pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    const view = seeing(camera);
+    view.updateMatrixWorld();
+    pv.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse);
     frustum.setFromProjectionMatrix(pv);
     camera.getWorldDirection(fwd);
     const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;

@@ -4,6 +4,7 @@
 // with Go, and the menus: journal, trophies, the daily calendar, the Starter
 // Pass, the Ranking, what's ready, and settings. Menus open as sheets
 // from the right; M, J, Q and Esc work from the keyboard.
+import { vrSettings } from "../vr/card.js";
 import { C, LEDGER, call, ethAmount, ethBalance, fmtAmount, pendingTime, send, short } from "../chain.js";
 import { CAST, G, act, me, nameCast, walletless } from "../game.js";
 import { NET, Wallet, explorerLink, switchNet } from "../net.js";
@@ -937,6 +938,9 @@ function settings() {
         // switches it too, and the box follows (the others see it off as well: social/link.js)
         auraSwitch(s),
         gfxNow,
+        // VR (js/vr/): the way in, and how it feels
+        h("h3.sheet-sub", "VR view"),
+        vrSettings(),
         h("h3.sheet-sub", "Sound and motion"),
         h("p.dim", "The music is a calm, meditative zen garden score composed as you play, never the same twice: koto, shamisen and shakuhachi over quiet strings, low horns, woodwind and harp, on a slow, soft downbeat. It follows the place, the time of day and the fight, and answers what you do; its key moves through chakra-inspired notes from the root (C) to the crown (B), about four minutes each. Game sounds are everything else: your moves, the world around you and other players. The 🔊 on every page has these same switches, and they follow your Send ID."),
         audioControls(), // 🎵 Music (and the binaural beat), 🔊 Game sounds, 🔇 Mute all: engine/audiobtn.js

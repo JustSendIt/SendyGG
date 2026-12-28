@@ -107,6 +107,7 @@ test("headers: every response in public mode carries them; a visitor's cookies a
       assert.equal(r.headers.get("x-content-type-options"), "nosniff");
       assert.equal(r.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
       assert.match(r.headers.get("permissions-policy"), /gamepad=\(self\)/);
+      assert.match(r.headers.get("permissions-policy"), /xr-spatial-tracking=\(self\)/); // (VR: js/vr/)
       assert.match(r.headers.get("permissions-policy"), /camera=\(\)/);
       assert.match(r.headers.get("permissions-policy"), /display-capture=\(self\)/); // the map's own picture or clip (js/capture.js); the browser asks each time
       assert.equal(r.headers.get("strict-transport-security"), "max-age=31536000; includeSubDomains; preload");

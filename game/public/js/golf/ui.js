@@ -3,6 +3,7 @@
 // spin, the caddy's word, the swing (Swipe, the default: pull down on the course and push up through the ball, swipe.js;
 // Easy: hold and let go; Pro: the expert three clicks, go, power, then the accuracy window: early hooks, late slices,
 // missing it mishits), the scorecard, the hole's map, the board. Keyboard, gamepad (main.js) and touch.
+import { SEE, keyed } from "../vr/see.js";
 import { SPANS } from "../results/rank.js";
 import { PARTY_LINE } from "../party/stakes.js";
 import { getManifest, loadManifest } from "../meta/assets.js";
@@ -502,19 +503,28 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
   /** The how-to card: the first time on the course, and the ? button. */
   function coach(force = false) {
     // (the swipe swing is new: everyone sees this card once more, whatever they saw before)
-    if (!force && store("send.golf.coached.swipe")) return;
+    // (and once more in VR, where your arm is the swing)
+    const once = SEE.on ? "send.golf.coached.vr" : "send.golf.coached.swipe";
+    if (!force && store(once)) return;
     if (!force && el.room) return void setTimeout(() => coach(false), 1500); // not over a party's room: once it tees off
-    store("send.golf.coached.swipe", "1");
+    store(once, "1");
     const step = (n, t, d) => h("div.gf-step", {}, h("b", {}, n), h("div", {}, h("strong", {}, t), h("p.gf-dim", {}, d)));
     openModal(
       "🏌️ How to swing",
       h(
         "div.gf-steps",
         {},
+        ...(SEE.on ? [
+        step("1", "Aim", `${keyed("A D")}: turn along the course. The dotted arc is the ball's flight and 🎯 is where it lands; the glowing ⛳ is the pin.`),
+        step("2", "Pull back", `Hold your ${(keyed("Space") === "Space" ? "right trigger" : keyed("Space")).toLowerCase()} and draw your hand back like a club: the further you draw it, the further the ball goes. 🎯 moves out as you go.`),
+        step("3", "Swing through", "Swing your hand forward past where you started. Straight flies straight; a slow swing comes up short. The ball is on your right side, the flag to your left."),
+        h("p.gf-dim", {}, "Your caddy picks the club; the grips change it. On the green, draw back a little for a short putt. Arms tired? ☰, VR view, Use your arms: Off, and it's the button swing."),
+        ] : [
         step("1", "Aim", "Drag sideways on the course to turn, or tap the spot you want (◀ ⛳ ▶ and the arrow keys work too). The dotted arc is the ball's flight and 🎯 is where it lands; the glowing ⛳ is the pin."),
         step("2", "Pull back", "Press on the course and pull down: the further you pull, the further it goes. 🎯 moves out as you pull; the caddy's 🧢 mark on the meter is the right distance."),
         step("3", "Push through", "Push straight up past where you pressed. Straight up flies straight; drifting left hooks it, right slices it; a slow push comes up short."),
         h("p.gf-dim", {}, "Your caddy picks the club; ‹ › changes it. On the green, pull back a little for a short putt. Rather press a button? Swing: Easy is hold and let go (Space works in both); Swing: Pro is the three presses."),
+        ]),
         h("button.gf-btn.primary", { type: "button", "data-tip": "Close this and start playing", onclick: closeModal }, "Got it"),
       ),
     );

@@ -23,6 +23,7 @@
 // Space: `space` is the world's ground and walls for the fight: { groundAt(x, z, y), free(x, z, r, footY) (a body
 // may stand there), solid(x, y, z, r) (a point inside a wall), safe(x, z), pvp(x, z), forbidden(x, z) (no foe may set
 // foot), respawn() → {x, y, z} }. islandSpace(meta) builds one from the Universe's colliders.
+import { seeing } from "../../vr/see.js";
 import * as THREE from "three";
 import { CM, TUNE, FIGHT_ANIM, FIGHT_HOLD, assist, breakGuard, createFighter, guarding, knockStep, lowerGuard, makeSweep, nextSwing, pickLock, raiseGuard, regen, resolveStrike, rollAngle, rolling, shoveBody, slowmo, spend, startRoll, stunned, sweepStep, swingKind, worldScale } from "./core.js";
 import { armsOf, pieceUrl } from "./weapons.js";
@@ -141,7 +142,7 @@ export async function installCombat({ meta, hud = null, layer = document.querySe
     else toast(text);
   };
   const toScreen = (x, y, z) => {
-    const v = new THREE.Vector3(x, y, z).project(camera);
+    const v = new THREE.Vector3(x, y, z).project(seeing(camera));
     return v.z < 1 && Math.abs(v.x) < 1.2 && Math.abs(v.y) < 1.2 ? [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight] : null;
   };
   function setAnim(kind, secs = FIGHT_HOLD[kind] ?? 0.3) {

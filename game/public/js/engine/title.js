@@ -17,6 +17,7 @@ import { forgetOutcome, moveOffer, outcomeText, takeOutcome } from "../sendrh/co
 import { walletButton } from "../sendrh/wallet.js";
 import { refreshNotice } from "./refresh.js";
 import { go as goRoute } from "../nav.js";
+import { offer } from "../vr/boot.js";
 
 /**
  * Shows the title; resolves when the player is in ({ fresh: true } for a new player).
@@ -56,6 +57,7 @@ export async function showTitle(o = {}) {
   const xm = null;
   wrap.append(audioButton({ className: "ab-corner" })); // 🎵 music, 🔊 game sounds, 🔇 mute all (the HUD's 🔊 is hidden under the title)
   document.body.append(wrap);
+  offer(); // (a headset here: Enter VR from the very first screen)
   document.documentElement.classList.add("on-title");
   import("./music.js").then((m) => m.Music.play("title")).catch(() => {}); // starts on the first press
 

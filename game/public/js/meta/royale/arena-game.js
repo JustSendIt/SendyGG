@@ -4,6 +4,7 @@
 // fallen drop (loot3d.js), the objectives in the world and on the minimap (the charge's sites, the flags, the hill, the
 // two flags, the tags), the kits, the scoreboard and the results. The server (meta/arena-match.mjs) decides everything:
 // this page shows it at once and sends where you are and what you do.
+import { SEE } from "../../vr/see.js";
 import * as THREE from "three";
 import { createRoyaleNet } from "./net.js";
 import { createGuns3d } from "./guns3d.js";
@@ -564,7 +565,7 @@ export function createArenaGame({ meta, hud, layer, map }) {
       const gun = GUNS[S.me.slots[S.me.cur]?.id] ?? null, d = trig.stick?.takeDrag();
       if (d && meta.controls?.state?.orbit) (meta.controls.state.orbit.dx += d.dx), (meta.controls.state.orbit.dy += d.dy);
       const touch = Boolean(meta.controls?.state?.touch), pad = (navigator.getGamepads?.() ?? []).some((x) => x?.connected);
-      feel.look({ dt, ads: S.ads, zoom: camera.zoom, gun, stick: trig.stick?.vec, assist: (touch || pad) && !document.pointerLockElement, targets: seenFoes(dt) });
+      feel.look({ dt, ads: S.ads, zoom: camera.zoom, gun, stick: trig.stick?.vec, assist: (touch || pad) && !document.pointerLockElement && !SEE.on, targets: seenFoes(dt) });
     },
     update(dt, t) {
       const now = performance.now() / 1000, inMatch = S.phase === "match" || S.phase === "over";

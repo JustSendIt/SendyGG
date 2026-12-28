@@ -1,0 +1,212 @@
+// VR (public/js/vr/): every action of every game has a way in on two VR controllers or on the Actions card, whichever
+// headset they came with; a hint names the button that really does it; and the pure parts under it (the frame queue, the
+// arms' gestures, the turn, your choices, the page's painter).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { MODES, resolve } from "../../public/js/meta/bindings.js";
+import { createArms } from "../../public/js/vr/arms.js";
+import { around, finished } from "../../public/js/vr/draw.js";
+import { frames, installFrames } from "../../public/js/vr/frames.js";
+import { LAYOUTS, MODE_LAYOUT, PAGE_LAYOUT, createTurn, emptyPad, padOf, pressed, raw } from "../../public/js/vr/map.js";
+import { shadows, split, stops } from "../../public/js/vr/paint.js";
+import { CHOICES, DEFAULTS, clean } from "../../public/js/vr/prefs.js";
+import { lowered } from "../../public/js/vr/view.js";
+import { PAGE_KEYS, actions, keyWay, named, rowsOf, sayRows, wayIn } from "../../public/js/vr/words.js";
+
+const PUBLIC = new URL("../../public/", import.meta.url);
+const read = (f) => fs.readFileSync(new URL(f, PUBLIC), "utf8");
+const btn = (value = 0) => ({ value, pressed: value > 0.05, touched: value > 0 });
+/** A controller as a headset reports it. */
+const quest = ({ stick = [0, 0], trigger = 0, grip = 0, click = 0, a = 0, b = 0, rest = 0 } = {}) => ({ gamepad: { axes: [0, 0, ...stick], buttons: [btn(trigger), btn(grip), btn(), btn(click), btn(a), btn(b), btn(rest)] } });
+const hand = (o) => raw(quest(o), false, {});
+const down = (pad) => pad.buttons.flatMap((b, i) => (b.pressed ? [i] : []));
+
+test("vr: every mode and every game's page has a layout, and every layout says what its buttons do", () => {
+  for (const m of MODES) assert.ok(LAYOUTS[MODE_LAYOUT[m.id]], `${m.id} has no layout`);
+  for (const [page, name] of Object.entries(PAGE_LAYOUT)) assert.ok(LAYOUTS[name], `${page}: no layout ${name}`);
+  const pages = read("js/sports/main.js").match(/const SPORT = /) ? ["tennis", "basketball", "soccer", "bowling", "volleyball", "baseball", "football", "hockey"] : [];
+  for (const p of [...pages, "golf", "racing", "skiing", "surfing", "climbing"]) assert.ok(PAGE_LAYOUT[p], `/${p} plays in VR by no layout`);
+  for (const [name, L] of Object.entries(LAYOUTS)) {
+    assert.ok(Object.keys(L.say).length >= 2, `${name} says too little`);
+    for (const [k, v] of Object.entries(L.say)) {
+      if (["LS", "RS", "grips"].includes(k) || name === "menu" || L.arms === "club") continue;
+      assert.ok(L[k] != null, `${name} says ${k} does "${v}", and it does nothing`);
+    }
+  }
+});
+
+test("vr: everything a keyboard or a gamepad does in every mode is on the controllers or the Actions card", () => {
+  for (const m of MODES) {
+    const L = LAYOUTS[MODE_LAYOUT[m.id]], rows = resolve(m.id), card = new Map(actions(rows, L).map((a) => [a.does, a])), lost = [];
+    const by = new Map();
+    for (const r of rows) by.set(r.does, [...(by.get(r.does) ?? []), r.input]);
+    for (const [does, inputs] of by) {
+      if (inputs.some((k) => /^(Key[WASD]|Arrow)/.test(k))) continue; // (your walking stick)
+      if (inputs.every((k) => /^(Touch|Mouse):/.test(k))) continue; // (a button on the screen: you point at it and press)
+      if (/^(close what's open|the Menu$|show the controls|camera:|zoom$)/.test(does)) continue; // (the card's own top row, B, your head)
+      if (inputs.join() === "Pad:Back") continue; // (a gamepad's aura where the key does it with something else: the card has the key)
+      const way = inputs.map((k) => wayIn(k, L)).find(Boolean);
+      if (!way && !card.get(does)?.key) lost.push(`${does} [${inputs.join(", ")}]`);
+    }
+    assert.deepEqual(lost, [], `${m.id}: no way in from VR`);
+  }
+});
+
+test("vr: a game page's own keys are the ones it listens to", () => {
+  for (const [page, rows] of Object.entries(PAGE_KEYS)) {
+    const src = fs.readdirSync(new URL(`js/${page}/`, PUBLIC)).filter((f) => f.endsWith(".js")).map((f) => read(`js/${page}/${f}`)).join("\n");
+    for (const [inputs] of rows) for (const k of inputs) if (/^(Key|Space|Shift)/.test(k) && !/^Key[WS]$/.test(k)) assert.ok(src.includes(k.replace(/[×·].*/, "")), `/${page} has no ${k}`);
+  }
+});
+
+test("vr: the controllers of every headset read the same", () => {
+  assert.deepEqual([hand({ stick: [0.5, -1], a: 1 }).x, hand({ stick: [0.5, -1] }).y, hand({ a: 1 }).a, hand({ b: 1 }).b, hand({ click: 1 }).click], [0.5, -1, true, true, true]);
+  assert.equal(hand({ rest: 1 }).menu, false, "a thumb rest is no menu button");
+  // a Vive wand: a touchpad at axes 0 and 1, pressed low, high and in the middle
+  const wand = (x, y) => raw({ gamepad: { axes: [x, y], buttons: [btn(), btn(), btn(1), btn()] } }, false, {});
+  assert.deepEqual([wand(0, 0.8).a, wand(0, -0.8).b, wand(0, 0).click], [true, true, true]);
+  // bare hands: a pinch is the trigger, and there's nothing else
+  const pinch = raw({ hand: {} }, true, {});
+  assert.deepEqual([pinch.trigger, pinch.grip, pinch.a, pinch.hand], [1, 0, false, true]);
+  assert.equal(raw(null, false, {}).on, false);
+});
+
+test("vr: two controllers on the pad", () => {
+  const pad = emptyPad(), none = hand();
+  padOf(pad, LAYOUTS.guns, hand({ trigger: 1 }), hand({ trigger: 1, stick: [0, -1] }));
+  assert.deepEqual([down(pad), pad.axes[1]], [[6, 7], -1], "shoot, aim and walk at once");
+  padOf(pad, LAYOUTS.guns, hand({ stick: [0, -1] }), none);
+  assert.deepEqual(down(pad), [14], "the turning stick flicked up heals");
+  padOf(pad, LAYOUTS.guns, hand({ stick: [1, 0] }), none);
+  assert.deepEqual(down(pad), [], "and to a side only turns you");
+  padOf(pad, LAYOUTS.board, hand({ trigger: 1 }), none);
+  assert.deepEqual([down(pad), pad.axes[1]], [[], -1], "a ride's gas is the stick pushed up");
+  // a hand that points at a button gives the game nothing; the other one goes on
+  const aimed = hand({ trigger: 1, a: 1 });
+  aimed.ui = true;
+  padOf(pad, LAYOUTS.foot, aimed, hand({ stick: [0, -1] }));
+  assert.deepEqual([down(pad), pad.axes[1]], [[], -1]);
+  // in a menu nothing at all reaches the game
+  padOf(pad, LAYOUTS.menu, hand({ trigger: 1, a: 1, b: 1, grip: 1, click: 1 }), hand({ trigger: 1, a: 1, b: 1, grip: 1, click: 1 }));
+  assert.deepEqual(down(pad), []);
+  // a trigger held lightly never flutters
+  assert.deepEqual([pressed(0.45, false), pressed(0.45, true), pressed(0.3, true), pressed(0.6, false)], [false, true, false, true]);
+});
+
+test("vr: hints name the button that does it, for either hand", () => {
+  const way = (k, mode, o = {}) => keyWay(k, rowsOf(mode), LAYOUTS[MODE_LAYOUT[mode]], { mode, ...o });
+  assert.equal(way("E", "foot"), "Right trigger");
+  assert.equal(way("E", "foot", { hand: "left" }), "Left trigger");
+  assert.equal(way("E", "ride"), "X");
+  assert.equal(way("E", "ride", { hand: "left" }), "A");
+  assert.equal(way("Space", "foot"), "A");
+  assert.equal(way("R", "royale"), "Right grip");
+  assert.equal(way("Q", "car"), "B", "a car's item, a key with no pad button, has one here");
+  assert.equal(way("W", "skate"), "Right trigger");
+  assert.equal(way("WASD", "foot"), "Left stick");
+  assert.equal(way("WASD", "climb"), "Both grips");
+  assert.equal(way("Nonsense", "foot"), null);
+  assert.equal(keyWay("W", rowsOf(null, "racing"), LAYOUTS.race, {}), "Right trigger");
+  assert.deepEqual(sayRows(LAYOUTS.bowl, "left")[0], ["Left trigger", LAYOUTS.bowl.say.RT]);
+});
+
+test("vr: the Actions card puts what you're doing first, and names it short", () => {
+  const list = actions(rowsOf("skate"), LAYOUTS.board), world = new Set(resolve("world").map((r) => r.does));
+  const at = list.findIndex((a) => world.has(a.does));
+  assert.ok(at > 5 && list.slice(at).every((a) => world.has(a.does)), "what's the same everywhere comes last");
+  assert.ok(!list.some((a) => a.key === "Tab" || a.key === "Escape" || a.key === "KeyV"), "the Menu and Close are the card's own");
+  assert.deepEqual(named("the prompt: go in, talk, use"), ["The prompt", "go in, talk, use"]);
+  assert.deepEqual(named("jump"), ["Jump", ""]);
+});
+
+test("vr: your arms: a swing hits once, a pull climbs, a pulled swing is the club's path", () => {
+  const A = createArms(), dt = 1 / 72, off = { on: false }, at = (x, y, z, o = {}) => ({ on: true, p: [x, y, z], trigger: 0, grip: 0, ui: false, ...o });
+  let hits = 0, was = false;
+  for (let i = 0; i < 40; i++) {
+    const r = A.update(dt, [at(0, 1.2, -0.3 - i * 0.055), off], "swing", { hit: 7 });
+    if (r.hit === 7 && !was) hits++;
+    was = r.hit === 7;
+  }
+  assert.equal(hits, 1, "one swing, one hit");
+  A.reset();
+  for (let i = 0; i < 60; i++) assert.equal(A.update(dt, [at(0.2 + i * 0.004, 1.2, -0.3), off], "swing", { hit: 7 }).hit, null, "a hand that only moves is no swing");
+  A.reset();
+  let up = 0;
+  for (let i = 0; i < 40; i++) up = A.update(dt, [at(0.2, 1.7 - i * 0.008, -0.4, { grip: 1 }), off], "pull").y;
+  assert.ok(up < -0.8, `a grip pulled down is the stick pushed up: ${up}`);
+  A.reset();
+  A.update(dt, [at(0.2, 1, -0.3, { trigger: 1 }), off], "club", { line: 0 });
+  assert.ok(A.update(dt, [at(0.2, 1, 0.1, { trigger: 1 }), off], "club", { line: 0 }).ry > 0.9, "drawn back");
+  assert.ok(A.update(dt, [at(0.2, 1, -0.7, { trigger: 1 }), off], "club", { line: 0 }).ry < -0.9, "and through");
+});
+
+test("vr: the turn is one step a flick, or smooth", () => {
+  const T = createTurn(), one = T(1, 0, 0.014, false);
+  assert.ok(Math.abs(one + Math.PI / 6) < 1e-9, "right turns you right");
+  assert.equal(T(1, 0, 0.014, false), 0, "held, it doesn't spin");
+  T(0, 0, 0.014, false);
+  assert.ok(T(-1, 0, 0.014, false) > 0);
+  assert.ok(T(1, 0, 0.5, true) < 0 && T(0.1, 0, 0.5, true) === 0);
+});
+
+test("vr: one frame queue, run by the browser or by the headset", () => {
+  const native = new Map();
+  let id = 0;
+  const win = { requestAnimationFrame: (fn) => (native.set(++id, fn), id), cancelAnimationFrame: (i) => native.delete(i) };
+  const go = (t) => { const l = [...native.entries()]; native.clear(); for (const [, fn] of l) fn(t); };
+  assert.equal(installFrames(win), true);
+  assert.equal(installFrames(win), false, "once");
+  const ran = [];
+  win.requestAnimationFrame((t) => ran.push(["a", t]));
+  go(1);
+  assert.deepEqual(ran, [["a", 1]]);
+  const loop = (t) => (ran.push(["loop", t]), win.requestAnimationFrame(loop));
+  win.requestAnimationFrame(loop);
+  const gone = win.requestAnimationFrame(() => ran.push(["never"]));
+  win.cancelAnimationFrame(gone);
+  frames.start();
+  assert.equal(native.size, 0, "the browser waits for nothing while the headset has the clock");
+  frames.run(2);
+  frames.run(3);
+  frames.stop();
+  assert.equal(native.size, 1, "and the loop goes on in the browser after");
+  go(4);
+  assert.deepEqual(ran.slice(1), [["loop", 2], ["loop", 3], ["loop", 4]]);
+});
+
+test("vr: your choices: whatever was stored, a whole valid set", () => {
+  assert.deepEqual(clean(null), DEFAULTS);
+  assert.deepEqual(clean({ turn: "smooth", hand: "middle", junk: 1 }), { ...DEFAULTS, turn: "smooth" });
+  for (const c of Object.values(CHOICES)) assert.ok(c.values.length >= 2 && c.label && c.tip);
+});
+
+test("vr: the behind view never looks steeply down, and both eyes fit one frustum", () => {
+  const flat = lowered({ x: 0, y: 5, z: 10 }, { x: 0, y: -0.1, z: -1 }, 0);
+  assert.deepEqual([flat.x, flat.y, flat.z], [0, 5, 10], "a level camera stays");
+  const high = lowered({ x: 0, y: 30, z: 10 }, { x: 0, y: -0.9, z: -0.436 }, 0);
+  assert.ok(high.y < 15 && high.y > 1.4, `${high.y}`);
+  const eye = (l, r) => { const m = new Float32Array(16); (m[0] = 2 / (l + r)), (m[8] = (r - l) / (l + r)), (m[5] = 1), (m[9] = 0); return m; };
+  const F = around([eye(1.2, 0.9), eye(0.9, 1.2)]);
+  assert.ok(Math.abs(F.l - 1.2) < 1e-6 && Math.abs(F.r - 1.2) < 1e-6);
+});
+
+test("vr: a shader drawn straight to the headset ends in the screen's own color, once", () => {
+  const src = "varying vec2 v;\nvoid main() { if (v.x > 0.) { gl_FragColor = vec4(1.); } }";
+  const out = finished(src);
+  assert.match(out, /tonemapping_fragment[\s\S]*colorspace_fragment>\n}$/);
+  assert.equal(finished(out), out);
+  assert.equal(finished("precision highp float;"), "precision highp float;");
+});
+
+test("vr: the page's painter reads CSS as the browser does", () => {
+  assert.deepEqual(split("rgba(1, 2, 3, 0.5) 0 1px, red"), ["rgba(1, 2, 3, 0.5) 0 1px", "red"]);
+  assert.deepEqual(stops(["red", "blue", "lime"], 100), [["red", 0], ["blue", 0.5], ["lime", 1]]);
+  assert.deepEqual(stops(["red 25px", "blue 80%"], 100), [["red", 0.25], ["blue", 0.8]]);
+  assert.equal(shadows("none").length, 0);
+  assert.equal(shadows("rgba(0, 0, 0, 0.5) 0px 8px 28px 0px, rgb(1, 2, 3) 0px 0px 0px 2px inset").length, 2);
+});
+
+test("vr: the site lets its own pages use a headset, and nobody else's", () => {
+  assert.match(fs.readFileSync(new URL("../../gate/http.mjs", import.meta.url), "utf8"), /xr-spatial-tracking=\(self\)/);
+});

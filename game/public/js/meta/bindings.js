@@ -150,7 +150,7 @@ export const MODES = [
     name: "Skateboarding (/skate, the Universe's skate island)",
     base: "world",
     over: ["Pad:Y"],
-    takes: ["KeyJ", "KeyC", "KeyK", "Pad:Y"],
+    takes: ["KeyJ", "KeyC", "KeyK", "Pad:Y", "Pad:RB"],
     bind: [
       [["KeyA", "ArrowLeft", "KeyD", "ArrowRight", "Pad:LS", "Touch:stick"], "turn; in the air, spin; on a rail or a manual, balance"],
       [["KeyW", "ArrowUp"], "push; down a ramp, pump for speed; in the air, a front flip"],

@@ -15,6 +15,7 @@
 // - Which clumps draw: the clumps live in 10 m cells; each frame the cells in reach and in view go into
 //   the band their distance picks (all of a cell's clumps near, 55% mid, 30% far, fewer on a phone or a
 //   low tier). The copy happens only when that set changes.
+import { seeing } from "../vr/see.js";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { rng } from "./layout.js";
@@ -485,6 +486,7 @@ export function createMeadow() {
   /** Fills the bands from the cells in reach (range m) and in view. Returns { clumps, triangles, cells } drawn. */
   function update(camera, range, tier, phone) {
     if (!built) return out;
+    camera = seeing(camera);
     camera.updateMatrixWorld();
     pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(pv);

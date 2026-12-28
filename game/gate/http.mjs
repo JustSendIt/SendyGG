@@ -121,9 +121,10 @@ export function readCspReports(text, { origin = "" } = {}) {
 
 /**
  * What the game uses (the gamepad, full screen, sound, copy to clipboard, and the map's picture or clip of its own tab:
- * js/capture.js, which the browser asks the player about each time), and nothing else.
+ * js/capture.js, which the browser asks the player about each time; and a VR headset's place in the room, which it asks
+ * about too: js/vr/), and nothing else.
  */
-export const PERMISSIONS_POLICY = "gamepad=(self), fullscreen=(self), autoplay=(self), clipboard-write=(self), display-capture=(self), camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), accelerometer=(), gyroscope=(), magnetometer=(), xr-spatial-tracking=(), clipboard-read=()";
+export const PERMISSIONS_POLICY = "gamepad=(self), fullscreen=(self), autoplay=(self), clipboard-write=(self), display-capture=(self), camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), accelerometer=(), gyroscope=(), magnetometer=(), xr-spatial-tracking=(self), clipboard-read=()";
 
 /** The headers every response gets in public mode, for a request to `host`. */
 export function securityHeaders({ host, https, scriptHashes, styleReports = false }) {

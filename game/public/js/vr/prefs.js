@@ -1,0 +1,44 @@
+// Your VR choices, kept in this browser (localStorage "send.vr"): Settings → VR view, and the same card on every
+// game's own page (card.js). Pure but for the storage, so the tests read it too.
+const KEY = "send.vr";
+
+/** Each choice: its values (the first is the default), and the words on its buttons. */
+export const CHOICES = {
+  offer: { label: "Enter VR button", tip: "Show the Enter VR button when a headset is here", values: [["on", "Shown"], ["off", "Hidden"]] },
+  view: { label: "View from", tip: "Your Sendling's own eyes, or just behind it", values: [["eyes", "Your eyes"], ["behind", "Behind you"]] },
+  turn: { label: "Turning", tip: "How the right stick turns you", values: [["snap", "In steps"], ["smooth", "Smooth"]] },
+  tunnel: { label: "Comfort", tip: "Darkens the edges of your view while you move fast", values: [["low", "A little"], ["high", "More"], ["off", "Off"]] },
+  hand: { label: "Main hand", tip: "The hand that aims, points and grabs", values: [["right", "Right"], ["left", "Left"]] },
+  arms: { label: "Use your arms", tip: "Swing your arm to hit, pull with the grips to climb", values: [["on", "On"], ["off", "Off"]] },
+  lean: { label: "Lean to steer", tip: "Tilt your head to carve on skis, a board or a bike", values: [["off", "Off"], ["on", "On"]] },
+};
+
+export const DEFAULTS = Object.fromEntries(Object.entries(CHOICES).map(([k, c]) => [k, c.values[0][0]]));
+
+/** Whatever was stored, as a whole set of valid choices. */
+export function clean(o) {
+  const out = { ...DEFAULTS };
+  for (const k in CHOICES) if (CHOICES[k].values.some(([v]) => v === o?.[k])) out[k] = o[k];
+  return out;
+}
+
+const read = () => {
+  try {
+    return clean(JSON.parse(localStorage.getItem(KEY) ?? "{}"));
+  } catch {
+    return { ...DEFAULTS };
+  }
+};
+
+/** Your choices now. */
+export const VP = read();
+const heard = new Set();
+export function setPref(k, v) {
+  Object.assign(VP, clean({ ...VP, [k]: v }));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(VP));
+  } catch {}
+  for (const fn of heard) fn(k, VP[k]);
+}
+/** fn(name, value) on every change; returns the way to stop. */
+export const onPref = (fn) => (heard.add(fn), () => heard.delete(fn));

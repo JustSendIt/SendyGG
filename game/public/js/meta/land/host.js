@@ -13,6 +13,7 @@
 //   combat            combat.js: that layer on the land (its space, foes, falls and the rim's PvP)
 // and gives the land's sheets their places in the Universe: the Menu's land section (menu.js setLand), the land card's
 // buttons, K J B G, and Esc closing the land's own layer first (world.js asks escape()).
+import { seeing } from "../../vr/see.js";
 import * as THREE from "three";
 import { NET } from "../../net.js";
 import { toast } from "../../ui.js";
@@ -32,7 +33,7 @@ export async function startHost({ meta, hud, layer, A, art, artHooks, cat, map, 
   const groundY = (x, z) => (ground ? ground.room?.floor ?? ground.groundAt(x, z) : 0); // (in a room: its floor)
   /** World → the labels layer's pixels ([x, y]), or null behind you; y over the ground at (x, z). */
   const toScreen = (x, y, z) => {
-    v.set(x, y + groundY(x, z), z).project(camera);
+    v.set(x, y + groundY(x, z), z).project(seeing(camera));
     if (v.z > 1) return null;
     return [((v.x + 1) / 2) * eng.canvas.clientWidth, ((1 - v.y) / 2) * eng.canvas.clientHeight];
   };

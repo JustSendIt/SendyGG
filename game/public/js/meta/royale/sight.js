@@ -6,6 +6,7 @@
 //   sight.update({ state, pos, vel, stowed, camera, dt, t, still })   state: "rocket" | "fall" | "glide" | null
 //   sight.below                    the place under you, or null
 //   sight.map                      { r, reach, x, z, route } for the minimap (hud.js dropMap), or null: you're down
+import { seeing } from "../../vr/see.js";
 import * as THREE from "three";
 import { DROP, reachFrom } from "./rules.js";
 
@@ -133,7 +134,7 @@ export function createDropSight({ scene, map, plan, root }) {
       if ((rectT -= dt) <= 0) (rectT = 0.6), rectsNow();
       const small = up < 60;
       for (const n of names) {
-        v.set(n.p.x, n.y, n.p.z).project(camera);
+        v.set(n.p.x, n.y, n.p.z).project(seeing(camera));
         n.sees = !small && v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1;
         if (!n.sees) { if (n.on) (n.on = false), n.e.classList.remove("on"); continue; }
         (n.x = (v.x * 0.5 + 0.5) * W), (n.sy = (0.5 - v.y * 0.5) * Hh);

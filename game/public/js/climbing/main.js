@@ -10,6 +10,7 @@
 //   times you at the top (game/meta/climbing.mjs); everyone else as the server last saw them.
 // - Controls: hold the way you want to go (WASD or the arrows, the stick, a pad) and the hands and feet find their own
 //   holds; one button (Space, JUMP, A) leaps; let go of everything and you rest. Drag to look about.
+import { SEE, keyed, seeing } from "../vr/see.js";
 import * as THREE from "three";
 import { KIT_COLORS, LEVEL_NAMES, RULES, WALLS, WALL_IDS, cleanKit, specOf, startAt, wallOf } from "./walls.js";
 import { BODY, FOOTING, byPlace, createClimber, createHazards, jostle } from "./climber.js";
@@ -387,9 +388,9 @@ function order(v) {
 function lineUp(v) {
   const s = specOf(v.wall);
   showLineUp({ emoji: s.emoji, title: s.name, sub: `${s.H} meters up · ${LEVEL_NAMES[s.level]} · ${v.climbers.length} on the wall`, sides: [{ name: "On the wall", color: "#c6f000", wrap: true, players: v.climbers.slice(0, 8).map((r) => ({ name: r.name, you: r.id === S.seat, human: !r.npc })), more: 0 }] }, { ms: 2800 });
-  firstTime(coarse ? "climbing.touch" : "climbing.keys", {
+  firstTime(coarse && !SEE.on ? "climbing.touch" : "climbing.keys", {
     title: "🧗 How to climb",
-    rows: coarse
+    rows: coarse && !SEE.on
       ? [["Left thumb", "Hold it the way you want to go. Your hands and feet find the holds"], ["JUMP", "Leap over the smooth parts"], ["Let go", "Rest, and your arms come back"]]
       : [["W A S D", "Hold the way you want to go. Your hands and feet find the holds"], ["Space", "Leap over the smooth parts"], ["Let go", "Rest, and your arms come back"], ["Drag", "Look around"]],
     note: "Follow the chalked line. Leap right on GO for a flying start.",
@@ -504,6 +505,16 @@ function readInput(dt) {
   leapKey = false;
   return inp;
 }
+// in VR (vr/see.js): your climber's eyes, out from the rock (the wall is ahead: its rock faces +z)
+SEE.page = {
+  me() {
+    const o = me && !me.up ? me.model.av?.root : null;
+    if (!o) return null;
+    o.getWorldPosition(V3);
+    const y = V3.y + 1.42;
+    return { x: V3.x, y, z: Math.max(V3.z + 0.3, wall.out(V3.x, pin(y, 0, wall.H)) + 0.62), yaw: 0, goes: true, hide: o };
+  },
+};
 // looking about: a drag anywhere on the wall
 {
   let id = null, px = 0, py = 0;
@@ -793,7 +804,7 @@ function warnings(f) {
     const n = el.warn.children[k], c = coming[k];
     if (n.hidden !== !c) n.hidden = !c;
     if (!c) continue;
-    V3.set(c.a, f.y + 3.2, wall.out(c.a, pin(f.y + 3.2, 0, wall.H))).project(camera);
+    V3.set(c.a, f.y + 3.2, wall.out(c.a, pin(f.y + 3.2, 0, wall.H))).project(seeing(camera));
     n.style.transform = `translateX(${pin((V3.x * 0.5 + 0.5) * innerWidth, 34, innerWidth - 34).toFixed(1)}px) translateX(-50%)`;
     n.classList.toggle("near", c.near);
     if (c.near && !me.warned.has(c.id)) me.warned.add(c.id), Chip.play("clmWarn");
@@ -1118,7 +1129,7 @@ function hudArms(c, f, t) {
   if (t < me.hintAt) return;
   me.hintAt = t + 0.25;
   const moving = Math.hypot(f.va, f.vy) > 0.3;
-  set(words, raceT < 0 ? (coarse ? "Tap JUMP on GO for a flying start" : "Press Space on GO for a flying start") : f.tired ? "Arms spent: let go and rest" : gap ? (coarse ? "JUMP the smooth part" : "Space: leap the smooth part") : raceT < 14 && f.y < 2 && !moving ? (coarse ? "Push the stick up to climb" : "Hold W to climb") : f.grip < 0.25 && moving ? "Arms burning: rest a moment" : f.blocked > 0.4 ? goRound(f) : "");
+  set(words, raceT < 0 ? (coarse && !SEE.on ? "Tap JUMP on GO for a flying start" : `Press ${keyed("Space")} on GO for a flying start`) : f.tired ? "Arms spent: let go and rest" : gap ? (coarse && !SEE.on ? "JUMP the smooth part" : `${keyed("Space")}: leap the smooth part`) : raceT < 14 && f.y < 2 && !moving ? (coarse ? "Push the stick up to climb" : "Hold W to climb") : f.grip < 0.25 && moving ? "Arms burning: rest a moment" : f.blocked > 0.4 ? goRound(f) : "");
 }
 let countWas = null;
 function countdown(left, v) {

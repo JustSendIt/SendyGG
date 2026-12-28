@@ -1,0 +1,175 @@
+// A pretend VR headset for playtests: an init script for tools/playtest.mjs (--init game/tools/vr-headset.js) that gives
+// the page navigator.xr with a Quest-like headset and two "xr-standard" controllers a script can move and press. It draws
+// into its own framebuffer, as a real one does, so what's checked is the page's own VR code. How it feels on a face, and
+// how fast it runs there, only a real headset can say.
+//
+//   HEADSET.head.yaw = 0.4;  HEADSET.right.trigger = 1;  HEADSET.left.stick = [0, -1];  HEADSET.right.pos = [0.2, 1.3, -0.5]
+//   await HEADSET.press("right", "a")        a button for 120 ms (a b click menu, or trigger, grip)
+//   HEADSET.point("right", yaw, pitch)       aims a controller from where it is
+//   await HEADSET.see(both)                  the picture (one eye, or both) over the page, for shot(); HEADSET.clear() after
+(() => {
+  const W = 1000, H = 1000, EYE = 0.032, raf = window.requestAnimationFrame.bind(window), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const quat = (yaw = 0, pitch = 0, roll = 0) => {
+    const [cy, sy, cp, sp, cr, sr] = [Math.cos(yaw / 2), Math.sin(yaw / 2), Math.cos(pitch / 2), Math.sin(pitch / 2), Math.cos(roll / 2), Math.sin(roll / 2)];
+    return { x: cy * sp * cr + sy * cp * sr, y: sy * cp * cr - cy * sp * sr, z: cy * cp * sr - sy * sp * cr, w: cy * cp * cr + sy * sp * sr };
+  };
+  const turn = (q, [x, y, z]) => {
+    const tx = 2 * (q.y * z - q.z * y), ty = 2 * (q.z * x - q.x * z), tz = 2 * (q.x * y - q.y * x);
+    return [x + q.w * tx + q.y * tz - q.z * ty, y + q.w * ty + q.z * tx - q.x * tz, z + q.w * tz + q.x * ty - q.y * tx];
+  };
+  const rigid = (p, q) => {
+    const { x, y, z, w } = q;
+    return {
+      position: { x: p[0], y: p[1], z: p[2], w: 1 },
+      orientation: q,
+      matrix: new Float32Array([1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 0, 2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), 0, 2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y), 0, p[0], p[1], p[2], 1]),
+    };
+  };
+  const hand = (side) => ({ pos: [side * 0.22, 1.15, -0.35], yaw: 0, pitch: -0.35, roll: 0, trigger: 0, grip: 0, stick: [0, 0], a: 0, b: 0, click: 0, menu: 0, on: true, buzz: 0 });
+  const HEADSET = (window.HEADSET = {
+    head: { pos: [0, 1.6, 0], yaw: 0, pitch: 0, roll: 0 },
+    left: hand(-1),
+    right: hand(1),
+    session: null,
+    frames: 0,
+    ms: 0,
+    async press(side, what = "trigger", ms = 120) {
+      HEADSET[side][what] = 1;
+      await wait(ms);
+      HEADSET[side][what] = 0;
+      await wait(60);
+    },
+    point(side, yaw, pitch = 0) {
+      Object.assign(HEADSET[side], { yaw, pitch });
+    },
+    /** Aims a controller at a point of the room. */
+    aim(side, [x, y, z]) {
+      const h = HEADSET[side], d = [x - h.pos[0], y - h.pos[1], z - h.pos[2]];
+      (h.yaw = Math.atan2(-d[0], -d[2])), (h.pitch = Math.atan2(d[1], Math.hypot(d[0], d[2])));
+    },
+    async see(both = false) {
+      const c = await new Promise((ok) => (want = ok)), img = document.createElement("canvas");
+      img.id = "headset-view";
+      const w = both ? c.width : c.width / 2;
+      (img.width = w), (img.height = c.height);
+      img.getContext("2d").drawImage(c, 0, 0, w, c.height, 0, 0, w, c.height);
+      const k = Math.min(innerWidth / w, innerHeight / c.height);
+      img.style.cssText = `position:fixed;left:50%;top:50%;width:${w * k}px;height:${c.height * k}px;transform:translate(-50%,-50%);z-index:2147483647;pointer-events:none;box-shadow:0 0 0 4000px #000`;
+      HEADSET.clear();
+      document.documentElement.append(img); // (outside the page's body: the page's own screen in VR doesn't show it)
+      await wait(30);
+    },
+    clear: () => document.getElementById("headset-view")?.remove(),
+  });
+  let want = null;
+
+  class Layer {
+    constructor(session, gl) {
+      const was = [gl.getParameter(gl.FRAMEBUFFER_BINDING), gl.getParameter(gl.RENDERBUFFER_BINDING)], rb = (f) => {
+        const b = gl.createRenderbuffer();
+        gl.bindRenderbuffer(gl.RENDERBUFFER, b);
+        gl.renderbufferStorage(gl.RENDERBUFFER, f, 2 * W, H);
+        return b;
+      };
+      this.gl = gl;
+      this.framebuffer = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rb(gl.RGBA8));
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, rb(gl.DEPTH24_STENCIL8));
+      gl.bindFramebuffer(gl.FRAMEBUFFER, was[0]), gl.bindRenderbuffer(gl.RENDERBUFFER, was[1]);
+      (this.framebufferWidth = 2 * W), (this.framebufferHeight = H), (this.fixedFoveation = 0);
+    }
+    getViewport(v) {
+      return { x: v.eye === "left" ? 0 : W, y: 0, width: W, height: H };
+    }
+    read() {
+      const { gl } = this, px = new Uint8ClampedArray(2 * W * H * 4), was = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
+      gl.readPixels(0, 0, 2 * W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, was);
+      for (let i = 3; i < px.length; i += 4) px[i] = 255;
+      const a = document.createElement("canvas"), b = document.createElement("canvas");
+      (a.width = b.width = 2 * W), (a.height = b.height = H);
+      a.getContext("2d").putImageData(new ImageData(px, 2 * W, H), 0, 0);
+      const g = b.getContext("2d");
+      g.translate(0, H), g.scale(1, -1), g.drawImage(a, 0, 0);
+      return b;
+    }
+  }
+  window.XRWebGLLayer = Layer;
+
+  const pad = (h) => ({ id: "", index: -1, connected: true, mapping: "xr-standard", axes: [0, 0, 0, 0], buttons: Array.from({ length: 7 }, () => ({ pressed: false, touched: false, value: 0 })), hapticActuators: [{ pulse: (k, ms) => ((h.buzz = Math.max(h.buzz, k)), (h.buzzes = (h.buzzes ?? 0) + 1), Promise.resolve(true, ms)) }] });
+  const source = (side) => ({ handedness: side, targetRayMode: "tracked-pointer", profiles: ["meta-quest-touch-plus", "generic-trigger-squeeze-thumbstick"], targetRaySpace: { side }, gripSpace: { side }, gamepad: pad(HEADSET[side]) });
+
+  class Session extends EventTarget {
+    inputSources = [source("left"), source("right")];
+    renderState = { baseLayer: null, depthNear: 0.1, depthFar: 1000 };
+    visibilityState = "visible";
+    #next = null;
+    #calls = new Map();
+    #n = 0;
+    #over = false;
+    async requestReferenceSpace(type) {
+      return Object.assign(new EventTarget(), { type });
+    }
+    updateRenderState(s) {
+      this.#next = { ...(this.#next ?? this.renderState), ...s }; // (as in a real one: from the next frame)
+    }
+    requestAnimationFrame(fn) {
+      this.#calls.set(++this.#n, fn);
+      return this.#n;
+    }
+    cancelAnimationFrame(id) {
+      this.#calls.delete(id);
+    }
+    async end() {
+      if (this.#over) return;
+      this.#over = true;
+      HEADSET.session = null;
+      this.dispatchEvent(new Event("end"));
+    }
+    run = (t) => {
+      if (this.#over) return;
+      raf(this.run);
+      if (this.#next) (this.renderState = this.#next), (this.#next = null);
+      for (const src of this.inputSources) {
+        const h = HEADSET[src.handedness], b = src.gamepad.buttons;
+        [h.trigger, h.grip, 0, h.click, h.a, h.b].forEach((k, i) => ((b[i].value = k), (b[i].pressed = k > 0.05), (b[i].touched = k > 0)));
+        (src.gamepad.axes[2] = h.stick[0]), (src.gamepad.axes[3] = h.stick[1]);
+        const down = h.trigger > 0.5;
+        if (down !== Boolean(h.was)) (h.was = down), this.dispatchEvent(Object.assign(new Event(down ? "selectstart" : "selectend"), { inputSource: src }));
+      }
+      const H0 = HEADSET.head, q = quat(H0.yaw, H0.pitch, H0.roll), at = rigid(H0.pos, q);
+      // (a Quest's: about 94° across, a little wider outward than in)
+      const eye = (side) => {
+        const l = side < 0 ? 1.15 : 0.95, r = side < 0 ? 0.95 : 1.15, t = 1.0, b = 1.1, n = 0.1, f = this.renderState.depthFar, o = turn(q, [side * EYE, 0, 0]);
+        return {
+          eye: side < 0 ? "left" : "right",
+          projectionMatrix: new Float32Array([2 / (l + r), 0, 0, 0, 0, 2 / (t + b), 0, 0, (r - l) / (l + r), (t - b) / (t + b), -(f + n) / (f - n), -1, 0, 0, (-2 * f * n) / (f - n), 0]),
+          transform: rigid([H0.pos[0] + o[0], H0.pos[1] + o[1], H0.pos[2] + o[2]], q),
+          requestViewportScale() {},
+        };
+      };
+      const frame = { session: this, getViewerPose: () => ({ transform: at, views: [eye(-1), eye(1)] }), getPose: ({ side }) => { const h = HEADSET[side]; return h.on ? { transform: rigid(h.pos, quat(h.yaw, h.pitch, h.roll)) } : null; } };
+      const list = [...this.#calls.values()], t0 = performance.now();
+      this.#calls.clear();
+      for (const fn of list) fn(t, frame);
+      HEADSET.ms += (performance.now() - t0 - HEADSET.ms) * 0.05;
+      HEADSET.frames++;
+      if (want && this.renderState.baseLayer) want(this.renderState.baseLayer.read()), (want = null);
+    };
+  }
+  const xr = Object.assign(new EventTarget(), {
+    isSessionSupported: async (mode) => mode === "immersive-vr",
+    requestSession: async () => {
+      const s = (HEADSET.session = new Session());
+      raf(s.run);
+      return s;
+    },
+  });
+  // (a Quest carries VR over to the next page of the same site: the page hears "sessiongranted")
+  const on = xr.addEventListener.bind(xr);
+  xr.addEventListener = (type, fn) => (on(type, fn), type === "sessiongranted" && sessionStorage.getItem("send.vr.on") === "1" && setTimeout(() => xr.dispatchEvent(new Event(type)), 30));
+  Object.defineProperty(Navigator.prototype, "xr", { configurable: true, get: () => xr });
+  WebGL2RenderingContext.prototype.makeXRCompatible = async () => {};
+})();

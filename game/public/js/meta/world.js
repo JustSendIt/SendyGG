@@ -6,6 +6,7 @@
 //
 // One world per page, mounted on first use and kept (hidden and paused) while
 // the classic map or a page is up, so coming back is instant.
+import { SEE } from "../vr/see.js";
 import * as THREE from "three";
 import { NET } from "../chain.js";
 import { P, save } from "../state.js";
@@ -1993,6 +1994,7 @@ async function mount(LAND = null, WORLD = null) {
   stance = createStance({ meta: api, hud, layer });
   api.stance = stance;
   api.land = LAND?.id ?? null;
+  SEE.world = { api, cam, player, controls, avatar }; // (in VR your head and hands stand in it: vr/view.js)
   api.landReady = LAND
     ? api.skyReady
         .then(() => LAND.install({ meta: api, hud, layer, lights: { hemi, key, fill, sunBack }, sky }))

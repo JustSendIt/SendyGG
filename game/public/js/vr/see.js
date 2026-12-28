@@ -1,0 +1,26 @@
+// What VR shares with the modules it reaches into, and nothing else (it imports nothing; all of it is off but in VR). The
+// games' own camera keeps doing its job in VR (it says where you stand and which way you're going), but your head looks
+// where it likes: what's culled, heard and labeled goes by the head.
+export const SEE = {
+  on: false, // a headset has the picture
+  cam: null, // a camera at your head, as wide as a headset sees
+  eyes: false, // you look from your own Sendling's eyes on a game's page (so it isn't drawn)
+  who: -1, // which player of a match those eyes are
+  gun: null, // the hand that aims, in the world: { p, q, o, d } (its grip, and its ray)
+  held: null, // the gun drawn in it (meta/royale/guns3d.js)
+  words: null, // a key as it's written ("E", "Space") → your controllers' own button for it now, or null (vr/words.js)
+  engine: null, // the engine that drew last (meta/engine.js), its shaders' tone in .tone
+  world: null, // the world on this page (meta/world.js): { api, cam, player, controls, avatar }
+  // a game's own page, each part optional:
+  //   eyes(on)   its own view from your eyes, asked for and given back
+  //   me()       your eyes there: { x, y, z, yaw (three.js's: 0 looks down -z), goes (it carries you: its turns are yours),
+  //              fixed (the stick isn't turned by your look), hide (your Sendling, not drawn), who (which player of the match you are) }, or null: seen from outside
+  //   gear()     what the hand that plays holds: { key, make() → an Object3D along +y from its grip }, or null
+  //   swipe()    golf: the swing is the pulled one; line: rad, how far left of ahead the target is
+  //   ground()   the height the game is played at (0 unless it says)
+  page: null,
+};
+/** A key as a hint names it: your controllers' button in VR. */
+export const keyed = (label) => SEE.words?.(label) ?? label;
+/** The camera to cull and listen by: your head in VR, else the one given. */
+export const seeing = (camera) => SEE.cam ?? camera;

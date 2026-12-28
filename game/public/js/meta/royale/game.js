@@ -5,6 +5,7 @@
 //
 // A match's island is its own: when the lobby starts one on another island than this page's, the page goes there
 // (/royale?seed=…&match=…) and comes back into its seat with the seat's token (kept in this tab: sessionStorage).
+import { SEE } from "../../vr/see.js";
 import * as THREE from "three";
 import { createRoyaleNet } from "./net.js";
 import { createDrop } from "./drop.js";
@@ -389,7 +390,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
       if (!S.told?.[kind] && me.alive && (kind === "hp" ? ["bandage", "medkit"] : ["shieldcell", "shieldjar"]).some((k) => me.items[k] > 0)) {
         (S.told ??= {})[kind] = true;
         const pad = meta.controls?.state?.pad;
-        brief(kind === "hp" ? (coarse.matches ? "Tap ❤️ to heal" : pad ? "D-pad left heals you" : "Z heals you") : coarse.matches ? "Tap 🛡 to shield up" : pad ? "D-pad right shields you" : "X shields you", 4000);
+        brief(SEE.on ? (kind === "hp" ? "Flick your turning stick up to heal" : "Flick your turning stick down to shield up") : kind === "hp" ? (coarse.matches ? "Tap ❤️ to heal" : pad ? "D-pad left heals you" : "Z heals you") : coarse.matches ? "Tap 🛡 to shield up" : pad ? "D-pad right shields you" : "X shields you", 4000);
       }
   }
   function interact() {
@@ -514,7 +515,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
       const gun = GUNS[S.me.slots[S.me.cur]?.id] ?? null, d = trig.stick?.takeDrag();
       if (d && meta.controls?.state?.orbit) (meta.controls.state.orbit.dx += d.dx), (meta.controls.state.orbit.dy += d.dy);
       const touch = Boolean(meta.controls?.state?.touch), pad = (navigator.getGamepads?.() ?? []).some((x) => x?.connected);
-      feel.look({ dt, ads: S.ads, zoom: camera.zoom, gun, stick: trig.stick?.vec, assist: (touch || pad) && !document.pointerLockElement, targets: seenFoes(dt) });
+      feel.look({ dt, ads: S.ads, zoom: camera.zoom, gun, stick: trig.stick?.vec, assist: (touch || pad) && !document.pointerLockElement && !SEE.on, targets: seenFoes(dt) });
     },
     update(dt, t, reduced) {
       const now = performance.now() / 1000, T = tm(), inMatch = S.phase === "match" || S.phase === "over";

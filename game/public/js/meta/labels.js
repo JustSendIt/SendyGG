@@ -8,6 +8,7 @@
 // inside: true (speech): it's read whole, so it stays within the screen's sides and off labels.beside()'s boxes (the map
 // and the chips under it), and rises over labels.above()'s (Ask Sendy); its tail (--tail) still points at whoever talks.
 //   tag.remove();  tag.el.textContent = "…";
+import { seeing } from "../vr/see.js";
 import * as THREE from "three";
 
 // labels that can show (on screen, in range, not hidden) rank first, so hidden bubbles and far signs never take a slot
@@ -102,6 +103,7 @@ export function createLabels(layer, { max = 16 } = {}) {
       };
     },
     update(camera, w, h) {
+      camera = seeing(camera);
       order.length = 0;
       for (const it of items) {
         if (it.anchor.isObject3D) {
@@ -114,7 +116,7 @@ export function createLabels(layer, { max = 16 } = {}) {
           it.anchor.getWorldPosition(v);
         } else v.copy(it.anchor);
         v.y += it.y;
-        it.d = camera.position.distanceTo(v);
+        it.d = it.el._far = camera.position.distanceTo(v); // (_far: in VR it's drawn that far off: vr/floats.js)
         v.project(camera);
         it.on = !it.el.hidden && v.z < 1 && v.z > -1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 && it.d < it.far && it.d >= it.near;
         it.px = (v.x * 0.5 + 0.5) * w;

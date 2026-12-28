@@ -15,6 +15,7 @@
 //   W W (or Shift, N, ⚡: 3 s of rockets, then 5 s to charge), R back on the road, C the camera (behind, further back,
 //   first person); a pad (left stick, RT/LT too, A handbrake, RB or the stick flicked forward twice nitro, B back on the
 //   road); on a phone, steer and pedal buttons and ⚡.
+import { SEE } from "../vr/see.js";
 import * as THREE from "three";
 import { COURSES, COURSE_IDS, LAPS, courseOf, courseStep, ds } from "./courses.js";
 import { buildCourseScene } from "./scene.js";
@@ -336,9 +337,9 @@ function onRace(m) {
 function gridCard(v) {
   const c = COURSES.find((x) => x.id === v.course), grid = [...v.racers].sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0));
   showLineUp({ emoji: c?.emoji ?? "🏁", title: c?.name ?? "Send Racing", sub: `${v.laps} lap${v.laps === 1 ? "" : "s"} · ${grid.length} on the grid`, sides: [{ name: "The grid", color: "#c6f000", wrap: true, players: grid.slice(0, 8).map((r, i) => ({ name: `${i + 1}. ${r.name}`, you: r.id === S.seat, human: !r.npc })), more: Math.max(0, grid.length - 8) }] }, { ms: 3200 });
-  firstTime(coarse ? "racing.touch" : "racing.keys", {
+  firstTime(coarse && !SEE.on ? "racing.touch" : "racing.keys", {
     title: "🏁 How to race",
-    rows: coarse ? [["GAS", "Hold to go"], ["BRAKE", "Slow down, then reverse"], ["◀ ▶", "Steer"], ["⚡", "Nitro: a burst of speed when its ring is full"], ["↺", "Back on the road"]] : [["W / ↑", "Gas"], ["S / ↓", "Brake, then reverse"], ["A D", "Steer"], ["W W", "Nitro, when the gauge is full"], ["Space", "Handbrake"], ["R", "Back on the road"], ["C", "Change the camera"]],
+    rows: coarse && !SEE.on ? [["GAS", "Hold to go"], ["BRAKE", "Slow down, then reverse"], ["◀ ▶", "Steer"], ["⚡", "Nitro: a burst of speed when its ring is full"], ["↺", "Back on the road"]] : [["W / ↑", "Gas"], ["S / ↓", "Brake, then reverse"], ["A D", "Steer"], ["W W", "Nitro, when the gauge is full"], ["Space", "Handbrake"], ["R", "Back on the road"], ["C", "Change the camera"]],
     note: "Go on SEND IT! A start before it costs 5 seconds.",
   });
 }
@@ -520,6 +521,9 @@ function setCam(m) {
   cam.setView(m === 2 ? "first" : "third");
   cam.state.dist = m === 1 ? 13 : 8.6;
 }
+
+// in VR (vr/see.js): the driver's eyes, turning with the car
+SEE.page = { eyes: (on) => setCam(on ? 2 : 0), me: () => (me && camMode === 2 ? { x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw: me.c.yaw + Math.PI, goes: true } : null) };
 
 // --- the frame ----------------------------------------------------------------------------------------------------------------
 let last = performance.now(), t0 = performance.now();
