@@ -15,43 +15,48 @@ let atlas = null;
 async function photograph(renderer) {
   if (atlas) return atlas;
   if (!(await warmFolk())) return null;
+  if (atlas) return atlas; // (another crowd asked at the same moment)
   const cell = lightChip() ? 96 : 144, W = cell * YAWS, H = cell * POSES.length;
   const rt = () => new THREE.WebGLRenderTarget(W, H, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 4 });
   const made = rt(), facing = rt(), cam = new THREE.OrthographicCamera(-SPAN / 2, SPAN / 2, LOW + SPAN, LOW, 0.1, 10), scene = new THREE.Scene();
   const mat = (frag) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, toneMapped: false, vertexShader: "attribute float aSlot; attribute vec3 color; varying float vS; varying vec3 vC, vN; void main() { vS = aSlot; vC = color; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: `varying float vS; varying vec3 vC, vN; void main() { ${frag} }` });
-  const A = mat("gl_FragColor = vec4(abs(vS - 1.0) < 0.5 ? 1.0 : 0.0, abs(vS - 2.0) < 0.5 ? 1.0 : 0.0, abs(vS - 3.0) < 0.5 ? 1.0 : 0.0, 1.0);");
-  const B = mat("vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0); gl_FragColor = vec4(n.xy * 0.5 + 0.5, sqrt(dot(vC, vec3(0.3, 0.5, 0.2))), 1.0);");
-  const bodies = POSES.map((p) => {
-    const s = folkBakeSync(p, "full").body, g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(s.pos, 3)), g.setAttribute("normal", new THREE.Float32BufferAttribute(s.nor, 3));
-    g.setAttribute("color", new THREE.Float32BufferAttribute(s.col, 3)), g.setAttribute("aSlot", new THREE.Float32BufferAttribute(s.slot, 1));
-    g.setIndex(s.index);
-    return new THREE.Mesh(g, A);
-  });
-  const was = { rt: renderer.getRenderTarget(), auto: renderer.autoClear, clear: renderer.getClearColor(new THREE.Color()).clone(), a: renderer.getClearAlpha(), sh: renderer.shadowMap.autoUpdate };
-  renderer.autoClear = false;
-  renderer.shadowMap.autoUpdate = false;
-  renderer.setClearColor(0, 0);
-  for (const [target, m] of [[made, A], [facing, B]]) {
-    renderer.setRenderTarget(target);
-    renderer.clear();
-    target.scissorTest = true;
-    bodies.forEach((mesh, p) => {
-      mesh.material = m;
-      scene.add(mesh);
-      for (let y = 0; y < YAWS; y++) {
-        const a = (y / YAWS) * Math.PI * 2;
-        cam.position.set(Math.sin(a) * 4, 0, Math.cos(a) * 4), cam.lookAt(0, 0, 0), cam.updateMatrixWorld();
-        target.viewport.set(y * cell, p * cell, cell, cell), target.scissor.set(y * cell, p * cell, cell, cell);
-        renderer.setRenderTarget(target);
-        renderer.render(scene, cam);
-      }
-      scene.remove(mesh);
+  function paint() {
+    const A = mat("gl_FragColor = vec4(abs(vS - 1.0) < 0.5 ? 1.0 : 0.0, abs(vS - 2.0) < 0.5 ? 1.0 : 0.0, abs(vS - 3.0) < 0.5 ? 1.0 : 0.0, 1.0);");
+    const B = mat("vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0); gl_FragColor = vec4(n.xy * 0.5 + 0.5, sqrt(dot(vC, vec3(0.3, 0.5, 0.2))), 1.0);");
+    const bodies = POSES.map((p) => {
+      const s = folkBakeSync(p, "full").body, g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(s.pos, 3)), g.setAttribute("normal", new THREE.Float32BufferAttribute(s.nor, 3));
+      g.setAttribute("color", new THREE.Float32BufferAttribute(s.col, 3)), g.setAttribute("aSlot", new THREE.Float32BufferAttribute(s.slot, 1));
+      g.setIndex(s.index);
+      return new THREE.Mesh(g, A);
     });
-    target.viewport.set(0, 0, W, H), target.scissor.set(0, 0, W, H), (target.scissorTest = false);
+    const was = { rt: renderer.getRenderTarget(), auto: renderer.autoClear, clear: renderer.getClearColor(new THREE.Color()).clone(), a: renderer.getClearAlpha(), sh: renderer.shadowMap.autoUpdate };
+    renderer.autoClear = false;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.setClearColor(0, 0);
+    for (const [target, m] of [[made, A], [facing, B]]) {
+      renderer.setRenderTarget(target);
+      renderer.clear();
+      target.scissorTest = true;
+      bodies.forEach((mesh, p) => {
+        mesh.material = m;
+        scene.add(mesh);
+        for (let y = 0; y < YAWS; y++) {
+          const a = (y / YAWS) * Math.PI * 2;
+          cam.position.set(Math.sin(a) * 4, 0, Math.cos(a) * 4), cam.lookAt(0, 0, 0), cam.updateMatrixWorld();
+          target.viewport.set(y * cell, p * cell, cell, cell), target.scissor.set(y * cell, p * cell, cell, cell);
+          renderer.setRenderTarget(target);
+          renderer.render(scene, cam);
+        }
+        scene.remove(mesh);
+      });
+      target.viewport.set(0, 0, W, H), target.scissor.set(0, 0, W, H), (target.scissorTest = false);
+    }
+    bodies.forEach((b) => b.geometry.dispose()), A.dispose(), B.dispose();
+    renderer.setRenderTarget(was.rt), (renderer.autoClear = was.auto), renderer.setClearColor(was.clear, was.a), (renderer.shadowMap.autoUpdate = was.sh);
   }
-  bodies.forEach((b) => b.geometry.dispose()), A.dispose(), B.dispose();
-  renderer.setRenderTarget(was.rt), (renderer.autoClear = was.auto), renderer.setClearColor(was.clear, was.a), (renderer.shadowMap.autoUpdate = was.sh);
+  paint();
+  renderer.domElement.addEventListener("webglcontextrestored", paint); // (new graphics, as when a headset's on another chip: every crowd's pictures are taken again)
   return (atlas = { made: made.texture, facing: facing.texture });
 }
 
@@ -78,12 +83,6 @@ export async function createFans(renderer, spots, colors, { scale = 0.62 } = {})
   g.instanceCount = n;
   g.boundingSphere = box.expandByScalar(2).getBoundingSphere(new THREE.Sphere());
   const U = { uMade: { value: tex.made }, uFacing: { value: tex.facing }, uT: { value: 0 }, uExcite: { value: 0 }, uWave: { value: -9 } };
-  // (new graphics, as when a headset's on another chip: their pictures are taken again)
-  renderer.domElement.addEventListener("webglcontextrestored", async () => {
-    if (atlas === tex) atlas = null;
-    const t = await photograph(renderer);
-    if (t) (U.uMade.value = t.made), (U.uFacing.value = t.facing);
-  });
   const m = new THREE.MeshStandardMaterial({ roughness: 0.6, alphaToCoverage: true });
   m.name = "Fans";
   m.onBeforeCompile = (sh) => {

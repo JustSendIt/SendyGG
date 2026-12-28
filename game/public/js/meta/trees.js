@@ -1144,10 +1144,11 @@ export function createTrees({ root, flora, colliders }) {
   let world = null, last = 0;
   const others = new Map(); // entity → { x, y, z, vx, vy, vz, id }
   let nextId = 1;
-  bus.on("ready", ({ world: w }) => {
+  const off = bus.on("ready", ({ world: w }) => {
     world = w;
     w.trees = api;
   });
+  leafGeo.addEventListener("dispose", off); // (a game's own page has no world to wait for: a place you leave is let go)
   const phone = lightChip();
   /** Sets tree t shaking: from direction (dx, dz), strength k (0..1). */
   function shake(t, dx, dz, k, now, mine, dist) {

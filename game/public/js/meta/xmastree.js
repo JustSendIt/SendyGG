@@ -743,6 +743,11 @@ if (uXmasAny > 0.5) tDisp += xmasPart(aSlot, xmasW, smoothstep(0.35, 0.9, length
   starMesh.count = 0;
   group.add(starMesh);
   const badgeMat = new THREE.MeshStandardMaterial({ map: badgeTexture(), emissiveMap: badgeTexture(), emissive: "#ffffff", emissiveIntensity: 0.2, metalness: 0.35, roughness: 0.3, envMap: env, polygonOffset: true, polygonOffsetFactor: -2 });
+  // (new graphics: what they mirror is gone with the old, and drawn again)
+  renderer?.domElement.addEventListener("webglcontextrestored", () => {
+    const again = reflections(renderer);
+    for (const m of [baubleMat, starMat, badgeMat]) (m.envMap = again), (m.needsUpdate = true);
+  });
   badgeMat.name = "XmasStarBadge";
   const badgeMesh = new THREE.InstancedMesh(top.logo, badgeMat, FIR.slots);
   badgeMesh.name = "xmas-star-badges";

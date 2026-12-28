@@ -418,6 +418,15 @@ test("vr: a trigger squeezed round the racket never hides your swing", () => {
   assert.deepEqual(R(dt, false, true), { spent: false, hit: true });
 });
 
+test("a place you leave is let go of, and what was painted once is painted again on new graphics", () => {
+  const T = read("js/meta/trees.js"), F = read("js/meta/sports/fans.js"), W = read("js/surfing/scene.js");
+  assert.match(T, /const off = bus\.on\("ready"/), assert.match(T, /leafGeo\.addEventListener\("dispose", off\)/);
+  assert.match(W, /removeEventListener\("webglcontextrestored", mirror\)/);
+  assert.ok(!F.slice(F.indexOf("export async function createFans")).includes("addEventListener"), "no crowd holds on to the canvas");
+  assert.match(F, /paint\(\);\n\s*renderer\.domElement\.addEventListener\("webglcontextrestored", paint\)/);
+  assert.match(read("js/sports/main.js"), /"webglcontextrestored", gloss/), assert.match(read("js/meta/xmastree.js"), /webglcontextrestored/);
+});
+
 test("vr: a gun held with both hands never opens the card, and the B that closes a menu is no B in the game", () => {
   const V = read("js/vr/session.js");
   assert.match(V, /near \|\| \(\(!aiming \|\| main\.hand\) && along/), assert.match(V, /wrist\(main, off, aiming\);/);

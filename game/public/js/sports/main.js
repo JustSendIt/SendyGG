@@ -86,12 +86,17 @@ const matchSize = () => S.live?.size ?? R.SPORT.real;
 // into an environment map once) and the overhead screen over your lane, which shows your game's scorecard
 const alley = SPORT === "bowling" ? scene.getObjectByName("alley")?.userData.alley ?? null : null;
 if (alley) {
-  const pm = new THREE.PMREMGenerator(renderer), room = new THREE.Scene(), glow = (c, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) });
+  const room = new THREE.Scene(), glow = (c, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) });
   room.add(new THREE.Mesh(new THREE.BoxGeometry(40, 12, 44), new THREE.MeshBasicMaterial({ color: "#0c120d", side: THREE.BackSide })));
   for (let k = -3; k <= 3; k++) room.add(new THREE.Mesh(new THREE.BoxGeometry(30, 0.3, 0.8), glow("#fff4dc", 4)).translateY(5.5).translateZ(k * 5));
   room.add(new THREE.Mesh(new THREE.BoxGeometry(30, 2, 0.2), glow("#9ee81f", 2)).translateY(1.5).translateZ(21.5));
-  alley.env(pm.fromScene(room, 0.03).texture);
-  pm.dispose();
+  const gloss = () => {
+    const pm = new THREE.PMREMGenerator(renderer);
+    alley.env(pm.fromScene(room, 0.03).texture);
+    pm.dispose();
+  };
+  gloss();
+  renderer.domElement.addEventListener("webglcontextrestored", gloss); // (new graphics: the picture's gone with the old)
 }
 // the names over the players: yours, your mates', and every NPC's (the Sendy Universe cast: meta/npc-draft.js)
 const plates = document.createElement("div");

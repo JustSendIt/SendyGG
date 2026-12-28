@@ -178,6 +178,7 @@ export function buildSpot({ E, light, spot, reduced = false }) {
     },
     dispose() {
       gone = true;
+      renderer.domElement.removeEventListener("webglcontextrestored", mirror);
       for (const id of again) clearTimeout(id);
       for (const k of wakes.values()) k.dispose();
       wakes.clear();
