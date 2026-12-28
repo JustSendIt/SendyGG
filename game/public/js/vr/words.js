@@ -110,8 +110,8 @@ export const opens = (layout, hand = "right", menu = "☰") => (HELD.has(layout)
 export const sayRows = (L, hand = "right") => Object.entries(L.say).filter(([k]) => hand !== "bare" || BARE[k]).map(([k, v]) => [namesFor(hand)[k] ?? k, v]);
 
 const KEYED = /^(Key|Digit|Space|Enter|Tab|Escape|Shift|Arrow|Bracket)/;
-/** On the card's own top row already, or your own head's; and a clip records the flat screen, which stands still in VR. */
-const HERE = /^(close what's open|the Menu$|show the controls|camera:|record a clip)/;
+/** On the card's own top row already, or your own head's; a clip records the flat screen, which stands still in VR; and a lock-on is for a view that doesn't aim. */
+const HERE = /^(close what's open|the Menu$|show the controls|camera:|record a clip|lock on)/;
 const MOVES = /^(Key[WASD]|Arrow(Up|Down|Left|Right))$/;
 
 /**

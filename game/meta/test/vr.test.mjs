@@ -48,7 +48,7 @@ test("vr: everything a keyboard or a gamepad does in every mode is on the contro
     for (const [does, inputs] of by) {
       if (inputs.some((k) => /^(Key[WASD]|Arrow)/.test(k))) continue; // (your walking stick)
       if (inputs.every((k) => /^(Touch|Mouse):/.test(k))) continue; // (a button on the screen: you point at it and press)
-      if (/^(close what's open|the Menu$|show the controls|camera:|zoom$|record a clip)/.test(does)) continue; // (the card's own top row, B, your head)
+      if (/^(close what's open|the Menu$|show the controls|camera:|zoom$|record a clip|lock on)/.test(does)) continue; // (the card's own top row, B, your head)
       if (inputs.join() === "Pad:Back") continue; // (a gamepad's aura where the key does it with something else: the card has the key)
       const way = inputs.map((k) => wayIn(k, L)).find(Boolean);
       if (!way && !card.get(does)?.key) lost.push(`${does} [${inputs.join(", ")}]`);
@@ -416,6 +416,15 @@ test("vr: a trigger squeezed round the racket never hides your swing", () => {
   assert.equal(Q(dt, true, false).spent, false);
   const R = createSqueeze();
   assert.deepEqual(R(dt, false, true), { spent: false, hit: true });
+});
+
+test("vr: an arm's swing goes where you look, the trigger's where the hand points, and no layout promises a lock-on", () => {
+  const V = read("js/vr/session.js");
+  assert.match(V, /S\.look = add\.hit != null && !S\.hitWas && L\.arms === "swing" \? 0\.3/);
+  assert.ok(V.indexOf("S.look = add.hit") < V.indexOf("S.hitWas = add.hit != null;"), "seen as the swing begins");
+  assert.match(V, /if \(S\.look > 0\) A\.origin\.copy\(S\.cam\.position\)/);
+  for (const [n, L] of Object.entries(LAYOUTS)) assert.doesNotMatch(JSON.stringify(L.say), /lock/i, n);
+  assert.equal(LAYOUTS.fight.R3, null), assert.equal(LAYOUTS.land.R3, null);
 });
 
 test("a place you leave is let go of, and what was painted once is painted again on new graphics", () => {

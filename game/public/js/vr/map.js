@@ -47,7 +47,8 @@ export function raw(src, held = false, out = zero()) {
 const FACE = { A: 0, B: 1, X: 2, Y: 3, L3: 10, R3: 11 };
 export const LAYOUTS = {
   foot: { ...FACE, RT: 2, RG: 2, LT: 5, LG: 4, rs: "turn", say: { RT: "Use what's in front of you", RG: "Grab", LT: "Nitro", LG: "The other prompt", A: "Jump, twice to fly", B: "Down", X: "Use", Y: "Your objective", L3: "Fight stance", R3: "Use what you hold" } },
-  fight: { ...FACE, aims: true, RT: 7, RG: 2, LT: 6, LG: 4, rs: "turn", arms: "swing", hit: 7, say: { RT: "Swing (or swing your arm)", RG: "Use", LT: "Cast", LG: "Guard", A: "Jump", B: "Roll", X: "Use", Y: "Your objective", L3: "Fight stance", R3: "Lock on" } },
+  // (no lock-on: in VR you always aim, by hand or by eye)
+  fight: { ...FACE, R3: null, aims: true, RT: 7, RG: 2, LT: 6, LG: 4, rs: "turn", arms: "swing", hit: 7, say: { RT: "Swing (or swing your arm)", RG: "Use", LT: "Cast", LG: "Guard", A: "Jump", B: "Roll", X: "Use", Y: "Your objective", L3: "Fight stance" } },
   guns: { ...FACE, aims: true, RT: 7, RG: 2, LT: 6, LG: 4, rs: [14, 15], turn: true, say: { RT: "Shoot where you point", RG: "Pick up, open, get in", LT: "Aim down the sights", LG: "The weapon before", A: "Jump, twice to fly", B: "Down", X: "Use, or reload", Y: "The next weapon", RS: "Turn; up heals, down shields" } },
   // (an arena keeps its hands on the guns: nothing to heal with, so the stick only turns you)
   arena: null,

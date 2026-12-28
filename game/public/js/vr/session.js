@@ -75,6 +75,7 @@ export async function begin(session, { ended = () => {} } = {}) {
     bWas: false,
     bMenu: false, // (this press of B began in a menu)
     bCard: false, // (or on the Actions card)
+    look: 0, // (s left in which an arm's swing goes where you look)
     keyWas: {},
     anyWas: false,
   };
@@ -324,6 +325,8 @@ function tick(t, frame) {
   pinchStick(off);
   const add = S.arms.update(dt, [inBody(main), inBody(off)], VP.arms === "on" ? L.arms : null, { hit: L.hit, line: SEE.page?.line ?? 0, charge: SEE.page?.charge?.() ?? 0 });
   if (add.hit != null && !S.hitWas) pulse(main, 0.35 + add.power * 0.5, 40);
+  // (an arm that swings still points up and back as it's noticed: the blow goes where you look, not where the hand does)
+  S.look = add.hit != null && !S.hitWas && L.arms === "swing" ? 0.3 : Math.max(0, S.look - dt);
   S.hitWas = add.hit != null;
   const as = [main.trigger, main.grip, off.grip]; // (as your hands have them: they're drawn so)
   if (L.arms === "swing" && VP.arms === "on") {
@@ -462,7 +465,12 @@ function hook(eyes) {
   const { cam } = w, set = cam.setView, aim = cam.aim, A = { origin: new THREE.Vector3(), dir: new THREE.Vector3() };
   w.view = eyes ? "first" : "third";
   cam.setView = (m) => set.call(cam, w.view ?? m);
-  cam.aim = () => (SEE.gun ? (A.origin.copy(SEE.gun.o), A.dir.copy(SEE.gun.d), A) : aim.call(cam));
+  cam.aim = () => {
+    if (!SEE.gun) return aim.call(cam);
+    if (S.look > 0) A.origin.copy(S.cam.position), A.dir.set(0, 0, -1).applyQuaternion(S.cam.quaternion);
+    else A.origin.copy(SEE.gun.o), A.dir.copy(SEE.gun.d);
+    return A;
+  };
   S.undo.push(() => ((cam.setView = set), (cam.aim = aim), (cam.state.aimedAt = -1e9), (w.hooked = false), (w.view = null)));
 }
 
