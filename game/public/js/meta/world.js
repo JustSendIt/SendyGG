@@ -861,13 +861,14 @@ async function mount(LAND = null, WORLD = null) {
       // a picture or a clip of the world alone (no HUD), then capture.js's preview: Download, or Post to SendRH.com
       onSave: () => {
         Chip.play("blip");
-        import("../capture.js").then((m) => m.photoOf(eng.canvas, () => eng.render(0)));
+        import("../capture.js").then((m) => m.photoOf(eng.canvas, () => eng.render(0, true)));
       },
-      onRecord: recordClip,
+      onRecord: SEE.on ? null : recordClip,
       onLeave: () => setPhoto(false),
     });
   }
   function recordClip() {
+    if (SEE.on) return toast("Clips are for the flat screen. In VR, take a picture instead 📸"); // (nothing is drawn on the canvas a clip records)
     import("../capture.js").then((m) => m.recordCanvas(eng.canvas));
   }
 
@@ -1553,7 +1554,7 @@ async function mount(LAND = null, WORLD = null) {
     const where = [by, region].filter(Boolean).join(", ") || (LAND?.name ?? WORLD.name);
     let snap = null;
     try {
-      eng.render(0); // (this frame drawn now, so the canvas still holds it)
+      eng.render(0, true); // (this frame drawn now, so the canvas still holds it)
       const c = document.createElement("canvas"), src = eng.canvas, w = 320, hgt = 180, k = Math.max(w / src.width, hgt / src.height);
       c.width = w;
       c.height = hgt;

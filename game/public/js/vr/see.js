@@ -9,7 +9,7 @@ export const SEE = {
   gun: null, // the hand that aims, in the world: { p, q, o, d } (its grip, and its ray)
   held: null, // the gun drawn in it (meta/royale/guns3d.js)
   words: null, // a key as it's written ("E", "Space") → your controllers' own button for it now, or null (vr/words.js)
-  engine: null, // the engine that drew last (meta/engine.js), its shaders' tone in .tone
+  engine: null, // the engine that drew last (meta/engine.js); .film: its light is the cinematic one (engine/cinema.js)
   world: null, // the world on this page (meta/world.js): { api, cam, player, controls, avatar }
   // a game's own page, each part optional:
   //   eyes(on)   its own view from your eyes, asked for and given back
@@ -20,6 +20,13 @@ export const SEE = {
   //   ground()   the height the game is played at (0 unless it says)
   page: null,
 };
+/** A headset with a chip of its own (a Quest, a Pico): its browser says so. */
+export const standalone = () => /OculusBrowser|Quest|Pico|Wolvic/i.test(globalThis.navigator?.userAgent ?? "");
+/**
+ * How much to build: the lighter make for a phone, a tablet and a headset with its own chip. (What a hint says, and which
+ * buttons show, is another question: in VR nothing is touched, so "(pointer: coarse)" is never true there.)
+ */
+export const lightChip = () => standalone() || (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches);
 /** A key as a hint names it: your controllers' button in VR. */
 export const keyed = (label) => SEE.words?.(label) ?? label;
 /** The camera to cull and listen by: your head in VR, else the one given. */

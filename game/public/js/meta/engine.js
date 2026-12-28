@@ -30,7 +30,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { offer } from "../vr/boot.js";
-import { SEE } from "../vr/see.js";
+import { SEE, lightChip } from "../vr/see.js";
 import { LADDER, MAX_PR, createAutoQuality, createPacer, fpsBadge, pixelRatio } from "./perf.js";
 
 // the grade: exposure, tone mapping (TONEMAP, set per engine), a small saturation lift, a vignette
@@ -86,7 +86,7 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(55, 1, 0.25, 2400);
 
-  const coarse = matchMedia("(pointer: coarse)").matches;
+  const coarse = lightChip();
   const NAMED = { ultra: 4, high: 3, medium: 2, low: 1 };
   let pinned = NAMED[quality] ?? null;
   // Auto's detail: a phone or tablet at medium (heat and battery); a small one (under 4 GB or under 4 cores, where the
@@ -174,7 +174,8 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
   const extra = { text: "" };
 
   let nextStep = -1; // the auto lag handler's last verdict, put into effect before the next frame is drawn
-  function render(dt) {
+  /** dt: s since the last one. flat: the canvas's own picture, in VR too (a photo). */
+  function render(dt, flat = false) {
     // (a new look resizes the canvas, and a resize wipes what's drawn: done after a draw, the screen showed a black frame)
     if (nextStep >= 0 && !pinned) {
       step = nextStep;
@@ -183,7 +184,7 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
       applyTier();
     }
     SEE.engine = api;
-    if (SEE.on) {
+    if (SEE.on && !flat) {
       // (in VR the headset's own picture is drawn from this scene, both eyes at once: vr/session.js)
       const step = pacer.end();
       if (step >= 0 && !pinned) nextStep = step;

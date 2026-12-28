@@ -10,8 +10,8 @@ import { readFileSync } from "node:fs";
 const src = readFileSync(new URL("../../public/js/meta/engine.js", import.meta.url), "utf8");
 
 test("engine: a new look from the lag handler is applied before the frame is drawn, never after it", () => {
-  const start = src.indexOf("function render(dt) {");
-  assert.ok(start > 0, "engine.js has render(dt)");
+  const start = src.indexOf("function render(dt, flat = false) {");
+  assert.ok(start > 0, "engine.js has render(dt, flat)");
   const body = src.slice(start, src.indexOf("\n  }\n", start));
   const apply = body.indexOf("applyTier()"), draw = body.indexOf("composer.render(");
   assert.ok(draw > 0, "render draws through the composer");

@@ -218,12 +218,14 @@ export function createRate() {
   };
 }
 
+/** A headset, while it has the picture (vr/session.js): how many it takes a second (0: it doesn't say). */
+export const headset = { on: false, hz: 0 };
 const now = () => globalThis.performance?.now() ?? Date.now();
 /** One per render loop. auto: a createAutoQuality (or null: a level is pinned); pixels(): the drawing buffer's size. */
 export function createPacer({ auto = null, pixels = () => 0 } = {}) {
   const cap = createCapper(), rate = createRate();
   const meter = { fps: 0, n: 0, t: 0, frames: 0 };
-  let lastRaf = 0, lastDraw = 0, t0 = 0, interval = 0, open = false;
+  let lastRaf = 0, lastDraw = 0, t0 = 0, interval = 0, open = false, worn = false;
   globalThis.addEventListener?.("resize", () => rate.reset()); // (a move to another screen)
   return {
     auto,
@@ -231,9 +233,11 @@ export function createPacer({ auto = null, pixels = () => 0 } = {}) {
     meter,
     /** First thing in every animation frame (now: its time stamp, ms): false when the cap skips this one. */
     begin(t) {
+      // (into a headset or out of it: another screen, with a rate and a clock of its own)
+      if (headset.on !== worn) (worn = headset.on), rate.reset(), (lastRaf = lastDraw = 0), this.auto?.reset();
       if (lastRaf) rate.tick(t - lastRaf);
       lastRaf = t;
-      if (!cap.ready(t, PERF.cap)) return false;
+      if (!worn && !cap.ready(t, PERF.cap)) return false; // (a headset sets its own pace)
       interval = lastDraw ? t - lastDraw : 0;
       lastDraw = t;
       t0 = now();
@@ -257,7 +261,8 @@ export function createPacer({ auto = null, pixels = () => 0 } = {}) {
         if (meter.t >= 500) (meter.fps = (1000 * meter.n) / meter.t), (meter.n = meter.t = 0);
       }
       if (!this.auto) return -1;
-      this.auto.budget = Math.max(rate.period, PERF.cap ? 1000 / PERF.cap : 0);
+      // (no headset shows fewer than 60 a second: slower than that is lag, never its rate)
+      this.auto.budget = worn ? (headset.hz > 0 ? 1000 / headset.hz : Math.min(1000 / 60, rate.period)) : Math.max(rate.period, PERF.cap ? 1000 / PERF.cap : 0);
       return this.auto.frame(interval, work);
     },
   };

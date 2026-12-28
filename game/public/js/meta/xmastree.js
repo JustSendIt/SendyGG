@@ -32,6 +32,7 @@ import { rng } from "./layout.js";
 import { PAL, paint, toy } from "./mats.js";
 import { Chip } from "./sounds.js";
 import { smooth, lerp } from "../helpers.js";
+import { lightChip } from "../vr/see.js";
 
 export const FIR = {
   H: 13, // m: the model's own height (each tree is that scaled)
@@ -863,7 +864,7 @@ if (uXmasAny > 0.5) tDisp += xmasPart(aSlot, xmasW, smoothstep(0.35, 0.9, length
 
   // --- giving way: you and the others near you, in the near trees' boughs ------------------------------------------------
   const touchStat = { shakes: 0, puffs: 0, parting: 0 };
-  const phone = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+  const phone = lightChip();
   const others = new Map(); // entity → { x, y, z, vx, vy, vz, id }
   let nextId = 1, busy = -9, fNow = 0, fDt = 0, fReduced = false, fp = null;
   /** Sets tr shaking from direction (dx, dz), strength k (0..1): trees.js's shake, its rustle, and snow knocked off. */

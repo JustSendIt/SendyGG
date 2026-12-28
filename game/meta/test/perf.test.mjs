@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DOUBLE_TAP, doubler } from "../../public/js/meta/doubletap.js";
-import { CAPS, LADDER, PERF, createAutoQuality, createCapper, createRate, pixelRatio, setPerf } from "../../public/js/meta/perf.js";
+import { CAPS, LADDER, PERF, createAutoQuality, createCapper, createPacer, createRate, headset, pixelRatio, setPerf } from "../../public/js/meta/perf.js";
 
 test("double-tap: the second fresh press within 0.3 s, by the presses' own stamps; holds and repeats are one press", () => {
   const tap = doubler();
@@ -196,4 +196,33 @@ test("auto quality: steps down that buy nothing are taken back, and it stays wit
   w.budget = 1000 / 60;
   run(w, 12, 50);
   assert.equal(w.step, LADDER.length - 1);
+});
+
+test("a headset has a rate of its own: Auto holds that one, whatever the screen's was and whatever the cap says", () => {
+  // the picture's own work is nothing here: only how often a frame comes
+  const run = (p, hz, s, from = 0) => {
+    let t = from, moved = -1;
+    for (const end = from + s * 1000; t < end; t += 1000 / hz) if (p.begin(t)) moved = Math.max(moved, p.end());
+    return { t, moved };
+  };
+  const auto = createAutoQuality({ steps: LADDER.length }), p = createPacer({ auto });
+  try {
+    let { t } = run(p, 120, 5); // (a 120 Hz screen)
+    assert.ok(Math.abs(auto.budget - 1000 / 120) < 0.1);
+    Object.assign(headset, { on: true, hz: 72 }), setPerf({ cap: 30 });
+    const vr = run(p, 72, 20, t + 40);
+    assert.ok(Math.abs(auto.budget - 1000 / 72) < 0.1, `held ${auto.budget} ms`);
+    assert.equal(vr.moved, -1, "72 a second is on time: no step down");
+    // one that says nothing, and is slow: that's lag, never its rate
+    headset.hz = 0;
+    const slow = run(p, 36, 6, vr.t + 40);
+    assert.ok(auto.budget <= 1000 / 60 + 0.01);
+    assert.ok(slow.moved > 0, "it steps down");
+    // out again: the screen's own, learned anew
+    Object.assign(headset, { on: false, hz: 0 }), setPerf({ cap: 0 });
+    run(p, 120, 3, vr.t + 9000);
+    assert.ok(Math.abs(auto.budget - 1000 / 120) < 0.1);
+  } finally {
+    Object.assign(headset, { on: false, hz: 0 }), setPerf({ cap: 0 });
+  }
 });

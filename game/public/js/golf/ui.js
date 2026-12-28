@@ -759,6 +759,14 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
     /** A pad's A, or a headset's trigger: Easy's hold and let go, else the meter's presses. */
     padDown: () => (mode === "easy" ? hold() : click()),
     padUp: () => mode === "easy" && letGo(),
+    /** The pad's gone (its battery, out of range) with its button down or its stick pulled: no swing, start again. */
+    padLost() {
+      if (sw?.stick) swipeCancel();
+      if (meter.ph !== "hold") return;
+      meter = { ph: "idle", p: 0, power: 0 };
+      el.swingBtn.textContent = "SWING";
+      labelIdle();
+    },
     clubStep: (d) => onClub(d),
     aimHeld: () => aimTouch,
     news,
@@ -779,7 +787,7 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
       else if (e.key === "d") onSpin();
       else if (e.key === "m") map();
       else if (e.key === "p") onAimPin?.();
-      else if (e.key === "Tab") e.preventDefault(), modal ? closeModal() : card();
+      else if (e.key === "Tab" && !document.querySelector(".vr-card")) e.preventDefault(), modal ? closeModal() : card(); // (on the VR view's card Tab goes from button to button)
     },
     keyUp(e) {
       if ((e.key === " " || e.key === "Enter") && mode !== "pro") letGo();

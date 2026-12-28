@@ -493,7 +493,7 @@ function readControls() {
     if (edge(5) || padFwd(padOn, (pad.timestamp || performance.now()) / 1000)) ctl.nitro = true; // RB, or the stick flicked forward twice
     if (edge(1) && me) backOnRoad(); // B
     padWas = b;
-  }
+  } else padWas = [];
   moveOf(keys, stick, ctl.move);
   ctl.jumpHeld = keys.has("Space") || padHand;
   return ctl;

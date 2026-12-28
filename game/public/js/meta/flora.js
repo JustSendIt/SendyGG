@@ -16,7 +16,7 @@
 // stems bend on an arc by the breeze and the gusts (a little less than the grass) and by the push field,
 // and the head turns with the stem's tip. The anthers and seed discs glow faintly by day and brightly
 // by night (the day/night sky's `night`, when it's up; the old fixed night counts as night).
-import { seeing } from "../vr/see.js";
+import { seeing, lightChip } from "../vr/see.js";
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { reducedMotion } from "../engine/loop.js";
@@ -717,7 +717,7 @@ export function createFlora({ root, layout, avoid, colliders = null, placed = nu
   const nearIds = new Array(7).fill(null), nearD = new Float64Array(7);
   const range = { grass: 75, flowers: 120 };
   const stat = { grass: null, flowers: null, pushers: 0, rings: 0 };
-  const phone = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+  const phone = lightChip();
 
   function ring(x, z, impact, pound) {
     let slot = rings.find((g) => !g.on) ?? rings.reduce((a, b) => (a.age > b.age ? a : b));

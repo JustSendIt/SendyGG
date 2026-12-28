@@ -8,6 +8,7 @@
 // when it has loaded. `photo.m` is the meters the scan covers (it sets the UVs), `tint` multiplies its color (`k`: by how much, red, green and blue, for a scan that is darker than the thing), `detail`
 // keeps the material's own flat colour and takes only the scan's normal and roughness.
 import * as THREE from "three";
+import { lightChip } from "../../vr/see.js";
 
 const PHOTO = {
   concrete: { id: "Concrete034", m: 3 },
@@ -87,7 +88,7 @@ export const TEX = {
 
 // (a photo's size sets the UVs: arena3d.js reads TEX[name].m)
 if (PHOTOS_ON) for (const [k, p] of Object.entries(PHOTO)) if (TEX[k]) TEX[k].m = p.m;
-const PX = matchMedia?.("(pointer: coarse)").matches ? 256 : 512;
+const PX = lightChip() ? 256 : 512;
 function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 const hashName = (n) => [...n].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 const shade = (hex, k) => { const c = new THREE.Color(hex); c.multiplyScalar(k); return `#${c.getHexString()}`; };

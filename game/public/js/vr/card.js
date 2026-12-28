@@ -51,10 +51,13 @@ export function openVr() {
   let free = null;
   // (the game behind it reads the same keys: Enter on a button here is no swing there)
   const mine = (e) => e.key !== "Escape" && e.key !== "Tab" && (e.stopPropagation(), card.contains(e.target) || e.preventDefault());
-  const close = () => (free?.(), removeEventListener("keydown", mine, true), veil.remove());
+  const close = () => (free?.(), above.disconnect(), removeEventListener("keydown", mine, true), veil.remove());
   const card = h("div.vr-acts.vr-card", { role: "dialog", "aria-modal": "true", "aria-label": "VR view" }, h("div.va-top", h("b.vr-title", "🥽 VR view"), h("button.va-x", { type: "button", "data-tip": "Close this card", onclick: () => close() }, "Close")), vrSettings());
   const veil = h("div.vr-veil", { onclick: (e) => e.target === veil && close() }, card);
   document.body.append(veil);
   addEventListener("keydown", mine, true);
+  // (the game puts its results, or a card of its own, over this one: it makes way, never left where nothing can close it)
+  const above = new MutationObserver(() => veil.inert && close());
+  above.observe(veil, { attributes: true, attributeFilter: ["inert"] });
   free = trapFocus(card, { onEscape: close, initial: card.querySelector(".va-x") });
 }

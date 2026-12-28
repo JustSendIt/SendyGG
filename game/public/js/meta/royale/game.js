@@ -5,7 +5,7 @@
 //
 // A match's island is its own: when the lobby starts one on another island than this page's, the page goes there
 // (/royale?seed=…&match=…) and comes back into its seat with the seat's token (kept in this tab: sessionStorage).
-import { SEE } from "../../vr/see.js";
+import { SEE, lightChip } from "../../vr/see.js";
 import * as THREE from "three";
 import { createRoyaleNet } from "./net.js";
 import { createDrop } from "./drop.js";
@@ -42,7 +42,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
   const H = createRoyaleHud({ layer, hud, map });
   const snd = createGunSounds();
   const g3 = createGuns3d({ meta, scene });
-  const slim = matchMedia("(pointer: coarse)").matches || (meta.engine?.tier ?? 3) < 2; // (a phone, or Low and Medium: fewer pieces to the ship, the wing and the chests)
+  const slim = lightChip() || (meta.engine?.tier ?? 3) < 2; // (a phone, or Low and Medium: fewer pieces to the ship, the wing and the chests)
   const loot = createLoot3d({ scene, map, guns3d: g3, low: slim });
   const W = worldOf(map);
   const feel = createFeel({ meta, scene, snd });

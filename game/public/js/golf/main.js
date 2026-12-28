@@ -3,7 +3,7 @@
 // Sendling at the ball with a club and a cap, your caddy (an NPC of your choosing, in a polo, a cap and carrying the bag)
 // walking with you, and the round: every swing goes to the server (game/meta/golf.mjs), which plays it and sends back
 // the ball's path, drawn here as it flew. The lobby, the meter and the HUD are ui.js.
-import { SEE } from "../vr/see.js";
+import { SEE, lightChip } from "../vr/see.js";
 import * as THREE from "three";
 import { buildCourse, BOUNDS, CORRIDOR, CUP, ROW, waterLevel } from "./course.js";
 import { CLUB, playShot, powerFor, reach } from "./physics.js";
@@ -62,7 +62,7 @@ async function apiSure(op, body, tries = 12) {
 const getBoard = (span = "all") => fetch(`/api/rh/meta/golf${Q}${Q ? "&" : "?"}span=${span}`, { credentials: "same-origin" }).then((r) => r.json());
 
 const C = buildCourse();
-const coarse = matchMedia("(pointer: coarse)").matches;
+const coarse = lightChip(); // (how much to build)
 // (the picture is the Universe's own engine: its bloom, its quality steps, its frame pacing; the light, the sky, the
 // shadows and the film's grade over it are engine/cinema.js, the look every core game shares)
 const E = createEngine(document.getElementById("golf"), { quality: new URLSearchParams(location.search).get("quality") }), { canvas, renderer, scene, camera } = E;
@@ -1134,7 +1134,7 @@ function frame(now) {
       if (press(2)) askCaddy(true);
       if (press(9)) ui.card();
       padPrev = pad.buttons.map((b) => b.pressed);
-    }
+    } else if (padPrev.length) ui.padLost(), (padPrev = []), (stickOn = false);
     // (a tap nudges it a fraction of a degree; held, it speeds up to the full turn: fine and fast both)
     aimHeldT = turn || pturn ? aimHeldT + dt : 0;
     const rate = (keys.has("Shift") ? 0.12 : S.ball?.lie === "green" ? 0.18 : 0.5) * (0.15 + 0.85 * Math.min(1, aimHeldT / 0.7));

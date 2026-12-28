@@ -87,7 +87,8 @@ test("capture: reachable from the 3D world (P's bar, R, the Menu) and the 2D map
   assert.match(read("js/meta/controls.js"), /code === "KeyR" && !e\.repeat\) onAction\("record", e\)/);
   const W = read("js/meta/world.js");
   assert.match(W, /case "record":/);
-  assert.match(W, /m\.photoOf\(eng\.canvas, \(\) => eng\.render\(0\)\)/);
+  assert.match(W, /m\.photoOf\(eng\.canvas, \(\) => eng\.render\(0, true\)\)/, "a photo is drawn on the canvas, in VR too");
+  assert.match(read("js/meta/engine.js"), /function render\(dt, flat = false\) \{[\s\S]*?if \(SEE\.on && !flat\) \{/);
   assert.match(W, /m\.recordCanvas\(eng\.canvas\)/);
   assert.match(W, /m\.recording\(\) && m\.stopRecording\(\)/, "a clip of the world ends when the world hides");
   assert.match(read("js/meta/hud3d.js"), /🎥 Record clip \(R\)/);

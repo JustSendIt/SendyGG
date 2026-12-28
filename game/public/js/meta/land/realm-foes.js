@@ -16,10 +16,11 @@ import { startFoes } from "/realm/citadel/monsters.js";
 import { realmCatalogue, realmMonsters, spawnSlots, spawnSpot } from "/realm/areas/foes.js";
 import { makeGlitch, makeSendlingHero } from "/realm/lib/sendy3d.js";
 import { smallCastNoShadow } from "/realm/areas/art.js";
+import { lightChip } from "../../vr/see.js";
 
 const NEAR = 40; // m: a district's monsters stand (on a spot this near you) while you're this near its box
 const FAR = 60; // m: and go (not killed: back when you come near) past this
-const CAP = matchMedia("(pointer: coarse)").matches ? 5 : 7; // at most this many up at once (each is a model of its own)
+const CAP = lightChip() ? 5 : 7; // at most this many up at once (each is a model of its own)
 // the gladiator's kit (world3d/main.js makeMonster): a person, in arena gear
 const GLADIATOR = { skin: 2, hc: 1, hs: "short", equipment: { head: "iron_helm", body: "steel_armor", rhand: "iron_sword", lhand: "inferno_staff", feet: "iron_greaves" } };
 

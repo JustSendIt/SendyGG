@@ -13,11 +13,19 @@ const beat = () => {
   if (inVr) native(beat);
 };
 
+// The browser's clock and the headset's needn't agree, and a game that's handed a time before its last one steps backwards
+// (its camera flung off, for good): whichever of them runs the page, its time only ever goes on.
+let last = 0, skew = 0;
+const told = (t) => {
+  if (t + skew < last) skew = last - t;
+  return (last = t + skew);
+};
+
 const ask = (id, e) => {
   e.nid = native((t) => {
     if (live.get(id) !== e || inVr) return;
     live.delete(id);
-    e.fn(t);
+    e.fn(told(t));
   });
 };
 
@@ -61,7 +69,8 @@ export const frames = {
     if (!beating) (beating = true), native(beat);
   },
   /** One headset frame: everything that was waiting when it began (what those ask for is the next frame's). */
-  run(t) {
+  run(time) {
+    const t = told(time);
     still++;
     for (const id of [...live.keys()]) {
       const e = live.get(id);

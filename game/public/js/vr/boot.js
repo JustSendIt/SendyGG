@@ -1,8 +1,9 @@
 // The way into VR, on every page with a 3D world and the launch pad (js/meta/engine.js and main.js import it). Nothing
-// but this small file loads until the browser says a headset is here (Quest's own browser, or a computer with one plugged
+// but this small file (and the frame queue's) loads until the browser says a headset is here (Quest's own browser, or a computer with one plugged
 // in): then the Enter VR button shows, and the rest (session.js) loads behind it. Settings → VR view says the same with
 // your choices (card.js). Coming from another page of ours in the headset, VR carries on by itself where the browser
 // allows it (Quest: the "sessiongranted" event), else the button says Continue.
+import { installFrames } from "./frames.js";
 import { VP, onPref } from "./prefs.js";
 
 const MODE = "immersive-vr", WAS = "send.vr.on";
@@ -69,7 +70,7 @@ async function enter() {
   try {
     s = await xr().requestSession(MODE, ASK); // (first: the press that asked is only good for a moment)
     kept(true);
-    await queue(); // (VR carried on from the page before may be quicker than look())
+    installFrames(); // (VR carried on from the page before may be quicker than look())
     const m = await ready();
     await m.begin(s, { ended: (left) => (left && kept(false), draw(), say()) });
     return true;
@@ -108,9 +109,6 @@ function draw() {
   btn.textContent = starting ? "🥽 Starting…" : kept() ? "🥽 Continue in VR" : "🥽 Enter VR";
 }
 
-/** The queue the headset's clock takes over (before any game asks for its next frame, where it can be). */
-const queue = async () => (await import("./frames.js")).installFrames();
-
 async function look() {
   let ok = false;
   try {
@@ -120,7 +118,7 @@ async function look() {
   here = ok;
   if (here) {
     // (before any game asks for its next frame: the headset's clock takes them all over)
-    await queue();
+    installFrames();
     vrStyles();
     ready().catch((e) => console.warn("VR didn't load", e));
   }
@@ -134,6 +132,9 @@ export async function offer() {
   wanted = true;
   if (begun) return void draw();
   begun = true;
+  // (VR carried over from the page before: the headset's clock runs this page from its very first frame, or a game that
+  // asked the browser for one just before would wait for it for good)
+  if (kept()) installFrames();
   if (handheld()) real = Boolean((await navigator.userAgentData?.getHighEntropyValues?.(["formFactors"]).catch(() => null))?.formFactors?.includes("XR"));
   if (!xr()) return;
   xr().addEventListener?.("devicechange", look);

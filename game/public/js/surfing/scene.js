@@ -48,6 +48,7 @@ export function buildSpot({ E, light, spot, reduced = false }) {
     water.lit(light, shot.texture, probe, scene.fog);
   }
   mirror();
+  renderer.domElement.addEventListener("webglcontextrestored", mirror); // (new graphics: the picture's gone with the old)
   const again = [1200, 4000].map((ms) => setTimeout(mirror, ms));
   Promise.all([scansIn(), shore.ready]).then(() => again.push(setTimeout(mirror, 200)));
   let owed = 0;

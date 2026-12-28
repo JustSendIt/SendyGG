@@ -20,6 +20,7 @@
 //   trails.drop("p:42");
 import * as THREE from "three";
 import { VIEW } from "../view.js";
+import { lightChip } from "../../vr/see.js";
 
 const N = 3200; // the pool on a computer (a phone's is smaller): a dozen rich trails at a run fit with room to spare
 const TAU = Math.PI * 2;
@@ -1448,7 +1449,7 @@ export const styleFor = (key, week = 1) => STYLES[key] ?? STYLES[BY_WEEK[Math.ma
  * tests in Node).
  */
 export function createTrails(scene, { max, name = "trails", scale = 1, meta = null, phone, atlas: useAtlas = true } = {}) {
-  phone ??= typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+  phone ??= lightChip();
   max ??= phone ? 1800 : N;
   // what is drawn (the instance attributes) ...
   const pos = new Float32Array(max * 3), dir = new Float32Array(max * 3), icol = new Float32Array(max * 4), isz = new Float32Array(max * 4), imd = new Float32Array(max * 2);

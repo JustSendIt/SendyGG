@@ -4,7 +4,7 @@
 // fallen drop (loot3d.js), the objectives in the world and on the minimap (the charge's sites, the flags, the hill, the
 // two flags, the tags), the kits, the scoreboard and the results. The server (meta/arena-match.mjs) decides everything:
 // this page shows it at once and sends where you are and what you do.
-import { SEE } from "../../vr/see.js";
+import { SEE, lightChip } from "../../vr/see.js";
 import * as THREE from "three";
 import { createRoyaleNet } from "./net.js";
 import { createGuns3d } from "./guns3d.js";
@@ -31,7 +31,7 @@ export function createArenaGame({ meta, hud, layer, map }) {
   const H = createRoyaleHud({ layer, hud, map, arena: true });
   const snd = createGunSounds();
   const g3 = createGuns3d({ meta, scene });
-  const loot = createLoot3d({ scene, map, guns3d: g3, low: matchMedia("(pointer: coarse)").matches });
+  const loot = createLoot3d({ scene, map, guns3d: g3, low: lightChip() });
   const W = worldOf(map);
   const feel = createFeel({ meta, scene, snd, mats: map.mats });
   let A = null; // the arena HUD, once a match says its mode

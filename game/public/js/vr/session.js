@@ -8,13 +8,14 @@ import { createActs, modeOf, pressKey } from "./acts.js";
 import { createArms } from "./arms.js";
 import { createDrawer } from "./draw.js";
 import { createFloats } from "./floats.js";
+import { headset } from "../meta/perf.js";
 import { frames } from "./frames.js";
 import { createHands } from "./hands.js";
 import { HELD, LAYOUTS, MODE_LAYOUT, layoutOf, PAGE_LAYOUT, createTurn, emptyPad, padOf, pressed, raw } from "./map.js";
 import { VP, onPref } from "./prefs.js";
 import { createQuiet } from "./quiet.js";
 import { createScreen } from "./screen.js";
-import { SEE } from "./see.js";
+import { SEE, standalone } from "./see.js";
 import { createView } from "./view.js";
 import { createVisor } from "./visor.js";
 import { keyWay, opens, phrase, rowsOf, sayRows } from "./words.js";
@@ -62,6 +63,7 @@ export async function begin(session, { ended = () => {} } = {}) {
     yHeld: 0,
     yTap: 0,
     lobby: null,
+    wait: 0, // since when the page's own 3D is being made ready for the headset (ms; 0: it isn't)
     undo: [],
     wear: { key: "" },
     play: "foot",
@@ -82,7 +84,10 @@ export async function begin(session, { ended = () => {} } = {}) {
   session.addEventListener("selectend", (e) => press(e, false));
   ref.addEventListener?.("reset", () => S?.view.recenter()); // (the headset's own Recenter)
   // (72 pictures a second is plenty and leaves the chip room; it asks for more by itself on a computer)
-  if (session.supportedFrameRates?.includes?.(72) && /Quest|OculusBrowser/i.test(navigator.userAgent)) session.updateTargetFrameRate(72).catch(() => {});
+  const rate = () => S?.session === session && Object.assign(headset, { on: true, hz: session.frameRate || 0 }); // (what Auto quality holds: meta/perf.js)
+  rate();
+  session.addEventListener("frameratechange", rate);
+  if (session.supportedFrameRates?.includes?.(72) && standalone()) session.updateTargetFrameRate(72).then(rate, () => {});
   SEE.on = true;
   SEE.cam = S.cam;
   SEE.words = HANDS.words = words;
@@ -98,11 +103,35 @@ export async function begin(session, { ended = () => {} } = {}) {
   dispatchEvent(new Event("vr:on"));
 }
 
-/** What the headset draws now: the page's own 3D, or a place to stand while there's none. */
+/**
+ * What the headset draws now: the page's own 3D, or a place to stand while there's none, or while there's one that isn't
+ * ready for the headset yet (its shaders: draw.js). One that's ready in a moment is waited for where you are.
+ */
+const SOON = 300; // ms
 function picture() {
-  const E = SEE.engine ?? (S.lobby ??= lobby());
-  if (E) S.drawer.use(E, dark);
-  return E;
+  const s = S, next = () => S === s && picture(), E = SEE.engine;
+  let now = null;
+  if (E && s.drawer.prepared(E, next, dark)) (now = E), (s.wait = 0);
+  else {
+    if (E && !s.wait) (s.wait = performance.now()), setTimeout(next, SOON + 20);
+    // (the last picture stands while the next page's is made; before the first, the headset's own waiting room does)
+    const L = !E || performance.now() - s.wait >= SOON || s.drawer.engine === s.lobby ? (s.lobby ??= lobby()) : null;
+    if (L && s.drawer.prepared(L, next, dark)) now = L;
+  }
+  if (!now || now === s.drawer.engine) return now;
+  try {
+    s.drawer.use(now);
+  } catch (e) {
+    return dark(e), null;
+  }
+  if (now === s.lobby && E) toast("Getting this place ready for your headset", { ms: 4000 });
+  else if (now === E && s.lobby) {
+    // (out of the waiting room for good: its own small 3D goes once the headset has let go of it)
+    const old = s.lobby;
+    (s.lobby = null), (s.lobbyAsked = false);
+    setTimeout(() => old.dispose(), 1000);
+  }
+  return now;
 }
 /** No picture for the headset: out of it, and the page says so. */
 function dark(e) {
@@ -348,7 +377,7 @@ function tick(t, frame) {
   frames.run(t);
   if (S.quiet.step(performance.now())) S.screen.stir();
   const E = picture();
-  if (E) SEE.engine ? view.after(dt, head, eyes, S.visor.blink) : inLobby(dt, head);
+  if (E) E === SEE.engine ? view.after(dt, head, eyes, S.visor.blink) : inLobby(dt, head);
   aimNow(main);
   SEE.held?.position.add(WAS.subVectors(GUN.p, WAS)); // (you moved in the game's frame: your gun with you)
   see();
@@ -454,7 +483,7 @@ function stop() {
   const s = S;
   if (!s) return;
   S = null;
-  SEE.on = false;
+  SEE.on = headset.on = false;
   SEE.cam = SEE.gun = SEE.held = SEE.words = HANDS.words = null;
   SEE.eyes = false;
   SEE.who = -1;

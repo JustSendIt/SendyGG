@@ -1179,7 +1179,7 @@ function readControls(inp) {
     grab ||= b[2];
     if (edge(1)) backOnCourse();
     padWas = b;
-  }
+  } else padWas = []; // (a pad that dropped out holds nothing)
   jumpTap = false;
   inp.steer = clamp(x, -1, 1);
   inp.fwd = clamp(y, -1, 1);

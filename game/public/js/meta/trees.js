@@ -30,6 +30,7 @@ import { hash01, rng } from "./layout.js";
 import { biomeOf } from "./biomes.js";
 import { Chip } from "./sounds.js";
 import { smooth, mix3 as lerp3 } from "../helpers.js";
+import { lightChip } from "../vr/see.js";
 
 const TAU = Math.PI * 2;
 const CELL = 48; // m: one instanced mesh per species per cell
@@ -62,7 +63,7 @@ export function leafAtlas() {
   if (atlas) return atlas;
   const col = document.createElement("canvas"), msk = document.createElement("canvas");
   // (drawn three times as fine as it's laid out, twice on a phone: each leaf keeps its veins and its edge close up)
-  const SS = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches ? 2 : 3, PW = AW * SS, PH = AH * SS;
+  const SS = lightChip() ? 2 : 3, PW = AW * SS, PH = AH * SS;
   col.width = msk.width = PW;
   col.height = msk.height = PH;
   const C = col.getContext("2d", { willReadFrequently: true }), M = msk.getContext("2d", { willReadFrequently: true });
@@ -1147,7 +1148,7 @@ export function createTrees({ root, flora, colliders }) {
     world = w;
     w.trees = api;
   });
-  const phone = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+  const phone = lightChip();
   /** Sets tree t shaking: from direction (dx, dz), strength k (0..1). */
   function shake(t, dx, dz, k, now, mine, dist) {
     const S = SPECIES[t.sp];

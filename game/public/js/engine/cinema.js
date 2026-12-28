@@ -9,6 +9,8 @@
 //   const C = createCinema(E, { mood: "golden", at: [x, z], reach: 40 });   C.update(dt, focus)   C.mood("night")
 import * as THREE from "three";
 import { FullScreenQuad, Pass } from "three/addons/postprocessing/Pass.js";
+import { FILM } from "./film.js";
+import { lightChip } from "../vr/see.js";
 
 const rad = Math.PI / 180;
 /** sun: [bearing°, height°, colour, strength]; sky: zenith, horizon, the glow round the sun; clouds: cover 0 … 1, lit, shade; hemi: [up, down, k]. */
@@ -137,21 +139,12 @@ class ContactPass extends Pass {
 const GRADE = /* glsl */ `
 uniform sampler2D tDiffuse; uniform float uSat, uVignette, uDim, uTime, uGrain; varying vec2 vUv;
 uniform float toneMappingExposure;
-/* the lights rolled off, the darks left alone: a curve with a toe takes the red out of every deep green, and this is a green world */
-vec3 film(vec3 c) {
-  c *= toneMappingExposure;
-  float top = max(c.r, max(c.g, c.b)), knee = 0.72;
-  if (top <= knee) return c;
-  float d = 1.0 - knee, to = 1.0 - d * d / (top + d - knee);
-  return mix(c * to / top, vec3(to), 1.0 - 1.0 / (0.16 * (top - to) + 1.0));
-}
+${FILM}
 void main() {
   vec4 c = clamp(texture2D(tDiffuse, vUv), 0.0, 400.0);
-  c.rgb = film(c.rgb);
+  c.rgb = film(c.rgb, toneMappingExposure);
   float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
-  // warm in the lights, cool in the shades, a little more contrast through the middle
-  c.rgb += (1.0 - l) * (1.0 - l) * vec3(-0.006, 0.0, 0.012) + l * l * vec3(0.014, 0.006, -0.012);
-  c.rgb = mix(c.rgb, c.rgb * c.rgb * (3.0 - 2.0 * c.rgb), 0.2);
+  c.rgb = warmed(c.rgb, l);
   c.rgb = clamp(l + uSat * (c.rgb - l), 0.0, 1.0);
   vec2 q = vUv - 0.5;
   c.rgb *= mix(1.0, smoothstep(0.95, 0.25, length(q * vec2(1.1, 1.0))), uVignette) * uDim;
@@ -161,19 +154,9 @@ void main() {
   gl_FragColor.rgb += (fract((p3.x + p3.y) * p3.z) - 0.5) * uGrain;
 }`;
 
-/** The same grade for VR, where it goes into every shader (vr/draw.js): no vignette and no grain over your eyes. */
-const TONE = `${GRADE.slice(GRADE.indexOf("vec3 film("), GRADE.indexOf("void main()"))}
-vec3 CustomToneMapping( vec3 color ) {
-  vec3 c = film( clamp( color, 0.0, 400.0 ) );
-  float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
-  c += ( 1.0 - l ) * ( 1.0 - l ) * vec3( -0.006, 0.0, 0.012 ) + l * l * vec3( 0.014, 0.006, -0.012 );
-  c = mix( c, c * c * ( 3.0 - 2.0 * c ), 0.2 );
-  return clamp( l + SAT * ( c - l ), 0.0, 1.0 );
-}`;
-
 /** `high`: the sun stands at least this high (°): a small court between tall stands would lie in their shade all day. */
 export function createCinema(E, { mood = "golden", at = [0, 0], reach = 40, turn = 0, high = 0, patch = null } = {}) {
-  const { scene, renderer, camera, composer } = E, coarse = matchMedia("(pointer: coarse)").matches;
+  const { scene, renderer, camera, composer } = E, coarse = lightChip();
   const u = Object.fromEntries(["uSun", "uZenith", "uHorizon", "uGlow", "uLit", "uShade", "uGround"].map((k) => [k, { value: new THREE.Color() }]));
   Object.assign(u, { uSun: { value: new THREE.Vector3() }, uCover: { value: 0 }, uDisc: { value: 1 }, uStars: { value: 0 }, uFall: { value: new THREE.Vector2(-0.03, 0.005) } });
   const dome = skyMesh(u), skyScene = new THREE.Scene();
@@ -196,7 +179,7 @@ export function createCinema(E, { mood = "golden", at = [0, 0], reach = 40, turn
   g.fragmentShader = GRADE;
   Object.assign(E.grade.uniforms, { uTime: { value: 0 }, uGrain: { value: 0.014 } });
   g.uniforms = E.grade.uniforms;
-  E.tone = TONE;
+  E.film = true; // (in VR the same light goes into every shader: vr/draw.js)
   g.needsUpdate = true;
   E.bloom.strength = 0.42;
   E.bloom.threshold = 1.7;
@@ -248,6 +231,8 @@ export function createCinema(E, { mood = "golden", at = [0, 0], reach = 40, turn
     bake();
   }
   setMood(mood, patch);
+  // (the browser gave the page's graphics a new start, as when a headset's on another chip: the sky was painted there once)
+  renderer.domElement.addEventListener("webglcontextrestored", bake);
   const F = new THREE.Vector3(at[0], 0, at[1]), X = new THREE.Vector3(), Y = new THREE.Vector3(), look = new THREE.Vector3();
   return {
     key,
@@ -285,7 +270,7 @@ export function createCinema(E, { mood = "golden", at = [0, 0], reach = 40, turn
       key.target.updateMatrixWorld();
     },
     dispose() {
-      offLook(), offShadow?.();
+      offLook(), offShadow?.(), renderer.domElement.removeEventListener("webglcontextrestored", bake);
       contact.dispose(), cube?.dispose(), env?.dispose(), dome.geometry.dispose(), dome.material.dispose();
       scene.remove(key, key.target, hemi);
       (scene.background = null), (scene.environment = null);

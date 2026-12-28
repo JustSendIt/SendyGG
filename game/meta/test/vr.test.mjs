@@ -7,7 +7,8 @@ import fs from "node:fs";
 import { runInNewContext } from "node:vm";
 import { MODES, resolve } from "../../public/js/meta/bindings.js";
 import { createArms } from "../../public/js/vr/arms.js";
-import { around, createDrawer, finished } from "../../public/js/vr/draw.js";
+import { TONE, around, createDrawer, finished, fit, pieces, toneOf } from "../../public/js/vr/draw.js";
+import { lightChip, standalone } from "../../public/js/vr/see.js";
 import { handheld } from "../../public/js/vr/boot.js";
 import { frames, installFrames } from "../../public/js/vr/frames.js";
 import { LAYOUTS, MODE_LAYOUT, PAGE_LAYOUT, createTurn, emptyPad, layoutOf, padOf, pressed, raw } from "../../public/js/vr/map.js";
@@ -47,7 +48,7 @@ test("vr: everything a keyboard or a gamepad does in every mode is on the contro
     for (const [does, inputs] of by) {
       if (inputs.some((k) => /^(Key[WASD]|Arrow)/.test(k))) continue; // (your walking stick)
       if (inputs.every((k) => /^(Touch|Mouse):/.test(k))) continue; // (a button on the screen: you point at it and press)
-      if (/^(close what's open|the Menu$|show the controls|camera:|zoom$)/.test(does)) continue; // (the card's own top row, B, your head)
+      if (/^(close what's open|the Menu$|show the controls|camera:|zoom$|record a clip)/.test(does)) continue; // (the card's own top row, B, your head)
       if (inputs.join() === "Pad:Back") continue; // (a gamepad's aura where the key does it with something else: the card has the key)
       const way = inputs.map((k) => wayIn(k, L)).find(Boolean);
       if (!way && !card.get(does)?.key) lost.push(`${does} [${inputs.join(", ")}]`);
@@ -225,6 +226,13 @@ test("vr: one frame queue, run by the browser or by the headset", () => {
   assert.equal(native.size, 2, "and the loop goes on in the browser after");
   go(4);
   assert.deepEqual(ran.slice(1), [["loop", 2], ["loop", 3], ...Array(40).fill(["loop", 3.5]), ["loop", 4]]);
+  // the two clocks needn't agree: a game is never handed a time before its last one (its camera would fly off for good)
+  ran.length = 0;
+  frames.start(), frames.run(900), frames.stop();
+  go(20), go(36);
+  frames.start(), frames.run(30), frames.run(41);
+  assert.deepEqual(ran.map(([, t]) => t), [900, 900, 916, 916, 927]);
+  frames.stop();
 });
 
 test("vr: your choices: whatever was stored, a whole valid set", () => {
@@ -284,11 +292,16 @@ test("vr: a headset is given its picture before its first frame: a real one send
   };
   try {
     const gl = new Gl(), drawer = createDrawer(session);
-    drawer.use({ renderer: { getContext: () => gl }, camera: { far: 500 } }, (e) => assert.fail(e));
-    await new Promise((r) => setTimeout(r, 20));
+    await gl.makeXRCompatible();
+    const E = { renderer: { getContext: () => gl, domElement: new EventTarget() }, camera: { far: 2400 } };
+    drawer.use(E);
     frame();
     assert.equal(ran, 1);
     assert.ok(drawer.ready());
+    assert.equal(session.renderState.depthFar, 2400);
+    // its graphics chip lets go of it: it's made ready again, never drawn with what's gone
+    E.renderer.domElement.dispatchEvent(new Event("webglcontextlost"));
+    assert.ok(!drawer.ready() && drawer.engine === null);
     drawer.stop();
   } finally {
     globalThis.XRWebGLLayer = was;
@@ -396,4 +409,66 @@ test("vr: the painter's small print: a card's back, and a mark in the line", () 
   assert.equal(at('"🔒 "'), "🔒 ");
   assert.equal(at('" " attr(data-unit) " ·"'), " ETH ·");
   assert.equal(at("counter(step)"), "");
+});
+
+test("vr: a computer with two graphics chips: the picture's context comes back on the headset's, and is asked again", async () => {
+  class Gl extends EventTarget {
+    asked = 0;
+    lost = false;
+    isContextLost = () => this.lost;
+    async makeXRCompatible() {
+      if (this.asked++) return;
+      this.lost = true;
+      setTimeout(() => ((this.lost = false), this.dispatchEvent(new Event("webglcontextrestored"))), 15);
+      throw new DOMException("The context was lost", "InvalidStateError");
+    }
+  }
+  const g = new Gl();
+  await fit(g, g);
+  assert.deepEqual([g.asked, g.lost], [2, false]);
+  // one that never comes back says so, in its own time
+  const gone = Object.assign(new Gl(), { lost: true });
+  await assert.rejects(fit(gone, gone, 20), /never came back/);
+});
+
+test("vr: one shader for every light: the grade's three numbers go in as one, and come out whole", () => {
+  const E = (light, sat, film) => ({ film, grade: { uniforms: { toneMappingExposure: { value: light }, uSat: { value: sat } } } });
+  for (const [light, sat, film] of [[1.05, 1.05, false], [0.34, 0.9, false], [1.1, 1.12, true], [2.6, 1, true], [7.9, 1.3, false], [1, 0, false]]) {
+    const n = Math.fround(toneOf(E(light, sat, film))), a = Math.abs(n); // (as the shader gets it, and as it reads it)
+    assert.equal(n < 0, film);
+    assert.ok(Math.abs(Math.floor(a) / 1024 - light) < 0.001, `light ${light}`);
+    assert.ok(Math.abs(2 * (a - Math.floor(a)) - sat) < 0.003, `color ${sat}`);
+  }
+  assert.equal(toneOf({}), 1024.5); // (a place with no grade of its own)
+  // three.js's own curves read the light out of it too, never the number as it is
+  assert.equal(TONE.match(/toneMappingExposure/g).length, 4);
+  assert.match(TONE, /NeutralToneMapping\( vec3 color \)[\s\S]*color \*= vrLight\(\)/);
+  assert.match(TONE, /vec3 film\(vec3 c, float light\)/);
+});
+
+test("vr: a scene made ready before you stand in it: one of each kind of thing, hidden ones too", () => {
+  const mat = { uuid: "m" }, geo = (attrs) => ({ attributes: Object.fromEntries(attrs.map((k) => [k, { itemSize: 3 }])), morphAttributes: {} });
+  const mesh = (o = {}) => ({ isMesh: true, type: "Mesh", material: mat, geometry: geo(["position", "normal"]), ...o });
+  const list = [mesh(), mesh({ visible: false }), mesh({ isInstancedMesh: true, instanceColor: null }), mesh({ isInstancedMesh: true, instanceColor: {} }), mesh({ isSkinnedMesh: true }), mesh({ material: { uuid: "n" }, visible: false }), { type: "Group" }];
+  assert.equal(pieces({ traverse: (fn) => list.forEach(fn) }).length, 5);
+});
+
+test("vr: VR carried over from the page before runs the next one from its first frame", () => {
+  // (offered as the page's 3D is made, before it asks for a frame: nothing may wait first)
+  const src = read("js/vr/boot.js"), offer = src.slice(src.indexOf("export async function offer"));
+  assert.ok(offer.indexOf("if (kept()) installFrames();") > 0 && offer.indexOf("if (kept()) installFrames();") < offer.indexOf("await"));
+});
+
+test("vr: a headset with its own chip gets the lighter make of everything, on whichever page VR began", () => {
+  const was = Object.getOwnPropertyDescriptor(globalThis, "navigator"), as = (userAgent) => Object.defineProperty(globalThis, "navigator", { configurable: true, value: { userAgent } });
+  try {
+    as("Mozilla/5.0 (X11; Linux x86_64; Quest 3S) AppleWebKit/537.36 OculusBrowser/40.0 Chrome/138 VR Safari/537.36");
+    assert.ok(standalone() && lightChip());
+    as("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/142 Safari/537.36");
+    assert.ok(!standalone() && !lightChip());
+  } finally {
+    Object.defineProperty(globalThis, "navigator", was);
+  }
+  // (in VR nothing is touched, so what asks "a touch screen?" to choose its detail would build a desktop's world there)
+  for (const f of ["meta/engine", "meta/trees", "meta/flora", "meta/xmasdeco", "meta/xmastree", "engine/cinema", "golf/nature", "meta/sports/venue", "meta/sports/fans", "meta/royale/arena-tex", "meta/royale/arena-install", "meta/social/trails"]) assert.doesNotMatch(read(`js/${f}.js`), /pointer: coarse/, f);
 });

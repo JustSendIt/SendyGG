@@ -12,7 +12,7 @@
 import * as THREE from "three";
 import { NET } from "../../net.js";
 import { bus } from "../bus.js";
-import { SEE } from "../../vr/see.js";
+import { SEE, lightChip } from "../../vr/see.js";
 import { toast } from "../../ui.js";
 import { handOff } from "../../nav.js";
 import { Menu } from "../menu.js";
@@ -44,7 +44,7 @@ export async function install({ meta, hud, layer, sky, lights, spec }) {
   const { scene, camera, player, controls } = meta;
   const P = player.pos;
   const step = (text, pct) => window.SendyLoading?.isOpen && window.SendyLoading.step(text, pct);
-  const phone = matchMedia("(pointer: coarse)").matches;
+  const phone = lightChip();
   for (const href of ["/realm/citadel/ui.css", "/css/meta-realm.css", "/css/colosseum.css"]) css(href);
 
   // --- the stadium ---

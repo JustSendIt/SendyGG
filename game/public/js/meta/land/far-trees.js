@@ -14,6 +14,7 @@ function portraits(renderer, trees) {
   const target = new THREE.WebGLRenderTarget(PX * 4, PX * 2, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 4 });
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, 0, 1, 200), size = {}, was = { t: renderer.getRenderTarget(), c: renderer.getClearColor(new THREE.Color()), a: renderer.getClearAlpha(), auto: renderer.autoClear, sh: renderer.shadowMap.autoUpdate };
   scene.add(new THREE.HemisphereLight("#ffffff", "#7d8288", Math.PI));
+  function paint() {
   trees.sun(new THREE.Vector3(0, 1, 0), new THREE.Color(0, 0, 0), 0);
   const { mat } = trees.materials(0);
   (renderer.shadowMap.autoUpdate = false), (renderer.autoClear = false), renderer.setRenderTarget(target), renderer.setClearColor(0x000000, 0), renderer.clear();
@@ -30,6 +31,9 @@ function portraits(renderer, trees) {
   });
   target.viewport.set(0, 0, PX * 4, PX * 2);
   renderer.setRenderTarget(was.t), renderer.setClearColor(was.c, was.a), (renderer.autoClear = was.auto), (renderer.shadowMap.autoUpdate = was.sh);
+  }
+  paint();
+  renderer.domElement.addEventListener("webglcontextrestored", paint); // (new graphics, as when a headset's on another chip: their pictures are taken again)
   return { target, size };
 }
 

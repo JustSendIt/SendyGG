@@ -17,6 +17,7 @@ import { createHall } from "./hall.js";
 import { createCourtware } from "./courtware.js";
 import { createGoal } from "./goalnet.js";
 import { field as soccerField } from "./rules/soccer.js";
+import { lightChip } from "../../vr/see.js";
 
 const SEAT = 0.68; // m between fans
 const OPEN = { soccer: { canopy: 1, boards: [37.6, 57.2] }, football: { canopy: 1, boards: [33.5, 57.6] }, slugger: { canopy: 0 }, tennis: { canopy: 0, boards: [9.4, 18.4] }, volley: { canopy: 0, boards: [8.4, 12.9] }, putt: { canopy: 0 } };
@@ -519,7 +520,7 @@ function bladesOf(ground, coarse) {
 
 // --- all of it ------------------------------------------------------------------------------------------------------
 export async function createVenue({ stadium, sport, renderer, size = 11, lit = false }) {
-  const { st, g: home, parts } = stadium, coarse = matchMedia("(pointer: coarse)").matches, g = new THREE.Group(), kind = OPEN[sport] ?? {};
+  const { st, g: home, parts } = stadium, coarse = lightChip(), g = new THREE.Group(), kind = OPEN[sport] ?? {};
   g.name = "venue";
   const S = standsOf(st, { coarse });
   g.add(S.g);

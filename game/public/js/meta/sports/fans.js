@@ -6,6 +6,7 @@
 //   const f = await createFans(renderer, spots, colors, { center });   f.mesh;   f.tick(dt, excite)
 import * as THREE from "three";
 import { folkBakeSync, warmFolk } from "../folk.js";
+import { lightChip } from "../../vr/see.js";
 
 const YAWS = 8, POSES = ["stand", "wave", "cheer"], SPAN = 2.16, LOW = -0.06;
 let atlas = null;
@@ -14,7 +15,7 @@ let atlas = null;
 async function photograph(renderer) {
   if (atlas) return atlas;
   if (!(await warmFolk())) return null;
-  const cell = matchMedia("(pointer: coarse)").matches ? 96 : 144, W = cell * YAWS, H = cell * POSES.length;
+  const cell = lightChip() ? 96 : 144, W = cell * YAWS, H = cell * POSES.length;
   const rt = () => new THREE.WebGLRenderTarget(W, H, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 4 });
   const made = rt(), facing = rt(), cam = new THREE.OrthographicCamera(-SPAN / 2, SPAN / 2, LOW + SPAN, LOW, 0.1, 10), scene = new THREE.Scene();
   const mat = (frag) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, toneMapped: false, vertexShader: "attribute float aSlot; attribute vec3 color; varying float vS; varying vec3 vC, vN; void main() { vS = aSlot; vC = color; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: `varying float vS; varying vec3 vC, vN; void main() { ${frag} }` });
@@ -77,6 +78,12 @@ export async function createFans(renderer, spots, colors, { scale = 0.62 } = {})
   g.instanceCount = n;
   g.boundingSphere = box.expandByScalar(2).getBoundingSphere(new THREE.Sphere());
   const U = { uMade: { value: tex.made }, uFacing: { value: tex.facing }, uT: { value: 0 }, uExcite: { value: 0 }, uWave: { value: -9 } };
+  // (new graphics, as when a headset's on another chip: their pictures are taken again)
+  renderer.domElement.addEventListener("webglcontextrestored", async () => {
+    if (atlas === tex) atlas = null;
+    const t = await photograph(renderer);
+    if (t) (U.uMade.value = t.made), (U.uFacing.value = t.facing);
+  });
   const m = new THREE.MeshStandardMaterial({ roughness: 0.6, alphaToCoverage: true });
   m.name = "Fans";
   m.onBeforeCompile = (sh) => {

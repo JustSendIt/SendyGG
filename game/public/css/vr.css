@@ -8,8 +8,10 @@
 body:has(> .title-screen) > .vr-enter { left: calc(env(safe-area-inset-left, 0px) + 76px); top: calc(env(safe-area-inset-top, 0px) + 16px); }
 /* (golf: under its tools, clear of the hole and the wind) */
 body:has(.gf-hole:not([hidden])) > .vr-enter { left: 50%; top: calc(env(safe-area-inset-top, 0px) + 66px); transform: translateX(-50%); }
+/* (and what golf says goes under it) */
+body:has(> .vr-enter) .gf-toast { top: calc(max(12px, env(safe-area-inset-top)) + 116px); }
 /* (never over an open Menu, a card or somebody talking) */
-body:has(:is(.meta-menu, .meta-sheet, .sheet, .dlg, .pm-panel).open, > .modal, > .vr-veil, .gf-modal) .vr-enter, html.ui-off .vr-enter { display: none; }
+body:has(:is(.meta-menu, .meta-sheet, .sheet, .dlg).open, .pm-panel:not([hidden]), > .modal, > .vr-veil, .gf-modal) .vr-enter, html.ui-off .vr-enter { display: none; }
 .vr-enter:hover { background: #d8ff2e; }
 .vr-enter:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
 .vr-enter:disabled { opacity: 0.75; cursor: default; }

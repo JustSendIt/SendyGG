@@ -4,10 +4,11 @@ import { createArena3d } from "./arena3d.js";
 import { createArenaLight } from "./arena-light.js";
 import { createArenaGame } from "./arena-game.js";
 import { Menu } from "../menu.js";
+import { lightChip } from "../../vr/see.js";
 
 export async function install({ meta, spec, hud, layer, lights, sky }) {
   const { scene } = meta;
-  const phone = matchMedia("(pointer: coarse)").matches;
+  const phone = lightChip();
   const { map } = spec;
   const light = createArenaLight({ meta, lights, sky, map, phone });
   const arena = createArena3d({ scene, map, phone, tier: meta.engine?.tier ?? 3, light });

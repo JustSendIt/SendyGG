@@ -24,6 +24,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { rng } from "./layout.js";
 import { POST_TOP, RAIL } from "./palace-rail.js";
 import { VIEW } from "./view.js";
+import { lightChip } from "../vr/see.js";
 
 const D2R = Math.PI / 180;
 export const DECO = {
@@ -556,7 +557,7 @@ function wornMaterial(U) {
 
 /** Everything above, in the world: built once (xmas.js buildDecor), under `parent` (the decorations' one switch). */
 export function createDeco({ meta, parent, dress = null }) {
-  const phone = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+  const phone = lightChip();
   const low = phone || (meta.engine?.tier ?? 3) <= 1;
   const U = { uDecoT: { value: 0 }, uDecoNight: { value: 0 } };
   const group = new THREE.Group();

@@ -33,6 +33,9 @@
   const HEADSET = (window.HEADSET = {
     still: true,
     bare: false, // (true: no controllers, your own two hands)
+    hz: 72, // how many pictures a second it says it takes (0: it doesn't say)
+    chips: 1, // (2: the headset's on another graphics chip, so a picture's context is lost and given back as it's made ready)
+    back: 600, // (ms until it's given back)
     head: { pos: [0, 1.6, 0], yaw: 0, pitch: 0, roll: 0 },
     left: hand(-1),
     right: hand(1),
@@ -140,6 +143,9 @@
     inputSources = [source("left"), source("right")];
     renderState = { baseLayer: null, depthNear: 0.1, depthFar: 1000 };
     visibilityState = "visible";
+    get frameRate() {
+      return HEADSET.hz || undefined;
+    }
     #next = null;
     #calls = new Map();
     #n = 0;
@@ -220,7 +226,15 @@
   const on = xr.addEventListener.bind(xr);
   xr.addEventListener = (type, fn) => (on(type, fn), type === "sessiongranted" && sessionStorage.getItem("send.vr.on") === "1" && setTimeout(() => xr.dispatchEvent(new Event(type)), 30));
   Object.defineProperty(Navigator.prototype, "xr", { configurable: true, get: () => xr });
+  const swapped = new WeakSet();
   WebGL2RenderingContext.prototype.makeXRCompatible = async function () {
+    if (HEADSET.chips > 1 && !swapped.has(this)) {
+      swapped.add(this);
+      const x = this.getExtension("WEBGL_lose_context");
+      x.loseContext();
+      setTimeout(() => x.restoreContext(), HEADSET.back);
+      throw new DOMException("The context was lost", "InvalidStateError");
+    }
     READY.add(this);
   };
 })();

@@ -9,6 +9,7 @@ import { createTrees, SPECIES, speciesFor } from "../meta/trees.js";
 import { createWind } from "../meta/wind.js";
 import { tuft, tuftMaterial } from "../engine/tufts.js";
 import { BOUNDS } from "./course.js";
+import { lightChip } from "../vr/see.js";
 
 export function createNature({ scene, C }) {
   const wind = createWind({ x0: BOUNDS.x0, z0: BOUNDS.z0, x1: BOUNDS.x1, z1: BOUNDS.z1 });
@@ -43,7 +44,7 @@ export function createNature({ scene, C }) {
   trees.finish();
 
   // --- grass: the islands' blades in the rough round the ball, every blade bending in the wind -----------------------
-  const coarse = matchMedia("(pointer: coarse)").matches, blades = tuft(coarse ? 9 : 15);
+  const coarse = lightChip(), blades = tuft(coarse ? 9 : 15);
   const grassMat = tuftMaterial(shared);
   const CAP = coarse ? 7000 : 17000, aRoot = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3), aTip = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3);
   blades.setAttribute("aRoot", aRoot);
