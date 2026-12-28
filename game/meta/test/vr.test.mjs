@@ -418,6 +418,13 @@ test("vr: a trigger squeezed round the racket never hides your swing", () => {
   assert.deepEqual(R(dt, false, true), { spent: false, hit: true });
 });
 
+test("vr: a gun held with both hands never opens the card, and the B that closes a menu is no B in the game", () => {
+  const V = read("js/vr/session.js");
+  assert.match(V, /near \|\| \(\(!aiming \|\| main\.hand\) && along/), assert.match(V, /wrist\(main, off, aiming\);/);
+  const took = V.indexOf('if (S.bMenu && name !== "menu") main.b = false;');
+  assert.ok(took > 0 && took < V.indexOf("padOf(S.pad, L, main, off, add, t);"), "before the game's pad is filled");
+});
+
 test("vr: golf: a hand that closes round the club keeps it, a squeeze let go changes it", () => {
   const dt = 1 / 72, run = (grip, trigger) => {
     const T = createTap();

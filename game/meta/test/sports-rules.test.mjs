@@ -149,6 +149,24 @@ test("hoops: past the arc is three, the shot clock runs out to a turnover, a sho
   assert.ok(U.score[0] - before <= 2);
 });
 
+test("tennis: holding a serve past full pace never makes it worse", () => {
+  const R = RULES.tennis, faults = (hold) => {
+    let n = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const S = R.create({ size: 1, level: "pro", sides: [[{ key: "a", name: "Ada" }], []], seed });
+      let ev = [];
+      for (let k = 0; k < 400 && !ev.some((e) => e.e === "serve"); k++) ev = R.step(S, { a: { x: 0, z: 0, k: k * TICK < hold ? A : 0 } }, TICK);
+      for (let k = 0; k < 60 && S.ph === "rally" && !S.rally?.bounces && !ev.some((e) => e.e === "fault"); k++) ev = R.step(S, { a: { x: 0, z: 0, k: 0 } }, TICK);
+      if (ev.some((e) => e.e === "fault")) n++;
+    }
+    return n / 200;
+  };
+  const [soft, full, long, longer] = [0.6, 0.95, 2, 4].map(faults);
+  assert.ok(soft < 0.03, `${soft}`);
+  assert.ok(full > 0.02 && full < 0.25, `full pace is a small risk: ${full}`);
+  assert.ok(Math.abs(long - full) < 0.08 && Math.abs(longer - full) < 0.08, `held 2 s: ${long}, 4 s: ${longer}`);
+});
+
 test("tennis: a serve off the tape into the box is a let; two faults lose the point; the court is the real one", () => {
   assert.equal(TENNIS.L, 23.77);
   assert.equal(TENNIS.single * 2, 8.23);

@@ -73,6 +73,8 @@ export async function begin(session, { ended = () => {} } = {}) {
     taught: "",
     howT: 0,
     bWas: false,
+    bMenu: false, // (this press of B began in a menu)
+    bCard: false, // (or on the Actions card)
     keyWas: {},
     anyWas: false,
   };
@@ -250,7 +252,7 @@ const TIP = { guns: "Your hand is the gun: it shoots where you point it.", arena
 function teach(name) {
   if (S.age < 2 || S.taught === name || S.screen.menu || !SEE.world || document.querySelector(".bc-how, .bc-lu")) return;
   S.taught = name;
-  firstTime(`world.${name}`, { named: true, title: naming() === "bare" ? "🥽 Your hands" : "🥽 Your controllers", rows: [...sayRows(layoutOf(name, VP), naming()).slice(0, 9), [opens(name, naming()), "Everything else"]], note: `${TIP[name] ?? (VP.arms === "on" ? ARMS_TIP[name] ?? "" : "")} The ☰ is on your other wrist.`.trim() });
+  firstTime(`world.${name}`, { named: true, title: naming() === "bare" ? "🥽 Your hands" : "🥽 Your controllers", rows: [...sayRows(layoutOf(name, VP), naming()).slice(0, 9), [opens(name, naming()), "Everything else"]], note: `${TIP[name] ?? (VP.arms === "on" ? ARMS_TIP[name] ?? "" : "")} ${LAYOUTS[name]?.aims && naming() !== "bare" ? "Touch the ☰ on your other wrist." : "The ☰ is on your other wrist."}`.trim() });
 }
 
 /** Any key at all puts a how-to card away. */
@@ -273,14 +275,17 @@ function inBody(h) {
   return { on: h.on, p: [V.x, V.y, V.z], trigger: h.trigger, grip: h.grip, ui: h.ui };
 }
 
-/** The ☰ on the other hand's wrist: touched, or pointed at (main.worn), and pressed. A trigger held in the game goes by it. */
-function wrist(main, off) {
+/**
+ * The ☰ on the other hand's wrist: touched, or pointed at (main.worn), and pressed. A trigger held in the game goes by it.
+ * aiming: a gun held with both hands points right at that wrist, so then a controller has to touch it.
+ */
+function wrist(main, off, aiming) {
   const b = S.hands.wrist(off.side, off.on), was = S.wristWas, now = (S.wristWas = pressed(main.trigger, was) || main.a);
   main.worn = off.worn = false;
   if (!b || !main.on) return false;
   // (a bare hand's place is its palm: its fingertips count too)
   const near = b.distanceTo(main.p) < REACH || (main.hand && b.distanceTo(main.aim.o) < REACH * 1.4), to = V.copy(b).sub(main.aim.o), along = to.dot(main.aim.d), miss = to.addScaledVector(main.aim.d, -along).length();
-  const over = near || (along > 0.05 && along < 1.2 && miss < 0.035), on = over && !(main.game && was);
+  const over = near || ((!aiming || main.hand) && along > 0.05 && along < 1.2 && miss < 0.035), on = over && !(main.game && was);
   S.hands.lit(on);
   if (!on) return false;
   (main.worn = true), (main.reach = Math.max(0.05, along));
@@ -311,7 +316,7 @@ function tick(t, frame) {
   if (name !== "menu") teach(name);
   // what you point at: the page in front of you, the wrist's button
   S.screen.canvas = SEE.engine?.canvas ?? null;
-  const open = wrist(main, off);
+  const open = wrist(main, off, aiming);
   S.screen.update(dt, head, [main, off], { aiming, ms: S.age < 2 ? 5 : 2.2, pulse });
   if (main.worn) main.a = false; // (it's the ☰'s press, no jump)
   if (open) pulse(main, 0.6), S.acts.toggle(S.mode, S.play, naming());
@@ -334,7 +339,11 @@ function tick(t, frame) {
     add.x = Math.max(-1, Math.min(1, add.x + Math.sign(tip) * Math.min(1, k)));
   }
   // (one controller alone has no wrist to point at: its own top button, held, opens the card)
-  const lone = main.on && !main.hand && !off.on, top = lone ? main : off, b = main.b, y = top.b;
+  // (and the B that closed a menu is no B in the game: not before it's let go and pressed again)
+  const b = main.b;
+  S.bMenu = b && (S.bMenu || name === "menu"), S.bCard = b && (S.bCard || S.acts.isOpen);
+  if (S.bMenu && name !== "menu") main.b = false;
+  const lone = main.on && !main.hand && !off.on, top = lone ? main : off, y = top.b;
   if (lone && name === "menu") S.yHeld = S.yTap = 0; // (there it's the way back)
   else if (lone || !HELD.has(MODE_LAYOUT[S.mode])) { // (else Y is held there: the grab, the rest)
     // Y held opens the Actions card; a tap is the game's own Y, given as you let go
@@ -355,7 +364,7 @@ function tick(t, frame) {
   [main.trigger, main.grip, off.grip] = as;
   // (out of a menu with B, wherever you point: a card closes as Escape closes it; the launch pad has a back of its own)
   if (name === "menu" && b) {
-    if (!SEE.engine && !S.acts.isOpen) (S.pad.buttons[1].pressed = true), (S.pad.buttons[1].value = 1);
+    if (!SEE.engine && !S.bCard) (S.pad.buttons[1].pressed = true), (S.pad.buttons[1].value = 1);
     else if (!S.bWas) S.acts.isOpen ? S.acts.close() : pressKey("Escape", { to: document.activeElement ?? document.body });
   }
   S.bWas = b;

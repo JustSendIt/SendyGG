@@ -119,7 +119,8 @@ function serve(S, a, power, aimX) {
   const boxSide = -Math.sign(a.x || 1);
   const along = clamp(0.55 + aimX * boxSide * 0.4, 0.12, 0.92);
   let tx = boxSide * along * COURT.single, tz = f * (COURT.service - 0.9 - S.rnd() * 1.2);
-  const err = a.human ? 0.03 + Math.max(0, power - 0.85) * 0.5 : lv.aim * (S.fault ? 0.6 : 1);
+  // (past full pace holding on adds no speed, so it costs no more either)
+  const err = a.human ? 0.03 + Math.max(0, Math.min(power, 1.1) - 0.85) * 0.5 : lv.aim * (S.fault ? 0.6 : 1);
   tx += gauss(S.rnd) * err * 5;
   tz += gauss(S.rnd) * err * 4;
   Object.assign(S.ball, { x: a.x, y: 2.75, z: a.z + f * 0.3 });
