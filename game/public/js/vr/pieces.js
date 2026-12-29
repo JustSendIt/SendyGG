@@ -13,14 +13,14 @@ export const NOT_HERE = [
  *  that's all around you (what they say is felt in your hands, and seen at the rim of your view: visor.js). */
 export const VEILS = [".ry-hurt", ".cb-hurt", ".ry-outside", ".cb-slow", ".meta-under", ".quirk-flash", ".meta-flash", ".meta-speed", ".rc-lines", ".sf-fade", ".ry-hitx", ".party-cue", ".sp-find"];
 /** Pinned to somebody or something: each a small sheet right there in the world (floats.js). */
-export const PINNED = [".meta-labels > *", ".sp-plates > .meta-label", ".cb-float", ".fun-float", ".gf-tag:not(.edge)", ".sp-shot:not(.in-hand)", ".ry-name.on", ".sky-cue.on:not(.edge)", ".cit-way", ".meta-prompt.on"];
+export const PINNED = [".meta-labels > *", ".sp-plates > .meta-label", ".cb-float", ".fun-float", ".gf-tag:not(.edge)", ".sp-shot:not(.in-hand)", ".ry-name.on", ".sky-cue.on:not(.edge)", ".cit-way", ".meta-prompt.on", ".sea-tag"];
 
 /** Said in a moment and gone: each stands where you looked as it came, for a few seconds, wherever you turn meanwhile. */
 export const SIGNS = [
   ".sp-pop", ".sp-call", ".cel-pop", ".bc-call", ".bc-replay", ".gf-news", ".gf-toast", ".rc-toast", ".rc-count", ".sk-flash",
   ".sf-count", ".sf-pops", ".sf-wave", ".cl-count", ".cl-pops", ".cl-warn", ".cl-gust", ".ry-hint", ".ar-banner", ".cir-lights",
   ".cir-go", ".cir-pop", ".cir-count", ".fun-say", ".fun-banner", ".pk-pop", ".pk-hint", ".ski-pop", ".ski-count", ".sky-count",
-  ".meta-banner", ".co-banner", ".meta-surf-flash", ".quirk-pop",
+  ".meta-banner", ".co-banner", ".meta-surf-flash", ".quirk-pop", ".sea-chip",
 ];
 /** A card of any kind (a conversation put away to its small button is none). */
 export const CARD = "[role=dialog]:not(.dlg-min)";
@@ -37,7 +37,7 @@ export const TOLD = [".toast", ".gf-caddy-say", ".sky-feed.on", ".meta-chat-line
 export const WATCH = [
   [".sp-board", ".sp-shotclock"], [".gf-hole", ".gf-dist"], [".rc-top", ".rc-speed"], [".sf-top"], [".cl-top", ".cl-arms"],
   [".ar-score", ".ry-vitals"], [".ry-top", ".ry-vitals"], [".cb-vitals"], [".cir-lap", ".cir-race", ".cir-dash"], [".ski-run", ".ski-heat"],
-  [".meta-breath", ".pk-panel"], [".meta-surf"], [".meta-minimap-wrap"],
+  [".meta-breath", ".pk-panel"], [".meta-surf"], [".sea-chart", ".sea-gauge"], [".meta-minimap-wrap"],
 ];
 /** Beside the hand that plays: what it holds, and how hard. */
 export const AT_HAND = [".ry-slot.cur", ".ry-using", ".sp-gauge", ".sp-shot.in-hand"];

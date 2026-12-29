@@ -16,15 +16,15 @@ import { hears } from "./thin.js";
 // Both grades are in every shader, the world's (meta/engine.js) and the cinematic games' (engine/film.js), and which one
 // it is, how light and how strong the color, go in with each picture: a place with a light of its own (the Colosseum, an
 // arena) or a new hour changes the numbers, never the shader. three.js gives every shader one number for that, its
-// exposure, so the three share it: the whole part is the light in 1024ths, the fraction half the color's strength, and
-// below zero it's film.
+// exposure, so they share it: the whole part is the light in 1024ths, the fraction half the color's strength, below zero
+// it's film, and 8192 more is a picture with no curve at all (the realm's sea: its colors are what you see).
 const PARS = THREE.ShaderChunk.tonemapping_pars_fragment, STUB = "vec3 CustomToneMapping( vec3 color ) { return color; }", OWN = "uniform float toneMappingExposure;";
 export const TONE = `${OWN}
-float vrLight() { return floor( abs( toneMappingExposure ) ) / 1024.0; }
+float vrLight() { return mod( floor( abs( toneMappingExposure ) ), 8192.0 ) / 1024.0; }
 ${PARS.slice(PARS.indexOf(OWN) + OWN.length).replaceAll("toneMappingExposure", "vrLight()").replace(STUB, `${FILM}
 vec3 CustomToneMapping( vec3 color ) {
   bool f = toneMappingExposure < 0.0;
-  vec3 c = f ? film( clamp( color, 0.0, 400.0 ), vrLight() ) : NeutralToneMapping( color );
+  vec3 c = f ? film( clamp( color, 0.0, 400.0 ), vrLight() ) : toneMappingExposure < 8192.0 ? NeutralToneMapping( color ) : clamp( color * vrLight(), 0.0, 1.0 );
   float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
   if ( f ) c = warmed( c, l );
   return clamp( l + 2.0 * fract( abs( toneMappingExposure ) ) * ( c - l ), 0.0, 1.0 );
@@ -33,7 +33,7 @@ const HEAD = PARS.slice(0, PARS.indexOf(OWN));
 /** The one number: an engine's light, its color and its curve as they are now. */
 export function toneOf(E) {
   const u = E.grade?.uniforms, light = Math.max(0, Math.min(8191, Math.round((u?.toneMappingExposure?.value ?? 1) * 1024))), sat = Math.max(0, Math.min(1.998, u?.uSat?.value ?? 1));
-  return (E.film ? -1 : 1) * (light + sat / 2);
+  return (E.film ? -1 : 1) * (light + sat / 2) + (E.plain ? 8192 : 0);
 }
 
 // The haze. On the page it's in the light itself, with the grade over it all; three.js's own materials mix it in last, over
@@ -67,16 +67,18 @@ function lays(m) {
 }
 /** A plain backdrop has no shader for the curve to go in, so its color takes it here: what the haze in front of it fades to, to the letter. */
 export function curved(color, tone, out = new THREE.Color()) {
-  const film = tone < 0, light = Math.floor(Math.abs(tone)) / 1024, sat = 2 * (Math.abs(tone) % 1), mix = (a, b, k) => a + (b - a) * k;
+  const film = tone < 0, plain = tone >= 8192, light = (Math.floor(Math.abs(tone)) % 8192) / 1024, sat = 2 * (Math.abs(tone) % 1), mix = (a, b, k) => a + (b - a) * k;
   let c = [color.r, color.g, color.b].map((v) => v * light);
+  if (plain) return (c = c.map((v) => Math.min(1, v))), lit(out, c, sat);
   // (both curves roll the lights off the same way; three.js's own takes a little off the darks first, the film's colors them)
   const low = Math.min(...c), foot = film ? 0 : low < 0.08 ? low - 6.25 * low * low : 0.04, top = Math.max(...c) - foot, knee = film ? 0.72 : 0.76, d = 1 - knee;
   const to = top > knee ? 1 - (d * d) / (top + d - knee) : top, pale = 1 - 1 / ((film ? 0.16 : 0.15) * (top - to) + 1);
   c = c.map((v) => mix((v - foot) * (top ? to / top : 1), to, pale));
-  const l = c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722;
+  const l = luma(c);
   if (film) c = c.map((v, i) => ((v += (1 - l) ** 2 * [-0.006, 0, 0.012][i] + l * l * [0.014, 0.006, -0.012][i]), mix(v, v * v * (3 - 2 * v), 0.2)));
-  return out.setRGB(...c.map((v) => Math.max(0, Math.min(1, l + sat * (v - l)))));
+  return lit(out, c, sat, l);
 }
+const luma = (c) => c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722, lit = (out, c, sat, l = luma(c)) => out.setRGB(...c.map((v) => Math.max(0, Math.min(1, l + sat * (v - l)))));
 
 // A shader written for the composer ends in plain light; drawn straight to the headset it needs the last lines every
 // built-in material has. Added as it compiles, and only for what's compiled while the headset's picture is drawn. Its haze

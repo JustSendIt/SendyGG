@@ -90,6 +90,10 @@ export const LAYOUTS = {
     byBody: { body: "Lean to carve, back to brake. Crouch to tuck, spring up to jump. Push with your poles", LS: "Carve, if you'd rather" } },
   wave: { ...FACE, RT: 7, RG: 5, LT: 6, LG: 5, rs: "turn", lean: true, say: { RT: "Paddle, then pump", LT: "Stall", A: "Stand up, and launch", RG: "Grab the rail", LG: "Grab the rail", B: "Let this wave go", LS: "Carve" },
     byBody: { body: "Spring up to stand and to launch. Lean to carve, bob to pump, lean back to stall", LS: "Carve, if you'd rather" } },
+  // (the realm's sea, at the helm)
+  sail: { A: 0, B: 5, X: 0, Y: null, L3: null, R3: null, RT: 7, RG: 5, LT: 6, LG: 5, rs: "turn", say: { RT: "More sail", LT: "Less sail", RG: "A gust: hold it", LG: "A gust: hold it", A: "Dock, or take the treasure", B: "A gust: hold it", LS: "Steer" },
+    // (your grips hold the wheel and the halyards)
+    handPads: { RT: null, LT: null, RG: null, LG: null }, byHand: { arm: "Squeeze the wheel, turn it. Haul a green band down: more sail", B: "A gust: hold it", A: "Dock, or take the treasure", LS: "Steer, if you'd rather" } },
   menu: { A: null, B: null, X: null, Y: null, L3: null, R3: null, RT: null, RG: null, LT: null, LG: null, rs: "turn", up: true, say: { RT: "Press what you point at", B: "Back", LS: "Scroll" } },
 };
 // (byHand: what a sport your own arms play is told as, from your own eyes: sports/hands.js)
@@ -132,6 +136,7 @@ export const PAGE_LAYOUT = {
   golf: "golf", racing: "race", skiing: "snow", surfing: "wave", climbing: "wall", tournaments: "menu",
   tennis: "racket", baseball: "plate", volleyball: "net", soccer: "pitch", bowling: "bowl", minigolf: "putt", putting: "putt",
   basketball: "court", football: "gridiron", hockey: "ice",
+  kingdomsea: "sail",
 };
 /** The Universe's modes (meta/bindings.js ids) → their layout. */
 export const MODE_LAYOUT = {

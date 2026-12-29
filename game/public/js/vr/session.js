@@ -216,7 +216,7 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
   S.drawer.wears([S.view.rig, S.hands.mark, S.floats.root]);
   // (a gun and a blow are your main hand's, whichever pressed last)
   SEE.feel = (name, o, page) => S?.feel.heard(name, o, /^(gun|fight):/.test(name) ? SEE.by ?? VP.hand : S.did ?? VP.hand, undefined, page ? PAGE : SOUND);
-  SEE.hum = (name, k, main) => S && S.layout !== "menu" && S.feel.hum(name, k, main ? VP.hand : null); // (an engine that idles behind a menu isn't in your hands)
+  SEE.hum = (name, k, main) => S && S.layout !== "menu" && S.feel.hum(name, k, main === true ? VP.hand : main || null); // (an engine that idles behind a menu isn't in your hands)
   S.pad.vibrationActuator = { type: "dual-rumble", playEffect: (_, o = {}) => (rumble(o), Promise.resolve("complete")), reset: () => Promise.resolve("complete") };
   S.screen.keys.system = Boolean(session.isSystemKeyboardSupported);
   take();

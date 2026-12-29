@@ -44,7 +44,7 @@ export const SEE = {
   page: null,
   // what your hands feel (vr/feel.js; null: you're not in VR). feel(name, opts, page): a sound of the game's own, by its name and
   // with what it's played with, whether anybody hears it or not (page: one of sfx.js's); hum(name, k, main): what runs on, said every
-  // frame: an engine, an edge in the snow, a rail under a board (main: in your main hand alone: a swing you wind up)
+  // frame: an engine, an edge in the snow, a rail under a board (main: in your main hand alone: a swing you wind up; or "left", "right": the hand it runs through)
   feel: null,
   hum: null,
 };

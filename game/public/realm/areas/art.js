@@ -20,9 +20,10 @@ import { cluster } from '/js/meta/lod.js';
 import { lightChip } from '/js/vr/see.js';
 import { bakedNature, bakedPlant } from '/js/meta/nature.js';
 import { CRYSTAL, GILT, LIME, RUG, dressWall, finishOf, pendant, shade } from '/js/meta/land/house-shell.js';
-import { T, hash, distSeg } from './data.js';
-import { vnoise } from './grid.js';
-import { wrapAngle, mix3 as mix, damp } from '../../js/helpers.js';
+import { T, hash } from './data.js';
+import { S, groundOf } from './ground.js';
+import { paintGround } from './ground-paint.js';
+import { wrapAngle, damp } from '../../js/helpers.js';
 
 const rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -43,9 +44,8 @@ export async function buildRealmArt({ scene, renderer, stream = null, g, P, prog
   const { A, W: MAP_W, H: MAP_H, MINE, CAVE, LADDERS, HATCHES, blocked, placed, PATHS, PONDS, TALL, FLOWERS, PLANKS, q } = g;
   const { DAY, TOWN, INDOOR, UNDER, COLO, STANDS, PIT } = g.flags;
   const { x: ARENA_X, z: ARENA_Z, r: ARENA_R, pads: ARENA_PADS, cols: ARENA_COLS } = g.arena;
-  const { pathEdge, plankAt, waterAt, gridKind, plotAt } = q;
+  const { pathEdge, waterAt, gridKind, plotAt } = q;
   const gateAt = (x1, x2) => Math.floor((x1 + x2) / 2) - 1; // first of the three open gate tiles (grid.js's)
-  const LOAD = { tick: (k) => progress(k) };
   const pieces = []; // what streams: { id, root, at, r }
 
   /* ---------- materials ---------- */
@@ -159,168 +159,39 @@ export async function buildRealmArt({ scene, renderer, stream = null, g, P, prog
     return null;
   };
 
-  /* ---------- ground texture: painted once from the world queries, 32 px per tile ----------
-     Painted in 1024 px chunks (one texture each), so the big stitched map stays fast to paint and
-     within GPU texture limits; each chunk only checks the paths that come near it. */
-  const S = 2, CH = 1024, GW = MAP_W * T * S, GH = MAP_H * T * S;
-  const groundChunks = []; // { canvas, glow, x, y } in texture pixels
-  /* Painting the ground is most of the load time (seconds for the big map), and it comes out the same
-     every time until the page or the map changes. So the finished chunks are kept in the browser's
-     cache under a fingerprint of this page and the map, and the next load (leaving the arena, a
-     reload) just draws them back. Any change to the page or map makes a new fingerprint and a repaint. */
-  const GROUND_CACHE = 'realm-ground', GROUND_AREA = `/__ground/land/${g.id === 'fields' || A.parts ? 'world' : g.id}`;
-  const fingerprint = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
-  const GROUND_KEY = fingerprint(JSON.stringify([A.title, PATHS, PONDS, PLANKS, A.grid ?? null, A.plots ?? null, MINE?.rows ?? null]) + `${MAP_W}x${MAP_H}|${S}|land-1`); // (the area's own layout: a change repaints)
-  async function loadGround() {
+  /* ---------- the ground: painted once from the world queries (ground.js), 32 dots a tile ----------
+     Painting it is most of a first visit's load time, so helper threads do it while everything below is built
+     (ground-paint.js), and the finished pieces are kept in the browser's cache under the layout's fingerprint: the next
+     visit just draws them back. A piece goes to the graphics chip as it comes, not all of them in one picture. */
+  const G = groundOf(g), GROUND_CACHE = 'realm-ground', GROUND_AREA = `/__ground/land/${g.id === 'fields' || A.parts ? 'world' : g.id}`;
+  const layer = (w, h) => { const canvas = canvasOf(w, h), tex = new THREE.Texture(canvas); tex.colorSpace = THREE.SRGBColorSpace; return { canvas, tex }; };
+  const ground = G.pieces.map(({ x, y, w, h }) => ({ x, y, w, h, map: layer(w, h), glow: G.under ? layer(w, h) : null }));
+  for (const p of ground) p.map.tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const fill = ({ canvas, tex }, draw) => { draw(canvas.getContext('2d')); tex.needsUpdate = true; renderer.initTexture(tex); };
+  /** The last visit's pieces, if the layout is still the same. */
+  async function keptGround() {
     try {
       const c = await caches.open(GROUND_CACHE), meta = await c.match(`${GROUND_AREA}/meta`);
-      if (!meta || !GROUND_KEY) return null;
-      const m = await meta.json();
-      if (m.key !== GROUND_KEY) return null;
-      const draw = async (url, w, h) => {
-        const r = await c.match(url);
-        if (!r) throw new Error('missing chunk');
-        const bmp = await createImageBitmap(await r.blob()), cv = canvasOf(w, h);
-        cv.getContext('2d').drawImage(bmp, 0, 0); bmp.close();
-        return cv;
-      };
-      return await Promise.all(m.chunks.map(async (ch, i) => ({ x: ch.x, y: ch.y,
-        canvas: await draw(`${GROUND_AREA}/${i}`, ch.w, ch.h), glow: ch.glow ? await draw(`${GROUND_AREA}/${i}g`, ch.w, ch.h) : null })));
-    } catch (e) { return null; }
+      if (!meta || (await meta.json()).key !== G.key) return false;
+      const picture = async (url) => createImageBitmap(await (await c.match(url)).blob());
+      const all = await Promise.all(ground.map((p, i) => Promise.all([picture(`${GROUND_AREA}/${i}`), p.glow && picture(`${GROUND_AREA}/${i}g`)])));
+      all.forEach(([a, b], i) => { fill(ground[i].map, (x) => x.drawImage(a, 0, 0)); a.close(); if (b) fill(ground[i].glow, (x) => x.drawImage(b, 0, 0)), b.close(); });
+      return true;
+    } catch (e) { return false; }
   }
   async function saveGround() { // after the first frame, in the background
     try {
-      if (!GROUND_KEY) return;
       const c = await caches.open(GROUND_CACHE), put = (url, cv) => new Promise((r) => cv.toBlob((b) => r(b && c.put(url, new Response(b))), 'image/webp', 0.92)); // near-lossless, and far quicker to encode than PNG
-      for (const [i, ch] of groundChunks.entries()) { await put(`${GROUND_AREA}/${i}`, ch.canvas); if (ch.glow) await put(`${GROUND_AREA}/${i}g`, ch.glow); }
-      await c.put(`${GROUND_AREA}/meta`, new Response(JSON.stringify({ key: GROUND_KEY, chunks: groundChunks.map((ch) => ({ x: ch.x, y: ch.y, w: ch.canvas.width, h: ch.canvas.height, glow: !!ch.glow })) })));
+      for (const [i, p] of ground.entries()) { await put(`${GROUND_AREA}/${i}`, p.map.canvas); if (p.glow) await put(`${GROUND_AREA}/${i}g`, p.glow.canvas); }
+      await c.put(`${GROUND_AREA}/meta`, new Response(JSON.stringify({ key: G.key })));
     } catch (e) {}
   }
-  const cachedGround = await loadGround();
-  if (cachedGround) groundChunks.push(...cachedGround);
-  else {
-    const GRASS = { grass: [rgb('#69c24a'), rgb('#58ac3e')], town: [rgb('#72c64c'), rgb('#5cb040')], forest: [rgb('#4fa23e'), rgb('#3f8c34')] }; // the Kingdom island's
-    const PATH = [rgb('#f1e4c1'), rgb('#e8d3a2')], PATH_LIP = rgb('#c9a86a');
-    const BEACH = [rgb('#f4dca4'), rgb('#e6c98c')], SAND = rgb('#eed39a');
-    const ASPHALT = [rgb('#2a2450'), rgb('#211c42')], PAINT = rgb('#c6f000'), CURB = rgb('#4f4390'), BRICK = [rgb('#efe0f8'), rgb('#dcc8ee')], BRICK_J = rgb('#a88ac8'); // Send Town's streets
-    const DIRT = [rgb('#8a6440'), rgb('#7a5636')], FURROW = rgb('#5a3e28');
-    const PLANK = [rgb('#b07a48'), rgb('#946238')], PLANK_J = rgb('#5a3a22');
-    const COBBLE = [rgb('#f1e4c1'), rgb('#e2cc9c')], COBBLE_J = rgb('#b8955e'), COBBLE_K = rgb('#fff4dc');
-    const ROCK_D = [rgb('#241c34'), rgb('#1a1428')], ROCK_F = [rgb('#4a405e'), rgb('#3c344e')], POOL = [rgb('#1a6a8a'), rgb('#124a6a')];
-    const SAND_A = [rgb('#e8cc92'), rgb('#d8b67a')], SAND_RIM = rgb('#c8a66c'), SAND_RED = rgb('#b8452e');
-    const DEEP = rgb('#2f6cc0'), RIPPLE = rgb('#6aa8e8'), SHALLOW = rgb('#4c96d6'), FOAM = rgb('#dcf4ff');
-    const NONE = [0, 0, 0], G_FOAM = rgb('#2ac8ff'), G_WATER = rgb('#0a1c50'); // glow only underground
-    const styleAt = A.groundAt || (() => (TOWN ? 'town' : A.ground || 'grass'));
-    const PAD = 10;
-    // Per-tile pre-pass: tiles with no water or planks within a tile of them, and tiles well clear of
-    // every path, skip those per-pixel queries (most of a big map is plain grass or forest).
-    const styleT = [], beachT = new Uint8Array(MAP_W * MAP_H); // beach: 0 none, 1 whole tile, 2 check per pixel
-    const dryT = new Uint8Array(MAP_W * MAP_H), farT = new Uint8Array(MAP_W * MAP_H), clearT = new Uint8Array(MAP_W * MAP_H);
-    for (let ty = 0; ty < MAP_H; ty++) for (let tx = 0; tx < MAP_W; tx++) {
-      const dry = !PLANKS.some(([x1, y1, x2, y2]) => tx + 2 > x1 && tx - 1 < x2 + 1 && ty + 2 > y1 && ty - 1 < y2 + 1)
-        && !PONDS.some((p) => Math.abs(tx + 0.5 - p.cx) < p.rx + 1.6 && Math.abs(ty + 0.5 - p.cy) < p.ry + 1.6)
-        && !(A.sea && [[-1, -1], [2, -1], [-1, 2], [2, 2], [0.5, 0.5], [0.5, -1], [0.5, 2], [-1, 0.5], [2, 0.5]].some(([ox, oy]) => A.sea(tx + ox, ty + oy)));
-      dryT[ty * MAP_W + tx] = dry ? 1 : 0;
-      let d = 1e9;
-      for (const sg of PATHS) d = Math.min(d, distSeg(tx + 0.5, ty + 0.5, sg) - sg[4]);
-      clearT[ty * MAP_W + tx] = d > 1.4 ? 1 : 0;
-      styleT[ty * MAP_W + tx] = styleAt(tx + 0.5, ty + 0.5);
-      const b = A.beach ? [[0, 0], [1, 0], [0, 1], [1, 1]].filter(([ox, oy]) => A.beach(tx + ox, ty + oy)).length : 0;
-      beachT[ty * MAP_W + tx] = b === 4 ? 1 : b ? 2 : 0;
-    }
-    for (let ty = 0; ty < MAP_H; ty++) for (let tx = 0; tx < MAP_W; tx++) {
-      let all = 1;
-      for (let dy = -1; dy <= 1 && all; dy++) for (let dx = -1; dx <= 1; dx++) {
-        const x = tx + dx, y = ty + dy;
-        if (x >= 0 && y >= 0 && x < MAP_W && y < MAP_H && !dryT[y * MAP_W + x]) { all = 0; break; }
-      }
-      farT[ty * MAP_W + tx] = all;
-    }
-    const tileOf = (px, py) => Math.min(MAP_H - 1, Math.max(0, Math.floor(py / T))) * MAP_W + Math.min(MAP_W - 1, Math.max(0, Math.floor(px / T)));
-    const chunkCount = Math.ceil(GH / CH) * Math.ceil(GW / CH);
-    for (let cy0 = 0; cy0 < GH; cy0 += CH) for (let cx0 = 0; cx0 < GW; cx0 += CH) {
-      await LOAD.tick(28 + 22 * groundChunks.length / chunkCount); // keep the bar moving through the long paint
-      const w = Math.min(CH, GW - cx0), h = Math.min(CH, GH - cy0), PW = w + PAD * 2, PH = h + PAD * 2;
-      const bx1 = cx0 / S / T - 1, by1 = cy0 / S / T - 1, bx2 = (cx0 + w) / S / T + 1, by2 = (cy0 + h) / S / T + 1;
-      q.setPaths(PATHS.filter(([x1, y1, x2, y2, r]) => Math.max(x1, x2) + r + 1 > bx1 && Math.min(x1, x2) - r - 1 < bx2 && Math.max(y1, y2) + r + 1 > by1 && Math.min(y1, y2) - r - 1 < by2));
-      // water / plank masks with a margin, so shore foam and sand look across chunk edges (off-map = neither)
-      const wet = new Uint8Array(PW * PH), plk = new Int8Array(PW * PH);
-      for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
-        const gx = cx0 + x - PAD, gy = cy0 + y - PAD, i = y * PW + x;
-        if (gx < 0 || gy < 0 || gx >= GW || gy >= GH) { plk[i] = 1; continue; }
-        if (dryT[tileOf(gx / S, gy / S)]) { plk[i] = -1; continue; }
-        plk[i] = PLANKS.length ? plankAt(gx / S, gy / S) : -1;
-        wet[i] = waterAt(gx / S, gy / S) + 1;
-      }
-      const isDry = (x, y) => x >= 0 && y >= 0 && x < PW && y < PH && !wet[y * PW + x] && plk[y * PW + x] < 0;
-      const isWet = (x, y) => x >= 0 && y >= 0 && x < PW && y < PH && wet[y * PW + x] > 0;
-      const near = (x, y, test, max) => { for (let d = 1; d <= max; d++) if (test(x, y - d) || test(x - d, y) || test(x + d, y) || test(x, y + d)) return d; return 99; };
-      const canvas = canvasOf(w, h), glowC = UNDER ? canvasOf(w, h) : null;
-      const img = canvas.getContext('2d').createImageData(w, h), glow = UNDER ? glowC.getContext('2d').createImageData(w, h) : null;
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        const gx = cx0 + x, gy = cy0 + y, mx = x + PAD, my = y + PAD, mi = my * PW + mx, px = gx / S, py = gy / S;
-        const tile = tileOf(px, py), n = vnoise((gx & ~1) / S, (gy & ~1) / S, 22), style = styleT[tile], G = GRASS[style] || GRASS.grass;
-        let c = beachT[tile] === 1 || (beachT[tile] === 2 && A.beach(px / T, py / T)) ? mix(BEACH[0], BEACH[1], n) : mix(G[0], G[1], n), g = NONE;
-        const e = clearT[tile] ? 9 : pathEdge(px, py);
-        if (e < 0 && style === 'town') {
-          // cobblestones: staggered rows of rounded grey stones with dark mortar, a lighter kerb at the edge
-          const row = Math.floor(py / 5), sx = px + (row % 2) * 3.5, col = Math.floor(sx / 7), fx = sx % 7, fy = py % 5;
-          c = e > -0.1 ? COBBLE_K : fx < 0.8 || fy < 0.8 ? COBBLE_J : mix(COBBLE[0], COBBLE[1], hash(col, row, 43));
-          if (fx > 1.5 && fx < 3 && fy > 1.2 && fy < 2.2 && e <= -0.1) c = mix(c, [255, 255, 255], 0.12); // highlight
-        } else if (e < 0) {
-          c = e > -0.07 ? PATH_LIP : mix(PATH[0], PATH[1], vnoise(px, py, 9));
-          if (hash(gx >> 2, gy >> 2, 44) > 0.94) c = mix(c, [255, 240, 210], 0.25); // pebbles
-        } else if (e < 0.08) c = mix(c, [40, 60, 20], 0.3); // soft grass shadow along the edge
-        if (wet[mi]) {
-          const d = near(mx, my, isDry, 7);
-          const ripple = Math.sin(px * 0.32 + Math.sin(py * 0.21) * 2.5 + n * 5) > 0.93;
-          c = d <= 2 ? FOAM : d <= 6 ? SHALLOW : ripple ? RIPPLE : DEEP;
-          if (PONDS[wet[mi] - 1] && PONDS[wet[mi] - 1].murky) c = [c[0] * 0.5, c[1] * 0.9, c[2] * 0.75];
-        } else if (!farT[tile] && plk[mi] < 0 && near(mx, my, isWet, 9) <= 9) c = SAND;
-        if (A.grid && !(A.grid.box && (px / T < A.grid.box[0] || py / T < A.grid.box[1] || px / T >= A.grid.box[2] || py / T >= A.grid.box[3]))) {
-          const tx = px / T, ty = py / T, kind = gridKind(tx, ty), plot = plotAt(tx, ty);
-          if (kind === 'road' || kind === 'cross') c = mix(ASPHALT[0], ASPHALT[1], vnoise(px, py, 6));
-          else if (kind === 'line' || kind === 'zebra') c = PAINT;
-          else if (kind === 'curb') c = CURB;
-          else if (kind === 'walk') {
-            const row = Math.floor(py / 8), bx = (px + (row % 2) * 8) % 16;
-            c = py % 8 < 0.75 || bx < 0.75 ? BRICK_J : mix(BRICK[0], BRICK[1], hash(Math.floor((px + (row % 2) * 8) / 16), row, 41));
-          } else if (plot) c = plot[4] !== 'dirt' && ty % 1 < 0.22 ? FURROW : mix(DIRT[0], DIRT[1], vnoise(px, py, 5));
-        }
-        if (INDOOR) {
-          const row = Math.floor(py / 6), off = (row * 37) % 32, pl = Math.floor((px + off) / 32);
-          c = py % 6 < 0.6 || (px + off) % 32 < 0.6 ? PLANK_J : mix(PLANK[0], PLANK[1], hash(pl, row, 51));
-        }
-        if (CAVE) {
-          const cell = (a, b) => (CAVE[Math.floor(b / (S * T))] || '')[Math.floor(a / (S * T))] || '#', ch = cell(gx, gy), n2 = vnoise(px, py, 7);
-          if (ch === '#') c = mix(ROCK_D[0], ROCK_D[1], n2);
-          else if (ch === '~') {
-            const d = near(gx, gy, (a, b) => cell(a, b) !== '~', 6);
-            c = d <= 2 ? FOAM : mix(POOL[0], POOL[1], n2); g = d <= 2 ? G_FOAM : G_WATER;
-          } else { c = mix(ROCK_F[0], ROCK_F[1], n2); if (hash(px >> 3, py >> 3, 77) > 0.93) c = mix(c, [255, 255, 255], 0.08); }
-        }
-        if (PIT) { // raked sand in the pit with a painted emblem in the middle; flagstones outside
-          const r = Math.hypot(px / T - ARENA_X, py / T - ARENA_Z);
-          if (r < ARENA_R) {
-            c = mix(SAND_A[0], SAND_A[1], vnoise(px, py, 8));
-            if (Math.sin(r * 9) > 0.85) c = mix(c, [150, 110, 60], 0.12); // rake rings
-            if (r > 2.9 && r < 3.2) c = SAND_RIM; else if (r > 0.95 && r < 1.2) c = SAND_RED;
-            else if (r > ARENA_R - 0.35) c = mix(c, [60, 40, 20], 0.25);
-          } else {
-            const row = Math.floor(py / 8), bx = (px + (row % 2) * 6) % 12;
-            c = py % 8 < 0.8 || bx < 0.8 ? COBBLE_J : mix(COBBLE[0], COBBLE[1], hash(Math.floor((px + (row % 2) * 6) / 12), row, 46));
-          }
-        }
-        const k = (y * w + x) * 4;
-        img.data[k] = c[0]; img.data[k + 1] = c[1]; img.data[k + 2] = c[2]; img.data[k + 3] = 255;
-        if (glow) { glow.data[k] = g[0]; glow.data[k + 1] = g[1]; glow.data[k + 2] = g[2]; glow.data[k + 3] = 255; }
-      }
-      canvas.getContext('2d').putImageData(img, 0, 0);
-      if (glow) glowC.getContext('2d').putImageData(glow, 0, 0);
-      groundChunks.push({ canvas, glow: glowC, x: cx0, y: cy0 });
-    }
-    q.setPaths(null);
-  }
+  let kept = false;
+  const painted = keptGround().then((yes) => (kept = yes) || paintGround(G, g.from, (i, { rgba, glow }) => {
+    const p = ground[i], put = (d) => (x) => x.putImageData(new ImageData(d, p.w, p.h), 0, 0);
+    fill(p.map, put(rgba));
+    if (p.glow) fill(p.glow, put(glow));
+  }, { rest: progress }));
 
   const WOOD = '#b0703e', WOOD_DK = '#7a4428', ROCK = TOWN ? '#a09c94' : '#a49ad6', ROCK_DK = TOWN ? '#827e78' : '#8a80c0';
   // the rocks' stone (nature.js's looks): a grey granite in town, Sendy's lilac-grey out in the realm, the Mine's darker
@@ -818,16 +689,12 @@ export async function buildRealmArt({ scene, renderer, stream = null, g, P, prog
     g.receiveShadow = true;
     scene.add(g);
     const px2tile = 1 / (S * T);
-    for (const ch of groundChunks) {
-      const tex = new THREE.CanvasTexture(ch.canvas);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      let mat = toon({ map: tex });
-      if (ch.glow) { const gt = new THREE.CanvasTexture(ch.glow); gt.colorSpace = THREE.SRGBColorSpace; mat = toon({ map: tex, emissive: '#ffffff', emissiveMap: gt }); }
-      const w = ch.canvas.width * px2tile, h = ch.canvas.height * px2tile;
+    for (const p of ground) {
+      const mat = toon(p.glow ? { map: p.map.tex, emissive: '#ffffff', emissiveMap: p.glow.tex } : { map: p.map.tex });
+      const w = p.w * px2tile, h = p.h * px2tile;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
       m.rotation.x = -Math.PI / 2;
-      m.position.set(ch.x * px2tile + w / 2, 0, ch.y * px2tile + h / 2);
+      m.position.set(p.x * px2tile + w / 2, 0, p.y * px2tile + h / 2);
       m.receiveShadow = true;
       scene.add(m);
     }
@@ -1438,7 +1305,7 @@ export async function buildRealmArt({ scene, renderer, stream = null, g, P, prog
     const cv = canvasOf(MAP_W * px, MAP_H * px), x = cv.getContext('2d');
     x.imageSmoothingEnabled = true;
     const k = px / (S * T);
-    for (const ch of groundChunks) x.drawImage(ch.canvas, ch.x * k, ch.y * k, ch.canvas.width * k, ch.canvas.height * k);
+    for (const p of ground) x.drawImage(p.map.canvas, p.x * k, p.y * k, p.w * k, p.h * k);
     for (const o of placed) {
       const tree = /^tree|bush/.test(o.key);
       x.fillStyle = tree ? 'rgba(30,90,50,0.85)' : o.key === 'fence' ? 'rgba(120,80,50,0.9)' : o.name ? 'rgba(255,90,200,0.9)' : 'rgba(70,50,120,0.85)';
@@ -1469,10 +1336,11 @@ export async function buildRealmArt({ scene, renderer, stream = null, g, P, prog
     },
   };
 
+  await painted; // (all of the ground there before anyone sees it)
   return {
     gates, signs, boats, flicker, ceilings, safe: SAFE, circles, entries, minimap, fullMap,
     /** Keeps the painted ground in the browser's cache for the next visit (after the first frame, in the background). */
-    saveGround: () => (cachedGround ? Promise.resolve() : saveGround()),
+    saveGround: () => (kept ? Promise.resolve() : saveGround()),
     inSafe: (x, z, pad = 0) => !!SAFE && Math.hypot(x - SAFE.x, z - SAFE.y) < SAFE.r + pad,
     update(dt, t, camera) {
       flicker.forEach((l, i) => { l.intensity = (l.userData.base || 8) + Math.sin(t * 13 + i * 2) * 0.8 + Math.sin(t * 7.1 + i) * 0.9; });

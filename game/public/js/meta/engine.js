@@ -86,7 +86,7 @@ const TIERS = {
 };
 
 export function createEngine(host, { debug = false, quality = null, tonemap = "neutral" } = {}) {
-  GradeShader.defines = { TONEMAP: { aces: "ACESFilmicToneMapping", agx: "AgXToneMapping" }[tonemap] ?? "NeutralToneMapping" };
+  GradeShader.defines = { TONEMAP: { aces: "ACESFilmicToneMapping", agx: "AgXToneMapping", linear: "LinearToneMapping" }[tonemap] ?? "NeutralToneMapping" };
   const canvas = document.createElement("canvas");
   canvas.className = "meta-canvas";
   canvas.setAttribute("aria-hidden", "true");
@@ -316,6 +316,8 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
     sceneInfo,
     debugText: extra,
     debug,
+    /** No tone curve: its colors are what you see (vr/draw.js draws it so in a headset, too). */
+    plain: tonemap === "linear",
     /** The world's quality tier, 1–3 (ultra draws high's detail, sharper). */
     get tier() {
       return Math.min(3, tier);

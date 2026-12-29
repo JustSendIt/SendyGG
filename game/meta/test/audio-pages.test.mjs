@@ -55,8 +55,11 @@ test("every document carries the 🔊 (music, game sounds, mute all) and the pag
   assert.match(pm, /uiClicks\(\)/);
   for (const k of ["golf", "racing", "skiing", "surfing", "climbing", "sports"]) assert.match(html[k], /\/js\/engine\/pagemenu\.js/, k);
   assert.match(read("js/golf/ui.js"), /audioButton\(\{ className: "gf-btn sm" \}\)/);
-  // the realm's hub and sea: the corner 🔊 and the clicks
-  for (const k of ["hub", "sea"]) assert.match(html[k], /\/js\/engine\/audiobtn\.js\?corner/, k);
+  // the realm's hub and sea: the corner 🔊 and the clicks (the sea puts its own in its row of buttons)
+  assert.match(html.hub, /\/js\/engine\/audiobtn\.js\?corner/);
+  const sea = read("realm/sea3d/sea.js");
+  assert.match(sea, /audioButton\(\{ className: 'ab-corner' \}\)/);
+  assert.match(sea, /^uiClicks\(\);/m);
   assert.match(read("js/engine/audiobtn.js"), /has\("corner"\)\) \{\s+uiClicks\(\);/);
   // the screens over the HUD, music playing under them: the title, the launch pad and the about page each carry their
   // own 🔊, and its controls open over them (the pad is z-index 425, the title 600)

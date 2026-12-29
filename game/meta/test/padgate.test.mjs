@@ -86,7 +86,7 @@ test("padgate: a headset's go-ahead to carry VR on is heard as the page starts, 
   const pages = readdirSync(path.join(GAME, "public"), { recursive: true }).filter((f) => /index\.html$/.test(f) && !/vendor|world3d/.test(f)).map((f) => [f, src(`public/${f}`)]).filter(([, h]) => h.includes('type="importmap"'));
   assert.ok(pages.length >= 9);
   for (const [f, h] of pages) assert.ok(h.indexOf("js/padgate.js") > 0 && h.indexOf("js/padgate.js") < h.indexOf('type="importmap"') && h.indexOf('type="importmap"') < h.indexOf('type="module"'), f);
-  assert.deepEqual(pages.filter(([, h]) => /<html[^>]* data-novr[ >]/.test(h)).map(([f]) => f), [path.join("realm", "sea3d", "index.html")], "the one page with 3D that VR can't play");
+  assert.deepEqual(pages.filter(([, h]) => /<html[^>]* data-novr[ >]/.test(h)).map(([f]) => f), [], "VR plays every page with 3D");
 });
 
 test("padgate: no page load gets the pad first any more, whatever brought the player there", () => {

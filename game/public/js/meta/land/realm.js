@@ -47,7 +47,7 @@ export async function loadGrid(area, plot = null) {
   const AREAS = realmAreas({ plot });
   const A = AREAS[area] ?? AREAS.fields;
   const caveRows = A.map ? (await fetch(A.map).then((r) => r.json())).rows : null;
-  return areaGrid(AREAS, area, { caveRows });
+  return Object.assign(areaGrid(AREAS, area, { caveRows }), { from: { area, plot, caveRows } }); // (from: a helper thread builds the same one, areas/ground-paint.js)
 }
 
 /** Where you come in: the door you came by (`from`), else the area's own start (the overworld: that word's district). */

@@ -84,7 +84,7 @@
         const go = () => {
           if (document.readyState === "loading") return; // (an import() before the page's import map is read would break the map)
           document.removeEventListener("readystatechange", go);
-          if (document.querySelector('html:not([data-novr]) script[type="importmap"]')) import("/js/vr/boot.js").then((m) => m.carry()).catch(() => {}); // (a page with no 3D has none, and the realm's sea steers by keys alone: VR ends there)
+          if (document.querySelector('html:not([data-novr]) script[type="importmap"]')) import("/js/vr/boot.js").then((m) => m.carry()).catch(() => {}); // (a page with no 3D has none: VR ends there. `data-novr` is for one VR can't play: none, now)
         };
         document.addEventListener("readystatechange", go);
         go();

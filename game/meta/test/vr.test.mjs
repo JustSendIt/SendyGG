@@ -41,7 +41,7 @@ test("vr: every mode and every game's page has a layout, and every layout says w
   for (const m of MODES) assert.ok(LAYOUTS[MODE_LAYOUT[m.id]], `${m.id} has no layout`);
   for (const [page, name] of Object.entries(PAGE_LAYOUT)) assert.ok(LAYOUTS[name], `${page}: no layout ${name}`);
   const pages = read("js/sports/main.js").match(/const SPORT = /) ? ["tennis", "basketball", "soccer", "bowling", "volleyball", "baseball", "football", "hockey"] : [];
-  for (const p of [...pages, "golf", "racing", "skiing", "surfing", "climbing"]) assert.ok(PAGE_LAYOUT[p], `/${p} plays in VR by no layout`);
+  for (const p of [...pages, "golf", "racing", "skiing", "surfing", "climbing", "kingdomsea"]) assert.ok(PAGE_LAYOUT[p], `/${p} plays in VR by no layout`);
   for (const [name, L] of Object.entries(LAYOUTS)) {
     assert.ok(Object.keys(L.say).length >= 2, `${name} says too little`);
     for (const [k, v] of Object.entries(L.say)) {
@@ -71,7 +71,7 @@ test("vr: everything a keyboard or a gamepad does in every mode is on the contro
 
 test("vr: a game page's own keys are the ones it listens to", () => {
   for (const [page, rows] of Object.entries(PAGE_KEYS)) {
-    const src = fs.readdirSync(new URL(`js/${page}/`, PUBLIC)).filter((f) => f.endsWith(".js")).map((f) => read(`js/${page}/${f}`)).join("\n");
+    const dir = page === "kingdomsea" ? "realm/sea3d" : `js/${page}`, src = fs.readdirSync(new URL(`${dir}/`, PUBLIC)).filter((f) => f.endsWith(".js")).map((f) => read(`${dir}/${f}`)).join("\n");
     for (const [inputs] of rows) for (const k of inputs) if (/^(Key|Space|Shift)/.test(k) && !/^Key[WS]$/.test(k)) assert.ok(src.includes(k.replace(/[×·].*/, "")), `/${page} has no ${k}`);
   }
 });
@@ -1039,7 +1039,7 @@ test("vr: a Quest's browser keeps the page's picture between its steps, or the g
   // every page whose picture is drawn in steps does it
   const drawn = [];
   for (const dir of ["js", "realm"]) for (const f of fs.readdirSync(new URL(dir, PUBLIC), { recursive: true })) if (f.endsWith(".js") && /new EffectComposer\(/.test(read(`${dir}/${f}`))) drawn.push(`${dir}/${f}`);
-  assert.ok(drawn.length >= 4);
+  assert.ok(drawn.length >= 3);
   for (const f of drawn) assert.match(read(f), /keepPixels\(new THREE\.WebGLRenderer\(/, `${f} draws in steps and drops its picture on a Quest`);
 });
 
@@ -1164,7 +1164,7 @@ test("vr: a layout as you have it: a left main hand, arms off, bare hands", () =
   assert.ok(sayRows(layoutOf("climb", { arms: "off" })).some(([k, v]) => k === "Left stick" && v === "Climb"));
   // a sport your own arms play says so from your own eyes; from behind, or with your arms off, it's its buttons
   const byHand = Object.keys(LAYOUTS).filter((name) => LAYOUTS[name].byHand);
-  assert.deepEqual(byHand.sort(), ["bowl", "court", "fight", "gridiron", "ice", "land", "net", "pitch", "plate", "race", "racket", "realm", "swing", "wall"]);
+  assert.deepEqual(byHand.sort(), ["bowl", "court", "fight", "gridiron", "ice", "land", "net", "pitch", "plate", "race", "racket", "realm", "sail", "swing", "wall"]);
   for (const name of byHand) {
     const own = Object.fromEntries(sayRows(layoutOf(name, { arms: "on", view: "eyes" })));
     assert.ok(own["Your arms"] && (name === "race" ? own["Right trigger"] === "Gas" : /^(fight|land|realm)$/.test(name) ? /skill/.test(own["Right trigger"]) && own["Your body"] : !own["Right trigger"]), name); // (a car: your hands on its wheel, a finger on the gas; a fight: your weapon's skill)
@@ -1350,8 +1350,14 @@ test("vr: one shader for every light: the grade's three numbers go in as one, an
     assert.ok(Math.abs(2 * (a - Math.floor(a)) - sat) < 0.003, `color ${sat}`);
   }
   assert.equal(toneOf({}), 1024.5); // (a place with no grade of its own)
+  // a picture with no curve (meta/engine.js, tonemap "linear") is the same number and 8192: its colors come out as they went in
+  const flat = toneOf({ ...E(1, 1, false), plain: true });
+  assert.ok(flat >= 8192 && Math.abs((Math.fround(flat) % 8192) - 1024.5) < 0.002);
+  for (const hex of ["#d4ecfa", "#1270c8", "#ffffff", "#000000"]) assert.equal(curved(new THREE.Color(hex), flat).getHexString(), hex.slice(1));
+  assert.match(TONE, /toneMappingExposure < 8192\.0 \? NeutralToneMapping\( color \) : clamp\( color \* vrLight\(\), 0\.0, 1\.0 \)/);
+  assert.match(read("js/meta/engine.js"), /plain: tonemap === "linear"/);
   // three.js's own curves read the light out of it too, never the number as it is
-  assert.equal(TONE.match(/toneMappingExposure/g).length, 4);
+  assert.equal(TONE.match(/toneMappingExposure/g).length, 5);
   assert.match(TONE, /NeutralToneMapping\( vec3 color \)[\s\S]*color \*= vrLight\(\)/);
   assert.match(TONE, /vec3 film\(vec3 c, float light\)/);
 });
@@ -1603,7 +1609,7 @@ test("vr: your stick turns the world about you, and what stands in it turns alon
 });
 
 test("vr: every name of the page's that decides where something goes in VR is one the game uses, and in one place only", () => {
-  const walk = (d) => fs.readdirSync(new URL(d, PUBLIC), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (/^(vr|vendor|three)$/.test(e.name) ? [] : walk(`${d}${e.name}/`)) : /\.(js|css)$/.test(e.name) ? [`${d}${e.name}`] : []));
+  const walk = (d) => fs.readdirSync(new URL(d, PUBLIC), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (/^(vr|vendor|three)$/.test(e.name) ? [] : walk(`${d}${e.name}/`)) : /\.(js|css|html)$/.test(e.name) ? [`${d}${e.name}`] : []));
   const all = [...["js/", "css/", "realm/"].flatMap(walk), "js/vr/keys.js", "js/vr/boot.js"].map(read).join("\n");
   const { NOT_HERE, VEILS, SIGNS, STAYS, BRIEF, TOLD, WATCH, AT_HAND } = PIECES, lists = { NOT_HERE, VEILS, PINNED, SIGNS, STAYS, BRIEF: Object.keys(BRIEF), TOLD, WATCH: WATCH.flat(), AT_HAND, LOW };
   for (const [list, names] of Object.entries(lists)) for (const n of names) for (const [, c] of n.matchAll(/\.([a-z][\w-]*)/g)) assert.match(all, new RegExp(`(?<![\\w-])${c}(?![\\w-])`), `${list}: nothing has the class ${c}`);
@@ -1612,7 +1618,7 @@ test("vr: every name of the page's that decides where something goes in VR is on
 });
 
 test("vr: whoever makes a mark that's pinned to something says where in the world that is", () => {
-  const by = { ".meta-labels": "js/meta/labels.js", ".sp-plates": "js/meta/labels.js", ".cb-float": "js/meta/combat/hud.js", ".fun-float": "js/meta/fun/world.js", ".gf-tag": "js/golf/main.js", ".sp-shot": "js/sports/main.js", ".ry-name": "js/meta/royale/sight.js", ".sky-cue": "js/meta/rings.js", ".cit-way": "js/meta/land/guide.js", ".meta-prompt": "js/meta/hud3d.js" };
+  const by = { ".sea-tag": "realm/sea3d/sea.js", ".meta-labels": "js/meta/labels.js", ".sp-plates": "js/meta/labels.js", ".cb-float": "js/meta/combat/hud.js", ".fun-float": "js/meta/fun/world.js", ".gf-tag": "js/golf/main.js", ".sp-shot": "js/sports/main.js", ".ry-name": "js/meta/royale/sight.js", ".sky-cue": "js/meta/rings.js", ".cit-way": "js/meta/land/guide.js", ".meta-prompt": "js/meta/hud3d.js" };
   for (const n of PINNED) {
     const file = by[n.match(/^\.[a-z-]+/)[0]];
     assert.ok(file, `${n}: where is it made?`);

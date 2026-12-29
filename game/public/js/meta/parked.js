@@ -1,4 +1,4 @@
-// What stands parked. Fifty sleds, bikes, quads and boats have nothing to do until somebody takes one or runs into it, yet
+// What stands parked. The sleds, bikes, motos and quads have nothing to do until somebody takes one or runs into it, yet
 // each was set down on its ground anew in every picture. One that hasn't stirred for a while is only gone through now and
 // then (its ground may have come in since), and at once when it has been moved or pushed.
 //

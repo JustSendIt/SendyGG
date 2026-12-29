@@ -18,6 +18,10 @@ export function vnoise(x, y, s) {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 
+/** How a shore and a path's edge wander. What stands where goes by a step for every four pixels (so it stays where it
+ *  has always been); the ground is painted with the same wander drawn smooth (`soft`), without a corner in it. */
+export const wander = (x, y, s, soft = false) => (soft ? (vnoise(x + s * 613, y + s * 271, 5) - 0.5) * 1.3 : hash(x >> 2, y >> 2, s) - 0.5);
+
 export function areaGrid(AREAS, AREA, { caveRows = null } = {}) {
   const A = AREAS[AREA] || AREAS.fields;
   // a floor of the Mine: its map is generated (mine.js); 1F builds on the old cave map
@@ -45,7 +49,6 @@ export function areaGrid(AREAS, AREA, { caveRows = null } = {}) {
   const { paths: PATHS, ponds: PONDS, tall: TALL, start: START, bushes: BUSHES, stumps: STUMPS, flowers: FLOWERS,
     trees: TREES, fences: FENCES = [], spawn: SPAWN_LIST } = A;
   const PLANKS = A.planks || [];
-  let pathList = PATHS; // the ground painter narrows this to the paths near each chunk
   for (let i = TREES.length - 1; i >= 0; i--) {
     const [tx, ty] = TREES[i];
     const open = A.exits.some(({ edge, range: [a, b] }) =>
@@ -57,8 +60,8 @@ export function areaGrid(AREAS, AREA, { caveRows = null } = {}) {
   function pathEdge(x, y) {
     const tx = x / T, ty = y / T;
     let best = 1e9;
-    for (const s of pathList) best = Math.min(best, distSeg(tx, ty, s) - s[4]);
-    return best + (hash(x >> 2, y >> 2, 3) - 0.5) * 0.35 + (hash(x, y, 9) - 0.5) * 0.08;
+    for (const s of PATHS) best = Math.min(best, distSeg(tx, ty, s) - s[4]);
+    return best + wander(x, y, 3) * 0.35 + (hash(x, y, 9) - 0.5) * 0.08;
   }
   function plankAt(x, y) {
     const tx = x / T, ty = y / T;
@@ -68,16 +71,16 @@ export function areaGrid(AREAS, AREA, { caveRows = null } = {}) {
     }
     return -1;
   }
-  function waterAt(x, y) {
+  function waterAt(x, y, soft = false) {
     if (PLANKS.length && plankAt(x, y) >= 0) return -1;
     const tx = x / T, ty = y / T;
     for (let i = 0; i < PONDS.length; i++) {
-      const p = PONDS[i];
-      if (Math.abs(tx - p.cx) > p.rx + 0.3 || Math.abs(ty - p.cy) > p.ry + 0.3) continue;
-      const d = ((tx - p.cx) / p.rx) ** 2 + ((ty - p.cy) / p.ry) ** 2 + (hash(x >> 2, y >> 2, 5) - 0.5) * 0.16;
+      const p = PONDS[i], m = soft ? 1 : 0.3;
+      if (Math.abs(tx - p.cx) > p.rx + m || Math.abs(ty - p.cy) > p.ry + m) continue;
+      const d = ((tx - p.cx) / p.rx) ** 2 + ((ty - p.cy) / p.ry) ** 2 + wander(x, y, 5, soft) * 0.16;
       if (d < 1) return i;
     }
-    if (A.sea && A.sea(tx + (hash(x >> 2, y >> 2, 6) - 0.5) * 0.2, ty)) return PONDS.length;
+    if (A.sea && A.sea(tx + wander(x, y, 6, soft) * 0.2, ty)) return PONDS.length;
     return -1;
   }
   // tile coords -> 'road' | 'line' | 'zebra' | 'cross' | 'curb' | 'walk' on a city-block grid, else null
@@ -186,6 +189,6 @@ export function areaGrid(AREAS, AREA, { caveRows = null } = {}) {
     PATHS, PONDS, TALL, BUSHES, STUMPS, FLOWERS, TREES, FENCES, PLANKS,
     flags: { DAY, TOWN, INDOOR, UNDER, COLO, ARENA, STANDS, PIT },
     arena: { x: ARENA_X, z: ARENA_Z, r: ARENA_R, pads: ARENA_PADS, cols: ARENA_COLS },
-    q: { pathEdge, plankAt, waterAt, gridKind, plotAt, touchesPath, isWaterCell, isFree, SAMPLES, setPaths: (list) => { pathList = list ?? PATHS; } },
+    q: { pathEdge, plankAt, waterAt, gridKind, plotAt, touchesPath, isWaterCell, isFree, SAMPLES },
   };
 }

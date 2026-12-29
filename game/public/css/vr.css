@@ -18,6 +18,8 @@ body:has(.gf-hole:not([hidden])) > .vr-enter { left: 50%; top: calc(env(safe-are
 body:has(> .vr-enter) .gf-toast { top: calc(max(12px, env(safe-area-inset-top)) + 116px); }
 /* (never over an open Menu, a card or somebody talking) */
 body:has(:is(.meta-menu, .meta-sheet, .sheet, .dlg).open, .pm-panel:not([hidden]), > .modal, > .vr-veil, .gf-modal) .vr-enter, html.ui-off .vr-enter { display: none; }
+body:has(> .sea-chart) > .vr-enter { left: 50%; top: calc(env(safe-area-inset-top, 0px) + 58px); min-height: 44px; transform: translateX(-50%); } /* (the realm's sea: under its place's name) */
+@media (max-width: 760px) { body:has(> .sea-chart) > .vr-enter { left: calc(env(safe-area-inset-left, 0px) + 12px); top: 34%; transform: none; } }
 .vr-enter:hover { background: #d8ff2e; }
 .vr-enter:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
 .vr-enter:disabled { opacity: 0.75; cursor: default; }
@@ -26,7 +28,7 @@ body:has(:is(.meta-menu, .meta-sheet, .sheet, .dlg).open, .pm-panel:not([hidden]
 .in-vr:has(.gf-modal, body > .modal) .sg-root:not(.open) { display: none; } /* (nor over a card you're reading) */
 /* a headset counts as a touch screen: its thumb controls stay out of the picture */
 /* (and the keyboard's own hints: your hands hold no keys) */
-.in-vr :is(.meta-hint, .rc-keys, .sf-keys, .cl-keys, .vr-enter, .meta-touch, .meta-stick, .meta-stick-zone, .sp-pad, .sp-stick, .sf-stick, .sf-stickpad, .cl-stick, .cl-stickpad, .rc-touch, .pk-touch, .sk-touch, .ry-keys-touch) { visibility: hidden; pointer-events: none; }
+.in-vr :is(.meta-hint, .rc-keys, .sf-keys, .cl-keys, .sea-help, .sailbtns, #camBtn, .vr-enter, .meta-touch, .meta-stick, .meta-stick-zone, .sp-pad, .sp-stick, .sf-stick, .sf-stickpad, .cl-stick, .cl-stickpad, .rc-touch, .pk-touch, .sk-touch, .ry-keys-touch) { visibility: hidden; pointer-events: none; }
 
 /* a message on a page that has no look for one (the games' own pages): any page's own rules win over these */
 :where(#toast-zone) { position: fixed; top: 5.5rem; left: 1rem; right: 1rem; z-index: 9200; display: grid; gap: 0.5rem; justify-items: center; pointer-events: none; }

@@ -10,6 +10,7 @@ export const PAGE_KEYS = {
   skiing: [[["KeyW", "Pad:RT"], "tuck: go faster"], [["KeyS", "Pad:LT"], "slow down"], [["Space", "Pad:A"], "jump"], [["KeyE·hold", "KeyE", "Pad:X"], "grab (in the air)"], [["KeyR", "Pad:B"], "back on the course"], [["KeyC"], "the next camera"]],
   surfing: [[["KeyW", "Pad:RT"], "pump for speed"], [["KeyS", "Pad:LT"], "slow down for the tube"], [["Space", "Pad:A"], "pop up, and jump off the lip"], [["KeyE·hold", "ShiftLeft", "Pad:X"], "grab the rail"], [["KeyQ", "Pad:B"], "let this wave go"]],
   climbing: [[["Space", "Pad:A"], "leap"]],
+  kingdomsea: [[["KeyW", "Pad:RT"], "more sail"], [["KeyS", "Pad:LT"], "less sail"], [["ShiftLeft", "Pad:RB"], "a gust: go faster"], [["KeyF", "Space", "Pad:A"], "dock, or take the treasure"], [["KeyC"], "the next camera"]],
 };
 /** A page → its table in bindings.js. */
 const PAGE_MODE = { golf: "golf", soccer: "soccer", bowling: "bowling", basketball: "basketball", hockey: "sports", tennis: "sports", volleyball: "sports", baseball: "sports", football: "sports" };

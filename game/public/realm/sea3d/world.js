@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sendyMat } from '/realm/lib/sendy3d.js';
+import { HELM, ROPE, WHEEL, ropeAt } from './helm.js';
 
 // Sendy's toy finish (lib/sendy3d.js), like the land's
 export const toon = (o) => sendyMat(o);
@@ -18,7 +19,7 @@ export const toon = (o) => sendyMat(o);
 const GEO = {
   box: new THREE.BoxGeometry(1, 1, 1), sph: new THREE.SphereGeometry(1, 16, 12), cyl: new THREE.CylinderGeometry(1, 1, 1, 18),
   cone: new THREE.ConeGeometry(1, 1, 12), pyr: new THREE.ConeGeometry(1, 1, 4), tri: new THREE.ConeGeometry(1, 1, 3),
-  dod: new THREE.DodecahedronGeometry(1, 0), tor: new THREE.TorusGeometry(1, 0.12, 6, 28),
+  dod: new THREE.DodecahedronGeometry(1, 0), tor: new THREE.TorusGeometry(1, 0.12, 6, 28), rim: new THREE.TorusGeometry(1, 0.075, 12, 56),
 };
 for (const k in GEO) if (GEO[k].index) GEO[k] = GEO[k].toNonIndexed();
 const MATS = {
@@ -55,6 +56,15 @@ export function group(fn) {
   return g;
 }
 
+/** A rod from a to b ([x, y, z] each), r thick. */
+const UP = new THREE.Vector3(0, 1, 0), RD = new THREE.Vector3(), RQ = new THREE.Quaternion(), RE = new THREE.Euler();
+function rod(color, a, b, r) {
+  RD.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const len = RD.length();
+  RE.setFromQuaternion(RQ.setFromUnitVectors(UP, RD.normalize()));
+  put('toon', 'cyl', color, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, r, len, r, RE.x, RE.y, RE.z);
+}
+
 let seed = 11;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
@@ -84,6 +94,17 @@ export function sailTexture() {
 }
 
 // black flag with a skull and crossbones
+/** A puff of foam from above: thick in its middle, lace at its rim. */
+export function foamTexture() {
+  const [c, x] = canvas(256, 256), dot = (px, py, r, a, hard) => { const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(hard, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); };
+  for (let i = 0; i < 46; i++) { const a = i * 2.4, r = 84 * Math.sqrt(i / 46); dot(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 34 - r * 0.2, 0.95, 0.72); }
+  for (let i = 0; i < 26; i++) { const a = i * 1.71, r = 100 + 20 * Math.sin(i * 5.3); dot(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 5 + 4 * Math.abs(Math.sin(i * 3.1)), 0.9, 0.7); }
+  x.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 30; i++) { const a = i * 2.13, r = 26 + 78 * Math.abs(Math.sin(i * 1.9)); dot(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 5 + r * 0.09 * Math.abs(Math.cos(i * 2.7)), 1, 0.75); }
+  const t = tex(c);
+  t.anisotropy = 4;
+  return t;
+}
 export function jollyTexture() {
   const [c, x] = canvas(256, 192);
   x.fillStyle = '#151218'; x.fillRect(0, 0, 256, 192);
@@ -362,7 +383,10 @@ export function buildIslands(scene, looted) {
 }
 
 /* ---------- vessels and wildlife ---------- */
-// The player's sloop: bow at +z. Returns the hull group and the sail (for billowing).
+// The player's sloop: bow at +z. Returns the hull group, the sail (for billowing; its boom swings clear over your head), and
+// the helm: the wheel that turns, the compass card on its post, and the bands on the two halyards (helm.js: in VR you hold them).
+const SAIL = { y: 2.95, w: 2.8, h: 3.05 };
+const xyz = (p) => [p.x, p.y, p.z];
 export function buildPlayerBoat() {
   const g = group(() => {
     const hull = '#9a3e26';
@@ -383,16 +407,70 @@ export function buildPlayerBoat() {
     // mast
     put('toon', 'cyl', '#2f8a5a', 0, 3.4, 0.9, 0.1, 5.6, 0.1);
     put('toon', 'cyl', '#e8e0d0', 0, 6.0, 0.9, 0.18, 0.08, 0.18);
+    // its stay to the bow, and the halyards down to their cleats
+    rod('#cdbb94', [0, 5.9, 0.95], [0, 1.02, 3.0], 0.012);
+    for (const s of [-1, 1]) {
+      rod('#e9dcba', ROPE.top, xyz(ropeAt(ROPE.foot[1], s)), 0.011);
+      put('toon', 'box', '#6a3420', s * ROPE.foot[0], ROPE.foot[1] - 0.03, ROPE.foot[2], 0.07, 0.05, 0.2);
+      put('toon', 'tor', '#e9dcba', s * ROPE.foot[0], HELM.deck + 0.04, ROPE.foot[2] + 0.02, 0.1, 0.1, 0.2, Math.PI / 2, 0, 0);
+    }
+    // the wheel's post, with the compass on it
+    const z = WHEEL.z + 0.13;
+    put('toon', 'cyl', '#6a3420', 0, HELM.deck + 0.03, z, 0.15, 0.06, 0.15);
+    put('toon', 'cyl', '#8a4a2c', 0, HELM.deck + 0.58, z, 0.06, 1.1, 0.06);
+    put('toon', 'cyl', '#e0b048', 0, WHEEL.y, z - 0.06, 0.028, 0.16, 0.028, Math.PI / 2, 0, 0);
+    put('toon', 'cyl', '#6a3420', 0, COMPASS.y - 0.06, z, 0.11, 0.1, 0.11);
+    put('toon', 'tor', '#e0b048', 0, COMPASS.y, z, 0.095, 0.095, 0.12, Math.PI / 2, 0, 0);
   });
   const sailPivot = new THREE.Group();
-  sailPivot.position.set(0, 1.35, 0.9);
-  const sailGeo = new THREE.PlaneGeometry(2.8, 4.2, 10, 14).translate(1.4, 2.1, 0).rotateY(Math.PI / 2);
+  sailPivot.position.set(0, SAIL.y, 0.9);
+  const sailGeo = new THREE.PlaneGeometry(SAIL.w, SAIL.h, 10, 14).translate(SAIL.w / 2, SAIL.h / 2, 0).rotateY(Math.PI / 2);
   const sail = new THREE.Mesh(sailGeo, toon({ map: sailTexture(), side: THREE.DoubleSide }));
   sail.castShadow = true;
-  const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.9, 8).rotateX(Math.PI / 2).translate(0, 0, -1.45), toon({ color: '#2f8a5a' }));
+  const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.9, 16).rotateX(Math.PI / 2).translate(0, 0, -1.45), toon({ color: '#2f8a5a' }));
   sailPivot.add(sail, boom);
   g.add(sailPivot);
-  return { g, sailPivot, sailGeo, base: sailGeo.attributes.position.array.slice() };
+  const wheel = buildWheel(), card = compassCard();
+  wheel.position.set(0, WHEEL.y, WHEEL.z);
+  card.position.set(0, COMPASS.y + 0.004, WHEEL.z + 0.13);
+  const bands = [1, -1].map(() => { const b = group(() => { put('toon', 'cyl', '#a8ce00', 0, 0, 0, 0.026, 0.2, 0.026); for (const y of [-0.1, 0.1]) put('toon', 'cyl', '#fff2d0', 0, y, 0, 0.032, 0.03, 0.032); }); b.visible = false; return b; });
+  g.add(wheel, card, ...bands);
+  return { g, sailPivot, sailGeo, base: sailGeo.attributes.position.array.slice(), sail: SAIL, wheel, card, bands };
+}
+const COMPASS = { y: 2.02 };
+/** A ship's wheel, its axle along z: eight spokes with a handle each, the one that stands up when the rudder's straight in brass. */
+function buildWheel() {
+  return group(() => {
+    const R = WHEEL.r, wood = '#8a4a2c', brass = '#e0b048';
+    put('toon', 'rim', wood, 0, 0, 0, R);
+    put('toon', 'rim', brass, 0, 0, 0, R * 0.36);
+    put('toon', 'cyl', wood, 0, 0, 0, 0.055, 0.08, 0.055, Math.PI / 2, 0, 0);
+    for (const z of [-0.045, 0.045]) put('toon', 'sph', brass, 0, 0, z, 0.034, 0.034, 0.02);
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4, c = Math.cos(a), s = Math.sin(a), king = k === 2, on = (r) => [c * r, s * r, 0];
+      rod(wood, on(0.04), on(R), 0.012);
+      rod(king ? brass : wood, on(R + 0.02), on(R + 0.1), 0.017);
+      put('toon', 'sph', king ? brass : wood, c * (R + 0.105), s * (R + 0.105), 0, 0.02);
+    }
+  });
+}
+/** The compass's card, lying flat, its north to -z (it's turned against the boat, so there it stays). */
+function compassCard() {
+  const c = document.createElement('canvas'), n = 128;
+  c.width = c.height = n;
+  const x = c.getContext('2d');
+  x.translate(n / 2, n / 2);
+  x.fillStyle = '#f6ecd2'; x.beginPath(); x.arc(0, 0, n / 2, 0, 7); x.fill();
+  x.strokeStyle = '#6a4020'; x.lineWidth = 2;
+  for (let k = 0; k < 32; k++) { x.save(); x.rotate((k * Math.PI) / 16); x.beginPath(); x.moveTo(0, -60); x.lineTo(0, k % 8 ? -54 : -48); x.stroke(); x.restore(); }
+  x.fillStyle = '#d8322e'; x.beginPath(); x.moveTo(0, -46); x.lineTo(11, 0); x.lineTo(-11, 0); x.fill();
+  x.fillStyle = '#2a4a6a'; x.beginPath(); x.moveTo(0, 46); x.lineTo(11, 0); x.lineTo(-11, 0); x.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const m = new THREE.Mesh(new THREE.CircleGeometry(0.09, 40).rotateX(-Math.PI / 2), toon({ map: t }));
+  const card = new THREE.Group();
+  card.add(m);
+  return card;
 }
 
 export function buildGalleon(jolly) {
@@ -422,28 +500,33 @@ export function buildGalleon(jolly) {
   return g;
 }
 
-export function buildBarrel() {
-  return group(() => {
+/** n of the same thing, drawn as one (they move: each frame's matrices by put(i, matrix)). */
+function many(geo, mat, n, shadow = false) {
+  const m = new THREE.InstancedMesh(geo, mat, n);
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  m.frustumCulled = false; // (they're all over the sea)
+  m.castShadow = shadow; m.receiveShadow = true;
+  return m;
+}
+const paintedIn = (geo, color) => {
+  const c = new THREE.Color(color), n = geo.attributes.position.count, arr = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
+  return geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+};
+
+export function buildBarrels(n) {
+  const { geometry, material } = group(() => {
     put('toon', 'cyl', WOOD, 0, 0, 0, 0.42, 1.0, 0.42, Math.PI / 2, 0, 0.2);
     put('toon', 'cyl', '#3a3438', 0, 0, 0.28, 0.44, 0.07, 0.44, Math.PI / 2, 0, 0);
     put('toon', 'cyl', '#3a3438', 0, 0, -0.28, 0.44, 0.07, 0.44, Math.PI / 2, 0, 0);
-  });
+  }).children[0];
+  return many(geometry, material, n, true);
 }
 
-export function buildGull() {
-  const g = new THREE.Group(), white = toon({ color: '#ffffff' }), grey = toon({ color: '#9aa4b0' });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), white);
-  body.scale.set(1, 0.8, 2.2);
-  g.add(body);
-  const wings = [-1, 1].map((s) => {
-    const p = new THREE.Group();
-    const w = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.04, 0.4).translate(s * 0.6, 0, 0), white);
-    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 0.3).translate(s * 1.3, 0, 0), grey);
-    p.add(w, tip);
-    g.add(p);
-    return p;
-  });
-  return { g, wings };
+/** Gulls: their bodies, their left wings and their right ones ([body, wing, wing]: a wing's own turn is its flap). */
+export function buildGulls(n) {
+  const wing = (s) => mergeGeometries([paintedIn(new THREE.BoxGeometry(1.2, 0.04, 0.4).translate(s * 0.6, 0, 0), '#ffffff'), paintedIn(new THREE.BoxGeometry(0.4, 0.05, 0.3).translate(s * 1.3, 0, 0), '#9aa4b0')]);
+  return [paintedIn(new THREE.SphereGeometry(0.22, 10, 8).scale(1, 0.8, 2.2), '#ffffff'), wing(-1), wing(1)].map((g) => many(g, MATS.toon, n));
 }
 
 export function buildDolphin() {
