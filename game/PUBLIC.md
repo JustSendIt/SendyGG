@@ -127,9 +127,10 @@ A visitor through the tunnel is never local.
 - **Visitor routes** (`gate/index.mjs`): `/api/config`, `/api/visitor` (GET, POST, `/claim`, `/signout`),
   `/api/state` for practice, `/api/progress`, `/rpc`, `/rpc/testnet`. Everything else (the pages,
   `/api/world`, SendRH's `/api/rh/…`, the NPCs, the world socket) is served as before, with sessions
-  where they ask for one. `/api/artifacts` (`gate/artifacts.mjs`) is made into text once per build, with
-  an ETag (a 304 for a page that has it), gzip, five minutes of caching for a page that asks with the
-  running build (`?b=`), and 30 whole copies a minute per visitor address.
+  where they ask for one. `/api/abis` (what the contracts can do, 104 KB packed: every page asks) and
+  `/api/artifacts` (the same with their bytecode, 930 KB: only to deploy one) are made into text once per
+  build (`gate/artifacts.mjs`), with an ETag (a 304 for a page that has it), gzip, a day and five minutes of
+  caching for a page that asks with the running build (`?b=`), and 30 whole copies a minute per visitor address.
 - **Wallet sign-in** (EIP-4361): through the public origin the message names the public host and
   `URI: <PUBLIC_ORIGIN>`, and only a message naming that domain signs in there.
 - **Cookies**: a visitor's session cookies (`rh_<net>`, `rh_pre_<net>`) get `Path=/` (the game's

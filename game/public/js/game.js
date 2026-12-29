@@ -1,7 +1,7 @@
 // The game's shared context: who is playing, the cast of local accounts, the
 // world's diamond, and `act()`, which wraps every on-chain action with the
 // game's feedback (toasts, XP, quests, Codex mastery, the activity feed).
-import { C, FacetCutAction, LEDGER, NET, TxError, ZeroAddress, call, iface, loupe, nameAddress, nameOf, onSendStart, onTx, selectorsOf, send, spaced } from "./chain.js";
+import { C, FacetCutAction, LEDGER, NET, TxError, ZeroAddress, bytecodeOf, call, iface, loupe, nameAddress, nameOf, onSendStart, onTx, selectorsOf, send, spaced } from "./chain.js";
 import { SFX } from "./sfx.js";
 import { P, gainXP, logTx, master, save, today, track } from "./state.js";
 import { confetti, h, toast } from "./ui.js";
@@ -378,7 +378,7 @@ export async function forgePocket({ immutable = false } = {}) {
   const noWallet = walletError(owner);
   if (noWallet) throw noWallet;
   const name = immutable ? "ImmutableSend" : "Send";
-  const data = C.artifacts[name].bytecode + iface(name).encodeDeploy([cuts, [owner, init, iface(core.init.contract).encodeFunctionData(core.init.function)]]).slice(2);
+  const data = (await bytecodeOf(name)) + iface(name).encodeDeploy([cuts, [owner, init, iface(core.init.contract).encodeFunctionData(core.init.function)]]).slice(2);
   const r = await send({ from: owner, data, label: immutable ? "Forge a legendary pocket diamond (ImmutableSend)" : "Forge your pocket diamond" });
   const p = { addr: r.contractAddress, at: Date.now(), by: owner, block: r.block, ...(immutable ? { immutable: true } : {}) };
   pockets().push(p);

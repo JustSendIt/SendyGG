@@ -56,6 +56,8 @@ import { Interface, getAddress } from "ethers";
 import { forgeWorld } from "../lib/forge-world.ts";
 import { createUpgrade, readPowerSource } from "./upgrade.mjs";
 import { holdSave, releaseSave } from "./save-lock.mjs";
+import { LATER } from "./gate/later.mjs";
+import { createPages } from "./gate/pages.mjs";
 import { inDevFolder, streamFile } from "./gate/static.mjs";
 import { TESTNET, castMove, handleTestnetRpc, readPlayer, signedSend, testnetManifest, testnetRead, testnetState, testnetWorld, upstream, writePlayer } from "./testnet.mjs";
 import { createRh } from "./sendrh/index.mjs";
@@ -608,8 +610,15 @@ const TYPES = {
 // (gate/static.mjs: never by date alone, so an undo always shows). Code and pages stay no-store, so an edit always shows.
 const REVALIDATE = new Set([".glb", ".png", ".jpg", ".webp", ".mp4", ".vtt", ".woff2", ".mp3", ".ogg"]);
 
-/** A static file. With `req`: HEAD gets the headers only, and a single `Range: bytes=a-b` gets a 206 (so videos can seek). */
-async function serveFile(res, file, req = null) {
+/** The pages, each with the list of its code and a stamp on every file of it (a deployed build's files never change). */
+const ETHERS = path.join(PROJECT, "node_modules", "ethers", "dist", "ethers.min.js");
+const pages = createPages({ root: PUBLIC, at: { "/vendor/ethers.min.js": ETHERS }, later: LATER, fresh: BUILD ? Infinity : 1000, log });
+
+/**
+ * A static file. With `req`: HEAD gets the headers only, and a single `Range: bytes=a-b` gets a 206 (so videos can seek).
+ * stamp: the `?v=` it was asked for with (gate/static.mjs).
+ */
+async function serveFile(res, file, req = null, stamp = null) {
   const ext = path.extname(file);
   // a visitor of the public game (gate/http.mjs): heavy files a day, code and pages revalidated
   const pub = req && gate.staticCache(req, ext, file.includes(`${path.sep}vendor${path.sep}`) || file.includes(`${path.sep}node_modules${path.sep}`));
@@ -620,7 +629,7 @@ async function serveFile(res, file, req = null) {
   if (file.endsWith(`${path.sep}js${path.sep}kit${path.sep}solc-worker.js`)) head["content-security-policy"] = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'";
   // sent as a stream (gate/static.mjs): a 304, a HEAD and a range never read the rest of the file
   // (never a rejection out of here: one visitor's file must not be able to stop the server)
-  return streamFile(res, file, req, { head, cached, notFound: () => send(res, 404, { error: "not found" }) }).catch((err) => {
+  return streamFile(res, file, req, { head, cached, stamp, notFound: () => send(res, 404, { error: "not found" }) }).catch((err) => {
     log(`static ${path.basename(file)}: ${err?.message ?? err}`);
     if (!res.destroyed) res.destroy();
   });
@@ -852,7 +861,7 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === "GET" || req.method === "HEAD") {
       if (url.pathname === "/vendor/ethers.min.js") {
-        return serveFile(res, path.join(PROJECT, "node_modules", "ethers", "dist", "ethers.min.js"), req);
+        return serveFile(res, ETHERS, req, url.searchParams.get("v"));
       }
       // the pages: one word of letters each (/world, /forge, /kingdomfields: public/js/routes.js); an old address
       // (/index.html, /realm/world3d/?area=..., /World, /world/) answers a 301 to its word, for good
@@ -872,7 +881,11 @@ const server = createServer(async (req, res) => {
         res.writeHead(302, { Location: "/world", "cache-control": "no-store" });
         return res.end();
       }
-      if (page?.page) return serveFile(res, path.join(PUBLIC, page.page), req);
+      if (page?.page) {
+        const file = path.join(PUBLIC, page.page);
+        if (await pages.send(res, file, req, { word: url.pathname.replace(/\/+/g, "").toLowerCase(), cache: gate.staticCache(req, ".html", false)?.["cache-control"] ?? "no-store" })) return;
+        return serveFile(res, file, req);
+      }
       let rel;
       try {
         rel = decodeURIComponent(url.pathname).replace(/^\/+/, "");
@@ -884,7 +897,7 @@ const server = createServer(async (req, res) => {
       if (!file.startsWith(PUBLIC + path.sep)) return send(res, 403, { error: "forbidden" });
       // public/dev (the art, audio and 3D test pages) is for this machine: a visitor of the public game finds nothing there
       if (inDevFolder(PUBLIC, file) && gate.isVisitor(req)) return send(res, 404, { error: "not found" });
-      return serveFile(res, file, req);
+      return serveFile(res, file, req, url.searchParams.get("v"));
     }
     send(res, 405, { error: "method not allowed" });
   } catch (err) {

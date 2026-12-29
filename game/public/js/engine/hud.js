@@ -850,7 +850,7 @@ function settings() {
   const paintNow = () => {
     const e = window.meta?.engine, L = e?.look;
     // Auto: how much of the screen's own resolution the lag handler draws now, and what it has turned down
-    const off = L ? [L.shadow < 1 && (L.shadow ? "softer shadows" : "no shadows"), !L.bloom && "no glow", L.grass < 1 && "less grass", L.dist < 1 && "a shorter view"].filter(Boolean) : [];
+    const off = L ? [L.shadow < 1 && (L.shadow ? "softer shadows" : "no shadows"), !L.bloom && "no glow", L.grass < 1 && "less grass", L.dist < 1 && "a shorter view", L.slower > 1 && "every other frame of your fast screen"].filter(Boolean) : [];
     const auto = L ? ` (Auto: ${Math.round(L.scale * 100)}% of your screen's resolution${off.length ? `, ${off.join(", ")}` : ""}, from how smoothly it runs)` : "";
     gfxNow.textContent = e ? `Drawing at ${LEVEL_NAMES[e.level] ?? "High"}${auto} · render distance ${({ low: "Low", medium: "Medium", high: "High", ultra: "Ultra" })[s.dist ?? "high"]} · ${PERF.cap ? `capped at ${PERF.cap} FPS` : "unlimited FPS"}.` : "These apply in the 3D world.";
   };
@@ -874,7 +874,7 @@ function settings() {
     return h("div.row.gfx-row", { role: "group", "aria-label": label }, ...btns);
   };
   const quality = choice("gfx", "auto", "Graphics", [
-    ["auto", "Auto", "Your screen's full resolution, and the moment frames drop it steps the sharpness, shadows, glow, grass and view distance down (back up slowly when there's room), so the game never lags"],
+    ["auto", "Auto", "The sharpest, fullest and smoothest picture your device can hold. When it can't keep up, Auto takes away what you'd miss least, and brings it back when there's room"],
     ["low", "Low", "No shadows or glow: the fastest, for older phones and laptops"],
     ["medium", "Medium", "Shadows and glow at standard sharpness"],
     ["high", "High", "A sharper picture and finer shadows"],

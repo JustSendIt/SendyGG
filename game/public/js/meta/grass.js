@@ -351,16 +351,22 @@ export function createMeadow() {
    * checks each. (The same clumps whichever rows go together: each mask cell draws from its own seed.)
    */
   function plant(r, grow, seed, j0 = 0, j1 = grow.h) {
+    for (const steps = planting(r, grow, seed, j0, j1); ; ) {
+      const row = steps.next();
+      if (row.done) return row.value;
+    }
+  }
+  /** The same a row at a time (yields between them). */
+  function* planting(r, grow, seed, j0 = 0, j1 = grow.h) {
     const look = GRASS_LOOK[r] ?? biomeOf(r)?.grass; // (a Crystal Palace district's: biomes.js)
     if (!look) return 0;
     const { b, R, w, h, mask, solid, ok } = grow;
     const sub = Math.max(1, Math.round(R * Math.sqrt(look.density)));
     const st = R / sub;
-    cr.set(look.root);
-    ct.set(look.tip);
+    const cr = new THREE.Color(look.root), ct = new THREE.Color(look.tip);
     const cells = new Map(); // cell key → { x, z, list }
     let n = 0;
-    for (let j = j0; j < Math.min(h, j1); j++)
+    for (let j = j0; j < Math.min(h, j1); j++) {
       for (let i = 0; i < w; i++) {
         const k = j * w + i, m = mask[k];
         if (!m) continue;
@@ -383,6 +389,8 @@ export function createMeadow() {
             n++;
           }
       }
+      yield;
+    }
     seal(cells);
     return n;
   }
@@ -560,6 +568,7 @@ export function createMeadow() {
 
   return {
     plant,
+    planting,
     plantAt,
     build,
     update,

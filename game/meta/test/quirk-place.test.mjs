@@ -114,7 +114,7 @@ test("quirk-place: npcPosts keeps to social/npcs.js's own numbers (a change ther
   assert.ok(offs && mine.includes(`NPC_OFFS = ${offs}`), "the angles tried round the home place");
   const extras = /for \(const extra of (\[[^\]]+\])\)/.exec(src)?.[1];
   assert.ok(extras && mine.includes(`for (const extra of ${extras})`), "the steps further out");
-  for (const rule of ["p.fit + 2.6 + r", "(3.6 + r)", "< 2.6 + r", "(lp.r + 3 + r)", "(3.2 + r)", "(7 + r)", "(WANDER * 2 + 1.5)", "blocked(x, z, 1.4, n)", "rad = pl.fit + 4.2", "rad = lp.r + 4.5"])
+  for (const rule of ["p.fit + 2.6 + r", "(3.6 + r)", "onRoad(x, z, 2.6 + r)", "(lp.r + 3 + r)", "(3.2 + r)", "(7 + r)", "(WANDER * 2 + 1.5)", "blocked(x, z, 1.4, n)", "rad = pl.fit + 4.2", "rad = lp.r + 4.5"])
     assert.ok(src.includes(rule), `npcs.js still says ${rule}`);
 });
 

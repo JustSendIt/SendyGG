@@ -26,7 +26,7 @@ import { celebrate } from "../engine/celebrate.js";
 import { PAL, toy } from "./mats.js";
 import { takeHuntWish } from "../engine/sendmas.js";
 import { endsWords, forgetSendmas } from "./sendmas.js";
-import { createFirs, PART, reach } from "./xmastree.js";
+import { createFirs, firModel, firTexture, PART, reach } from "./xmastree.js";
 import { DECO, createDeco, decorUp } from "./xmasdeco.js";
 import { spotIn } from "./worlds.js";
 import { dressWith, pieceArrived } from "./sendlings/arrived.js";
@@ -38,6 +38,8 @@ function whenClear(say, tries = 200) {
 import { loadTwins, skyFor } from "./twins.js";
 import { hzOf as N } from "../helpers.js";
 import { win } from "../onpage.js";
+import { breath } from "../engine/breath.js";
+import { linesWithin } from "./road-surface.js";
 
 Chip.define("presentOpen", (c, o) => {
   [72, 76, 79, 84, 88, 91].forEach((n, i) => Chip.voice(c, o, { type: "triangle", f0: N(n), at: i * 0.07, d: 0.22, g: 0.04 }));
@@ -174,11 +176,7 @@ export async function installXmas({ meta }) {
   for (const b of layout.bridges ?? []) keep.push({ x: b.ax, z: b.az, r: 5 }, { x: b.bx, z: b.bz, r: 5 });
   const sky = await fetch("/meta/sky.json").then((r) => r.json()).then((d) => skyFor(layout, d)).catch(() => null);
   for (const q of sky?.pads?.list ?? []) keep.push({ x: q.p[0], z: q.p[2], r: (sky.pads.r ?? 3.2) + 2 });
-  const roads = Object.values(layout.roads ?? {}).flat();
-  const segDist = (x, z, [ax, az, bx, bz]) => {
-    const dx = bx - ax, dz = bz - az, k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
-    return Math.hypot(x - ax - dx * k, z - az - dz * k);
-  };
+  const onRoad = linesWithin(Object.values(layout.roads ?? {}).flat());
   /** Does a gondola's or a chairlift's rope pass through the spread (r round (x, z)) below `top`? */
   const rope = { x: 0, y: 0, z: 0 };
   function wires(x, z, r, top) {
@@ -199,7 +197,7 @@ export async function installXmas({ meta }) {
   /** The ground height a tree r m round and H m tall can stand on at (x, z) (null: it can't). */
   function clearFor(x, z, r, H, y = 0) {
     for (const k of keep) if (Math.hypot(k.x - x, k.z - z) < k.r + r) return null;
-    for (const s of roads) if (segDist(x, z, s) < r + 3) return null;
+    if (onRoad(x, z, r + 3)) return null;
     const g = colliders.ground(x, z, y + 1.5, 3);
     if (!(g > -3) || wires(x, z, r, g + H + 1.5)) return null; // (its star, and a metre spare)
     const pr = Math.max(0.6, (Math.PI * r) / 16 + 0.3); // (the probes overlap round each ring)
@@ -215,8 +213,8 @@ export async function installXmas({ meta }) {
     return g;
   }
   /** The nearest spot to (x, z), out to `far` m, where a tree r round and H tall can stand. */
-  function siteFor(x, z, r, H, far = 40, y = 0) {
-    for (let d = 0; d <= far; d += 1.5)
+  async function siteFor(x, z, r, H, far = 40, y = 0) {
+    for (let d = 0; d <= far; d += 1.5, await breath())
       for (let k = 0, n = d ? Math.max(12, Math.round(d * 1.2)) : 1; k < n; k++) {
         const a = (k / n) * Math.PI * 2, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
         const g = clearFor(px, pz, r, H, y);
@@ -229,7 +227,7 @@ export async function installXmas({ meta }) {
   const decorG = new THREE.Group();
   decorG.name = "xmas-decor";
   root.add(decorG);
-  let firs = null;
+  let firs = null, up = null; // (the trees; the ones still going up)
   const trees = []; // where the trees stand (for tests and the console)
   /**
    * A tree `H` m tall at its site (its spread: the lowest boughs' reach). Only its trunk is solid, as every tree's is
@@ -238,34 +236,37 @@ export async function installXmas({ meta }) {
   function addTree(at, { H, snow }, yaw) {
     trees.push({ x: +at.x.toFixed(1), y: +at.y.toFixed(2), z: +at.z.toFixed(1), H });
     keep.push({ x: at.x, z: at.z, r: spread(H) }); // (the next tree stands clear of this one's boughs)
-    const tr = firs.add({ x: at.x, y: at.y, z: at.z, H, yaw, snow });
+    const tr = up.add({ x: at.x, y: at.y, z: at.z, H, yaw, snow });
     colliders.circle?.({ x: at.x, z: at.z, r: H * PART.trunk, y0: at.y, y1: at.y + H * 0.97, walk: false, wall: true, tag: "xmas-tree" });
     for (const g of tr?.gifts ?? []) colliders.circle?.({ x: g.x, z: g.z, r: g.r, y0: at.y, y1: at.y + g.top, walk: true, wall: true, tag: "xmas-gift" });
   }
   const spread = (H) => (reach(0) * H) / 13 + 0.6; // (xmastree.js's model is 13 m: its lowest boughs' reach, scaled)
   let buildMs = 0;
-  function buildDecor() {
-    const t0 = performance.now();
-    firs = createFirs({ meta, gift: giftModel });
-    decorG.add(firs.group);
+  /** All of it, in short steps with pictures in between (engine/breath.js): it shows once every tree stands. */
+  async function buildDecor() {
+    const t0 = performance.now(), models = [];
+    for (const detail of [2, 1]) await breath(), models.push(firModel(detail, 1225));
+    await breath(), firTexture(), await breath();
+    up = createFirs({ meta, gift: giftModel, models });
     const T = XMAS.trees;
     // Send Town's big tree, in the square east of Frens Plaza (in sight of the Launchpad); one by the middle of every
     // other island
-    const town = siteFor(bigTree?.x ?? T.town.at[0], bigTree?.z ?? T.town.at[1], spread(T.town.H), T.town.H, 40);
+    const town = await siteFor(bigTree?.x ?? T.town.at[0], bigTree?.z ?? T.town.at[1], spread(T.town.H), T.town.H, 40);
     if (town) addTree(town, T.town, 0.3);
     let k = 1;
     for (const g of Object.values(layout.islands ?? {})) {
       if (g.region === (bigTree?.region ?? "town")) continue;
-      const at = siteFor(g.x0 + g.w / 2, g.z0 + g.h / 2, spread(T.isle.H), T.isle.H, 50);
+      const at = await siteFor(g.x0 + g.w / 2, g.z0 + g.h / 2, spread(T.isle.H), T.isle.H, 50);
       if (at) addTree(at, T.isle, k++ * 1.1);
     }
     // every ski area's plaza (the mountains are up first: ski/index.js)
     for (const A of window.metaSki?.M?.areas ?? []) {
       const p = A.spots?.arrive;
-      const at = p && siteFor(p.x - 10, p.z - 6, spread(T.ski.H), T.ski.H, 40, colliders.ground(p.x, p.z, 3000, 6000));
+      const at = p && (await siteFor(p.x - 10, p.z - 6, spread(T.ski.H), T.ski.H, 40, colliders.ground(p.x, p.z, 3000, 6000)));
       if (at) addTree(at, T.ski, k++ * 0.9);
     }
     // candy canes round the Launchpad (where there is one: not at the Crystal Palace's foot, layout-spiral.js)
+    await breath();
     const lp = layout.launchpad;
     if (lp && lp.pad !== false) {
       const canes = [];
@@ -293,6 +294,7 @@ export async function installXmas({ meta }) {
     // lights strung along both rails of every bridge, sagging between posts every 4 m (the trees' glow sprites: one draw)
     const strings = [];
     for (const b of layout.bridges ?? []) {
+      await breath();
       const dx = b.bx - b.ax, dz = b.bz - b.az, len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len, w = (b.width ?? 5.2) / 2;
       for (const side of [-1, 1]) {
         for (let s = 0.5; s < len; s += 0.55) {
@@ -303,20 +305,24 @@ export async function installXmas({ meta }) {
         }
       }
     }
-    firs.addBulbs(strings);
-    firs.finish();
-    built = true;
+    up.addBulbs(strings);
+    up.finish();
+    if (disposed) return;
+    decorG.add(up.group);
+    firs = up;
     buildMs = Math.round(performance.now() - t0);
     // everything else (xmasdeco.js), once each building's dressing is in (tools/xmas-dress.mjs)
     fetch("/meta/xmas-dress.json")
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null)
-      .then((dress) => {
-        if (!disposed) deco = createDeco({ meta, parent: decorG, dress });
+      .then(async (dress) => {
+        if (disposed) return;
+        const up = await createDeco({ meta, parent: decorG, dress });
+        disposed ? up.dispose() : (deco = up);
       })
       .catch((e) => console.error("Christmas on everything could not go up", e));
   }
-  let built = false, deco = null, disposed = false;
+  let putUp = null, deco = null, disposed = false;
   const snow = snowfall();
   root.add(snow);
 
@@ -459,7 +465,7 @@ export async function installXmas({ meta }) {
   return {
     update(dt, t, reduced) {
       const on = decorOn();
-      if (on && !built) buildDecor();
+      if (on && !putUp) putUp = buildDecor().catch((e) => console.error("the Christmas trees could not go up", e));
       decorG.visible = on;
       // the snow: on the islands (the mountains have their own weather), not under the sea, never with reduced motion
       const p = player.pos;

@@ -16,8 +16,9 @@ const same = (a = {}, b = {}) => SLOTS.every((s) => Number(a[s] ?? 0) === Number
 
 /** The ledger's ERC-6909 Transfer topic, from the build's own ABI. */
 function transferTopic() {
-  for (const [topic, e] of C.events) if (e.fragment.name === "Transfer" && e.fragment.inputs.length === 5) return topic;
-  return null;
+  const is = (e) => e.type === "event" && e.name === "Transfer" && e.inputs.length === 5;
+  const name = Object.keys(C.artifacts).find((n) => C.artifacts[n].abi.some(is)); // (its list as it was sent: none is read for this but that one)
+  return name ? C.ifaces[name].fragments.find(is).topicHash : null;
 }
 
 export function watchLooks({ link, players, sendLook }) {

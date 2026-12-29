@@ -32,12 +32,48 @@ export function roadNear(segs, reach = 8) {
       else if (c[c.length - 1] !== s) c.push(s);
     }
   }
+  // (the nine cells round a place, each of their roads once, kept: it's asked a million times while a world is planted)
+  const rounds = new Map();
+  const round = (i, j) => {
+    const some = new Set();
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const s of cells.get((i + a) * 65536 + j + b) ?? []) some.add(s);
+    return [...some];
+  };
   return (x, z) => {
     let d = 99;
-    const i = Math.floor(x / reach), j = Math.floor(z / reach);
-    for (let a = -1; a <= 1; a++)
-      for (let b = -1; b <= 1; b++) for (const s of cells.get((i + a) * 65536 + j + b) ?? []) d = Math.min(d, segDist(x, z, s[0], s[1], s[2], s[3]));
+    const i = Math.floor(x / reach), j = Math.floor(z / reach), key = i * 65536 + j;
+    let some = rounds.get(key);
+    if (!some) rounds.set(key, (some = round(i, j)));
+    for (let n = 0; n < some.length; n++) {
+      const s = some[n];
+      d = Math.min(d, segDist(x, z, s[0], s[1], s[2], s[3]));
+    }
     return d;
+  };
+}
+
+/**
+ * Whether one of the lines passes within `d` m of a place, whatever d: segs → (x, z, d) → yes or no, as going through them all
+ * would say (Sendy Universe has 5,000 of them, and every tree and flower asks).
+ */
+export function linesWithin(segs, cell = 8) {
+  const cells = new Map(), E = 1e-6, key = (i, j) => (i + 32768) * 65536 + j + 32768;
+  for (const s of segs) {
+    const i1 = Math.floor((Math.max(s[0], s[2]) + E) / cell), j1 = Math.floor((Math.max(s[1], s[3]) + E) / cell);
+    for (let i = Math.floor((Math.min(s[0], s[2]) - E) / cell); i <= i1; i++)
+      for (let j = Math.floor((Math.min(s[1], s[3]) - E) / cell); j <= j1; j++) {
+        const k = key(i, j), c = cells.get(k);
+        c ? c.push(s) : cells.set(k, [s]);
+      }
+  }
+  return (x, z, d) => {
+    const i1 = Math.floor((x + d) / cell), j0 = Math.floor((z - d) / cell), j1 = Math.floor((z + d) / cell);
+    for (let i = Math.floor((x - d) / cell); i <= i1; i++)
+      for (let j = j0; j <= j1; j++) {
+        const some = cells.get(key(i, j));
+        if (some) for (let n = 0; n < some.length; n++) if (segDist(x, z, some[n][0], some[n][1], some[n][2], some[n][3]) < d) return true;
+      }
+    return false;
   };
 }
 
@@ -70,20 +106,23 @@ export function roadSurface(segs, { w = ROAD_W, res = 0.35 } = {}) {
   for (const [ax, az, bx, bz] of segs) (x0 = Math.min(x0, ax, bx)), (z0 = Math.min(z0, az, bz)), (x1 = Math.max(x1, ax, bx)), (z1 = Math.max(z1, az, bz));
   (x0 -= pad), (z0 -= pad), (x1 += pad), (z1 += pad);
   const gw = Math.ceil((x1 - x0) / res) + 1, gh = Math.ceil((z1 - z0) / res) + 1;
-  const f = new Float32Array(gw * gh).fill(pad);
+  const f = new Float32Array(gw * gh).fill(3 * res); // (as far off as every piece is measured, below)
   for (const sg of segs) {
-    const [ax, az, bx, bz] = sg, r = half(sg);
+    const [ax, az, bx, bz] = sg, r = half(sg), dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
     const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - pad - x0) / res)), i1 = Math.min(gw - 1, Math.ceil((Math.max(ax, bx) + pad - x0) / res));
     const j0 = Math.max(0, Math.floor((Math.min(az, bz) - pad - z0) / res)), j1 = Math.min(gh - 1, Math.ceil((Math.max(az, bz) + pad - z0) / res));
     for (let j = j0; j <= j1; j++)
       for (let i = i0; i <= i1; i++) {
-        const k = j * gw + i, d = segDist(x0 + i * res, z0 + j * res, ax, az, bx, bz) - r;
+        // (most of it is nearer another piece of the road: seen by the squares, the exact distance only where it may count)
+        const k = j * gw + i, x = x0 + i * res, z = z0 + j * res, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)), ex = x - (ax + dx * t), ez = z - (az + dz * t), most = f[k] + r;
+        if (ex * ex + ez * ez > most * most * 1.000001) continue;
+        const d = segDist(x, z, ax, az, bx, bz) - r;
         if (d < f[k]) f[k] = d;
       }
   }
   // (traced raw, then thinned with a hard bound on how far the outline may move: layout.js's own smoothing and thinning
   // suit a coast, but along a road they let a 10 m chord cut a junction's corner off)
-  const loops = contours({ w: gw, h: gh, f, x0, z0, res }, 0, { smooth: 0, tol: 0 })
+  const loops = contours({ w: gw, h: gh, f, x0, z0, res }, 0, { smooth: 0, tol: 0, steep: res })
     .map((l) => thin(l, 0.04))
     .filter((l) => l.length >= 3 && area(l) > 0.5);
   // nesting: a loop inside an even number of others is an outline, inside an odd number a hole (of the smallest outline round it)

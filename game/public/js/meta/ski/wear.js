@@ -111,6 +111,12 @@ function pointsIn(mesh, M) {
  * height (R), points on it and its normals (Q, N), the face's opening, where a helmet's rim goes, and its limbs.
  * null when the model has no body to fit to.
  */
+/** Which way is up, and which way out to its side, in a limb's own frame as it hangs now. */
+function hangs(m) {
+  m.updateWorldMatrix(true, false);
+  const inv = m.matrixWorld.clone().invert();
+  return [new THREE.Vector3(0, 1, 0).transformDirection(inv), new THREE.Vector3(Math.sign(m.position.x) || 1, 0, 0).transformDirection(inv)];
+}
 export function measureBody(avatar) {
   const model = avatar.model;
   if (!model) return null;
@@ -248,7 +254,8 @@ export function measureBody(avatar) {
     const q = pointsIn(o, inNode(o));
     for (let i = 0; i < q.length; i += 3) if (Number.isFinite(q[i] + q[i + 1] + q[i + 2])) box.expandByPoint(bv.set(q[i], q[i + 1], q[i + 2]));
   }
-  return { avatar, node, body, unit, cx, cz, x0, x1, y0, y1, z0, z1, H, R, P, N, Q, open, openAt, yA, yB, faceLo, faceHi, browTop, rimFront, rim, inNode, box, own, ...parts };
+  const hung = new Map([...parts.arms, ...parts.hands].map((m) => [m, hangs(m)]));
+  return { avatar, node, body, unit, cx, cz, x0, x1, y0, y1, z0, z1, H, R, P, N, Q, open, openAt, yA, yB, faceLo, faceHi, browTop, rimFront, rim, inNode, box, own, hung, ...parts };
 }
 
 // --- a piece over a surface: the surface pushed out along its smoothed normals ----------------------------------------
@@ -811,6 +818,13 @@ function furthest(geo, score) {
 
 /** Everything worn: the shells (each with the node it hangs on) and the trimmings in the body's frame. */
 export function dressUp(F, gear) {
+  for (const steps = dressing(F, gear); ; ) {
+    const step = steps.next();
+    if (step.done) return step.value;
+  }
+}
+/** The same a piece at a time (yields between them). */
+export function* dressing(F, gear) {
   const out = { meshes: [], deco: new THREE.Group(), spin: null, crestDown: false };
   out.deco.name = "skiWear";
   const add = (geo, m, parent) => {
@@ -925,6 +939,7 @@ export function dressUp(F, gear) {
     snapNormal: HOOD ? null : (p) => F.N(thAt(p), p.y),
   });
   add(bodyGeo, wearMat(S.mat), F.body);
+  yield;
   // --- the panels: what a real jacket has sewn on, each a layer of its own with walls down to the jacket -------------------
   const trimM = wearMat("neon", su.trim);
   const bodyPer = (() => {
@@ -1012,6 +1027,7 @@ export function dressUp(F, gear) {
     });
     for (const c of [0.3, 0.36, 0.44]) piping((k) => (k - 0.5) * TAU, (k) => yAt((k - 0.5) * TAU, c), (q) => surf(q) + 0.01, c === 0.3 ? 0.008 : 0.005, trimM, 96);
   }
+  yield;
   if (style === "onesie") {
     // a real belt round the waist: a band of the second colour standing proud, piped both edges, a gold buckle either side of
     // the face with a gem
@@ -1027,6 +1043,7 @@ export function dressUp(F, gear) {
       out.deco.add(mesh(G.gem, wearMat("gem", su.trim), [0.012 / unit, 0.012 / unit, 0.008 / unit], p.clone().addScaledVector(n, 0.01 / unit), new THREE.Quaternion().setFromUnitVectors(Z0, n)));
     }
   }
+  yield;
   if (["puffer", "shell", "race", "onesie", "retro"].includes(style)) {
     // hand-warmer pockets low on each side, under the arms: a patch sewn on, a flap over its top in the second colour, a
     // lit zip along the flap's foot with a gold pull, and a drawcord's toggle hanging from the hem below
@@ -1076,6 +1093,7 @@ export function dressUp(F, gear) {
   // a jacket's hem: its trim round the bottom, just over the legs (a one-piece's too, where the legs come out)
   if (piped) out.deco.add(tube(loop(F, () => F.y0 + F.H * HEM, T + 0.004), PIPE * 1.05, style === "race" ? wearMat("neon", su.color2) : trimM, true));
   // the zip: from the collar down the front to the hem (and its pull), chest pockets' zips, a ski pass on the left side
+  yield;
   if (!["banana", "hotdog", "tux", "shark", "dino", "unicorn"].includes(style)) {
     const zip = [], zTop = HOOD ? F.yA : collarAt(0) + 0.004 / unit;
     for (let y = zTop; y > F.y0 + F.H * (HEM + 0.01); y -= F.H * 0.02) zip.push(F.Q(0, y, T + (baffles ? 0.018 * fk : 0) + collarBoost({ x: F.cx, y, z: F.cz + 1 }) + 0.006));
@@ -1105,6 +1123,7 @@ export function dressUp(F, gear) {
     out.deco.add(pass);
     out.deco.add(mesh(G.box, wearMat("solid", "#ff2bd6"), [0.08 / unit, 0.012 / unit, 0.005 / unit], F.Q(th, y + 0.018 / unit, T + quilt({ y: y + 0.018 / unit }) + 0.01), pass.quaternion));
   }
+  yield;
   if (["shell", "puffer", "onesie"].includes(style)) {
     // the hood, rolled down and lying on the collar at the back as a real ski jacket's does: a fat roll of the jacket's
     // fabric, fullest at the middle of the back and tapering toward the shoulders, piped along its edge
@@ -1266,6 +1285,7 @@ export function dressUp(F, gear) {
     const top = new THREE.Vector3(F.cx, F.y1, F.cz);
     out.deco.add(mesh(G.cyl, wearMat("solid", "#6b4a1a"), [0.035 / unit, 0.16 / unit, 0.035 / unit], top.clone().add(new THREE.Vector3(0, (0.08 + T) / unit, -0.02 / unit)), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.35)));
   }
+  yield;
   // --- the hidden things: the fin under the suit --------------------------------------------------------------------
   // (and the Sendling's own feet, inside the boots' shells, which flex at the ankle away from them: ski/gear.js)
   out.hide = [...F.fin, ...F.feet];
@@ -1297,9 +1317,8 @@ export function dressUp(F, gear) {
     };
     const at = (k) => L.c.clone().setComponent(ai, L.c[L.ax] + side * half * k);
     const axis = new THREE.Vector3().setComponent(ai, side);
-    // (the body's up and its outward side, in the limb's own frame)
-    m.updateWorldMatrix(true, false);
-    const inv = m.matrixWorld.clone().invert(), up = new THREE.Vector3(0, 1, 0).transformDirection(inv), outw = new THREE.Vector3(side, 0, 0).transformDirection(inv);
+    // (the body's up and its outward side, in the limb's own frame, as it hung when you were measured)
+    const [up, outw] = (F.hung?.get(m) ?? hangs(m)).map((v) => v.clone());
     up.addScaledVector(axis, -up.dot(axis)).normalize();
     return { L, side, half, per, kOf, radius, at, axis, up, outw };
   };
@@ -1358,6 +1377,7 @@ export function dressUp(F, gear) {
       onLimb(arm, limbRing(arm, Lm, -0.35, T * 0.8 + 0.01, 0.009, trimM));
     }
     if (style === "race") layer((c) => Math.abs(c.clone().sub(Lm.at(Lm.kOf(c))).normalize().dot(Lm.up)) > 0.88 && Lm.kOf(c) < cuffK, T + 0.008, C2, "hard");
+    yield;
   }
   for (const hand of F.hands) {
     const Lm = limbOf(hand), { L } = Lm;
@@ -1391,6 +1411,7 @@ export function dressUp(F, gear) {
       lo.quaternion.setFromUnitVectors(Z0, n);
       onLimb(hand, lo);
     }
+    yield;
   }
   // ski boots (see skiBoot), the ones chosen at the Lodge: their cuffs come up the shin, so the pants stop at the cuff's top
   const bt = gear.boots ?? { style: "allmtn", color: "#30343f", color2: su.trim };
@@ -1418,6 +1439,7 @@ export function dressUp(F, gear) {
       },
     });
     add(g, wearMat(S.mat === "hard" ? "cloth" : S.mat), leg);
+    yield;
   }
   // --- the hat or helmet ---------------------------------------------------------------------------------------------
   const he = gear.helmet, HS = HATS[he.style];
@@ -1596,6 +1618,7 @@ export function dressUp(F, gear) {
   // --- goggles: pushed up on the helmet's front (or the hood's), over the brows, as people wear them on the lift: a foam
   // frame round a lens that bulges out like a real one, a nose notch, a wide strap round the back with a stripe -----------
   const go = gear.goggles;
+  yield;
   if (go.style !== "none" && he.style !== "visor") {
     const gk = go.size ?? 1, off = headOff + 0.012;
     const g0 = F.rimFront + 0.005 / unit, gh = ((go.style === "square" ? 0.15 : go.style === "wide" ? 0.13 : 0.12) * gk) / unit, gw = (go.style === "wide" ? 1.12 : go.style === "square" ? 0.92 : 1.0) * gk;
@@ -1689,6 +1712,7 @@ export function dressUp(F, gear) {
       }
     }
   }
+  yield;
   guardWear(F, out);
   out.dispose = () => {
     // (the shared shapes stay: rings, boxes, balls)

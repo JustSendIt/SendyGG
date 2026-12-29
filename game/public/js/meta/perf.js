@@ -238,6 +238,8 @@ export function createPacer({ auto = null, pixels = () => 0 } = {}) {
       if (lastRaf) rate.tick(t - lastRaf);
       lastRaf = t;
       if (!worn && !cap.ready(t, PERF.cap)) return false; // (a headset sets its own pace)
+      // (Auto holds an even beat, every other picture of a fast screen, where it can't hold them all: meta/auto.js)
+      if (!worn && this.auto?.slower > 1 && lastDraw && t - lastDraw < (this.auto.slower - 0.5) * rate.period) return false;
       interval = lastDraw ? t - lastDraw : 0;
       lastDraw = t;
       t0 = now();
@@ -245,8 +247,9 @@ export function createPacer({ auto = null, pixels = () => 0 } = {}) {
       return true;
     },
     /** After the frame is drawn: the counter and the handler see it. Answers the handler's new step, or -1 (also for a
-     * draw with no begin before it). */
-    end() {
+     * draw with no begin before it). busy: the ms since the last one that went into building the world (engine/breath.js):
+     * a frame that's late for that says nothing about the graphics. */
+    end(busy = 0) {
       if (!open) return -1; // a draw outside the loop (a photo, a test's read): not a frame
       open = false;
       if (perfDebug.lag > 0) {
@@ -262,8 +265,10 @@ export function createPacer({ auto = null, pixels = () => 0 } = {}) {
       }
       if (!this.auto) return -1;
       // (no headset shows fewer than 60 a second: slower than that is lag, never its rate)
-      this.auto.budget = worn ? (headset.hz > 0 ? 1000 / headset.hz : Math.min(1000 / 60, Math.max(1000 / 90, rate.period))) : Math.max(rate.period, PERF.cap ? 1000 / PERF.cap : 0);
-      return this.auto.frame(interval, work);
+      const least = PERF.cap ? 1000 / PERF.cap : 0;
+      this.auto.screen = Math.max(rate.period, least);
+      this.auto.budget = worn ? (headset.hz > 0 ? 1000 / headset.hz : Math.min(1000 / 60, Math.max(1000 / 90, rate.period))) : Math.max(rate.period * (this.auto.slower ?? 1), least);
+      return this.auto.frame(busy > 0 && interval > this.auto.budget ? Math.max(this.auto.budget, interval - busy) : interval, work);
     },
   };
 }

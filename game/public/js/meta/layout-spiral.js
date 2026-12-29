@@ -141,12 +141,18 @@ export function buildSpiral(json, locations) {
   const K = json.keepOut ?? {}, O = json.landOut ?? {};
   const boxDist = ([x0, z0, x1, z1], x, z) => Math.sqrt(Math.max(x0 - x, 0, x - x1) ** 2 + Math.max(z0 - z, 0, z - z1) ** 2);
   /** How far (x, z) is from what stands past the land (m): K's circles, boxes and lines. */
-  const keepDistOf = (K) => (x, z) => {
-    let d = Infinity;
-    for (const [kx, kz, R] of K.circles ?? []) d = Math.min(d, Math.sqrt((x - kx) ** 2 + (z - kz) ** 2) - R);
-    for (const b of K.boxes ?? []) d = Math.min(d, boxDist(b, x, z));
-    for (const [ax, az, bx, bz, r] of K.lines ?? []) d = Math.min(d, segDist(x, z, ax, az, bx, bz) - r);
-    return d;
+  const keepDistOf = (K) => {
+    const far = (x, z) => {
+      let d = Infinity;
+      for (const [kx, kz, R] of K.circles ?? []) d = Math.min(d, Math.sqrt((x - kx) ** 2 + (z - kz) ** 2) - R);
+      for (const b of K.boxes ?? []) d = Math.min(d, boxDist(b, x, z));
+      for (const [ax, az, bx, bz, r] of K.lines ?? []) d = Math.min(d, segDist(x, z, ax, az, bx, bz) - r);
+      return d;
+    };
+    // (the box round all of it: [x0, z0, x1, z1])
+    const all = [...(K.circles ?? []).map(([x, z, R]) => [x - R, z - R, x + R, z + R]), ...(K.boxes ?? []), ...(K.lines ?? []).map(([ax, az, bx, bz, r]) => [Math.min(ax, bx) - r, Math.min(az, bz) - r, Math.max(ax, bx) + r, Math.max(az, bz) + r])];
+    far.box = [0, 1, 2, 3].map((n) => (n < 2 ? Math.min : Math.max)(...all.map((b) => b[n])));
+    return far;
   };
   /** How far (x, z) is from the water kept open by the land (the jet ski course's dock, its skis moored along it). */
   const outByOf = (O) => (x, z) => {
@@ -174,14 +180,18 @@ export function buildSpiral(json, locations) {
     };
     stamp(cx - 3 * FL.R, cz - 3 * FL.R, cx + 3 * FL.R, cz + 3 * FL.R, (x, z) => Math.hypot(x - cx, z - cz) - 3 * FL.R);
     const seed = hash01("continent") * 100;
-    for (let j = 0; j < gh; j++)
+    // (what stands past the land counts within SHORE_OFF + REACH of it: asked only in the box round all of it)
+    const [bx0, bz0, bx1, bz1] = kd.box.map((v, n) => (n < 2 ? v - SHORE_OFF - REACH - 1 : v + SHORE_OFF + REACH + 1));
+    for (let j = 0; j < gh; j++) {
+      const z = gz0 + j * RES, zs = 1.4 * Math.sin(0.061 * z), zc = Math.cos(0.081 * z - seed * 0.7), here = z >= bz0 && z <= bz1;
       for (let i = 0; i < gw; i++) {
-        const x = gx0 + i * RES, z = gz0 + j * RES, k = j * gw + i;
-        land[k] = Math.min(land[k], REACH) + 0.9 * Math.sin(0.093 * x + seed + 1.4 * Math.sin(0.061 * z)) * Math.cos(0.081 * z - seed * 0.7);
-        const d = kd(x, z);
+        const x = gx0 + i * RES, k = j * gw + i;
+        land[k] = Math.min(land[k], REACH) + 0.9 * Math.sin(0.093 * x + seed + zs) * zc;
+        const d = here && x >= bx0 && x <= bx1 ? kd(x, z) : Infinity;
         if (d < SHORE_OFF + REACH) land[k] = Math.max(land[k], SHORE_OFF - d);
         if (oc && land[k] < (oc.clear ?? 10)) land[k] = Math.max(land[k], (oc.clear ?? 10) - ob(x, z));
       }
+    }
     fillHoles(land, gw, gh);
     // (a pond left inside, or a hollow in the ground the sand would dip into, the sea nowhere near: level ground)
     const seen = new Uint8Array(gw * gh), stack = [];
@@ -273,17 +283,30 @@ export function buildSpiral(json, locations) {
     if (!bucket.has(k)) bucket.set(k, []);
     bucket.get(k).push(s);
   }
+  // (the sites in the 3×3 cells round one, kept: every square metre of the world asks, one beside the other)
+  const hoods = new Map();
+  let lastKey = NaN, last = null;
+  const hood = (i, j) => {
+    const key = BK(i, j);
+    if (key === lastKey) return last;
+    let some = hoods.get(key);
+    if (!some) {
+      some = [];
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) some.push(...(bucket.get(BK(i + di, j + dj)) ?? []));
+      hoods.set(key, some);
+    }
+    return (lastKey = key), (last = some);
+  };
   /** The site nearest (x, z) that passes `ok` (all of them when none near passes). */
   const nearSite = (x, z, ok = null) => {
     let best = null, bd = Infinity;
-    const i = Math.floor(x / B), j = Math.floor(z / B);
-    for (let di = -1; di <= 1; di++)
-      for (let dj = -1; dj <= 1; dj++)
-        for (const s of bucket.get(BK(i + di, j + dj)) ?? []) {
-          if (ok && !ok(s)) continue;
-          const d = (x - s.x) ** 2 + (z - s.z) ** 2;
-          if (d < bd) (bd = d), (best = s);
-        }
+    const some = hood(Math.floor(x / B), Math.floor(z / B));
+    for (let n = 0; n < some.length; n++) {
+      const s = some[n];
+      if (ok && !ok(s)) continue;
+      const d = (x - s.x) ** 2 + (z - s.z) ** 2;
+      if (d < bd) (bd = d), (best = s);
+    }
     if (best && bd <= B * B) return best; // (nothing outside the 3×3 cells round it is nearer than B)
     for (const s of sites) {
       if (ok && !ok(s)) continue;
@@ -294,61 +317,98 @@ export function buildSpiral(json, locations) {
   };
   /** Whose ground (x, z) is: the palace's within rb of its middle, else the district of the nearest site. */
   const regionAt = (x, z) => ((x - cx) ** 2 + (z - cz) ** 2 <= rb * rb ? P.id : nearSite(x, z).region);
-  /** How far (x, z) is outside region r's part of the land (m; negative inside): past the palace's disc, and over the
-   *  line halfway between r's nearest site and the nearest site of another district's. */
-  const cutOf = (r, x, z) => {
-    const d = Math.sqrt((x - cx) ** 2 + (z - cz) ** 2);
-    if (r === P.id) return d - rb;
-    let a = null, da = Infinity;
-    for (const s of SITES[r] ?? []) {
-      const q = (x - s.x) ** 2 + (z - s.z) ** 2;
-      if (q < da) (da = q), (a = s);
+  // Every square metre of the land asks for its nearest sites: a tile of them at a time (TILE m, inside one cell), only those
+  // of the list that are the nearest somewhere on it, in the list's order.
+  const TILE = 10;
+  const nearOn = (list, x0, z0, x1, z1) => {
+    let reach = Infinity;
+    for (const s of list) reach = Math.min(reach, Math.max(s.x - x0, x1 - s.x) ** 2 + Math.max(s.z - z0, z1 - s.z) ** 2);
+    return list.filter((s) => Math.max(x0 - s.x, 0, s.x - x1) ** 2 + Math.max(z0 - s.z, 0, s.z - z1) ** 2 <= reach + 1e-6);
+  };
+  /** tile(i0, j0, i1, j1) for each tile of a w × h grid of points from (x0, z0), RES apart: its points' columns and rows. */
+  const eachTile = (x0, z0, w, h, tile) => {
+    const next = (from, i, n) => Math.min(n, Math.max(i + 1, Math.ceil(((Math.floor((from + i * RES) / TILE) + 1) * TILE - from) / RES)));
+    for (let j0 = 0, j1; j0 < h; j0 = j1) {
+      j1 = next(z0, j0, h);
+      for (let i0 = 0, i1; i0 < w; i0 = i1) tile(i0, j0, (i1 = next(x0, i0, w)), j1);
     }
-    if (!a) return Infinity;
-    // the nearest of another district's: among the 3×3 cells round it (none there: it's at least B off, and (x, z) at
-    // least (B - √da) / 2 inside r's line, as deep as matters)
-    let o = null, dO = Infinity;
-    const i = Math.floor(x / B), j = Math.floor(z / B);
-    for (let di = -1; di <= 1; di++)
-      for (let dj = -1; dj <= 1; dj++)
-        for (const s of bucket.get(BK(i + di, j + dj)) ?? []) {
-          if (s.region === r) continue;
-          const q = (x - s.x) ** 2 + (z - s.z) ** 2;
-          if (q < dO) (dO = q), (o = s);
+  };
+  /**
+   * How far each point of a w × h grid from (x0, z0) is outside region r's part of the land (m; negative inside): past the
+   * palace's disc, and over the line halfway between r's nearest site and the nearest site of another district's.
+   * Not told where `land` (the land's field on the same points) is past 30: nobody asks there.
+   */
+  const cutGrid = (r, x0, z0, w, h, land = null) => {
+    const own = SITES[r] ?? [], out = new Float64Array(w * h);
+    eachTile(x0, z0, w, h, (i0, j0, i1, j1) => {
+      const ax = x0 + i0 * RES, az = z0 + j0 * RES, bx = x0 + (i1 - 1) * RES, bz = z0 + (j1 - 1) * RES;
+      let mine = null, some = null, all = null, a0 = null, o0 = null, apart = 0;
+      for (let j = j0; j < j1; j++)
+        for (let i = i0; i < i1; i++) {
+          const k = j * w + i;
+          if (land && land[k] > 30) continue;
+          const x = x0 + i * RES, z = z0 + j * RES, d = Math.sqrt((x - cx) ** 2 + (z - cz) ** 2);
+          if (r === P.id) {
+            out[k] = d - rb;
+            continue;
+          }
+          if (!mine) (mine = nearOn(own, ax, az, bx, bz)), (some = nearOn(hood(Math.floor(ax / B), Math.floor(az / B)).filter((s) => s.region !== r), ax, az, bx, bz));
+          let a = null, da = Infinity, o = null, dO = Infinity;
+          for (let n = 0; n < mine.length; n++) {
+            const s = mine[n], q = (x - s.x) ** 2 + (z - s.z) ** 2;
+            if (q < da) (da = q), (a = s);
+          }
+          if (!a) {
+            out[k] = Infinity;
+            continue;
+          }
+          // the nearest of another district's: in the 3×3 cells round it, or (none there within B) anywhere
+          for (let n = 0; n < some.length; n++) {
+            const s = some[n], q = (x - s.x) ** 2 + (z - s.z) ** 2;
+            if (q < dO) (dO = q), (o = s);
+          }
+          if (!o || dO > B * B) {
+            all ??= nearOn(sites.filter((s) => s.region !== r), ax, az, bx, bz);
+            for (let n = 0; n < all.length; n++) {
+              const s = all[n], q = (x - s.x) ** 2 + (z - s.z) ** 2;
+              if (q < dO) (dO = q), (o = s);
+            }
+          }
+          if (o && (a !== a0 || o !== o0)) (a0 = a), (o0 = o), (apart = 2 * Math.hypot(a.x - o.x, a.z - o.z));
+          out[k] = Math.max(rb - d, o ? (da - dO) / apart : -Infinity);
         }
-    if (!o || dO > B * B)
-      for (const s of sites) {
-        if (s.region === r) continue;
-        const q = (x - s.x) ** 2 + (z - s.z) ** 2;
-        if (q < dO) (dO = q), (o = s);
-      }
-    const bis = o ? (da - dO) / (2 * Math.hypot(a.x - o.x, a.z - o.z)) : -Infinity;
-    return Math.max(rb - d, bis);
+    });
+    return out;
   };
 
   // --- its parts: the palace's disc and the districts' ground ---------------------------------------------------------
   // each part's grid: round its own ground and 24 m of the sea past it, as the islands' were
   const box = Object.fromEntries(regionIds.map((r) => [r, [Infinity, Infinity, -Infinity, -Infinity]]));
-  for (let j = 0; j < gh; j++)
-    for (let i = 0; i < gw; i++) {
-      if (land[j * gw + i] > 24) continue;
-      const x = gx0 + i * RES, z = gz0 + j * RES, b = box[regionAt(x, z)];
-      if (x < b[0]) b[0] = x;
-      if (z < b[1]) b[1] = z;
-      if (x > b[2]) b[2] = x;
-      if (z > b[3]) b[3] = z;
-    }
+  eachTile(gx0, gz0, gw, gh, (i0, j0, i1, j1) => {
+    // (a tile wholly inside a part's box, with one part's ground on it, can't widen it: the sites are asked only near the boxes' edges)
+    const ax = gx0 + i0 * RES, az = gz0 + j0 * RES, bx = gx0 + (i1 - 1) * RES, bz = gz0 + (j1 - 1) * RES;
+    const can = [...new Set(nearOn(sites, ax, az, bx, bz).map((s) => s.region))], disc = Math.max(ax - cx, 0, cx - bx) ** 2 + Math.max(az - cz, 0, cz - bz) ** 2 <= rb * rb;
+    if (disc) can.push(P.id);
+    if (can.every((r) => ax >= box[r][0] && az >= box[r][1] && bx <= box[r][2] && bz <= box[r][3])) return;
+    for (let j = j0; j < j1; j++)
+      for (let i = i0; i < i1; i++) {
+        if (land[j * gw + i] > 24) continue;
+        const x = gx0 + i * RES, z = gz0 + j * RES, b = box[can.length === 1 ? can[0] : regionAt(x, z)];
+        if (x < b[0]) b[0] = x;
+        if (z < b[1]) b[1] = z;
+        if (x > b[2]) b[2] = x;
+        if (z > b[3]) b[3] = z;
+      }
+  });
   const islands = {};
   for (const r of regionIds) {
     const b = box[r];
     const x0 = Math.max(gx0, b[0] - 4), z0 = Math.max(gz0, b[1] - 4), x1 = Math.min(gx0 + (gw - 1) * RES, b[2] + 4), z1 = Math.min(gz0 + (gh - 1) * RES, b[3] + 4);
     const w = Math.round((x1 - x0) / RES) + 1, h = Math.round((z1 - z0) / RES) + 1, di = Math.round((x0 - gx0) / RES), dj = Math.round((z0 - gz0) / RES);
     const f = new Float32Array(w * h);
-    for (let j = 0; j < h; j++)
-      for (let i = 0; i < w; i++) {
-        const lf = land[(j + dj) * gw + i + di];
-        f[j * w + i] = lf > 30 ? lf : Math.max(lf, cutOf(r, x0 + i * RES, z0 + j * RES) - BEACH.in);
-      }
+    for (let j = 0; j < h; j++) f.set(land.subarray((j + dj) * gw + di, (j + dj) * gw + di + w), j * w);
+    const cut = cutGrid(r, x0, z0, w, h, f);
+    for (let k = 0; k < f.length; k++) if (!(f[k] > 30)) f[k] = Math.max(f[k], cut[k] - BEACH.in);
     islands[r] = { region: r, x0, z0, w, h, res: RES, f, di, dj };
   }
 
@@ -727,13 +787,13 @@ export function buildSpiral(json, locations) {
     if (!g) return null;
     if (shores[r]) return shores[r];
     const n = g.w * g.h, S = (shores[r] = { ys: new Float32Array(n), lim: new Float32Array(n), own: new Uint8Array(n) });
-    for (let j = 0; j < g.h; j++)
-      for (let i = 0; i < g.w; i++) {
-        const k = j * g.w + i, gk = (j + g.dj) * gw + i + g.di;
-        S.ys[k] = ys[gk];
-        S.lim[k] = lim[gk];
-        S.own[k] = cutOf(r, g.x0 + (i + 0.5) * RES, g.z0 + (j + 0.5) * RES) <= 0 ? 1 : 0;
-      }
+    for (let j = 0; j < g.h; j++) {
+      const from = (j + g.dj) * gw + g.di, k = j * g.w;
+      S.ys.set(ys.subarray(from, from + g.w), k);
+      S.lim.set(lim.subarray(from, from + g.w), k);
+    }
+    const cut = cutGrid(r, g.x0 + 0.5 * RES, g.z0 + 0.5 * RES, g.w, g.h);
+    for (let k = 0; k < n; k++) S.own[k] = cut[k] <= 0 ? 1 : 0;
     return S;
   };
   /** The ground's height at (x, z): 0 on the land's flat, the beach's sand round its shore, -Infinity over the water. */

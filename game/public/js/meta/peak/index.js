@@ -53,12 +53,17 @@ const load = () => {
   }
 };
 
-export function installPeak({ meta, hud = null, layer = null, M, groundAt, stopSki = () => {} }) {
-  const { player, colliders, bus, avatar, interact, scene } = meta;
+/** The Spire as it's seen, from all over the world: up before the rest of it (installPeak's `raised`). */
+export function raiseSpire({ scene, M, groundAt }) {
   const S = spireOf(...M.center);
+  return { S, sc: buildSpire({ scene, S, groundAt }) };
+}
+
+export function installPeak({ meta, hud = null, layer = null, M, groundAt, stopSki = () => {}, raised = raiseSpire({ scene: meta.scene, M, groundAt }) }) {
+  const { player, colliders, bus, avatar, interact, scene } = meta;
+  const { S, sc } = raised;
   const [C0, C1] = S.center;
   const pos = player.pos, vel = player.vel, ps = player.state;
-  const sc = buildSpire({ scene, S, groundAt });
   // the ground a BASE jumper's altimeter reads (the field, or the sea's surface), and what's really under you (that, or
   // the spire's rock: its ledges and its summit)
   const fieldAt = (x, z) => Math.max(0, groundAt(x, z));

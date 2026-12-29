@@ -30,6 +30,7 @@ import { createCar, placeCar, speeds, stepCar } from "./physics.js";
 import { carInput, chasePose, driveStep, padPush } from "./drive.js";
 import { carModel } from "./model.js";
 import { createCockpit } from "./cockpit.js";
+import { breath } from "../../engine/breath.js";
 import { buildCircuit } from "./scene.js";
 import { createKit } from "./kit.js";
 import { NPC_LEVELS, NPC_MAX } from "./npc.js";
@@ -71,15 +72,15 @@ function setupIn(saved, id) {
   const c = carById(id) ?? CARS[0], k = saved.cars?.[c.id];
   return cleanCar({ id: c.id, paint: k?.paint ?? saved.paints?.[c.id], mods: k?.mods });
 }
-/** In VR, before the install: the garage's cars built one at a time, so the waiting room never stands still for all of them. */
+/** Before the install: the garage's cars built one at a time, so nothing stands still for all of them (engine/breath.js). */
 export async function warmCars() {
-  const saved = SEE.rest && load();
+  const saved = load();
   for (const c of CARS) {
-    if (!SEE.rest) return;
+    await breath();
     const cfg = setupIn(saved, c.id);
     carModel(c.id, cfg.paint, cfg.mods);
-    await SEE.rest();
   }
+  await breath();
 }
 export function installCircuit({ meta, hud = null, layer }) {
   if (typeof document !== "undefined" && !document.querySelector('link[href="/css/meta-circuit.css"]')) document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/meta-circuit.css" }));
@@ -482,7 +483,7 @@ export function installCircuit({ meta, hud = null, layer }) {
     p.root = root;
     offs.push(interact.add({ id: `circuit:car:${p.car.id}`, at: p.world, radius: 4.4, verb: "Drive", label: p.car.name, priority: 1, enabled: () => !driving && !s.frozen, onInteract: () => drive(p.car.id) }));
   }
-  if (sc.garageEntry) (sc.garageEntry = sc.garageEntry.add()), SEE.rest ? void SEE.rest().then(sc.garageEntry.prebuild) : sc.garageEntry.prebuild(); // (streamed once its cars are on their podiums: scene.js; its stand-in, the cars merged, made now, in the install)
+  if (sc.garageEntry) void (sc.garageEntry = sc.garageEntry.add()).ready(); // (streamed once its cars are on their podiums: scene.js; its stand-in, the cars merged, made now, in the install)
   /** A garage car shows the setup you gave it. */
   function restyleShowroom(id) {
     const p = sc.podiums.find((q) => q.car.id === id);

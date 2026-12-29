@@ -32,7 +32,7 @@ async function harness({ build = "abc1234" } = {}) {
   const server = createServer((req, res) => {
     const url = new URL(req.url, "http://x");
     const ip = req.headers["x-test-ip"]; // (the gate reads the address itself: gate.test.mjs; here it is the test's)
-    answer(req, res, url, { visitor: Boolean(ip), take: ip ? () => limit(`artifacts:${ip}`, ARTIFACTS.perIpMin, 60_000) : null });
+    answer(req, res, url, { abis: url.pathname === "/api/abis", visitor: Boolean(ip), take: ip ? () => limit(`artifacts:${ip}`, ARTIFACTS.perIpMin, 60_000) : null });
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -87,6 +87,22 @@ test("artifacts: gzip for a page that takes it, the same bytes inside", async ()
       r.end();
     });
     assert.equal(gunzipSync(bytes).toString(), plain.text);
+  } finally {
+    await h.close();
+  }
+});
+
+test("abis: what every visit asks for: the same contracts without their code, made once, with a tag of its own and a day to keep it", async () => {
+  const h = await harness({ build: "abc1234" });
+  try {
+    const abis = await raw(h.base, "GET", "/api/abis?b=abc1234", { "x-test-ip": "1" }), all = await raw(h.base, "GET", "/api/artifacts?b=abc1234", { "x-test-ip": "1" });
+    assert.deepEqual(abis.json, { world: { name: "Send" }, contracts: { A: { abi: [{ type: "function", name: "a" }] } } });
+    assert.equal(all.json.contracts.A.bytecode.length, 2 + 8000);
+    assert.notEqual(abis.headers.get("etag"), all.headers.get("etag"));
+    assert.equal(abis.headers.get("cache-control"), `public, max-age=${ARTIFACTS.abiAge}`);
+    assert.equal(all.headers.get("cache-control"), `public, max-age=${ARTIFACTS.maxAge}`);
+    assert.equal((await raw(h.base, "GET", "/api/abis", { "x-test-ip": "1" })).headers.get("cache-control"), "no-cache");
+    assert.equal((await raw(h.base, "GET", "/api/abis", { "x-test-ip": "2", "if-none-match": abis.headers.get("etag") })).status, 304);
   } finally {
     await h.close();
   }

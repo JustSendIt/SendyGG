@@ -23,6 +23,7 @@ import { createAvatar } from "../avatar.js";
 import { Menu, panelIsOpen } from "../menu.js";
 import { wardrobeManifest } from "../sendlings/look.js";
 import { RH } from "../../sendrh/rh.js";
+import { linesWithin } from "../road-surface.js";
 
 const NEAR = 120, FAR = 160, ANIMATE = 75;
 const WANDER = 3.2; // metres round the post
@@ -36,12 +37,6 @@ const BARK_EVERY = [22, 40], BARK_NEAR = 16; // s between a land's barks; m: onl
 /** A wardrobe piece's slot (models/wardrobe/manifest.json) as the avatar's attach point. */
 const ATTACH = { head: "head", face: "face", eyes: "face", body: "body", hand: "hand", handLeft: "handL", back: "back" };
 
-// this file's own copy on purpose: a shared one loads slower (js/helpers.js says why)
-function segDist(px, pz, ax, az, bx, bz) {
-  const dx = bx - ax, dz = bz - az;
-  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1)));
-  return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
-}
 const angTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 /**
@@ -58,13 +53,14 @@ export function createNpcs({ meta, onTalk, land = null }) {
   let wasInside = null, barkT = BARK_EVERY[0];
 
   // --- where an NPC may stand: clear of doors, roads, bridges, rings, the Launchpad and other NPCs ---------
+  const onRoad = linesWithin(Object.values(L.roads).flat());
   function blocked(x, z, r, self = null) {
     for (const pl of meta.places.values()) {
       const p = pl.p;
       if ((p.x - x) ** 2 + (p.z - z) ** 2 < (p.fit + 2.6 + r) ** 2) return true;
       if ((p.front.x - x) ** 2 + (p.front.z - z) ** 2 < (3.6 + r) ** 2) return true;
     }
-    for (const segs of Object.values(L.roads)) for (const [ax, az, bx, bz] of segs) if (segDist(x, z, ax, az, bx, bz) < 2.6 + r) return true;
+    if (onRoad(x, z, 2.6 + r)) return true;
     const lp = L.launchpad;
     if ((lp.x - x) ** 2 + (lp.z - z) ** 2 < (lp.r + 3 + r) ** 2) return true;
     for (const a of Object.values(L.arrivals)) {

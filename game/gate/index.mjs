@@ -675,9 +675,9 @@ export function createGate(o) {
       }
       // the compiled contracts (artifacts.mjs): made into text once per build, a 304 for a page that has them, and for a
       // visitor at most ARTIFACTS.perIpMin whole copies a minute per address
-      if (p === "/api/artifacts" && req.method === "GET") {
-        const visitor = isVisitor(req);
-        return await artifactAnswer(req, res, url, { visitor, take: visitor ? () => limit(`artifacts:${ipTag(req)}`, ARTIFACTS.perIpMin, MIN) : null }), true;
+      if ((p === "/api/artifacts" || p === "/api/abis") && req.method === "GET") {
+        const visitor = isVisitor(req), what = p.slice(5);
+        return await artifactAnswer(req, res, url, { abis: what === "abis", visitor, take: visitor ? () => limit(`${what}:${ipTag(req)}`, ARTIFACTS.perIpMin, MIN) : null }), true;
       }
       if (!isVisitor(req)) return false;
       for (const [test, why] of MACHINE_ONLY) if (test(p, url)) throw new HttpError(403, why);

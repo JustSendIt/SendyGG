@@ -39,6 +39,7 @@ import { rhApi, rhSignedIn } from "../../sendrh/rh.js";
 import { celebrate } from "../../engine/celebrate.js";
 import { loadTwins, skyFor } from "../twins.js";
 import { skyPortOf, summitDock } from "../ski/resort.js";
+import { breath } from "../../engine/breath.js";
 
 let HUNT_PLAN = huntPlan(null); // (planQuirks' `hunt`: this world's spots, planFor)
 const HEAR = 46; // metres: past this a quirk is silent
@@ -85,9 +86,10 @@ export async function planFor(world, things = null) {
   for (const o of posts.values()) avoid.push({ x: o.x, z: o.z, r: NPC_WANDER + NPC_BODY, cat: "npc" });
   // the scenery (placed from the layout, the same for everyone): trunks, rocks, lamps, bushes; the tall ones with their
   // shape (CROWNS, scaled as each stands), for the ziplines' riders
-  const m4 = new THREE.Matrix4(), v = new THREE.Vector3(), sc = new THREE.Vector3(), qu = new THREE.Quaternion();
-  world.scene.traverse((o) => {
-    if (!o.isInstancedMesh || !SCENERY.test(o.name)) return;
+  const m4 = new THREE.Matrix4(), v = new THREE.Vector3(), sc = new THREE.Vector3(), qu = new THREE.Quaternion(), scenery = [];
+  world.scene.traverse((o) => o.isInstancedMesh && SCENERY.test(o.name) && scenery.push(o));
+  for (const o of scenery) {
+    await breath(); // (in short steps, a picture in between: engine/breath.js)
     const kind = o.name.split("-")[0];
     const r0 = SCENERY_R[kind] ?? 1;
     // (a tree's or a pine's mesh is named <kind>-<region>-<species>[-far] by trees.js: its species' own shape)
@@ -99,9 +101,10 @@ export async function planFor(world, things = null) {
       if (crown) a.slabs = crown.map(([y0, y1, r]) => [y0 * sc.y, y1 * sc.y, r * Math.max(sc.x, sc.z)]);
       avoid.push(a);
     }
-  });
+  }
   if (world.layout?.kind === "spiral") setHuntTwins(await loadTwins()); // (Sendy Universe: the hunt at its twins)
   HUNT_PLAN = huntPlan(world.layout);
+  await breath();
   const plan = planQuirks(world.layout, avoid, null, HUNT_PLAN);
   if (plan.huntClash.length) console.warn("Quirk Hunt spots with something in the way (quirk-hunt.js)", plan.huntClash);
   plan.ground = groundOf(plan);
@@ -727,7 +730,8 @@ export async function attachQuirks(world, fun = null, { plan: own = null } = {})
     }
     building = null;
   };
-  for (const q of plan.quirks) make(q);
+  for (const q of plan.quirks) await breath(), make(q);
+  await breath();
   // Mega Beach Balls on Sendy Beach round the mountains (beach/layout.js), once they're up: on the mountains' shard ("ski")
   world.skiReady?.then((ski) => {
     if (!ski?.M || attached?.world !== world) return;

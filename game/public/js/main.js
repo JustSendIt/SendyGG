@@ -220,7 +220,8 @@ async function route(e) {
       // the loading screen goes once the world has drawn (a land, once its own art and systems are up too)
       if (window.SendyLoading?.isOpen) {
         window.SendyLoading.step(landId ? "Opening the gates" : "Almost there", 94);
-        Promise.race([Promise.resolve(w.landReady), new Promise((r) => setTimeout(r, 15000))]).then(() => requestAnimationFrame(() => requestAnimationFrame(() => window.SendyLoading.done())));
+        // (and what you see from where you start: the sea, the sky, the mountains)
+        Promise.race([Promise.all([w.landReady, w.firstView()]), new Promise((r) => setTimeout(r, 15000))]).then(() => requestAnimationFrame(() => requestAnimationFrame(() => window.SendyLoading.done())));
       }
     } else if (overWorld) {
       // the place's page opens at once; the world (loading the first time) appears under it, you at its door, and the

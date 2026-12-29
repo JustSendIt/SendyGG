@@ -14,9 +14,9 @@ const coder = AbiCoder.defaultAbiCoder();
 export const C = {
   accounts: [],
   chainId: 0,
-  artifacts: {}, // name -> { abi, bytecode }
+  artifacts: {}, // name -> { abi } (its code: bytecodeOf)
   world: null, // lib/world.json
-  ifaces: {}, // name -> Interface
+  ifaces: {}, // name -> Interface (this and the next three made as they're asked for: register)
   selectors: new Map(), // selector -> { contract, signature, fragment }
   errors: new Map(), // error selector -> { contract, fragment }
   events: new Map(), // topic0 -> { contract, fragment }
@@ -62,30 +62,62 @@ export async function api(path, body, method) {
 }
 
 export async function boot() {
+  // (all three asked for at once: none waits for another's answer. With the server's build in the address, a visitor's
+  // browser and Cloudflare may keep the contracts' list: gate/artifacts.mjs)
+  const contracted = api(`/api/abis${ofBuild()}`), built = api(`/api/world${NET.q}`).catch(() => null);
+  contracted.catch(() => {}); // (told below, once it's its turn)
   const state = await api(`/api/state${NET.q}`);
   // on the testnet the player is their own wallet; the server signs only for the cast (accounts 1..7)
   const addr = (a) => getAddress(String(a).toLowerCase()); // whatever case the wallet or server wrote it in
   C.accounts = NET.testnet ? [Wallet.account ? addr(Wallet.account) : ZeroAddress, ...(state.accounts ?? []).map(addr)] : state.accounts.map(addr);
   C.chainId = state.chainId;
-  C.manifest = state.ready ? await api(`/api/world${NET.q}`).catch(() => null) : null;
-  // (with the server's build in the address, a visitor's browser and Cloudflare may keep it five minutes: gate/artifacts.mjs)
-  const { world, contracts } = await api(`/api/artifacts${NET.build ? `?b=${encodeURIComponent(NET.build)}` : ""}`);
+  C.manifest = state.ready ? await built : null;
+  const { world, contracts } = await contracted;
   C.world = world;
-  C.artifacts = contracts;
-  for (const [name, art] of Object.entries(contracts)) {
-    const i = new Interface(art.abi);
-    C.ifaces[name] = i;
-    i.forEachFunction((f) => {
-      if (!C.selectors.has(f.selector)) C.selectors.set(f.selector, { contract: name, signature: f.format("sighash"), fragment: f });
-    });
-    i.forEachError((e) => {
-      if (!C.errors.has(e.selector)) C.errors.set(e.selector, { contract: name, fragment: e });
-    });
-    i.forEachEvent((e) => {
-      if (!C.events.has(e.topicHash)) C.events.set(e.topicHash, { contract: name, fragment: e });
-    });
-  }
+  register(contracts);
   return state;
+}
+
+const ofBuild = () => (NET.build ? `?b=${encodeURIComponent(NET.build)}` : "");
+
+/**
+ * The build's contracts, each read as somebody asks for it: all 290 at once held every page up for a third of a second before
+ * its first picture (a phone's for more than one). What finds a function, an error or an event by its selector needs them
+ * all: put together a contract at a time once the page has settled, or at once for whoever asks before that.
+ */
+function register(contracts) {
+  const names = Object.keys(contracts), read = new Map();
+  const of = (name) => read.get(name) ?? (read.set(name, new Interface(contracts[name].abi)), read.get(name));
+  C.artifacts = contracts;
+  C.ifaces = {};
+  for (const name of names) Object.defineProperty(C.ifaces, name, { enumerable: true, configurable: true, get: () => of(name) });
+  const found = { selectors: new Map(), errors: new Map(), events: new Map() };
+  let at = 0;
+  const next = () => {
+    const name = names[at++], i = of(name);
+    i.forEachFunction((f) => found.selectors.has(f.selector) || found.selectors.set(f.selector, { contract: name, signature: f.format("sighash"), fragment: f }));
+    i.forEachError((e) => found.errors.has(e.selector) || found.errors.set(e.selector, { contract: name, fragment: e }));
+    i.forEachEvent((e) => found.events.has(e.topicHash) || found.events.set(e.topicHash, { contract: name, fragment: e }));
+  };
+  const all = () => {
+    while (at < names.length) next();
+  };
+  for (const key of Object.keys(found)) Object.defineProperty(C, key, { enumerable: true, configurable: true, get: () => (all(), found[key]) });
+  const idle = globalThis.requestIdleCallback ?? ((fn) => setTimeout(() => fn({ timeRemaining: () => 4 }), 60));
+  const some = (left) => {
+    while (at < names.length && left.timeRemaining() > 3) next();
+    if (at < names.length) idle(some);
+  };
+  setTimeout(() => idle(some), 12000)?.unref?.();
+}
+
+let codes = null;
+/** A contract's compiled code, to deploy one: 900 KB of them, asked for only then (/api/abis has none). */
+export async function bytecodeOf(name) {
+  codes ??= api(`/api/artifacts${ofBuild()}`).then((r) => r.contracts);
+  const code = (await codes.catch((e) => ((codes = null), Promise.reject(e))))[name]?.bytecode;
+  if (!code) throw new Error(`no compiled contract named ${name}`);
+  return code;
 }
 
 export function iface(name) {

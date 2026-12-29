@@ -69,7 +69,7 @@ test("lastspot: world.js restores the spot after the mountains and the sea, and 
   const begin = w.slice(w.indexOf("  function begin(at) {"), w.indexOf("\n  }\n", w.indexOf("  function begin(at) {")));
   // a place's page (or a route to it) stands you at its door, never the saved spot; the Holo Moon keeps its own way back
   assert.ok(begin.indexOf("if (at && places.has(at)) standAt(at") < begin.indexOf("else if (spot)"), "a place first");
-  assert.match(begin, /if \(!LAND && !spot\?\.moon && !\(at && places\.has\(at\)\)\) settleSaved\(rec\)/);
+  assert.match(begin, /if \(!LAND && !spot\?\.moon && !\(at && places\.has\(at\)\)\) S\.settled = settleSaved\(rec\)/);
   // the lands keep their rules (spotOf's safeAt / nearestSafe), only the Universe waits for its mountains and sea
   assert.match(begin, /const s = LAND \? spot : settleSpot\(/);
   const settle = w.slice(w.indexOf("  async function settleSaved(rec) {"), w.indexOf("\n  }\n", w.indexOf("  async function settleSaved(rec) {")));

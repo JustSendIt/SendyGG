@@ -336,32 +336,61 @@ export function fillHoles(f, w, h) {
 
 /**
  * Closed contours of the field at `level` (marching squares), as arrays of [x, z],
- * outer loops only (holes are filled), smoothed and simplified.
+ * outer loops only (holes are filled), smoothed and simplified. `steep`: the field changes by no more than this from one point to
+ * the next (a distance: by their spacing), so where it's far from `level` the points up to there needn't be looked at.
  */
-export function contours(g, level = 0, { smooth = 2, tol = 0.25 } = {}) {
+export function contours(g, level = 0, { smooth = 2, tol = 0.25, steep = Infinity } = {}) {
   const { w, h, f, x0, z0, res } = g;
-  const v = (i, j) => f[j * w + i] - level;
-  // edges keyed by cell edge id → point; segments joined by shared edge ids
-  const segs = new Map(); // from edge id → to edge id
-  const pts = new Map();
-  const eid = (i, j, dir) => (j * w + i) * 2 + dir; // dir 0: horizontal edge (i,j)-(i+1,j); 1: vertical (i,j)-(i,j+1)
-  const point = (i, j, dir) => {
-    const id = eid(i, j, dir);
-    if (!pts.has(id)) {
-      const a = v(i, j), b = dir === 0 ? v(i + 1, j) : v(i, j + 1);
-      const t = a / (a - b);
-      pts.set(id, dir === 0 ? [x0 + (i + t) * res, z0 + j * res] : [x0 + i * res, z0 + (j + t) * res]);
-    }
-    return id;
+  // the points, each on a side two squares share: its number (+ 1; 0: none yet) kept by that side while the other square can still
+  // ask, on the row above, the row below and the sides between them; `next`: which it leads to; `starts`: in the order they lead on
+  const pts = [], next = [], starts = [];
+  let above = new Int32Array(w), below = new Int32Array(w);
+  const side = new Int32Array(w);
+  const put = (x, z) => (pts.push([x, z]), next.push(-1), pts.length);
+  const across = (row, i, j) => {
+    if (row[i]) return row[i] - 1;
+    const a = f[j * w + i] - level, b = f[j * w + i + 1] - level, t = a / (a - b);
+    return (row[i] = put(x0 + (i + t) * res, z0 + j * res)) - 1;
   };
-  for (let j = 0; j < h - 1; j++)
-    for (let i = 0; i < w - 1; i++) {
-      const a = v(i, j) < 0, b = v(i + 1, j) < 0, c = v(i + 1, j + 1) < 0, d = v(i, j + 1) < 0;
-      const code = (a ? 1 : 0) | (b ? 2 : 0) | (c ? 4 : 0) | (d ? 8 : 0);
-      if (code === 0 || code === 15) continue;
-      const T = () => point(i, j, 0), B = () => point(i, j + 1, 0), L = () => point(i, j, 1), Rr = () => point(i + 1, j, 1);
+  const down = (i, j) => {
+    if (side[i]) return side[i] - 1;
+    const a = f[j * w + i] - level, b = f[(j + 1) * w + i] - level, t = a / (a - b);
+    return (side[i] = put(x0 + i * res, z0 + (j + t) * res)) - 1;
+  };
+  const add = (p, q) => {
+    if (next[p] < 0) starts.push(p);
+    next[p] = q;
+  };
+  // a row's turns: whether its first point is inside (1), then each point where the row changes sides, then w
+  const look = (at, turns) => {
+    let was = (turns[0] = f[at] - level < 0 ? 1 : 0), n = 1;
+    for (let i = 0; i < w; ) {
+      const v = f[at + i] - level, is = v < 0 ? 1 : 0;
+      if (is !== was) (turns[n++] = i), (was = is);
+      const sure = Math.round((v < 0 ? -v : v) / steep);
+      i += sure > 1 ? sure : 1;
+    }
+    turns[n] = w;
+  };
+  let up = new Int32Array(w + 2), low = new Int32Array(w + 2);
+  look(0, up);
+  for (let j = 0; j < h - 1; j++) {
+    let some = false;
+    look((j + 1) * w, low);
+    for (let i = 0, u = 1, l = 1; i < w - 1; i++) {
+      while (up[u] <= i) u++;
+      while (low[l] <= i) l++;
+      const a = up[0] ^ ((u - 1) & 1), d = low[0] ^ ((l - 1) & 1);
+      if (a === d) {
+        // (on to the next square that isn't all on one side)
+        const t = up[u] < low[l] ? up[u] : low[l];
+        if (t >= w) break;
+        i = t - 1;
+      }
+      const code = a | ((up[u] === i + 1 ? a ^ 1 : a) << 1) | ((low[l] === i + 1 ? d ^ 1 : d) << 2) | (d << 3);
+      some = true;
       // segments oriented so the inside is on the left
-      const add = (p, q) => segs.set(p, q);
+      const T = () => across(above, i, j), B = () => across(below, i, j + 1), L = () => down(i, j), Rr = () => down(i + 1, j);
       switch (code) {
         case 1: add(L(), T()); break;
         case 2: add(T(), Rr()); break;
@@ -379,16 +408,19 @@ export function contours(g, level = 0, { smooth = 2, tol = 0.25 } = {}) {
         case 14: add(T(), L()); break;
       }
     }
+    [up, low, above, below] = [low, up, below, above];
+    below.fill(0);
+    if (some) side.fill(0);
+  }
   const loops = [];
-  const used = new Set();
-  for (const start of segs.keys()) {
-    if (used.has(start)) continue;
+  const used = new Uint8Array(pts.length);
+  for (const start of starts) {
+    if (used[start]) continue;
     const loop = [];
-    let cur = start;
-    for (let n = 0; n < 200000 && cur != null && !used.has(cur); n++) {
-      used.add(cur);
-      loop.push(pts.get(cur));
-      cur = segs.get(cur);
+    for (let n = 0, cur = start; n < 200000 && cur >= 0 && !used[cur]; n++) {
+      used[cur] = 1;
+      loop.push(pts[cur]);
+      cur = next[cur];
     }
     if (loop.length < 8) continue;
     let out = loop;

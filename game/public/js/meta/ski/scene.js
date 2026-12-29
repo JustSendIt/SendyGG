@@ -16,6 +16,7 @@ import { createLamps, LAMP_GLSL, lampSpots, lampUniforms } from "./lamps.js";
 import { SAND_GLSL, sandOf } from "../terrain.js";
 import { DECK_GATE, gondolaRideTime, gondolaRope, GONDOLAS, KICKERS, KINDS, LIFT, overTrack, PIPE, PIPE_HALF, sealPatch, SKY_PORT, skyPortOf, snowSurface } from "./resort.js";
 import { glowColor } from "../mats.js";
+import { breath } from "../../engine/breath.js";
 
 const vert = /* glsl */ `
   attribute float aAo;
@@ -140,11 +141,20 @@ const cyl = (m, r0, r1, h, x, y, z, seg = 10) => {
   o.position.set(x, y, z);
   return o;
 };
-/** A canvas-lettered panel (a sign), emissive enough to read at night. */
-function signMat(lines, { w = 384, h = 192, bg = "#141a12", fg = "#f4ecff", accent = "#c6f000", glow = 1.2 } = {}) {
+/** A canvas-lettered panel (a sign), emissive enough to read at night. later: it's lettered by what goes on that list. */
+function signMat(lines, { w = 384, h = 192, bg = "#141a12", fg = "#f4ecff", accent = "#c6f000", glow = 1.2, later = null } = {}) {
   const cv = document.createElement("canvas");
   cv.width = w;
   cv.height = h;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  let blank = true;
+  const letter = () => blank && ((blank = false), paintSign(cv, lines, { w, h, bg, fg, accent }), (tex.needsUpdate = true));
+  later ? later.push(letter) : letter();
+  return { mat: new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: glow * 0.35, roughness: 0.5 }), cv, tex, letter };
+}
+function paintSign(cv, lines, { w, h, bg, fg, accent }) {
   const g = cv.getContext("2d");
   g.fillStyle = bg;
   g.fillRect(0, 0, w, h);
@@ -169,10 +179,6 @@ function signMat(lines, { w = 384, h = 192, bg = "#141a12", fg = "#f4ecff", acce
     g.fillText(r.text, w / 2, y + (r.px * k) / 2);
     y += r.px * k + gap;
   }
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return { mat: new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: glow * 0.35, roughness: 0.5 }), cv, tex };
 }
 
 /**
@@ -180,7 +186,7 @@ function signMat(lines, { w = 384, h = 192, bg = "#141a12", fg = "#f4ecff", acce
  * @param o.M       ski/resort.js mountainsOf(sky)
  * @param o.ranges  mountains.js buildRanges (its light and haze uniforms, and `surfaceAt`: the ring as drawn)
  */
-export function buildResort({ meta, M, ranges }) {
+export async function buildResort({ meta, M, ranges }) {
   const { scene } = meta;
   const group = new THREE.Group();
   group.name = "ski-resort";
@@ -279,7 +285,8 @@ export function buildResort({ meta, M, ranges }) {
     if (job.gs.length > 1) for (const g of job.gs) g.dispose();
     return { geo, at };
   }
-  const views = M.areas.map((A) => {
+  const views = [];
+  for (const A of M.areas) {
     const ux = Math.cos(A.bearing), uz = Math.sin(A.bearing);
     const mat = new THREE.ShaderMaterial({ uniforms: { ...U, ...LAMP_U, uHazeK: { value: 0.1 / 900 }, uAcross: { value: new THREE.Vector2(-uz, ux) } }, vertexShader: vert, fragmentShader: frag, fog: false });
     const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
@@ -287,12 +294,14 @@ export function buildResort({ meta, M, ranges }) {
     mesh.matrixAutoUpdate = false;
     group.add(mesh);
     const V = { A, ux, uz, mat, mesh, far: null, fine: null, fineTier: 0, job: null, state: "far", at: () => -Infinity, near: false };
-    V.far = work(V, { tier, plan: A.snowPlan("far"), gs: [], gen: null }, Infinity);
+    const job = { tier, plan: A.snowPlan("far"), gs: [], gen: null };
+    while (!(V.far = work(V, job, 4))) await breath(); // (in short steps, a picture in between: engine/breath.js)
     V.farTier = tier;
     mesh.geometry = V.far.geo;
     V.at = V.far.at;
-    return V;
-  });
+    views.push(V);
+    await breath();
+  }
   const viewOf = new Map(views.map((V) => [V.A, V]));
   /** The snow's height as drawn at an area's (a, d) (whichever of its meshes is drawn now). */
   const snowAt = (A, a, d) => viewOf.get(A).at(a, d);
@@ -429,12 +438,17 @@ export function buildResort({ meta, M, ranges }) {
   };
 
   // --- the forest: the islands' pines with snow on them, on the ground as drawn ---------------------------------------
-  const trees = M.trees();
-  for (const t of trees) {
-    const g = groundAt(t.x, t.z);
-    t.y = (Number.isFinite(g) ? g : t.y) - 0.3;
-    addTrunk(t.x, t.z, 0.45 * t.s, "tree");
+  const trees = [];
+  for (const A of M.areas) {
+    for (const t of A.trees()) {
+      const g = groundAt(t.x, t.z);
+      t.y = (Number.isFinite(g) ? g : t.y) - 0.3;
+      addTrunk(t.x, t.z, 0.45 * t.s, "tree");
+      trees.push(t);
+    }
+    await breath();
   }
+  await breath();
   if (meta.trees?.materials) forest = createForest({ group, list: trees, trees: meta.trees, colliders: meta.colliders, summer: new Set(M.areas.filter((A) => A.spec.summer).map((A) => A.id)) });
 
   // --- static props, per area: signs, stakes, rails and kickers, lifts, the lodges and a hut, the gondola ----------------
@@ -456,7 +470,7 @@ export function buildResort({ meta, M, ranges }) {
     wrap.add(model);
     group.add(wrap);
     streamBaked(model, `ski-house:${id}`, 300, 2400, true);
-    const ls = signMat(lines, { w: 768, h: 192 });
+    const ls = signMat(lines, { w: 768, h: 192, later: blank });
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), ls.mat);
     plate.position.set(x + Math.sin(ry) * sz, y + sy, z + Math.cos(ry) * sz);
     plate.rotation.y = ry;
@@ -521,6 +535,7 @@ export function buildResort({ meta, M, ranges }) {
   }
   const stakes = [], towers = [], liftViews = [];
   const huts = [], kiosks = [], lodges = [];
+  const blank = []; // (the ski areas' signs: lettered once the world's open, letter() below; nobody reads one from the islands)
   let boardSign = null, lodgeDoor = null, hutRy = 0;
   const C = M.course;
   for (const V of views) {
@@ -534,7 +549,7 @@ export function buildResort({ meta, M, ranges }) {
     const addSign = (lines, x, z, ry, { w = 3.2, h = 1.6, post = 2.2, opts = {} } = {}) => {
       const p = at(x, z);
       props.add(cyl(wood, 0.09, 0.11, post + h, p.x, p.y + (post + h) / 2, p.z, 6));
-      const s = signMat(lines, opts);
+      const s = signMat(lines, { ...opts, later: blank });
       const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h), s.mat);
       panel.position.set(p.x, p.y + post + h / 2, p.z);
       panel.rotation.y = ry;
@@ -543,6 +558,7 @@ export function buildResort({ meta, M, ranges }) {
     };
     // each trail: a sign at its top (its mark, its name), stakes down both edges in its colour
     for (const T of A.trails) {
+      await breath();
       const k = KINDS[T.kind];
       const top = M.along(T.id, 3, -T.w / 2 - 2);
       const ry = Math.atan2(-top.dx, -top.dz); // facing up the trail (you read it before you go)
@@ -560,7 +576,7 @@ export function buildResort({ meta, M, ranges }) {
       for (const p of [a, b]) props.add(cyl(dark, 0.3, 0.3, 7, p.x, M.heightAt(p.x, p.z) + 3.5, p.z));
       const c = M.along(T.id, 6), y = Math.max(M.heightAt(a.x, a.z), M.heightAt(b.x, b.z)) + 7;
       const what = T.pipe ? "∪ superpipe · ride it up the walls" : T.kind === "jumps" ? "🚵 dirt jumps · tabletops and doubles · bikes only" : T.kickers?.some((k) => k[1] === "XXL") ? "▬ big air · one booter, a long way up" : T.xpark ? "▬ rails · boxes · three booters" : "▬ kickers · rails · boxes";
-      const s = signMat([[T.name.toUpperCase(), 110, "#ff8a1f"], [what, 34]], { w: 768, h: 192, accent: "#ff8a1f" });
+      const s = signMat([[T.name.toUpperCase(), 110, "#ff8a1f"], [what, 34]], { w: 768, h: 192, accent: "#ff8a1f", later: blank });
       const banner = new THREE.Mesh(new THREE.PlaneGeometry(T.w - 6, (T.w - 6) / 4), s.mat);
       banner.position.set(c.x, y, c.z);
       banner.rotation.y = Math.atan2(-c.dx, -c.dz);
@@ -578,6 +594,7 @@ export function buildResort({ meta, M, ranges }) {
           }
     }
     // rails and boxes, segment by segment along their profile, on legs
+    await breath();
     for (const r of A.rails) {
       for (let i = 1; i < r.pts.length; i++) {
         const p = r.pts[i - 1], q = r.pts[i], len = Math.hypot(q.x - p.x, q.z - p.z);
@@ -598,6 +615,7 @@ export function buildResort({ meta, M, ranges }) {
     // (bottom) or the tension house (top) past the wheel, an operator's hut and (at the bottom) a loading carpet; the towers
     // (footing, shaft, crossarm and sheave trains: instanced for every lift), the rope and the chairs (below)
     for (const L of A.lifts) {
+      await breath();
       for (const p of L.path) if (p.tower) towers.push({ ...p, ry: upRy }), addPost(p.x, p.z, 0.4, p.g - 1, p.y - 0.4);
       const color = std(glowColor(L.color), { emissive: glowColor(L.color), emissiveIntensity: 0.3 });
       for (const [ti, st] of [[0, L.path[0]], [1, L.path.at(-1)]]) {
@@ -626,7 +644,7 @@ export function buildResort({ meta, M, ranges }) {
         addWalls(...w(-5.6, back * -0.5), upRy, 1.1, 1.1, st.g - 1, st.g + 2.6, "hut");
         if (ti === 0) {
           // the lift's name on the canopy's front, facing the plaza
-          const s = signMat([[L.name, 58, L.color], ["E by the carpet: ride", 30]], { accent: L.color });
+          const s = signMat([[L.name, 58, L.color], ["E by the carpet: ride", 30]], { accent: L.color, later: blank });
           const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.1), s.mat);
           const [fx, fz] = w(0, -4.6);
           sg.position.set(fx, st.g + R + 2.9, fz);
@@ -636,6 +654,7 @@ export function buildResort({ meta, M, ranges }) {
       }
       liftViews.push({ L, color: new THREE.Color(glowColor(L.color)) });
     }
+    await breath();
     if (A.lodge) {
       // the Send Cup: gates (two poles and a flag panel), the start hut, the finish arch and the board on the plaza
       const red = std("#ff2b4d"), blue = std("#2f6bff");
@@ -653,7 +672,7 @@ export function buildResort({ meta, M, ranges }) {
       hg.position.copy(at(hut.x, hut.z));
       hg.rotation.y = hutRy;
       props.add(hg);
-      const hs = signMat([["SEND CUP", 70, "#9ee81f"], ["START", 54]], { accent: "#9ee81f" });
+      const hs = signMat([["SEND CUP", 70, "#9ee81f"], ["START", 54]], { accent: "#9ee81f", later: blank });
       const hp = new THREE.Mesh(new THREE.PlaneGeometry(4, 2), hs.mat);
       hp.position.copy(at(hut.x, hut.z, 4.9));
       hp.rotation.y = hutRy;
@@ -663,7 +682,7 @@ export function buildResort({ meta, M, ranges }) {
       const F = C.finishLine;
       for (const p of [F.a, F.b]) props.add(cyl(dark, 0.35, 0.35, 7, p[0], M.heightAt(p[0], p[1]) + 3.5, p[1]));
       const fry = Math.atan2(-F.down[0], -F.down[1]);
-      const fs = signMat([["FINISH", 120, "#c6f000"]], { w: 768, h: 144 });
+      const fs = signMat([["FINISH", 120, "#c6f000"]], { w: 768, h: 144, later: blank });
       const fw = Math.hypot(F.b[0] - F.a[0], F.b[1] - F.a[1]);
       const ban = new THREE.Mesh(new THREE.PlaneGeometry(fw, fw / 5.3), fs.mat);
       ban.position.set(F.c[0], Math.max(M.heightAt(F.a[0], F.a[1]), M.heightAt(F.b[0], F.b[1])) + 6.2, F.c[1]);
@@ -685,6 +704,7 @@ export function buildResort({ meta, M, ranges }) {
       addSign([[A.name.toUpperCase(), 64, "#c6f000"], [A.blurb, 22, "#f4ecff"]], bp.x, bp.z, upRy + Math.PI, { w: 5, h: 2.2, post: 1.8, opts: { w: 640, h: 288 } });
     }
     // its base lodges: two at the foot of the hill below its lifts (Send Summit's second is the Lodge)
+    await breath();
     for (const L of A.lodges ?? []) lodges.push({ ...L, area: A, door: buildLodge(signs, { ...L, lines: [[L.name.toUpperCase(), 72, "#c6f000"], ["boots · gear · cocoa", 34]] }) });
     // every panel reads from both sides (a back face turned round, not the front mirrored)
     for (const m of [...signs.children]) {
@@ -693,11 +713,13 @@ export function buildResort({ meta, M, ranges }) {
       b.rotation.y += Math.PI;
       signs.add(b);
     }
+    await breath();
     const baked = bake(props, `ski-props-${A.id}`);
     group.add(baked);
     streamBaked(baked, `ski-props:${A.id}`, 300, 2400, true); // (its lifts, kickers, rails, lodge: one stand-in far off)
     streamBaked(signs, `ski-signs:${A.id}`, 220, 0, false); // (lettered panels: nothing to read from further)
   }
+  await breath();
   // the edge stakes (every area's, one instanced mesh)
   const stakeGeo = mergeGeometries([new THREE.CylinderGeometry(0.05, 0.05, 1.6, 5).translate(0, 0.8, 0), new THREE.BoxGeometry(0.18, 0.36, 0.06).translate(0, 1.5, 0)].map((g) => g.toNonIndexed()));
   const stakeMesh = new THREE.InstancedMesh(stakeGeo, new THREE.MeshStandardMaterial({ roughness: 0.6 }), stakes.length);
@@ -713,9 +735,11 @@ export function buildResort({ meta, M, ranges }) {
     const g = groundAt(x, z);
     return Number.isFinite(g) ? g : M.heightAt(x, z);
   };
+  await breath();
   const lampList = lampSpots(M, { treeAt });
   for (const p of lampList) addPost(p.x, p.z, 0.3, lampGround(p.x, p.z) - 1, lampGround(p.x, p.z) + 9.5);
   const lamps = createLamps({ group, spots: lampList, groundAt: lampGround, uniforms: LAMP_U, renderer: meta.engine.renderer });
+  await breath();
   // the towers (every lift's): a concrete footing, a tapered steel shaft up to the crossarm, and the head: the crossarm
   // across the line with a sheave train under the rope at each end (four wheels on a rocking beam), the rope riding on them
   const footGeo = new THREE.BoxGeometry(1.3, 0.6, 1.3).translate(0, 0.2, 0);
@@ -750,6 +774,7 @@ export function buildResort({ meta, M, ranges }) {
     const ropes = [], pt = {};
     for (const { L } of liftViews) {
       const pts = [];
+      await breath();
       for (let sl = 0; sl < L.loopLen; sl += 1.2) (L.onLoop(sl, pt), pts.push(new THREE.Vector3(pt.x, pt.y, pt.z)));
       ropes.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), pts.length, 0.045, 5, true));
     }
@@ -757,6 +782,7 @@ export function buildResort({ meta, M, ranges }) {
     rope.name = "ski-ropes";
     group.add(rope);
   }
+  await breath();
   // the chairs: four-seaters on the rope (a grip, the hanger down behind the seat, a padded seat and back in the lift's
   // colour, armrests) with a safety bar and footrest that comes down out on the line and goes up in the terminals; the
   // origin is the grip on the rope, +z the way the seat faces (the way it's going)
@@ -1010,6 +1036,7 @@ export function buildResort({ meta, M, ranges }) {
   }
   // each area's Sky Dock: a bullwheel under a canopy in the line's colour, a loading deck at a cabin's floor
   for (const g of gondolas) {
+    await breath();
     const props = new THREE.Group();
     const d = g.dock, gy = d.y - SP.dockRope, lineMat = std(g.color, { emissive: g.color, emissiveIntensity: 0.4 });
     const grp = new THREE.Group();
@@ -1066,6 +1093,7 @@ export function buildResort({ meta, M, ranges }) {
     const ropes = [], pt = {};
     for (const g of gondolas) {
       const pts = [];
+      await breath();
       for (let sl = 0; sl < g.loopLen; sl += 2.5) (g.onLoop(sl, pt), pts.push(new THREE.Vector3(pt.x, pt.y, pt.z)));
       ropes.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), pts.length, 0.05, 5, true));
     }
@@ -1204,8 +1232,13 @@ export function buildResort({ meta, M, ranges }) {
       riders = list;
     },
     /** The day's best on Send Summit's board: lines of text. */
+    /** The signs nobody could read from the islands, lettered in short steps. */
+    async letter() {
+      for (const l of blank.splice(0)) l(), await breath();
+    },
     setBoard(lines) {
       const { cv, tex } = boardSign;
+      boardSign.letter();
       const g = cv.getContext("2d");
       g.fillStyle = "#141a12";
       g.fillRect(12, 110, cv.width - 24, cv.height - 122);

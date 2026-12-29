@@ -58,6 +58,7 @@ import { PAL, glowColor, neon, setWhiteNeon, tintNeon, toy, whitenNeon } from ".
 import { buildingNeon, glowRGB } from "./building-neon.js";
 import { Menu, closePanel, panelIsOpen } from "./menu.js";
 import { orbitOf } from "./moonorbit.js";
+import { createFireLight } from "./peak/reentry.js";
 import { createPlayer, TUNE } from "./player.js";
 import { createPortalCard } from "./portal-card.js";
 import { createStopCard } from "./stop-card.js";
@@ -77,6 +78,8 @@ import { rememberPlay } from "../lastplay.js";
 import { EMOTE } from "./social/emote-list.js";
 import { liveEmotes } from "./social/emote-picks.js";
 import { round2 as round, escHtml as esc } from "../helpers.js";
+import { breath, curtain } from "../engine/breath.js";
+import { linesWithin } from "./road-surface.js";
 
 let Music = null;
 import("../engine/music.js").then((m) => (Music = m.Music)).catch(() => {});
@@ -150,14 +153,14 @@ async function mount(LAND = null, WORLD = null) {
   const LANDMARKS = classic ?? getManifest().landmarks ?? {};
   const layout = LAND ? LAND.layout : worldLayout(WORLD.layout, json, LOCATIONS, art?.MAP ?? null, REGIONS); // (world-layout.js: as the server builds it)
   if (!LAND) layout.world = WORLD.id;
-  // (in VR the headset gets a picture between one heavy part and the next: the room you wait in never stands still for all of
-  // them. On the page they run on as they always did)
-  const rested = async (m) => (await SEE.rest?.(), m);
+  // (a picture between one heavy part and the next, in a headset and on a page: nothing stands still for all of them.
+  // engine/breath.js)
+  const rested = async (m) => (await breath(), m);
   const inSteps = async (steps) => {
     for (;;) {
       const r = steps.next();
       if (r.done) return r.value;
-      await SEE.rest?.();
+      await breath();
     }
   };
   await loadStep("Reading the map", 18);
@@ -268,6 +271,7 @@ async function mount(LAND = null, WORLD = null) {
     for (const h of [...Object.values(tw?.hunt ?? {}), ...(tw?.duck ?? [])])
       for (let k = 0, n = h.b ? 12 : 0; k <= n; k++) padSpots.push({ x: h.x + (n ? ((h.b.x - h.x) * k) / n : 0), z: h.z + (n ? ((h.b.z - h.z) * k) / n : 0), r: 3.8 });
   }
+  const onRoad = linesWithin(Object.values(layout.roads).flat());
   const avoid = (x, z, r) => {
     for (const s of padSpots) if ((s.x - x) ** 2 + (s.z - z) ** 2 < (s.r + r) ** 2) return true;
     for (const pl of places.values()) {
@@ -275,7 +279,7 @@ async function mount(LAND = null, WORLD = null) {
       if ((p.x - x) ** 2 + (p.z - z) ** 2 < (p.fit + 3.5 + r) ** 2) return true;
       if ((p.front.x - x) ** 2 + (p.front.z - z) ** 2 < (3.2 + r) ** 2) return true;
     }
-    for (const segs of Object.values(layout.roads)) for (const [ax, az, bx, bz] of segs) if (segDist(x, z, ax, az, bx, bz) < 2.9 + r) return true;
+    if (onRoad(x, z, 2.9 + r)) return true;
     const lp = layout.launchpad;
     if ((lp.x - x) ** 2 + (lp.z - z) ** 2 < (lp.r + 4 + r) ** 2) return true;
     if (layout.palace?.stair?.low(x, z, r)) return true; // (the Crystal Palace's Grand Stair, where it's low over the ground)
@@ -1688,6 +1692,7 @@ async function mount(LAND = null, WORLD = null) {
     } else if (spot) {
       // (the Universe: on the islands' ground now; on the mountains, in the sea or over it, from the pad until they're in)
       const s = LAND ? spot : settleSpot(spot.x, spot.y, spot.z, groundFor, { reach: 0, free: freeAt }) ?? layout.launchpad.spawn;
+      S.far = s === layout.launchpad.spawn;
       player.place(s.x, s.y ?? 0.6, s.z, s === layout.launchpad.spawn ? s.ry : spot.ry);
       cam.snap(player);
     } else {
@@ -1698,7 +1703,7 @@ async function mount(LAND = null, WORLD = null) {
       S.hintT = hintFor(14); // a first visit: the controls, for a while
     }
     portalGuard.arrive(isl.rings, player.pos); // (a ring you wake by asks nothing till you've walked off it)
-    if (!LAND && !spot?.moon && !(at && places.has(at))) settleSaved(rec);
+    if (!LAND && !spot?.moon && !(at && places.has(at))) S.settled = settleSaved(rec);
     if (!P.meta3d?.seen) {
       S.hintT = hintFor(14);
       P.meta3d = { ...(P.meta3d ?? {}), seen: 1 };
@@ -1714,6 +1719,7 @@ async function mount(LAND = null, WORLD = null) {
     const l = new THREE.SpotLight("#fff1d6", 0, 38, 0.42, 0.55, 1.4);
     (l.name = "dive-torch"), scene.add(l, l.target);
   }
+  if (!LAND && params.get("sky") !== "0") scene.add(createFireLight()); // (the same for the fire you fall in from space with: peak/reentry.js)
   renderer.setRenderTarget(eng.composer.renderTarget1);
   renderer.compile(scene, camera);
   renderer.setRenderTarget(null);
@@ -1920,18 +1926,20 @@ async function mount(LAND = null, WORLD = null) {
   };
   window.meta = api; // for the console and tests (its getters stay live)
   // --- the sea between the islands (ocean.js: waves, swimming, sea life, the sea NPCs' spots); ?sea=0 leaves it out ---
-  api.seaReady = SEA_ON
+  const seaUp = SEA_ON
     ? import("./ocean.js")
         .then(rested)
         .then((m) => (ocean = api.ocean = m.createOcean({ scene, eng, layout, colliders, player, avatar, bus, controls, camera, cam, layer, labels, interact, entities, bumps })))
-        .then((o) =>
-          import("./jetski.js")
-            .then((j) => (jetskis = api.jetskis = j.createJetskis({ scene, layout, player, avatar, bus, interact, ocean: o, layer, bumps, stream, landAt: (x, z) => api.landAt?.(x, z) ?? false })))
-            .catch((e) => console.error("the jet skis could not start", e))
-            .then(() => o),
-        )
         .catch((e) => console.error("the sea could not start", e))
     : Promise.resolve(null);
+  api.seaReady = seaUp.then(async (o) => {
+    if (!o) return o;
+    await api.rest();
+    await import("./jetski.js")
+      .then((j) => (jetskis = api.jetskis = j.createJetskis({ scene, layout, player, avatar, bus, interact, ocean: o, layer, bumps, stream, landAt: (x, z) => api.landAt?.(x, z) ?? false })))
+      .catch((e) => console.error("the jet skis could not start", e));
+    return o;
+  });
   // --- the sky (skyworld.js: the sun on your own clock, the ranges, space and the Send Moon, the stars of space, the sky race,
   // the launch pads); ?sky=0 leaves it out (the old fixed night) ---
   const airFog = scene.fog; // the air's own fog, taken now: under the water the sea swaps in its own
@@ -1944,12 +1952,14 @@ async function mount(LAND = null, WORLD = null) {
           .catch((e) => console.error("the sky could not start", e))
       : Promise.resolve(null);
   // --- the mountains round the world as ground and the Sendy Ski Resort on them (ski/index.js); ?ski=0 leaves it out ---
+  let mountainsUp;
+  const mountains = new Promise((ok) => (mountainsUp = ok));
   api.skiReady =
     !LAND && params.get("ski") !== "0"
       ? api.skyReady
           .then(() => import("./ski/index.js"))
           .then(rested)
-          .then((m) => m.installSki({ meta: api, hud, layer, skyApi: skyHook }))
+          .then((m) => m.installSki({ meta: api, hud, layer, skyApi: skyHook, up: mountainsUp }))
           .then((h) => (skiHook = h))
           .catch((e) => console.error("the ski resort could not start", e))
       : Promise.resolve(null);
@@ -2025,6 +2035,15 @@ async function mount(LAND = null, WORLD = null) {
   stance = createStance({ meta: api, hud, layer });
   api.stance = stance;
   api.land = LAND?.id ?? null;
+  // what you see from where you start: the sea, the sky, the mountains and what stands on them. The loading screen waits for it
+  // (main.js). Where you were last time out there, or in the sea: all of both, and you in your spot
+  api.firstView = () => (S.far ? S.settled : Promise.all([seaUp, api.skyReady, Promise.race([mountains, api.skiReady])]));
+  /** Awaited before what nobody can see from there: till you've been let in. */
+  api.rest = async () => {
+    if (S.far) return;
+    await api.firstView();
+    if (!S.far) await curtain();
+  };
   api.parts = [api.seaReady, api.skyReady, api.skiReady, api.circuitReady, api.xmasReady, api.beachReady, api.surfReady, api.findsReady, api.sportsReady, api.skateReady]; // (nobody's let into it in a headset before these: vr/draw.js)
   SEE.world = { api, cam, player, controls, avatar }; // (in VR your head and hands stand in it: vr/view.js)
   api.landReady = LAND
@@ -2062,9 +2081,4 @@ function bandBox(root, y0, y1) {
     }
   });
   return box;
-}
-function segDist(px, pz, ax, az, bx, bz) {
-  const dx = bx - ax, dz = bz - az;
-  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1)));
-  return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
 }

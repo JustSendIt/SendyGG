@@ -361,8 +361,8 @@ export function* islandsInSteps(root, layout, colliders) {
     // dark glass under the energy (in the Playground each island's roads keep their own colour)
     const pos = g.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
-      c.set(layout.palace ? ETHER : look(layout.regionAt(pos.getX(i), pos.getZ(i)) ?? layout.regionIds[0]).road);
-      col.set([c.r, c.g, c.b], i * 3);
+      if (!i || !layout.palace) c.set(layout.palace ? ETHER : look(layout.regionAt(pos.getX(i), pos.getZ(i)) ?? layout.regionIds[0]).road);
+      c.toArray(col, i * 3);
     }
     g.setAttribute("color", new THREE.BufferAttribute(col, 3));
     // (no polygonOffset: it pulled the road over its own dashes too, and at night their glow is what lights a road)

@@ -36,7 +36,8 @@ import { NITRO, nitroStep } from "../rocket.js";
 import { CABIN } from "./cabin.js";
 import { buildResort } from "./scene.js";
 import { mountainMap } from "./minimap.js";
-import { installPeak } from "../peak/index.js";
+import { installPeak, raiseSpire } from "../peak/index.js";
+import { breath } from "../../engine/breath.js";
 import { ROCK } from "../peak/rock.js";
 import { busyWhile } from "../../engine/rejoin.js";
 import { WAIT, createWait } from "../wait.js";
@@ -44,8 +45,11 @@ import { WAIT, createWait } from "../wait.js";
 const SIT = 0; // m: your feet's point over the chair's seat (sitting, the avatar drops its hips onto it: avatar.js hipY)
 const GUEST_KEY = "meta3d.skiGear";
 
-/** @param o.skyApi skyworld.js installSky's api (the ranges' uniforms) */
-export async function installSki({ meta, hud, layer, skyApi }) {
+/**
+ * @param o.skyApi skyworld.js installSky's api (the ranges' uniforms)
+ * @param o.up     called once all that's seen from afar stands. The rest waits for meta.rest() (world.js: till you're let in)
+ */
+export async function installSki({ meta, hud, layer, skyApi, up = () => {} }) {
   if (!skyApi?.ranges) throw new Error("the ski resort needs the sky");
   if (!document.querySelector('link[href="/css/meta-ski.css"]')) document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/meta-ski.css" }));
   const sky = await loadSky();
@@ -111,8 +115,16 @@ export async function installSki({ meta, hud, layer, skyApi }) {
   };
   meta.netRegion = () => (net0?.() ?? null) || (mtnNow() ? "ski" : null);
 
-  const R = buildResort({ meta, M, ranges: skyApi.ranges });
+  const R = await buildResort({ meta, M, ranges: skyApi.ranges });
   groundAt = R.groundAt;
+  // the Send Spire between Send Summit and Neon Bowl, as it's seen (peak/index.js; its climbing comes below); ?spire=0 leaves it out
+  let spire = null;
+  await breath();
+  try {
+    if (new URLSearchParams(location.search).get("spire") !== "0") spire = raiseSpire({ scene: meta.scene, M, groundAt: (x, z) => groundAt(x, z) });
+  } catch (e) {
+    console.error("the Send Spire could not start", e);
+  }
   // the jet skis turn back where the ring's shore comes out of the sea (jetski.js); a swimmer walks out onto it (swim.js)
   meta.landAt = (x, z) => farOut(x, z) && groundAt(x, z) > BEACH.water - 0.5; // (on Sendy Beach's gentle shelf: where it's under half a metre deep)
   player.hooks.shore = (x, z) => (farOut(x, z) ? groundAt(x, z) : null);
@@ -173,7 +185,12 @@ export async function installSki({ meta, hud, layer, skyApi }) {
   // --- your gear: the server's (a Send ID) or this browser's (a guest) -----------------------------------------------
   const wearMine = (g) => {
     myGear = cleanGear(g ?? {}, P.meta3d?.colors) ?? defaultGear(P.meta3d?.colors);
-    rig.wear(myGear);
+    rig.keep(myGear);
+    if (open) dress();
+  };
+  let open = false; // (the world is: what nobody sees from where you start is made from then on)
+  const dress = async () => {
+    for (const _ of rig.fitting()) await breath();
   };
   // skis or a snowboard (your gear's `ride`): a board rides sideways (regular +1: left foot first; goofy −1)
   const onBoard = () => myGear?.ride === "board";
@@ -206,20 +223,29 @@ export async function installSki({ meta, hud, layer, skyApi }) {
     return { saved: true };
   }
 
+  up();
+  await meta.rest?.();
+  open = true;
+  await dress();
+
   // --- skiing (in the powder: powder.js) ------------------------------------------------------------------------
   const powder = createPowder({ meta, M, groundAt: (x, z) => groundAt(x, z), now: () => window.metaSocial?.link?.serverNow?.() ?? Date.now(), light: skyApi.ranges.uniforms });
   // the Send Spire (below) stands out of the snow: rock, which nothing that rides the snow by its height goes into
   let peak = null;
   const rockAt = (x, z, m) => Boolean(peak?.rockAt(x, z, m));
-  // the Send Snowmobiles parked at every area (sled/index.js)
+  // the Send Snowmobiles parked at every area (sled/index.js); a breath between all these: each builds its models
+  await breath();
   const sleds = createSleds({ meta, M, R, groundAt: (x, z) => groundAt(x, z), powderAt: (x, z) => powder.depthAt(x, z), rockAt, ui, stopSki: (why) => S.mode !== "off" && stopSki(why) });
   // a tip shown once per browser (the bike's and the motorbike's keys, as the skis' own skiTold)
   const firstTime = (k) => !P.meta3d?.[k] && ((P.meta3d = { ...(P.meta3d ?? {}), [k]: true }), true);
   // Sendy's Shredlands' mountain bikes (bike/index.js)
+  await breath();
   const bikes = (meta.bikes = createBikes({ meta, M, R, groundAt: (x, z) => groundAt(x, z), rockAt, ui, stopSki: (why) => S.mode !== "off" && stopSki(why), busy: () => S.mode !== "off", firstTime }));
   // the Send Motocross bikes round the islands and at the bike park (moto/index.js)
+  await breath();
   const motos = (meta.motos = createMotos({ meta, M, R, groundAt: (x, z) => groundAt(x, z), ui, stopSki: (why) => S.mode !== "off" && stopSki(why), farOut, firstTime }));
   // the ATVs and Sendy's Quadlands, the ATV trick park in the gap between Comet Ridge and Sunset Slopes (atv/index.js)
+  await breath();
   const atvs = (meta.atvs = createAtvs({ meta, hud, M, R, groundAt: (x, z) => groundAt(x, z), ui, stopSki: (why) => S.mode !== "off" && stopSki(why), busy: () => S.mode !== "off", farOut, firstTime }));
   const ride = createRide({ heightAt: (x, z) => groundAt(x, z), normalAt: groundNormal, railAt: M.railAt, treeAt: (x, z) => R.treeAt(x, z) || (Math.hypot(ride.s.vx, ride.s.vz) > ROCK.crash && rockAt(x, z) ? "rock" : false), powderAt: (x, z) => powder.depthAt(x, z), pipeAt: M.pipeAt });
   const N = [0, 1, 0];
@@ -887,14 +913,17 @@ export async function installSki({ meta, hud, layer, skyApi }) {
   // (a reload on the mountains: world.js settleSaved puts you back where you were once this ground is in)
 
   window.metaSki = { M, S, ride, rig, R, powder, sleds, openLodge: (name) => ui.openLodge(name), openSheet: (tab) => ui.openSheet(tab), goTo, board: (id) => board(M.lifts.find((l) => l.id === id)), gear: () => myGear };
-  // the Send Spire between Send Summit and Neon Bowl: climbing, BASE jumping, re-entry (peak/index.js); ?spire=0 leaves it out
-  if (new URLSearchParams(location.search).get("spire") !== "0") {
+  // the Send Spire: climbing, BASE jumping, re-entry (peak/index.js)
+  if (spire) {
+    await breath();
     try {
-      peak = meta.peak = installPeak({ meta, hud, layer, M, groundAt: (x, z) => groundAt(x, z), stopSki: () => leave() });
+      peak = meta.peak = installPeak({ meta, hud, layer, M, groundAt: (x, z) => groundAt(x, z), stopSki: () => leave(), raised: spire });
     } catch (e) {
       console.error("the Send Spire could not start", e);
     }
   }
+
+  R.letter();
 
   // --- every frame ---------------------------------------------------------------------------------------------------
   const others = new Map(); // player id → its gear rig

@@ -30,6 +30,7 @@ import { createWind } from "./wind.js";
 import { VIEW } from "./view.js";
 import { ARENA, footDist, toLocal } from "./sports/arenas.js";
 import { smooth } from "../helpers.js";
+import { breath, curtain } from "../engine/breath.js";
 
 // --- shapes ----------------------------------------------------------------------------------------------------------
 const C = (hex) => new THREE.Color(hex);
@@ -538,11 +539,20 @@ export function createFlora({ root, layout, avoid, colliders = null, placed = nu
   const buildParts = {};
   const growing = []; // grass still to plant: [region, grower, seed, row from, row to]
   const growers = {};
-  function grow() {
-    const t0 = performance.now();
-    while (growing.length && performance.now() - t0 < 10) meadow.plant(...growing.shift());
-    grassMs += performance.now() - t0;
-    if (growing.length) setTimeout(grow, 0);
+  let planter = false;
+  async function grow() {
+    if (planter) return;
+    planter = true;
+    await curtain();
+    const p = world?.player?.pos, off = ([, g, , j]) => Math.hypot(Math.max(g.b.x0 - p.x, 0, p.x - g.b.x1), Math.max(g.b.z0 + j * g.R - p.z, 0, p.z - g.b.z0 - (j + 8) * g.R));
+    if (p) growing.sort((a, b) => off(a) - off(b)); // (round you first)
+    for (; growing.length; growing.shift())
+      for (const steps = meadow.planting(...growing[0]); ; await breath()) { // (a row at a time, a picture in between: engine/breath.js)
+        const t0 = performance.now(), { done } = steps.next();
+        grassMs += performance.now() - t0;
+        if (done) break;
+      }
+    planter = false;
   }
   function region(r, opts) {
     const t0 = performance.now();

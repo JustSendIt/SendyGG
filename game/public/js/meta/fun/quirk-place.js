@@ -16,7 +16,7 @@
 // that can't fit moves no other kind. Change SEED (or a plan) and every quirk
 // moves, for everyone at once.
 import { hash01, rng } from "../layout.js";
-import { roadNear } from "../road-surface.js";
+import { linesWithin, roadNear } from "../road-surface.js";
 import { FRONTAGE } from "./front-words.js";
 
 export const SEED = "quirks-v1";
@@ -67,13 +67,16 @@ const seeded = (key, salt) => rng(Math.floor(hash01(`${SEED}:${key}`, salt) * 42
 function grid(cell = 8) {
   const m = new Map();
   const tall = [];
-  const key = (i, j) => `${i},${j}`;
+  const key = (i, j) => (i + 32768) * 65536 + j + 32768; // (a number: a text a cell made these searches several times slower)
   return {
     add(o) {
       if (o.tall) tall.push(o);
       const i0 = Math.floor((o.x - o.r) / cell), i1 = Math.floor((o.x + o.r) / cell);
       const j0 = Math.floor((o.z - o.r) / cell), j1 = Math.floor((o.z + o.r) / cell);
-      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) (m.get(key(i, j)) ?? m.set(key(i, j), []).get(key(i, j))).push(o);
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+        const k = key(i, j), c = m.get(k);
+        c ? c.push(o) : m.set(k, [o]);
+      }
     },
     /**
      * The first thing within r of (x, z), or null. Soft things (bushes) never count: they are cleared from under a
@@ -83,8 +86,14 @@ function grid(cell = 8) {
       const i0 = Math.floor((x - r) / cell), i1 = Math.floor((x + r) / cell);
       const j0 = Math.floor((z - r) / cell), j1 = Math.floor((z + r) / cell);
       for (let i = i0; i <= i1; i++)
-        for (let j = j0; j <= j1; j++)
-          for (const o of m.get(key(i, j)) ?? []) if ((soft || !o.soft) && (spots || !o.spot) && !skip?.(o) && (o.x - x) ** 2 + (o.z - z) ** 2 < (o.r + r) ** 2) return o;
+        for (let j = j0; j <= j1; j++) {
+          const c = m.get(key(i, j));
+          if (!c) continue;
+          for (let n = 0; n < c.length; n++) {
+            const o = c[n];
+            if ((soft || !o.soft) && (spots || !o.spot) && (o.x - x) ** 2 + (o.z - z) ** 2 < (o.r + r) ** 2 && !skip?.(o)) return o; // (`skip` last: it looks at every place)
+          }
+        }
       return null;
     },
     /**
@@ -143,7 +152,7 @@ export function npcPosts(layout, npcs, { doors = true, fronts: given = null } = 
   const places = [...layout.places.values()];
   const front = (p) => given?.get(p.id) ?? { x: p.x + Math.sin(p.ry) * (p.fit + 2.6), z: p.z + Math.cos(p.ry) * (p.fit + 2.6) };
   const fronts = places.map(front);
-  const allRoads = Object.values(layout.roads).flat();
+  const onRoad = linesWithin(Object.values(layout.roads).flat());
   const lp = layout.launchpad;
   const posts = [];
   const blocked = (x, z, r) => {
@@ -152,7 +161,7 @@ export function npcPosts(layout, npcs, { doors = true, fronts: given = null } = 
       if ((p.x - x) ** 2 + (p.z - z) ** 2 < (p.fit + 2.6 + r) ** 2) return true;
       if (doors && (fronts[i].x - x) ** 2 + (fronts[i].z - z) ** 2 < (3.6 + r) ** 2) return true;
     }
-    for (const [ax, az, bx, bz] of allRoads) if (segDist(x, z, ax, az, bx, bz) < 2.6 + r) return true;
+    if (onRoad(x, z, 2.6 + r)) return true;
     if ((lp.x - x) ** 2 + (lp.z - z) ** 2 < (lp.r + 3 + r) ** 2) return true;
     for (const a of Object.values(layout.arrivals)) {
       if ((a.x - x) ** 2 + (a.z - z) ** 2 < (3.2 + r) ** 2) return true;

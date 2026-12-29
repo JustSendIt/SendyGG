@@ -19,25 +19,24 @@ export function reliefGrid(M, E = edgeOf(...M.center), step = RELIEF.step) {
   const N = Math.ceil((2 * R) / step) + 1;
   const H = new Float32Array(N * N).fill(NaN); // NaN: the islands' sea, and past R
   const IN = new Uint8Array(N * N); // 1: inside the edge; 2: inside it on a summer mountain (Sendy's Shredlands); 3: on Sendy Beach's sand
-  let row = 0;
+  let row = 0, col = 0;
   const grid = {
     cx, cz, R, N, step, H, IN, x0: cx - R, z0: cz - R, done: false,
-    /** Samples rows until `ms` have gone (all of them with none): true once the grid is whole. */
+    /** Samples on until `ms` have gone (all of it with none): true once the grid is whole. */
     fill(ms = Infinity) {
       const until = performance.now() + ms;
-      while (row < N) {
+      for (; row < N; row++, col = 0) {
         const z = cz - R + row * step;
-        for (let i = 0; i < N; i++) {
-          const x = cx - R + i * step, r = Math.hypot(x - cx, z - cz);
+        while (col < N) {
+          const i = col++, x = cx - R + i * step, r = Math.hypot(x - cx, z - cz);
           if (r < RELIEF.in || r > R) continue;
           const k = row * N + i;
           H[k] = M.heightAt(x, z);
           if (E.inside(x, z)) IN[k] = M.sandAt(x, z) > 0.5 ? 3 : M.summerAt(x, z) ? 2 : 1;
+          if ((i & 15) === 15 && performance.now() > until) return false;
         }
-        row++;
-        if (performance.now() > until) break;
       }
-      return (grid.done = row >= N);
+      return (grid.done = true);
     },
   };
   return grid;

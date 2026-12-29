@@ -454,3 +454,42 @@ test("high-tech skis: a sidecut (narrow at the waist), rocker into the tip, thic
     assert.ok(Math.abs(waist.y) < 1e-6 && waist.t > near.t, `${style}: flat on the snow underfoot and thickest there`);
   }
 });
+
+test("your ski clothes made a piece at a time, ahead of the snow, are the very ones made at once; needed sooner, they're there", async () => {
+  const { createGearRig } = await import("../../public/js/meta/ski/gear.js");
+  const flat = (av) => {
+    const out = [];
+    av.root.updateMatrixWorld(true);
+    av.root.traverse((o) => o.isMesh && out.push([o.name, o.parent?.name, o.visible, [...o.matrix.elements, ...(o.geometry.attributes.position?.array ?? [])]]));
+    return out;
+  };
+  const same = (got, want, what) => {
+    assert.deepEqual(got.map((o) => [...o.slice(0, 3), o[3].length]), want.map((o) => [...o.slice(0, 3), o[3].length]), what);
+    got.forEach((o, i) => o[3].forEach((n, k) => assert.ok(Math.abs(n - want[i][3][k]) < 1e-5, `${what}: piece ${i} (${o[0]} on ${o[1]}), number ${k}: ${n}, not ${want[i][3][k]}`)));
+  };
+  for (const style of ["puffer", "race", "dino"]) {
+    const gear = cleanGear({ suit: { style } }), once = skier(), slow = skier(), late = skier();
+    const a = createGearRig(once), b = createGearRig(slow), c = createGearRig(late), bare = flat(slow).length;
+    a.wear(gear), b.keep(gear), c.keep(gear);
+    assert.equal(flat(slow).length, bare, "kept: nothing's made yet");
+    let n = 0;
+    for (const _ of b.fitting()) {
+      n++;
+      slow.root.rotation.set(n * 0.3, n, 0), slow.root.updateMatrixWorld(true); // (you turn, jump and flip meanwhile)
+    }
+    slow.root.rotation.set(0, 0, 0), slow.root.updateMatrixWorld(true);
+    assert.ok(n >= 8, `${style}: ${n} pieces`);
+    same(flat(slow), flat(once), style);
+    // out on the snow before it's done, or with other clothes chosen meanwhile
+    const steps = c.fitting();
+    steps.next(), steps.next(), a.show(true), c.show(true);
+    same(flat(late), flat(once), `${style}: at once when it's needed`);
+    assert.equal(steps.next().done, true, "the rest of the slow way isn't");
+    c.show(false), c.keep(cleanGear({ suit: { style: "tutu" } }));
+    const two = c.fitting();
+    two.next(), c.keep(gear);
+    assert.equal(two.next().done, true, "clothes nobody wants any more aren't finished");
+    for (const _ of c.fitting());
+    a.show(false), same(flat(late), flat(once), `${style}: back in the first ones`);
+  }
+});

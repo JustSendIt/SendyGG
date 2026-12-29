@@ -9,6 +9,7 @@
 //   const C = createCinema(E, { mood: "golden", at: [x, z], reach: 40 });   C.update(dt, focus)   C.mood("night")
 import * as THREE from "three";
 import { FullScreenQuad, Pass } from "three/addons/postprocessing/Pass.js";
+import { CRISP } from "./crisp.js";
 import { FILM } from "./film.js";
 import { lightChip, standalone } from "../vr/see.js";
 
@@ -140,9 +141,10 @@ const GRADE = /* glsl */ `
 uniform sampler2D tDiffuse; uniform float uSat, uVignette, uDim, uTime, uGrain; varying vec2 vUv;
 uniform float toneMappingExposure;
 ${FILM}
+vec3 seen(vec2 uv) { return film(clamp(texture2D(tDiffuse, uv).rgb, 0.0, 400.0), toneMappingExposure); }
+${CRISP}
 void main() {
-  vec4 c = clamp(texture2D(tDiffuse, vUv), 0.0, 400.0);
-  c.rgb = film(c.rgb, toneMappingExposure);
+  vec4 c = vec4(crisp(vUv), 1.0);
   float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
   c.rgb = warmed(c.rgb, l);
   c.rgb = clamp(l + uSat * (c.rgb - l), 0.0, 1.0);

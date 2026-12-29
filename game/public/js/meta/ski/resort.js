@@ -11,7 +11,7 @@
 // ground. Outside the resort the three ranges (terrain.js) are ground too, every one of them.
 //
 //   const M = mountainsOf(skyDoc); M.heightAt(x, z); M.normalAt(x, z, out); M.trailAt(x, z); M.course; M.lifts
-import { BASE, BEACH, GROW, LAYERS, layerGrid, layerHeight, noised, polarWith, sandOf, shoreWith, smooth, WEST } from "../terrain.js";
+import { BASE, BEACH, GROW, LAYERS, layerGrid, layerHeight, noiseAt, polarWith, sandOf, shoreWith, smooth, WEST } from "../terrain.js";
 import { quadSite } from "../atv/site.js";
 import { normalizeHex } from "../../hex.js";
 import { TRACK } from "../circuit/track.js";
@@ -756,38 +756,55 @@ function buildArea(A, { cx, cz, rangesAt }) {
     return { ...T, ...own, area: A.id, kindInfo: KINDS[T.kind], line: pts, s, len: s[s.length - 1], sh, reach, flat: T.flat ?? 0.6, box: [a0 - reach, d0 - reach, a1 + reach, d1 + reach] };
   });
   const byId = new Map(trails.map((t) => [t.id, t]));
-  /** The nearest point of trail T's centreline to (a, d): writes { s, l, ca, cd, ta, td, dist } to `o`. */
-  function nearest(T, a, d, o) {
-    let best = Infinity;
-    const P = T.line;
-    for (let i = 1; i < P.length; i++) {
-      const [a0, d0] = P[i - 1], [a1, d1] = P[i];
-      const ea = a1 - a0, ed = d1 - d0, L2 = ea * ea + ed * ed;
-      const k = clamp(((a - a0) * ea + (d - d0) * ed) / L2, 0, 1);
-      const pa = a0 + ea * k, pd = d0 + ed * k;
-      const dd = (a - pa) ** 2 + (d - pd) ** 2;
-      if (dd < best) {
-        best = dd;
-        const L = Math.sqrt(L2);
-        o.s = T.s[i - 1] + L * k;
-        o.ca = pa;
-        o.cd = pd;
-        o.ta = ea / L;
-        o.td = ed / L;
-        // past either end the distance runs on along the line (the corridor ends square)
-        o.along = k <= 0 && i === 1 ? ((a - a0) * ea + (d - d0) * ed) / L : k >= 1 && i === P.length - 1 ? ((a - a1) * ea + (d - d1) * ed) / L : 0;
+  // (the mountains ask for a trail's nearest point a million times while they're built. Its line goes in runs of 8 stretches,
+  // each with the box it lies in: a run whose box is further off than the best so far can't hold it. All else is as if every
+  // stretch had been looked at in turn, to the last digit: meta/test/ski-nearest.test.mjs)
+  const RUN = 8;
+  for (const T of trails) {
+    const P = T.line, n = P.length - 1, runs = new Float64Array(Math.ceil(n / RUN) * 4);
+    let bend = 1; // (the cosine of its sharpest turn from one stretch to the next)
+    for (let i = 0; i < n; i++) {
+      const r = Math.floor(i / RUN) * 4, [a0, d0] = P[i], [a1, d1] = P[i + 1];
+      if (i % RUN === 0) (runs[r] = runs[r + 1] = Infinity), (runs[r + 2] = runs[r + 3] = -Infinity);
+      (runs[r] = Math.min(runs[r], a0, a1)), (runs[r + 1] = Math.min(runs[r + 1], d0, d1)), (runs[r + 2] = Math.max(runs[r + 2], a0, a1)), (runs[r + 3] = Math.max(runs[r + 3], d0, d1));
+      if (i + 1 < n) bend = Math.min(bend, ((a1 - a0) * (P[i + 2][0] - a1) + (d1 - d0) * (P[i + 2][1] - d1)) / (Math.hypot(a1 - a0, d1 - d0) * Math.hypot(P[i + 2][0] - a1, P[i + 2][1] - d1)));
+    }
+    // (from how far off, squared, its corridor is surely 0: its reach, a little more round the outside of a turn, and past its ends)
+    T.runs = runs;
+    T.far = bend > 0.1 ? Math.max((T.reach / bend) ** 2, T.reach ** 2 + 144) * 1.001 + 0.01 : Infinity;
+  }
+  /** The nearest point of trail T's centreline to (a, d), if it's within √`most`: writes { s, l, ca, cd, ta, td, dist } to `o`. */
+  function nearest(T, a, d, o, most) {
+    const P = T.line, n = P.length, { runs } = T;
+    let best = Infinity, near = most, at = 0, K = 0;
+    for (let r = 0, i0 = 1; i0 < n; r += 4, i0 += RUN) {
+      const ga = a < runs[r] ? runs[r] - a : a > runs[r + 2] ? a - runs[r + 2] : 0, gd = d < runs[r + 1] ? runs[r + 1] - d : d > runs[r + 3] ? d - runs[r + 3] : 0;
+      if (ga * ga + gd * gd > near) continue;
+      for (let i = i0, end = Math.min(n, i0 + RUN); i < end; i++) {
+        const p = P[i - 1], q = P[i], a0 = p[0], d0 = p[1], ea = q[0] - a0, ed = q[1] - d0;
+        const k = clamp(((a - a0) * ea + (d - d0) * ed) / (ea * ea + ed * ed), 0, 1);
+        const da = a - (a0 + ea * k), dd = d - (d0 + ed * k), D = da ** 2 + dd ** 2;
+        if (D < best) (best = D), (at = i), (K = k), (near = Math.min(near, D * 1.000001 + 1e-6)); // (a hair more: what's as near by the last digit is looked at too)
       }
     }
+    if (!(best <= most)) return false;
+    const [a0, d0] = P[at - 1], [a1, d1] = P[at], ea = a1 - a0, ed = d1 - d0, L = Math.sqrt(ea * ea + ed * ed);
+    o.s = T.s[at - 1] + L * K;
+    o.ca = a0 + ea * K;
+    o.cd = d0 + ed * K;
+    o.ta = ea / L;
+    o.td = ed / L;
+    // past either end the distance runs on along the line (the corridor ends square)
+    o.along = K <= 0 && at === 1 ? ((a - a0) * ea + (d - d0) * ed) / L : K >= 1 && at === n - 1 ? ((a - a1) * ea + (d - d1) * ed) / L : 0;
     o.l = o.ta * (d - o.cd) - o.td * (a - o.ca); // + is to the skier's right going down
     o.dist = Math.abs(o.l);
-    return o;
+    return true;
   }
   const NP = { s: 0, l: 0, ca: 0, cd: 0, ta: 0, td: 0, dist: 0, along: 0 };
   /** How much of trail T's corridor (a, d) is in: 1 in the groomed core, melting to 0 over the shoulder; fills NP. */
   function corridor(T, a, d) {
     if (a < T.box[0] || a > T.box[2] || d < T.box[1] || d > T.box[3]) return 0;
-    nearest(T, a, d, NP);
-    if (NP.along < -12 || NP.along > 12) return 0;
+    if (!nearest(T, a, d, NP, T.far) || NP.along < -12 || NP.along > 12) return 0;
     const endK = 1 - smooth(0, 12, Math.abs(NP.along));
     return (1 - smooth(T.w / 2, T.reach, NP.dist)) * endK;
   }
@@ -843,7 +860,7 @@ function buildArea(A, { cx, cz, rangesAt }) {
       add -= bank * l * (1 - smooth(T.w / 2, T.w / 2 + T.sh, Math.abs(l))); // (fading over its shoulder: no shelf, no lip)
       if (T.rollers) add += BERM.roller[0] * Math.sin((s / BERM.roller[1]) * Math.PI * 2) * (1 - Math.min(1, Math.abs(bank) / (BERM.max * 0.4))) * smooth(20, 40, s) * (1 - smooth(T.len - 40, T.len - 20, s));
     }
-    if (T.rough) add += ROCKS.h * 2 * (noised(s / ROCKS.size, l / ROCKS.size, 77)[0] - 0.5) * (1 - smooth(T.w / 2 - 1, T.w / 2 + 2, Math.abs(l))) * smooth(10, 30, s);
+    if (T.rough) add += ROCKS.h * 2 * (noiseAt(s / ROCKS.size, l / ROCKS.size, 77) - 0.5) * (1 - smooth(T.w / 2 - 1, T.w / 2 + 2, Math.abs(l))) * smooth(10, 30, s);
     return add;
   }
 
@@ -884,7 +901,7 @@ function buildArea(A, { cx, cz, rangesAt }) {
       if (w > 0) (h = lerp(h, D.h, w)), (groomed = Math.max(groomed, w));
     }
     const rough = smooth(A.plaza[1], A.plaza[1] + 40, d) * (1 - 0.85 * groomed);
-    if (rough > 0) h += rough * ((noised(x / 37, z / 37, 5)[0] - 0.5) * 3.2 + (noised(x / 13, z / 13, 6)[0] - 0.5) * 1.0);
+    if (rough > 0) h += rough * ((noiseAt(x / 37, z / 37, 5) - 0.5) * 3.2 + (noiseAt(x / 13, z / 13, 6) - 0.5) * 1.0);
     if (info) (info.trail = bestW > 0.5 ? best : null), (info.groomed = groomed);
     return shoreWith(Math.hypot(x - cx, z - cz), h); // (Sendy Beach along its foot: terrain.js BEACH)
   }
@@ -1287,7 +1304,7 @@ function build(doc) {
         let da = th - WEST;
         da = Math.atan2(Math.sin(da), Math.cos(da));
         const pass = 1 - 0.72 * Math.exp(-Math.pow(da / 0.5, 2));
-        HC[i] = lerp(table(A.top, A.a1), table(B.top, B.a0), w) + FIELD.bump * pass * Math.sin(Math.PI * u) * (0.55 + 0.45 * noised(ux * 6, uz * 6, 501)[0]);
+        HC[i] = lerp(table(A.top, A.a1), table(B.top, B.a0), w) + FIELD.bump * pass * Math.sin(Math.PI * u) * (0.55 + 0.45 * noiseAt(ux * 6, uz * 6, 501));
       }
       break;
     }
@@ -1345,7 +1362,7 @@ function build(doc) {
     if (e >= FIELD.blend) return (parts.base = layersAt(x, z));
     const ux = dx / r, uz = dz / r;
     // the crest's height here, with its peaks
-    const cp = noised(ux * 3.6 + 31, uz * 3.6 - 17, 503)[0];
+    const cp = noiseAt(ux * 3.6 + 31, uz * 3.6 - 17, 503);
     const top = crestAt(th, HC) + FIELD.crest * Math.pow(Math.max(0, cp * 1.6 - 0.6), 1.4);
     if (e > 0) {
       const fall = top - 0.45 * softRamp(e, 120);
@@ -1359,10 +1376,10 @@ function build(doc) {
     const mid = Math.pow(4 * s * (1 - s), 0.7);
     // spurs and valleys down the slope: waves round the ring (`waves` of them, about 300–500 m apart), each wandering a
     // little and of its own depth, rounded at the top and at the bottom (never a knife edge, never a slot)
-    const ph = FIELD.waves * th + 1.8 * noised(ux * 3 + 11, uz * 3 - 7, 509)[0] + 1.4 * noised(x / 600, z / 600, 507)[0];
-    h += FIELD.valley * mid * (0.5 * Math.cos(ph) - 0.1) * (0.55 + 0.45 * noised(ux * 5 - 2, uz * 5 + 3, 511)[0]);
+    const ph = FIELD.waves * th + 1.8 * noiseAt(ux * 3 + 11, uz * 3 - 7, 509) + 1.4 * noiseAt(x / 600, z / 600, 507);
+    h += FIELD.valley * mid * (0.5 * Math.cos(ph) - 0.1) * (0.55 + 0.45 * noiseAt(ux * 5 - 2, uz * 5 + 3, 511));
     // mountains standing out of the slopes
-    const m = noised(x / 640 + 3.3, z / 640 - 1.7, 513)[0];
+    const m = noiseAt(x / 640 + 3.3, z / 640 - 1.7, 513);
     h += FIELD.peaks * Math.pow(Math.max(0, m * 1.7 - 0.7), 1.5) * Math.pow(Math.sin(Math.PI * s), 0.7);
     // land from just up the shore (no pools of sea up in the valleys)
     parts.land = s > 0.12;
@@ -1370,13 +1387,12 @@ function build(doc) {
   }
   /** The field's mesh height at (x, z) (mountains.js): the ground, sunk under an area's snow where one is. */
   function fieldSunk(x, z) {
-    let h = rangesAt(x, z);
     const A = areaAt(x, z, LOC2);
-    const k = A ? A.mask(LOC2[0], LOC2[1]) : 0;
+    if (!A) return rangesAt(x, z); // (an area's mask is over 0 wherever areaAt names it)
+    const k = A.mask(LOC2[0], LOC2[1]);
     // (near the area's edge it lies on the area's own ground, a hair under it, and sinks only further in: a field triangle
     // reaching over the snow's edge keeps its corners on the snow, so the two meet with no step, no gap and no lump)
-    if (k > 0) h = A.heightAt(x, z) - 0.6 * smooth(0, 0.15, k) - RESORT.sink * smooth(0.15, 0.6, k);
-    return h;
+    return A.heightAt(x, z) - 0.6 * smooth(0, 0.15, k) - RESORT.sink * smooth(0.15, 0.6, k);
   }
   /** The field's mesh as mountains.js draws it at quality `tier` (its triangles, not its maths) at (x, z). */
   const FIELD_L = { id: "field", R0: FIELD.in, R1: FIELD.out, cols: FIELD.cols, rows: FIELD.rows };

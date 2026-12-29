@@ -11,6 +11,7 @@ import { P, save } from "../../state.js";
 import { REGIONS } from "../../engine/locations.js";
 import { getSendId, isGuest } from "../../engine/guest.js";
 import { reducedMotion } from "../../engine/loop.js";
+import { curtain } from "../../engine/breath.js";
 import { fileUrl, getManifest, instantiate, loadGLB } from "../assets.js";
 import { Menu, panelIsOpen } from "../menu.js";
 import { openSeasonPass, readSeason, seasonWords } from "./clock.js";
@@ -45,15 +46,17 @@ export async function attachFun(world, { retroOn = false } = {}) {
   for (const q of sky?.pads?.list ?? []) avoid.push({ x: q.p[0], z: q.p[2], r: (sky.pads.r ?? 3.2) + 1.5 });
   // and of the sports' stadiums (sports/arenas-draw.js): no tall grass on a pitch or through the stands
   for (const q of world.layout.arenas ?? []) avoid.push({ x: q.x, z: q.z, r: q.r + 2 });
+  const sync = () => {
+    things.sync(ST);
+    hud.setCounts({ shards: ST.shards, stars: ST.stars.length });
+  };
+  sync();
+  await curtain(); // (nobody sees the tall grass and the quirks from behind the loading screen: engine/breath.js)
   const grass = await buildGrass(world, items, { avoid, onStir: (patch) => stir(patch) });
   const cubes = attachCubes(world, { things, hud, layer, floatAt });
   const retro = attachRetro(world);
   retro.set(retroOn);
 
-  const sync = () => {
-    things.sync(ST);
-    hud.setCounts({ shards: ST.shards, stars: ST.stars.length });
-  };
   const offProgress = onProgress(sync);
   sync();
 

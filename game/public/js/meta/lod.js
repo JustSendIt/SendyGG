@@ -71,65 +71,94 @@ const SLOT = { Tint_Primary: 1, Tint_Secondary: 2, Tint_Accent: 3, Sendy_Body: 1
 const SKIP = /Shine/; // the eyes' glints: a pixel at this distance
 const FLAME = /(^|_)Flame$/;
 
+/** An attribute's numbers as they are, and how many to a vertex (a packed one's worked out first). */
+const numbers = (a) => {
+  if (!a) return [null, 3];
+  if (!a.isInterleavedBufferAttribute && !a.normalized) return [a.array, a.itemSize];
+  const out = new Float64Array(a.count * 3);
+  for (let i = 0; i < a.count; i++) (out[i * 3] = a.getX(i)), (out[i * 3 + 1] = a.getY(i)), (out[i * 3 + 2] = a.getZ(i));
+  return [out, 3];
+};
+/** Which of up to `n` triples of whole numbers is this one, by the order they first came: of(x, y, z) → its number (new ones too: count). */
+function triples(n) {
+  let size = 32;
+  while (size < n * 2) size *= 2;
+  const slots = new Int32Array(size), at = new Int32Array(n * 3), mask = size - 1;
+  let count = 0;
+  return {
+    get count() {
+      return count;
+    },
+    of(x, y, z) {
+      let h = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791);
+      h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+      for (let s = (h ^ (h >>> 12)) & mask; ; s = (s + 1) & mask) {
+        const k = slots[s] - 1, o = k * 3;
+        if (k < 0) {
+          (at[count * 3] = x), (at[count * 3 + 1] = y), (at[count * 3 + 2] = z);
+          slots[s] = ++count;
+          return count - 1;
+        }
+        if (at[o] === x && at[o + 1] === y && at[o + 2] === z) return k;
+      }
+    },
+  };
+}
+const cellOf = (v) => (v === v ? Math.round(v) : 0x7fffffff); // (a broken corner keeps to itself)
+
 /**
  * Vertex clustering: snaps the vertices of one part to a grid `cell` m wide, merges each cell's vertices into their
  * average (normals averaged too, and colours: col, when the part has its own), and drops the triangles that collapse.
- * Returns { pos, nor, index, col? } (plain arrays).
+ * Returns { pos, nor, index, col? } (index a plain array, the rest typed ones).
  */
 export function cluster(geo, cell) {
-  const P = geo.attributes.position, N = geo.attributes.normal, C = geo.attributes.color;
-  const keyOf = new Map(), remap = new Uint32Array(P.count);
-  const pos = [], nor = [], cnt = [], col = C ? [] : undefined;
-  for (let i = 0; i < P.count; i++) {
-    const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
-    const k = `${Math.round(x / cell)},${Math.round(y / cell)},${Math.round(z / cell)}`;
-    let v = keyOf.get(k);
-    if (v === undefined) {
-      v = cnt.length;
-      keyOf.set(k, v);
-      pos.push(0, 0, 0);
-      nor.push(0, 0, 0);
-      cnt.push(0);
-      if (C) col.push(0, 0, 0);
-    }
-    pos[v * 3] += x;
-    pos[v * 3 + 1] += y;
-    pos[v * 3 + 2] += z;
-    if (N) (nor[v * 3] += N.getX(i)), (nor[v * 3 + 1] += N.getY(i)), (nor[v * 3 + 2] += N.getZ(i));
-    if (C) (col[v * 3] += C.getX(i)), (col[v * 3 + 1] += C.getY(i)), (col[v * 3 + 2] += C.getZ(i));
+  const n = geo.attributes.position.count, [P, ps] = numbers(geo.attributes.position), [N, ns] = numbers(geo.attributes.normal), [C, cs] = numbers(geo.attributes.color);
+  const cells = triples(n), remap = new Uint32Array(n), cnt = new Float64Array(n);
+  const pos = new Float64Array(n * 3), nor = new Float64Array(n * 3), col = C ? new Float64Array(n * 3) : undefined;
+  for (let i = 0; i < n; i++) {
+    const x = P[i * ps], y = P[i * ps + 1], z = P[i * ps + 2];
+    const v = cells.of(cellOf(x / cell), cellOf(y / cell), cellOf(z / cell)), o = v * 3;
+    (pos[o] += x), (pos[o + 1] += y), (pos[o + 2] += z);
+    if (N) (nor[o] += N[i * ns]), (nor[o + 1] += N[i * ns + 1]), (nor[o + 2] += N[i * ns + 2]);
+    if (C) (col[o] += C[i * cs]), (col[o + 1] += C[i * cs + 1]), (col[o + 2] += C[i * cs + 2]);
     cnt[v]++;
     remap[i] = v;
   }
-  for (let v = 0; v < cnt.length; v++) for (let c = 0; c < 3; c++) (pos[v * 3 + c] /= cnt[v]), C && (col[v * 3 + c] /= cnt[v]);
-  const src = geo.index ? geo.index.array : Array.from({ length: P.count }, (_, i) => i);
-  const index = [], seen = new Set();
-  for (let i = 0; i + 2 < src.length; i += 3) {
-    const a = remap[src[i]], b = remap[src[i + 1]], c = remap[src[i + 2]];
+  const m = cells.count;
+  for (let v = 0; v < m; v++) for (let c = 0; c < 3; c++) (pos[v * 3 + c] /= cnt[v]), C && (col[v * 3 + c] /= cnt[v]);
+  const src = geo.index ? geo.index.array : null, corners = src ? src.length : n;
+  const index = [], seen = triples(Math.ceil(corners / 3));
+  for (let i = 0; i + 2 < corners; i += 3) {
+    const a = remap[src ? src[i] : i], b = remap[src ? src[i + 1] : i + 1], c = remap[src ? src[i + 2] : i + 2];
     if (a === b || b === c || a === c) continue;
-    const k = a < b && a < c ? `${a},${b},${c}` : b < c ? `${b},${c},${a}` : `${c},${a},${b}`; // one winding, rotated to its lowest index
-    if (seen.has(k)) continue;
-    seen.add(k);
-    index.push(a, b, c);
+    const was = seen.count; // (one winding, rotated to its lowest index)
+    if (a < b && a < c) seen.of(a, b, c);
+    else if (b < c) seen.of(b, c, a);
+    else seen.of(c, a, b);
+    if (seen.count > was) index.push(a, b, c);
   }
   // a normal averaged across a thin part can cancel out: those take the face normals of what's left instead
-  const face = new Float32Array(nor.length);
-  const va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3();
-  for (let i = 0; i < index.length; i += 3) {
-    va.fromArray(pos, index[i] * 3);
-    vb.fromArray(pos, index[i + 1] * 3);
-    vc.fromArray(pos, index[i + 2] * 3);
-    vb.sub(va);
-    vc.sub(va);
-    vb.cross(vc);
-    for (const j of [index[i], index[i + 1], index[i + 2]]) (face[j * 3] += vb.x), (face[j * 3 + 1] += vb.y), (face[j * 3 + 2] += vb.z);
+  let face = null;
+  const faces = () => {
+    face = new Float32Array(m * 3);
+    for (let i = 0; i < index.length; i += 3) {
+      const a = index[i] * 3, b = index[i + 1] * 3, c = index[i + 2] * 3;
+      const bx = pos[b] - pos[a], by = pos[b + 1] - pos[a + 1], bz = pos[b + 2] - pos[a + 2], dx = pos[c] - pos[a], dy = pos[c + 1] - pos[a + 1], dz = pos[c + 2] - pos[a + 2];
+      const x = by * dz - bz * dy, y = bz * dx - bx * dz, z = bx * dy - by * dx;
+      (face[a] += x), (face[a + 1] += y), (face[a + 2] += z);
+      (face[b] += x), (face[b + 1] += y), (face[b + 2] += z);
+      (face[c] += x), (face[c + 1] += y), (face[c + 2] += z);
+    }
+    return face;
+  };
+  for (let v = 0; v < m; v++) {
+    const o = v * 3;
+    let x = nor[o], y = nor[o + 1], z = nor[o + 2];
+    if (Math.sqrt(x * x + y * y + z * z) < 0.35 * cnt[v]) (face ?? faces()), (x = face[o]), (y = face[o + 1]), (z = face[o + 2]);
+    const k = 1 / (Math.sqrt(x * x + y * y + z * z) || 1);
+    (nor[o] = x * k), (nor[o + 1] = y * k), (nor[o + 2] = z * k);
   }
-  for (let v = 0; v < cnt.length; v++) {
-    va.fromArray(nor, v * 3);
-    if (va.length() < 0.35 * cnt[v]) va.fromArray(face, v * 3);
-    va.normalize();
-    va.toArray(nor, v * 3);
-  }
-  return { pos, nor, index, col };
+  return { pos: pos.subarray(0, m * 3), nor: nor.subarray(0, m * 3), index, col: col?.subarray(0, m * 3) };
 }
 
 /**

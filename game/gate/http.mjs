@@ -165,6 +165,8 @@ export function guardResponse(req, res, cfg, { scriptHashes }) {
   const writeHead = res.writeHead.bind(res);
   res.writeHead = (status, ...rest) => {
     let headers = rest.find((x) => x && typeof x === "object") ?? null;
+    // (a page with an import map of its own: gate/pages.mjs)
+    if (res.pageScripts) extra["content-security-policy"] = contentSecurityPolicy({ host, https: visitor && cfg.https, scriptHashes: res.pageScripts });
     const reason = typeof rest[0] === "string" ? rest[0] : undefined;
     for (const [k, v] of Object.entries(extra)) if (!res.hasHeader(k) && !(headers && Object.keys(headers).some((h) => h.toLowerCase() === k))) res.setHeader(k, v);
     if (visitor) {

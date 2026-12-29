@@ -598,12 +598,12 @@ void main() {
  * The firs. createFirs({ meta, gift }): add() each tree, addBulbs() any other strings, finish(), update() every frame;
  * group (into the decorations), trees (each one's spot, size and state), stats().
  */
-export function createFirs({ meta, gift }) {
+export function createFirs({ meta, gift, models = [firModel(2, 1225), firModel(1, 1225)] }) {
   const group = new THREE.Group();
   group.name = "xmas-firs";
   const trees = [];
   const extra = []; // the bridges' bulbs: [x, y, z, size, colour]
-  const nearM = firModel(2, 1225), farM = firModel(1, 1225);
+  const [nearM, farM] = models;
   const pile = pileModel(gift);
   const renderer = meta.engine?.renderer ?? null;
   const env = reflections(renderer);

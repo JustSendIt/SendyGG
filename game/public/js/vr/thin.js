@@ -73,7 +73,7 @@ const FACES = new WeakSet(); // those that work out from one dot to the next how
 export function hears(g, as = null) {
   const say = g.shaderSource, own = Object.hasOwn(g, "shaderSource");
   g.shaderSource = function (shader, text) {
-    if (text.includes("gl_Position")) SAID.set(shader, text), as && (text = as(text));
+    if (text.includes("gl_Position")) SAID.has(shader) || SAID.set(shader, text), as && (text = as(text)); // (whoever hears it first: later on it may be made over for two eyes)
     else if (/#define FLAT_SHADED|cross\(\s*dFd[xy]/.test(text)) FACES.add(shader);
     return say.call(this, shader, text);
   };
@@ -229,7 +229,8 @@ const placed = (at, m) => {
 };
 /** What's behind it shows through, so the order its triangles come in shows too. (Added light is the same in any order.) */
 const seenThrough = (m) => m.transparent && m.blending !== THREE.AdditiveBlending;
-const dotOf = (m) => (m && (m.blending === THREE.AdditiveBlending || m.isMeshBasicMaterial) ? SPARK : DOT);
+let dots = 1; // (how wide a dot of this picture is, × a headset's: a screen's are finer)
+const dotOf = (m) => dots * (m && (m.blending === THREE.AdditiveBlending || m.isMeshBasicMaterial) ? SPARK : DOT);
 const ballOf = (o) => {
   const has = o.boundingSphere !== undefined ? o : o.geometry;
   if (!has.boundingSphere) has.computeBoundingSphere();
@@ -524,8 +525,8 @@ export function createThin(r) {
       const k = byShape.get(geo), was = o.count;
       if (k && !k.n) return;
       o.count = k ? k.n : e.n;
-      own.call(this, camera, scene, geo, m, o, group);
-      return void (o.count = was);
+      const got = own.call(this, camera, scene, geo, m, o, group);
+      return (o.count = was), got;
     }
     // (each light looks at a place of its own, and a lamp six ways one after the other, with the same camera)
     if (!scene && !placed(aim, PM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements)) light++, sides(F.setFromProjectionMatrix(PM, camera.coordinateSystem, camera.reversedDepth), W);
@@ -534,8 +535,8 @@ export function createThin(r) {
     if (!k.n) return;
     // (the first run as three.js does it, which sets it all up; the others in one go)
     (geo.drawRange.start = k.from[0]), (geo.drawRange.count = k.many[0]);
-    own.call(this, camera, scene, geo, m, o, group);
-    if (k.n === 1) return;
+    // (false: its shader isn't there yet, engine/patient.js, and the chip holds another thing's)
+    if (own.call(this, camera, scene, geo, m, o, group) === false || k.n === 1) return;
     const { array } = geo.index, size = array.BYTES_PER_ELEMENT, type = size === 2 ? g.UNSIGNED_SHORT : g.UNSIGNED_INT;
     let sum = 0;
     for (let i = 1; i < k.n; i++) (AT[i - 1] = k.from[i] * size), (sum += k.many[i]);
@@ -575,11 +576,11 @@ export function createThin(r) {
     work,
     /** A material's shaders are in: read now, there's no time for it in a picture. */
     read: (m) => void saysOf(m),
-    /** Both eyes' view, for this picture. */
-    look(both) {
-      pic++, aim.fill(NaN);
+    /** Both eyes' view (or a screen's), for this picture. dot: how wide one of its dots is, × a headset's. */
+    look(both, dot = 1) {
+      pic++, aim.fill(NaN), (dots = dot);
       sides(F.setFromProjectionMatrix(PM.multiplyMatrices(both.projectionMatrix, both.matrixWorldInverse), THREE.WebGLCoordinateSystem, both.reversedDepth), V);
-      eye.copy(both.position), (farthest = both.far);
+      eye.setFromMatrixPosition(both.matrixWorld), (farthest = both.far);
       const m = both.matrixWorld.elements, p = both.projectionMatrix.elements;
       for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) turn[i * 3 + j] = m[i * 4 + j];
       (turn[9] = p[0]), (turn[10] = p[5]), (turn[11] = p[8]), (turn[12] = p[9]), (turn[13] = farthest);

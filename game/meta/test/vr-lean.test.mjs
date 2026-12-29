@@ -561,11 +561,18 @@ test("vr: the sun's shadows are made anew in every so-manieth picture, and never
 
 test("vr: a picture is made lean before it's drawn, and all is put back whatever goes wrong in it", () => {
   const src = read("js/vr/draw.js"), draw = src.slice(src.indexOf("    draw(pose, rig"), src.indexOf("    stop() {", src.indexOf("    draw(pose, rig")));
-  assert.match(draw, /try \{[\s\S]*lean\.draw\(both, \(\) => \(r\.info\.reset\(\), dressed\(E, rt, [\s\S]*\), oops, E\.look\?\.every \?\? 1\);\n\s*\} finally \{/);
+  assert.match(draw, /try \{[\s\S]*waits\.picture\(\(\) => lean\.draw\(both, \(\) => \(r\.info\.reset\(\), dressed\(E, rt, [\s\S]*\), oops, E\.look\?\.every \?\? 1\)\);\n\s*\} finally \{/);
   // one that goes wrong is drawn whole, there and then; and whatever happens, the game has all of it back
-  assert.match(src, /thin\.before\(\);\n\s*paint\(\);\n\s*\} catch \(err\) \{\n\s*bad\+\+, oops\(err\), lean\.back\(\), \(shadowMap\.autoUpdate = auto\), paint\(\);\n\s*\} finally \{\n\s*lean\.back\(\), \(shadowMap\.autoUpdate = auto\);/), assert.match(src, /back: \(\) => \(still\?\.after\(\), thin\.after\(\)\),/);
-  // over with VR, and with a chip that let go of everything; on the page itself nothing of it runs
-  assert.match(src, /stop\(\) \{\n\s*over = true;\n\s*made\.clear\(\);\n\s*for \(const k of \[\.\.\.LEAN\.values\(\)\]\) k\.stop\(\);/), assert.match(src, /canvas\.addEventListener\("webglcontextlost", lean\.stop\);/);
+  const lean = read("js/engine/lean.js");
+  assert.match(lean, /thin\.before\(\);\n\s*paint\(\);\n\s*\} catch \(err\) \{\n\s*bad\+\+, oops\(err\), lean\.back\(\), \(shadowMap\.autoUpdate = auto\), paint\(\);\n\s*\} finally \{\n\s*lean\.back\(\), \(shadowMap\.autoUpdate = auto\);/), assert.match(lean, /back: \(\) => \(still\?\.after\(\), thin\.after\(\)\),/);
+  // over with VR, and with a chip that let go of everything (the page's own picture, made the same way, begins anew)
+  assert.match(src, /stop\(\) \{\n\s*over = true;\n\s*made\.clear\(\);\n\s*for \(const k of \[\.\.\.LEAN\.values\(\)\]\) k\.stop\(\);/), assert.match(lean, /canvas\.addEventListener\("webglcontextlost", lean\.stop\);/);
+  // a screen's picture goes the same way, from where its camera is in the world, by the size of its own dots; and every shader is heard from the start
+  const engine = read("js/meta/engine.js");
+  assert.match(engine, /camera\.updateWorldMatrix\(true, false\);[\s\S]*?\n\s*const paint = \(\) => leanOf\(api\)\.draw\(camera, \(\) => passRender\(\.\.\.a\), slip, every, dotOf\(camera, size\.y \* renderer\.getPixelRatio\(\)\)\);/);
+  // and it waits for no shader (engine/patient.js), but for a photo: there's only the one of it
+  assert.match(engine, /\n\s*photo \? paint\(\) : patience\.picture\(paint\);/), assert.match(engine, /photo = flat;[\s\S]{0,120}composer\.render\(dt\);\n\s*\} finally \{\n\s*photo = false;/);
+  assert.ok(engine.indexOf("listen(renderer.getContext())") > 0 && engine.indexOf("listen(renderer.getContext())") < engine.indexOf("new THREE.Scene()"), "before anything has a shader");
   // sorted while the chip has the shaders to make, so nobody waits for it
   assert.match(src, /isReady\(\) === false\)\) await nap\(\), thin\?\.work\(easy \? 2 : 4\);/);
 });

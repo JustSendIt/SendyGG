@@ -10,7 +10,7 @@
 import * as THREE from "three";
 import { cleanGear } from "./resort.js";
 import { CABIN } from "./cabin.js";
-import { SUITS, dressUp, measureBody, ownPart, tuckCrest } from "./wear.js";
+import { SUITS, dressUp, dressing, measureBody, ownPart, tuckCrest } from "./wear.js";
 import { burn, rocketPair } from "../rocket.js";
 import { brandMats, sticker } from "../brand.js";
 import { PAL } from "../mats.js";
@@ -520,7 +520,7 @@ export function createGearRig(avatar) {
     return true;
   }
 
-  function build(gear) {
+  function build(gear, made = null) {
     for (const g of [rig.head, rig.body, ...rig.hands, rig.board, rig.seat, rig.cabin]) g.clear();
     if (rig.skis) for (const c of [...rig.skis.children]) rig.skis.remove(c);
     const F = fit, onBoard = gear.ride === "board", standSkis = [];
@@ -529,7 +529,7 @@ export function createGearRig(avatar) {
     unwear();
     body ??= measureBody(avatar);
     if (body) {
-      worn = dressUp(body, gear);
+      worn = made ?? dressUp(body, gear);
       for (const [o, parent] of worn.meshes) parent.add(o);
       body.node.add(worn.deco);
       setWorn(shown);
@@ -738,24 +738,43 @@ export function createGearRig(avatar) {
     saved = null;
   }
 
-  let wanted = null;
+  let wanted = null, due = false;
   return {
-    /** Puts this gear on (built once per change); null takes the defaults in the avatar's colours. */
-    wear(gear) {
+    /** Your gear from now on: made a piece at a time by fitting(), or by show() at the latest (nobody sees it till then). */
+    keep(gear) {
+      if (shown) return this.wear(gear);
       wanted = cleanGear(gear ?? {}) ?? cleanGear({});
+      due = true;
+      if (avatar.model) (fit ??= measure()), (body ??= measureBody(avatar)); // (measured standing still, whatever you do meanwhile)
+    },
+    /** What was kept is made (yields between the pieces). */
+    *fitting() {
+      if (!due || !fit) return;
+      const gear = wanted, steps = body && dressing(body, gear);
+      let step = steps?.next();
+      for (; step && !step.done; step = steps.next()) {
+        yield;
+        if (!due || wanted !== gear) return; // (needed at once, or another's wanted since)
+      }
+      this.wear(gear, step?.value);
+    },
+    /** Puts this gear on (built once per change); null takes the defaults in the avatar's colours. made: what dressing() made of it. */
+    wear(gear, made = null) {
+      wanted = cleanGear(gear ?? {}) ?? cleanGear({});
+      due = false;
       const key = JSON.stringify(wanted);
       if (!avatar.model) return;
       fit ??= measure();
       if (!fit) return;
       if (key !== gearKey) {
         gearKey = key;
-        build(wanted);
+        build(wanted, made);
         if (shown) (suitOff(), suitOn(wanted));
       }
     },
     /** On skis or off them: the pieces show, the suit's colours go on (or come back off). */
     show(on) {
-      if (wanted && !gearKey) this.wear(wanted);
+      if (wanted && (due ? on : !gearKey)) this.wear(wanted);
       if (!gearKey) return;
       if (on === shown) {
         // a look change while skiing (a new Sendling, colours) put the tints back: put the suit on again

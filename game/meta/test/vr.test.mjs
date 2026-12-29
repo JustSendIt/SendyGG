@@ -952,7 +952,7 @@ test("vr: a place is waited for as long as its shaders keep coming, so the heads
   assert.ok(dead.forced > 0 && dead.s >= 20 && dead.s < 30, `a chip that brings nothing isn't waited for for ever: ${dead.s} s`);
 });
 
-test("vr: a world built while you wait in VR gives the headset its picture between the heavy parts, and on the page nothing waits", async () => {
+test("vr: a world built while you wait in VR gives the headset its picture between the heavy parts", async () => {
   // SEE.rest: one after another however many ask, only in the waiting room, and gone when VR is over
   const src = read("js/vr/session.js"), due = [], see = { room: true }, s = { session: { visibilityState: "visible" } }, few = async () => { for (let i = 0; i < 8; i++) await null; };
   const { rest } = runInNewContext(`${src.match(/let resting = .*\nconst rest = .*/)[0]}\n({ rest })`, { SEE: see, S: s, Promise, breather: () => new Promise((ok) => due.push(ok)) });
@@ -997,7 +997,7 @@ test("vr: while the headset shows the waiting room, the page's own place draws n
   assert.match(src.slice(src.indexOf("\nfunction stop()")), /SEE\.on = SEE\.room = headset\.on = false;/);
   // the sea's mirror and the field the grass is pushed in: drawn from the first picture you see on
   const sea = read("js/meta/ocean.js"), flora = read("js/meta/flora.js");
-  assert.match(sea, /if \(!SEE\.room && \(envT <= 0/);
+  assert.match(sea, /if \(!SEE\.room\) \{[\s\S]{0,600}if \(rush \|\| envT <= 0\) \{[\s\S]{0,200}captureSky\(\);/);
   assert.match(sea, /\n {2}if \(!SEE\.room\) captureSky\(\);/);
   assert.match(flora, /if \(push && !SEE\.room && idleFor < 3\)/);
   assert.match(flora, /push\.warm\(\);/);

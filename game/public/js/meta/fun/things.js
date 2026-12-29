@@ -354,23 +354,19 @@ function crystalSpots(world, taken) {
   };
   for (const r of layout.regionIds) {
     const segs = [...(layout.roads[r] ?? [])].map(([ax, az, bx, bz]) => ({ ax, az, bx, bz, len: Math.hypot(bx - ax, bz - az) })).sort((a, b) => b.len - a.len);
-    const cands = [];
+    const want = r === "town" ? 3 : layout.places && [...places.values()].filter((pl) => pl.p.region === r).length > 10 ? 3 : 2;
+    const mine = [];
     for (const sg of segs) {
+      if (mine.length >= want) break;
       const ux = (sg.bx - sg.ax) / sg.len, uz = (sg.bz - sg.az) / sg.len;
       for (const t of [0.5, 0.35, 0.65])
         for (const side of [1, -1]) {
           const x = sg.ax + (sg.bx - sg.ax) * t - uz * side * 4.6, z = sg.az + (sg.bz - sg.az) * t + ux * side * 4.6;
           if (clear(r, x, z)) {
-            cands.push({ region: r, x, z, ry: Math.atan2(uz * side, -ux * side) });
+            if (mine.length < want && mine.every((m) => Math.hypot(m.x - x, m.z - z) > 38)) mine.push({ region: r, x, z, ry: Math.atan2(uz * side, -ux * side) });
             break;
           }
         }
-    }
-    const want = r === "town" ? 3 : layout.places && [...places.values()].filter((pl) => pl.p.region === r).length > 10 ? 3 : 2;
-    const mine = [];
-    for (const c of cands) {
-      if (mine.length >= want) break;
-      if (mine.every((m) => Math.hypot(m.x - c.x, m.z - c.z) > 38)) mine.push(c);
     }
     // a region without paths: beside its warp ring
     if (!mine.length && layout.arrivals[r]) {

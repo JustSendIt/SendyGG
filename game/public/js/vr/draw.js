@@ -4,11 +4,12 @@
 // manager either: this can take a running session from one game's renderer to another (the launch pad, then the world).
 import * as THREE from "three";
 import { FILM } from "../engine/film.js";
+import { LEAN, leanOf } from "../engine/lean.js";
+import { patienceOf } from "../engine/patient.js";
 import { createClock } from "./clock.js";
 import { TWO_SHEETS, createSheets, onTrial, pairOf, paired, tryPair } from "./pair.js";
 import { SEE, standalone } from "./see.js";
-import { createStill } from "./still.js";
-import { createThin, hears } from "./thin.js";
+import { hears } from "./thin.js";
 
 // Both grades are in every shader, the world's (meta/engine.js) and the cinematic games' (engine/film.js), and which one
 // it is, how light and how strong the color, go in with each picture: a place with a light of its own (the Colosseum, an
@@ -208,70 +209,6 @@ function dressed(e, target, fn) {
     (r.toneMapping = was.tone), (r.toneMappingExposure = was.light), (r.autoClear = was.auto);
     r.setRenderTarget(was.rt);
   }
-}
-/**
- * What a picture of this engine's scene can do without, and nothing you'd see: what stands still isn't worked out again and
- * what's out of view isn't gone through (still.js), and of what's heavy only the part in view is drawn (thin.js).
- */
-const LEAN = new Map(), BALL = new THREE.Sphere();
-function leanOf(e) {
-  if (LEAN.has(e)) return LEAN.get(e);
-  const thin = createThin(e.renderer), lights = new Set(), canvas = e.renderer.domElement, { shadowMap } = e.renderer;
-  let still = null, bad = 0, beat = 0, dim = false;
-  // (does it throw a shadow into the box a light looks at? That moves with you, so a little more of it)
-  const lit = (b) => {
-    if (dim) return false;
-    for (const l of lights) if (l.castShadow && (l.shadow.autoUpdate || l.shadow.needsUpdate) && (!l.shadow.map || l.shadow.getFrustum().intersectsSphere((BALL.center.fromArray(b), (BALL.radius = b[3] + 6), BALL)))) return true;
-    return false;
-  };
-  const shines = (l) => {
-    for (let o = l; o?.visible; o = o.parent) if (o === e.scene) return true;
-    return false;
-  };
-  /** Whether the shadows can stay as they were in the last picture: every light that throws some has them. */
-  const kept = () => {
-    for (const l of lights) if (l.castShadow && (!l.shadow.map || l.shadow.needsUpdate) && shines(l)) return false;
-    return true;
-  };
-  const lean = {
-    thin,
-    /**
-     * A picture made so. Should that ever go wrong, it's drawn whole, there and then (three times wrong: from then on always).
-     * every: the lights' shadows are made anew in every so-manieth picture (what moves has one a moment old: nothing you'd see).
-     */
-    draw(both, paint, oops, every = 1) {
-      if (bad > 2 || SEE.whole) return paint();
-      const auto = shadowMap.autoUpdate;
-      dim = Boolean(still) && every > 1 && auto && !shadowMap.needsUpdate && beat % every > 0 && kept();
-      beat = dim ? beat + 1 : 1;
-      if (dim) shadowMap.autoUpdate = false;
-      try {
-        still ??= createStill((o) => (o.isLight && o.shadow ? lights.add(o) : thin.meet(o)));
-        const eye = thin.look(both);
-        still.before(e.scene, (b, casts) => thin.sees(b) || (casts && lit(b)), eye);
-        thin.before();
-        paint();
-      } catch (err) {
-        bad++, oops(err), lean.back(), (shadowMap.autoUpdate = auto), paint();
-      } finally {
-        lean.back(), (shadowMap.autoUpdate = auto);
-      }
-      try {
-        thin.rest();
-      } catch (err) {
-        bad++, oops(err);
-      }
-    },
-    /** All as the game has it. */
-    back: () => (still?.after(), thin.after()),
-    stop() {
-      canvas.removeEventListener("webglcontextlost", lean.stop), thin.stop(), still?.stop(), LEAN.delete(e);
-    },
-  };
-  // (what's made here goes with its chip. A place that's over lets go of its chip: so nothing of one is kept)
-  canvas.addEventListener("webglcontextlost", lean.stop);
-  LEAN.set(e, lean);
-  return lean;
 }
 const targetOf = (w, h, two = false) => Object.assign(new THREE.WebGLRenderTarget(w, h, { colorSpace: two ? TWO_SHEETS : THREE.SRGBColorSpace, depthBuffer: true }), { isXRRenderTarget: true });
 
@@ -508,7 +445,7 @@ export function createDrawer(session, oops = () => {}, { carried = false, sharp:
     /** One frame: the scene from your head. pose: the viewer's (or .last); rig: the room's place in the world; sharp: there's a page to read; close: something may be right at your eyes. */
     draw(pose, rig, sharp = false, close = true) {
       if (sheets && pose === last) return; // (your head's lost for a moment: there's no sheet to be had then, and the last picture stands)
-      const r = E.renderer, lean = leanOf(E), views = pose.views, scene = E.scene, src = E.camera, extra = made.get(E)?.own === false ? [] : adds, top = sheets?.layer ?? layer;
+      const r = E.renderer, lean = leanOf(E), waits = patienceOf(r), views = pose.views, scene = E.scene, src = E.camera, extra = made.get(E)?.own === false ? [] : adds, top = sheets?.layer ?? layer;
       while (eyes.length < views.length) eyes.push(Object.assign(new THREE.PerspectiveCamera(), { matrixAutoUpdate: false, matrixWorldAutoUpdate: false, viewport: new THREE.Vector4() }));
       both.cameras.length = 0;
       const scale = Math.max(sharp ? 0.85 : 0.6, Math.min(sheets ? most : PLAIN, wanted())), size = sheets?.size ?? made0, edge = sharp ? 0 : softOf(scale);
@@ -554,12 +491,14 @@ export function createDrawer(session, oops = () => {}, { carried = false, sharp:
         r.setRenderTargetFramebuffer(rt, layer.framebuffer);
         if (ask) while (gl.getError()); // (what others left there isn't this picture's)
         at || clock.begin(gl); // (never with two sheets: a chip draws nothing at all on them while a timer runs)
-        lean.draw(both, () => (r.info.reset(), dressed(E, rt, () => (at && sheets.lay(r.state), r.render(scene, both), solid(gl), at && sheets.done()))), oops, E.look?.every ?? 1);
+        // (it waits for no shader: what joins while you're in there comes a moment later, and the picture never stands still)
+        waits.picture(() => lean.draw(both, () => (r.info.reset(), dressed(E, rt, () => (at && sheets.lay(r.state), r.render(scene, both), solid(gl), at && sheets.done()))), oops, E.look?.every ?? 1));
       } finally {
         clock.end();
         for (const o of extra) scene.remove(o);
         scene.background = back;
       }
+      waits.ahead(scene, src, null, (fn) => dressed(E, rt, fn));
       // (its own things are only good inside this frame)
       last = { transform: { matrix: pose.transform.matrix.slice() }, views: views.map((v, i) => ({ projectionMatrix: v.projectionMatrix.slice(), transform: { matrix: v.transform.matrix.slice() }, port: { x: eyes[i].viewport.x, y: eyes[i].viewport.y, width: eyes[i].viewport.z, height: eyes[i].viewport.w } })) };
       sharpNow = (eyes[0].viewport.width / (at ? sheets.framebufferWidth : layer.framebufferWidth / views.length)) * size;

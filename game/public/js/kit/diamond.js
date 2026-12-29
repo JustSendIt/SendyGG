@@ -8,7 +8,7 @@
 // server's practice account for them), the facet deployed and cut in, every function tried. Then, and only for code
 // that passed there, Robinhood Chain Testnet (46630): deployed and signed from the player's own wallet, each
 // transaction said to be the testnet's before it's signed. Never mainnet (4663), never the owner's keys.
-import { C, FacetCutAction, ZeroAddress, getAddress, iface, loupe, rpc, selectorsOf, send } from "../chain.js";
+import { C, FacetCutAction, ZeroAddress, bytecodeOf, getAddress, iface, loupe, rpc, selectorsOf, send } from "../chain.js";
 import { forgePocket, me } from "../game.js";
 import { NET, Wallet, isRejection } from "../net.js";
 import { Interface, keccak256 } from "/vendor/ethers.min.js";
@@ -364,7 +364,7 @@ export function drawDiamond(body, ctx) {
         await setD((d) => (d.testnet = addr));
         for (const f of todo) {
           const own = f.kind === "booster" ? null : await codeOf(spec.slug, f);
-          const code = own ? await compileFacet(own.name, own.source) : { name: "ExampleFacetA", bytecode: C.artifacts.ExampleFacetA.bytecode, abi: f.abi };
+          const code = own ? await compileFacet(own.name, own.source) : { name: "ExampleFacetA", bytecode: await bytecodeOf("ExampleFacetA"), abi: f.abi };
           if (f.kind !== "booster" && code.hash !== f.hash) throw userErr(`${f.name}'s code changed since it was tested: test it on practice again first.`);
           const sels = selectorsOfAbi(code.abi);
           await clashCheck("testnet", addr, sels, w);
@@ -397,12 +397,12 @@ export function drawDiamond(body, ctx) {
   async function deployCoreTestnet(w) {
     const at = {};
     for (const name of [...CORE, C.world.core.init.contract]) {
-      const r = await testnetSend(kit, w, { data: C.artifacts[name].bytecode, label: `Deploy the core's ${name}` });
+      const r = await testnetSend(kit, w, { data: await bytecodeOf(name), label: `Deploy the core's ${name}` });
       at[name] = getAddress(r.contractAddress);
     }
     const cuts = CORE.map((n) => [at[n], FacetCutAction.Add, selectorsOf(n)]);
     const init = C.world.core.init;
-    const data = C.artifacts.Send.bytecode + iface("Send").encodeDeploy([cuts, [w.account, at[init.contract], iface(init.contract).encodeFunctionData(init.function)]]).slice(2);
+    const data = (await bytecodeOf("Send")) + iface("Send").encodeDeploy([cuts, [w.account, at[init.contract], iface(init.contract).encodeFunctionData(init.function)]]).slice(2);
     const r = await testnetSend(kit, w, { data, label: "Deploy your diamond (Send), owned by your wallet" });
     return getAddress(r.contractAddress);
   }

@@ -163,14 +163,13 @@ export function createNoiseLoop() {
 const fin = (x) => Number.isFinite(x);
 const vfin = (v) => Boolean(v) && fin(v.x) && fin(v.y) && fin(v.z);
 
+export const createFireLight = () => Object.assign(new THREE.PointLight(0xff7a2a, 0, 60, 1.6), { name: "reentryLight" });
 export function createReentry({ scene }) {
   const pool = [];
   const Z = new THREE.Vector3(0, 0, 1), dir = new THREE.Vector3(), q = new THREE.Quaternion();
   // your fire's light: one, made now and always in the scene (dark when you're not burning). Adding a light, or hiding
   // one, changes how many the scene has, and every lit material then recompiles: a stall, frames dropped, mid-fall
-  const light = new THREE.PointLight(0xff7a2a, 0, 60, 1.6);
-  light.name = "reentryLight";
-  scene.add(light);
+  const light = scene.getObjectByName("reentryLight") ?? scene.add(createFireLight()).children.at(-1); // (world.js puts it there first)
   let mine = null;
   // the roar (yours): noise through a band that opens with the heat
   const roar = createNoiseLoop();

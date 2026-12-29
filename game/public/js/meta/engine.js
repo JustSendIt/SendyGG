@@ -14,25 +14,34 @@
 //
 // Quality levels (Settings → Graphics or ?quality=ultra|high|medium|low pins one):
 //   4 ultra   the device's full pixel ratio, 8× MSAA (as the GPU allows), bloom, 4096 shadows (chosen only)
-//   3 high    pixel ratio ≤ 1.5, MSAA, bloom, 2048 shadows
-//   2 medium  pixel ratio 1.0, MSAA, bloom, 1024 shadows
-//   1 low     pixel ratio 1.0, no bloom, no shadow map (a blob under you)
+//   3 high    2 dots a px (a phone's 3: 2.25), MSAA, bloom, 2048 shadows
+//   2 medium  as many as it takes to look clean (auto.js crisp), MSAA, bloom, 1024 shadows
+//   1 low     a little under that, light MSAA, no bloom, no shadow map (a blob under you)
 // Auto (the default) draws the world's detail at high (a touch screen at medium, a small one low: heat and battery)
-// and hands the rest to the auto lag handler (perf.js): it starts at the device's full resolution (a touch screen two
-// steps under it, climbing once it holds) and steps the render scale, the shadows, the bloom, the grass and the draw
-// distance (onLook: view.js) down the moment frames drop and back up slowly when there's room; still too slow at its
-// last step, it takes the detail down a level at a time. The frame-rate cap and the counter are perf.js's too (pace()
-// first in every animation frame). Everything else in the world reads `tier` (1–3: ultra is high's detail, drawn
+// at the device's full resolution (a touch screen a little under it, climbing once it holds). When pictures come late it
+// gives what helps, and nothing else (auto.js): sharpness for a slow graphics chip, never so much that you'd see it;
+// shadows, glow, grass and the draw distance (onLook: view.js) for a slow page; and back up when there's room. Still too
+// slow at its last step, it takes the detail down a level at a time. The frame-rate cap and the counter are perf.js's
+// (pace() first in every animation frame). Everything else in the world reads `tier` (1–3: ultra is high's detail, drawn
 // sharper); `level` is the engine's own, 1–4.
+//
+// Every picture is a lean one (engine/lean.js): what stands still isn't worked out again and what's out of view isn't gone
+// through, and it's the same picture to the dot. And a patient one (engine/patient.js): it waits for no shader. What joins
+// the scene is in it a moment later, and the loading screen stays until the first whole one.
 import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+import { CRISP, sharpFor } from "../engine/crisp.js";
 import { keepShaders } from "../engine/keepshaders.js";
+import { dotOf, leanOf, listen } from "../engine/lean.js";
+import { patienceOf } from "../engine/patient.js";
+import { building } from "../engine/breath.js";
 import { offer } from "../vr/boot.js";
 import { SEE, keepPixels, lightChip, standalone } from "../vr/see.js";
-import { LADDER, MAX_PR, createAutoQuality, createPacer, fpsBadge, pixelRatio } from "./perf.js";
+import { createAuto, crisp } from "./auto.js";
+import { LADDER, MAX_PR, createPacer, fpsBadge, pixelRatio } from "./perf.js";
 
 // the grade: exposure, tone mapping (TONEMAP, set per engine), a small saturation lift, a vignette
 const GradeShader = {
@@ -43,6 +52,8 @@ const GradeShader = {
     uSat: { value: 1.05 },
     uVignette: { value: 0.32 },
     uDim: { value: 1 },
+    uSharp: { value: 0 }, // (engine/crisp.js)
+    uPx: { value: new THREE.Vector2(1, 1) },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -54,9 +65,10 @@ const GradeShader = {
     uniform float uDim;
     varying vec2 vUv;
     #include <tonemapping_pars_fragment>
+    vec3 seen(vec2 uv) { return TONEMAP(texture2D(tDiffuse, uv).rgb); }
+    ${CRISP}
     void main() {
-      vec4 c = texture2D(tDiffuse, vUv);
-      c.rgb = TONEMAP(c.rgb);
+      vec4 c = vec4(crisp(vUv), 1.0);
       float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
       c.rgb = clamp(l + uSat * (c.rgb - l), 0.0, 1.0);
       vec2 q = vUv - 0.5;
@@ -66,10 +78,10 @@ const GradeShader = {
 };
 
 const TIERS = {
-  4: { pr: MAX_PR, bloom: true, shadow: 4096, msaa: 8 }, // (the device's own, to 3×)
-  3: { pr: 1.5, bloom: true, shadow: 2048, msaa: 4 },
-  2: { pr: 1.0, bloom: true, shadow: 1024, msaa: 4 },
-  1: { pr: 1.0, bloom: false, shadow: 0, msaa: 0 },
+  4: { pr: (d) => Math.min(MAX_PR, d), bloom: true, shadow: 4096, msaa: 8 }, // (the device's own, to 3×)
+  3: { pr: (d) => Math.min(d, Math.max(2, 0.75 * Math.min(MAX_PR, d))), bloom: true, shadow: 2048, msaa: 4 },
+  2: { pr: (d) => crisp(d), bloom: true, shadow: 1024, msaa: 4 },
+  1: { pr: (d) => (1 + crisp(d)) / 2, bloom: false, shadow: 0, msaa: 2 },
 };
 
 export function createEngine(host, { debug = false, quality = null, tonemap = "neutral" } = {}) {
@@ -79,10 +91,13 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
   canvas.setAttribute("aria-hidden", "true");
   host.append(canvas);
   const renderer = keepShaders(keepPixels(new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", stencil: false })));
+  listen(renderer.getContext());
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap; // soft-filtered in r186 (PCFSoftShadowMap is gone)
   renderer.info.autoReset = false;
+  renderer.debug.checkShaderErrors = debug; // (each shader's log takes a moment to ask for: patient.js looks at those that fail)
+  const patience = patienceOf(renderer);
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(55, 1, 0.25, 2400);
@@ -94,17 +109,14 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
   // browser says) low. (A headset's browser calls it smaller than it is: how much it holds is found out in it, wear())
   const small = coarse && !standalone() && ((navigator.deviceMemory ?? 8) < 4 || (navigator.hardwareConcurrency ?? 8) < 4);
   const base = small ? 1 : coarse ? 2 : 3;
-  // the auto lag handler: the LADDER's steps at that detail, then one more for each level under it
-  const start = coarse ? 2 : 0;
-  const lookOf = (i) => LADDER[Math.min(i, LADDER.length - 1)];
-  const tierOf = (i) => base - Math.max(0, i - LADDER.length + 1);
-  // (a change of detail rebuilds parts of the world, a hitch of its own: 3 s pass before the frames are judged again)
   // (a headset's page keeps its level and its shadows: without them every shader would be another in VR, made as you wait)
-  const steps = standalone() ? LADDER.findIndex((l) => !l.shadow) : LADDER.length + base - 1, auto = createAutoQuality({ steps, start, settle: (a, b) => (tierOf(a) !== tierOf(b) ? 6 : 1) });
-  let step = auto.step;
-  let tier = pinned ?? tierOf(step); // (the engine's level, 1–4)
+  // (each place on each screen begins as it held the last time)
+  const dots = () => globalThis.devicePixelRatio || 1, at = () => `${location.pathname.split("/")[1] || "world"} ${screen.width}x${screen.height}@${dots()}`;
+  const auto = createAuto({ base, touch: coarse && !standalone(), whole: standalone(), dpr: dots, at });
+  let auto0 = auto.look; // (Auto's look that's in effect: another one goes in before the next picture is drawn)
+  let tier = pinned ?? auto0.tier; // (the engine's level, 1–4)
   let worn = null; // in a headset: what's in its picture (vr/govern.js), and Auto rests
-  const lookNow = () => (worn ? { ...LADDER[0], ...worn } : lookOf(step));
+  const lookNow = () => (worn ? { ...LADDER[0], ...worn } : auto0);
 
   const size = new THREE.Vector2(1, 1);
   const maxSamples = renderer.capabilities.maxSamples ?? 4;
@@ -126,33 +138,50 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
 
   // what the scene alone costs (the composer's own passes come on top)
   const sceneInfo = { calls: 0, triangles: 0 };
-  const passRender = renderPass.render.bind(renderPass);
+  const passRender = renderPass.render.bind(renderPass), slip = (e) => console.error("a picture was drawn whole", e);
+  let photo = false;
   renderPass.render = (...a) => {
-    passRender(...a);
+    camera.updateWorldMatrix(true, false);
+    // (on a screen of 120 a shadow that's one picture old is 8 ms old: nobody sees that, and it saves half of them)
+    const every = Math.max(pinned ? 1 : (lookNow().every ?? 1), pacer.rate.period < 11.5 && auto.slower === 1 ? 2 : 1);
+    const paint = () => leanOf(api).draw(camera, () => passRender(...a), slip, every, dotOf(camera, size.y * renderer.getPixelRatio()));
+    photo ? paint() : patience.picture(paint);
     sceneInfo.calls = renderer.info.render.calls;
     sceneInfo.triangles = renderer.info.render.triangles;
   };
 
   const shadowListeners = new Set(), lookListeners = new Set();
-  let shadowNow = TIERS[tier].shadow;
+  let shadowNow = TIERS[tier].shadow, asleep = false;
+  // Shadows that go, as there's to be less in the picture, only fall asleep. Without them every lit shader would be another
+  // one, and till they're all made the picture stands still or half of it is missing. So the shaders keep theirs, nothing
+  // throws one any more, and each is looked up outside of its light's box, where there is none (that costs next to nothing).
+  const AWAY = new THREE.Matrix4().set(0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 1);
+  function doze() {
+    renderer.shadowMap.autoUpdate = !asleep;
+    if (asleep) scene.traverse((o) => void (o.isLight && o.castShadow && o.shadow?.matrix.copy(AWAY)));
+    else renderer.shadowMap.needsUpdate = true;
+  }
   function applyTier(picked = false) {
-    const had = shadowNow > 0;
+    const had = shadowNow > 0 || asleep, slept = asleep; // (whether the shaders have any)
     const t = TIERS[tier], L = pinned ? null : lookNow(); // (a pinned level: its own look, the full picture's rest)
     shadowNow = L ? Math.round(t.shadow * L.shadow) : t.shadow;
-    // (in VR every lit shader would be made anew at once, the picture standing still for a second or two: only your own pick does that)
-    if (SEE.on && !picked && shadowNow > 0 !== had) shadowNow = had ? 512 : 0;
-    renderer.shadowMap.enabled = shadowNow > 0;
-    for (const fn of shadowListeners) fn(shadowNow);
+    // (made without any, they get them in VR only by your own pick: the picture stands still for a second or two)
+    if (SEE.on && !picked && !had) shadowNow = 0;
+    asleep = had && !shadowNow;
+    renderer.shadowMap.enabled = had || shadowNow > 0;
+    if (!asleep) for (const fn of shadowListeners) fn(shadowNow);
+    if (asleep !== slept) doze();
     for (const fn of lookListeners) fn(L ?? LADDER[0]);
     if (worn && !pinned) return; // (the page's own picture isn't drawn meanwhile: it's as it was)
-    renderer.setPixelRatio(L ? pixelRatio(devicePixelRatio, L.scale) : Math.min(t.pr, devicePixelRatio || 1));
+    const pr = L ? pixelRatio(dots(), L.scale) : t.pr(dots()), other = pr !== renderer.getPixelRatio();
+    if (other) renderer.setPixelRatio(pr);
     bloom.enabled = t.bloom && (!L || L.bloom);
     for (const rt of [composer.renderTarget1, composer.renderTarget2]) {
       if (rt.samples === samplesOf(tier)) continue;
       rt.samples = samplesOf(tier);
       rt.dispose(); // re-allocated at the new sample count on the next render
     }
-    resize(true);
+    resize(other); // (a canvas of the same size again would be wiped for nothing)
   }
   /**
    * In a headset: what's in its picture ({ shadow, dist, grass, every }: vr/govern.js FULL; tier: how much is built at all, 1–3),
@@ -165,11 +194,15 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
     pacer.auto = pinned || worn ? null : auto;
     nextStep = -1;
     if (pinned) return;
-    if (!L) step = auto.reset(start);
-    tier = L ? (L.tier ?? base) : tierOf(step);
-    applyTier(first); // (shadows come or go only as you go in and out: every shader is made anew for that)
+    if (!L) auto.reset(), (auto0 = auto.look);
+    tier = L ? (L.tier ?? base) : auto0.tier;
+    applyTier(first); // (shaders made without shadows get them only as you go in or out: they're all made anew for that)
   }
-  const onResize = () => !pinned && applyTier(); // (another screen: its own pixel ratio)
+  let was = dots();
+  const onResize = () => {
+    if (was !== dots()) (was = dots()), auto.reset(), (auto0 = auto.look); // (another screen: its own pixel ratio)
+    applyTier();
+  };
   addEventListener("resize", onResize);
   addEventListener("vr:off", onResize); // (and what Auto held back in the headset)
 
@@ -191,6 +224,9 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
     composer.setSize(w, h);
     // bloom works at half resolution: plenty for a glow, a quarter of the fill
     bloom.resolution.set(w / 2, h / 2);
+    const u = grade.uniforms, pr = renderer.getPixelRatio();
+    u.uPx?.value.set(1 / Math.max(1, Math.floor(w * pr)), 1 / Math.max(1, Math.floor(h * pr)));
+    if (u.uSharp) u.uSharp.value = sharpFor(pr / Math.min(MAX_PR, dots()));
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
@@ -207,26 +243,42 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
   const extra = { text: "" };
 
   let nextStep = -1; // the auto lag handler's last verdict, put into effect before the next frame is drawn
+  // behind the loading screen nobody sees a picture: a few a second, so that what's in them is on its way to the chip, and the
+  // time goes to what's being built. From the moment the screen's told to go it's every one again
+  const veil = globalThis.SendyLoading, covered = () => Boolean(veil?.isOpen && veil.whole && !veil.going), HID = 250; // ms
+  let hid = -HID;
   /** dt: s since the last one. flat: the canvas's own picture, in VR too (a photo). */
   function render(dt, flat = false) {
     // (a new look resizes the canvas, and a resize wipes what's drawn: done after a draw, the screen showed a black frame)
     if (nextStep >= 0 && !pinned) {
-      step = nextStep;
-      tier = tierOf(step);
+      auto0 = auto.look;
+      tier = worn ? tier : auto0.tier;
       nextStep = -1;
       applyTier();
     }
     SEE.engine = api;
     if (SEE.on && !flat) {
       // (in VR the headset's own picture is drawn from this scene, both eyes at once: vr/session.js)
-      const step = pacer.end();
+      const step = pacer.end(building());
       if (step >= 0 && !pinned) nextStep = step;
       return void fpsBox.update(performance.now());
     }
+    const unseen = !flat && covered();
+    if (unseen) {
+      building(); // (Auto doesn't hear of these)
+      if (performance.now() - hid < HID) return void patience.ahead(scene, camera, composer.renderTarget1);
+      hid = performance.now();
+    }
     renderer.info.reset();
-    composer.render(dt);
+    photo = flat; // (there's only this one of it: it waits for all that's in it)
+    try {
+      composer.render(dt);
+    } finally {
+      photo = false;
+    }
+    patience.ahead(scene, camera, composer.renderTarget1);
     // the auto lag handler's verdict on this frame (only one pace() began: a photo's or a test's draw isn't a frame)
-    const moved = pacer.end();
+    const moved = unseen ? -1 : pacer.end(building());
     if (moved >= 0 && !pinned) nextStep = moved;
     const now = performance.now();
     fpsBox.update(now);
@@ -234,7 +286,7 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
     if (now - dbgAt < 250) return;
     dbgAt = now;
     const i = renderer.info;
-    dbg.textContent = `${pacer.meter.fps.toFixed(0)} fps  level ${tier}${pinned ? " (set)" : ` (auto, step ${step})`}  pr ${renderer.getPixelRatio().toFixed(2)}\nscene: ${sceneInfo.calls} calls  ${(sceneInfo.triangles / 1000).toFixed(1)}k tris\nframe: ${i.render.calls} calls  ${(i.render.triangles / 1000).toFixed(1)}k tris\ngeo ${i.memory.geometries}  tex ${i.memory.textures}  progs ${i.programs?.length ?? 0}\n${extra.text}`;
+    dbg.textContent = `${pacer.meter.fps.toFixed(0)} fps  level ${tier}${pinned ? " (set)" : ` (auto, step ${auto.step})`}  pr ${renderer.getPixelRatio().toFixed(2)}\nscene: ${sceneInfo.calls} calls  ${(sceneInfo.triangles / 1000).toFixed(1)}k tris\nframe: ${i.render.calls} calls  ${(i.render.triangles / 1000).toFixed(1)}k tris\ngeo ${i.memory.geometries}  tex ${i.memory.textures}  progs ${i.programs?.length ?? 0}\n${extra.text}`;
   }
 
   applyTier();
@@ -280,14 +332,14 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
       pinned = want;
       nextStep = -1; // (a verdict of the auto lag handler's from before never overrides the player's pick)
       pacer.auto = pinned || worn ? null : auto;
-      if (!pinned) step = auto.reset(start);
-      tier = pinned ?? (worn ? (worn.tier ?? base) : tierOf(step));
+      if (!pinned) auto.reset(), (auto0 = auto.look);
+      tier = pinned ?? (worn ? (worn.tier ?? base) : auto0.tier);
       applyTier(true);
     },
     wear,
-    /** Auto's look now: { step, steps, scale, shadow, bloom, grass, dist } (null with a level pinned). */
+    /** Auto's look now: { step, steps, scale, shadow, bloom, grass, dist, every, slower } (null with a level pinned). */
     get look() {
-      return pinned ? null : { step, steps, ...lookNow(), pr: renderer.getPixelRatio() };
+      return pinned ? null : { step: auto.step, steps: auto.steps, slower: worn ? 1 : auto.slower, ...lookNow(), pr: renderer.getPixelRatio() };
     },
     /** fn({ grass, dist }) now and on every change of Auto's step (a pinned level: the full picture, 1 and 1). */
     onLook(fn) {
@@ -300,12 +352,13 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
     },
     onShadowSize(fn) {
       shadowListeners.add(fn);
-      fn(shadowNow);
+      fn(asleep ? 512 : shadowNow);
+      if (asleep) doze();
       return () => shadowListeners.delete(fn);
     },
     /** Renders info for tests: the scene's draw calls and triangles, and the whole frame's. */
     stats() {
-      return { tier: Math.min(3, tier), level: tier, pinned: pinned != null, pixelRatio: renderer.getPixelRatio(), step: pinned ? null : step, fps: pacer.meter.fps, window: pinned ? null : { ...auto.last }, shadow: shadowNow, bloom: bloom.enabled, scene: { ...sceneInfo }, frame: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length ?? 0 };
+      return { tier: Math.min(3, tier), level: tier, pinned: pinned != null, pixelRatio: renderer.getPixelRatio(), step: pinned ? null : auto.step, fps: pacer.meter.fps, window: pinned ? null : { ...auto.last }, shadow: shadowNow, bloom: bloom.enabled, scene: { ...sceneInfo }, frame: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length ?? 0 };
     },
     dispose() {
       composer.dispose?.();
@@ -319,6 +372,15 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
       if (SEE.engine === api) SEE.engine = null;
     },
   };
+  // the loading screen, if one's up, stays until a picture has come out whole: 6 s at most, and not where none is drawn yet
+  const whole = patience.whole(12000).then(() => (patience.eager = false)), nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  // (none is drawn: the screen has had forty beats and still no picture. Beats, not ms: a page that's busy building has had none)
+  const beats = (n) => new Promise((ok) => requestAnimationFrame(function beat() { n-- > 0 ? requestAnimationFrame(beat) : ok(); }));
+  if (veil?.done) {
+    const first = !veil.whole, { done } = veil;
+    veil.whole = () => Promise.race([whole, nap(6000), beats(40).then(() => patience.pics && nap(6000))]); // (the newest engine's)
+    if (first) veil.done = (o) => void ((veil.going = true), o?.quiet ? done(o) : veil.whole().then(() => done(o))); // (quiet: a page that has no world of its own to wait for)
+  }
   offer(); // (a headset here: Enter VR)
   return api;
 }

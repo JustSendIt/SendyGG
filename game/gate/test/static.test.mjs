@@ -108,7 +108,8 @@ test("static: public/dev is told apart whatever the path's case, and nothing els
   // server.mjs asks before it serves a file from public/: a visitor of the public game gets a 404 there, this machine the page
   const src = readFileSync(new URL("../../server.mjs", import.meta.url), "utf8");
   const ask = src.indexOf('if (inDevFolder(PUBLIC, file) && gate.isVisitor(req)) return send(res, 404, { error: "not found" });');
-  assert.ok(ask > 0 && ask < src.indexOf("return serveFile(res, file, req);", ask) && src.indexOf("return serveFile(res, file, req);") > ask, "the refusal comes before the only serve of a path under public/");
+  const serve = 'return serveFile(res, file, req, url.searchParams.get("v"));';
+  assert.ok(ask > 0 && src.indexOf(serve) > ask && src.indexOf(serve) === src.lastIndexOf(serve), "the refusal comes before the only serve of a path under public/");
 });
 
 // The live server fell over on this (2026-12-09, 12:50 AM EST): a visitor hung up between the file being opened and its

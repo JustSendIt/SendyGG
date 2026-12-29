@@ -12,7 +12,11 @@
  * older text with an older date; "no newer than Cloudflare's copy" kept handing out the version just removed, and the
  * sea stopped for some visitors for 44 minutes.)
  *
- *   streamFile(res, file, req, { head, cached, notFound })
+ * A file asked for by its stamp (`?v=…`, the first ten characters of its tag: gate/pages.mjs puts them on a page's code)
+ * may be kept for good by a browser and Cloudflare's edge, but only when that is the stamp of what's in it now: asked
+ * for by another one (a page from before an update), it's sent as ever, to be asked about again next time.
+ *
+ *   streamFile(res, file, req, { head, cached, stamp, notFound })
  *     head: the answer's headers (content type, cache-control, ...); cached: send ETag and Last-Modified and answer
  *     If-None-Match / If-Modified-Since with a 304 as above, and If-Range likewise; notFound(): what to send when the
  *     file isn't there (or isn't a file).
@@ -42,8 +46,13 @@ async function hashOf(fh, size) {
   return `"${h.digest("base64url").slice(0, 27)}"`;
 }
 
+/** Ten characters of a file's content tag: enough that no two versions of a file share them. */
+export const stampOf = (tag) => String(tag ?? "").replace(/"/g, "").slice(0, 10);
+/** Cache-Control for a file asked for by the stamp it has. */
+export const KEPT = "public, max-age=31536000, immutable";
+
 /** The content tag of this version of the file: hashed once, then kept until the file changes (any of key's parts). */
-function contentTag(file, fh, st) {
+export function contentTag(file, fh, st) {
   const key = `${st.dev}:${st.ino}:${st.size}:${st.mtimeMs}:${st.ctimeMs}`;
   const had = TAGS.get(file);
   if (had?.key === key) return had.tag;
@@ -61,7 +70,7 @@ const sameSecond = (date, ms) => Number.isFinite(date) && Math.floor(date / 1000
 
 export const inDevFolder = (publicDir, file) => path.relative(publicDir, file).split(path.sep)[0].toLowerCase() === "dev";
 
-export async function streamFile(res, file, req, { head, cached = false, notFound }) {
+export async function streamFile(res, file, req, { head, cached = false, stamp = null, notFound }) {
   let fh = null, st;
   try {
     fh = await open(file, "r");
@@ -87,9 +96,10 @@ export async function streamFile(res, file, req, { head, cached = false, notFoun
   };
   const size = st.size;
   let tag = null;
-  if (cached) {
+  if (cached || stamp) {
     tag = await contentTag(file, fh, st);
     if (tag) head.etag = tag;
+    if (stamp && tag && stampOf(tag) === stamp) head["cache-control"] = KEPT;
     head["last-modified"] = st.mtime.toUTCString();
     const none = req?.headers["if-none-match"];
     // If-None-Match decides when it is there (RFC 9110 13.2.2); a date alone must be the file's own, not merely older
@@ -98,7 +108,7 @@ export async function streamFile(res, file, req, { head, cached = false, notFoun
   let start = 0, end = size - 1, status = 200;
   const m = /^bytes=(\d*)-(\d*)$/.exec(req?.headers.range ?? "");
   // If-Range: the range only of the version the visitor has (its tag, strong, or its exact date); else the whole file
-  const ifRange = cached ? (req?.headers["if-range"] ?? null) : null;
+  const ifRange = cached || stamp ? (req?.headers["if-range"] ?? null) : null;
   const rangeOk = ifRange === null || (/^(W\/)?"/.test(ifRange) ? tag !== null && ifRange === tag : sameSecond(Date.parse(ifRange), st.mtimeMs));
   if (m && (m[1] || m[2]) && rangeOk) {
     // "a-b", "a-" (to the end) or "-n" (the last n bytes)

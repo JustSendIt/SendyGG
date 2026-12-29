@@ -18,8 +18,9 @@
 //
 //   const ranges = buildRanges(scene, { center, tier, floorAt }); ranges.update(dn.state, camera); ranges.setTier(t)
 import * as THREE from "three";
-import { BASE, LAYERS, layerGrid, layerHeight, noised, polarAt, RING, rowRadius, SAND_GLSL, sandOf } from "./terrain.js";
+import { BASE, LAYERS, layerGrid, layerHeight, noiseAt, polarAt, RING, rowRadius, SAND_GLSL, sandOf } from "./terrain.js";
 import { mountainsOf } from "./ski/resort.js";
+import { breath } from "../engine/breath.js";
 
 export { LAYERS, layerHeight };
 
@@ -177,7 +178,7 @@ const fieldFrag = /* glsl */ `
  * @param o.floorAt  (unused now: the ranges stay under terrain.js RING.cap instead)
  * @param o.doc      sky.json (the resort's place: ski/resort.js), or null
  */
-export function buildRanges(scene, { center = [0, 0], tier = 3, floorAt = null, doc = null } = {}) {
+export async function buildRanges(scene, { center = [0, 0], tier = 3, floorAt = null, doc = null } = {}) {
   const group = new THREE.Group();
   group.name = "ranges";
   scene.add(group);
@@ -218,7 +219,8 @@ export function buildRanges(scene, { center = [0, 0], tier = 3, floorAt = null, 
   }
 
   // --- the meshes: a polar grid per layer (cols round, rows out), normals and gully shading from the grid ---------------------
-  function build(L, cols, rows, fld = null) {
+  // (a column at a time: it yields between them)
+  function* build(L, cols, rows, fld = null) {
     const nv = cols * (rows + 1);
     const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), ao = new Float32Array(nv), sn = new Float32Array(nv);
     const cover = fld ? new Float32Array(nv) : null, sand = fld ? new Float32Array(nv) : null;
@@ -237,13 +239,15 @@ export function buildRanges(scene, { center = [0, 0], tier = 3, floorAt = null, 
         pos[i * 3] = x;
         pos[i * 3 + 1] = h;
         pos[i * 3 + 2] = z;
-        sn[i] = noised(x * 0.02, z * 0.02, L.seed + 5)[0];
+        sn[i] = noiseAt(x * 0.02, z * 0.02, L.seed + 5);
       }
+      yield;
     }
     // normals from the neighbours (wrapping round), and how sunken each point is (gullies darker)
     const at = (c, r) => ((c + cols) % cols) * (rows + 1) + Math.max(0, Math.min(rows, r));
     const a = new THREE.Vector3(), b = new THREE.Vector3(), n = new THREE.Vector3();
-    for (let c = 0; c < cols; c++)
+    for (let c = 0; c < cols; c++) {
+      if (c % 16 === 15) yield;
       for (let r = 0; r <= rows; r++) {
         const i = at(c, r), l = at(c - 1, r), rr = at(c + 1, r), dn = at(c, r - 1), up = at(c, r + 1);
         a.set(pos[rr * 3] - pos[l * 3], pos[rr * 3 + 1] - pos[l * 3 + 1], pos[rr * 3 + 2] - pos[l * 3 + 2]);
@@ -256,6 +260,8 @@ export function buildRanges(scene, { center = [0, 0], tier = 3, floorAt = null, 
         const avg = (H[l] + H[rr] + H[dn] + H[up]) * 0.25;
         ao[i] = Math.max(0, Math.min(1, 0.6 + (H[i] - avg) / (L.H * 0.12)));
       }
+    }
+    yield;
     const idx = new Uint32Array(cols * rows * 6);
     let k = 0;
     for (let c = 0; c < cols; c++)
@@ -281,19 +287,35 @@ export function buildRanges(scene, { center = [0, 0], tier = 3, floorAt = null, 
     g.userData.grid = { cols, rows, H };
     return g;
   }
-  let built = 0;
   const cache = new Map(); // tier → geometries (a tier once built is kept: the ladder goes up and down)
-  function setTier(t) {
+  // (a range wholly under the field isn't built: the near one, with the resort)
+  const under = (L) => field && L.id !== "field" && L.R1 <= field.L.R1 - 25;
+  let wanted = 0;
+  /** The ranges at a quality tier: those drawn now stay till the new ones are ready, built in short steps (engine/breath.js). */
+  async function setTier(t) {
     const tt = [1, 2, 3].includes(t) ? t : 3;
-    if (tt === built) return;
-    built = tt;
-    // (a range wholly under the field isn't built: the near one, with the resort)
-    const under = (L) => field && L.id !== "field" && L.R1 <= field.L.R1 - 25;
-    if (!cache.has(tt)) cache.set(tt, meshes.map(({ L, field: fld }) => { if (under(L)) return new THREE.BufferGeometry(); const { cols, rows } = layerGrid(L, tt); return build(L, cols, rows, fld); }));
-    const gs = cache.get(tt);
-    meshes.forEach((m, i) => (m.m.geometry = gs[i]));
+    if (tt === wanted) return;
+    wanted = tt;
+    if (!cache.has(tt)) {
+      const gs = [];
+      for (const { L, field: fld } of meshes) {
+        if (under(L)) {
+          gs.push(new THREE.BufferGeometry());
+          continue;
+        }
+        const { cols, rows } = layerGrid(L, tt), steps = build(L, cols, rows, fld);
+        let step = steps.next();
+        for (; !step.done; step = steps.next()) {
+          await breath();
+          if (wanted !== tt) return; // (another tier since)
+        }
+        gs.push(step.value);
+      }
+      cache.set(tt, gs);
+    }
+    meshes.forEach((m, i) => (m.m.geometry = cache.get(tt)[i]));
   }
-  setTier(tier);
+  await setTier(tier);
 
   // --- past the border: a sea of clouds round the ring (the world's edge; nothing painted beyond it) -------------------
   const cloudMat = new THREE.ShaderMaterial({

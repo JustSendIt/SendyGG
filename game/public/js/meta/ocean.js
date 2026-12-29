@@ -30,6 +30,7 @@ import { createCreatures } from "./sea/creatures.js";
 import { createReefs } from "./sea/reefs.js";
 import { createTorch } from "./sea/torch.js";
 import { SEE, standalone } from "../vr/see.js";
+import { patienceOf } from "../engine/patient.js";
 import { createWrecks } from "./sea/wrecks.js";
 import { createLilies } from "./sea/lilies.js";
 import { createDolphinHelp, skiGap } from "./sea/dolphins.js";
@@ -183,7 +184,7 @@ export function createOcean({ scene, eng, layout, colliders, player, avatar, bus
   // --- the sky in the water: a cube map of what's far away (over 200 m), caught every few seconds -------------------
   const envRT = new THREE.WebGLCubeRenderTarget(TIER[eng.tier]?.envSize ?? 128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
   const cubeCam = new THREE.CubeCamera(200, 3000, envRT);
-  let envT = 0, envY = 0, envAgo = 0;
+  let envT = 0, envY = 0, envAgo = 0, side = 5, rush = 6; // rush: so many sides more in the next pictures, one in each
   const hideForEnv = [];
   // the sky's dome follows the camera (daynight.js); for the catch it sits round the cube camera instead, so the cube
   // holds the sky in every direction just as the camera sees it, wherever the camera is (high up too: the far sea
@@ -196,13 +197,10 @@ export function createOcean({ scene, eng, layout, colliders, player, avatar, bus
   const skyCam = new THREE.CubeCamera(1, 2000, skyRT);
   const skyOnly = new THREE.Scene();
   skyOnly.add(skyCam);
-  let side = -1;
-  /** All six sides at once; in VR one at a time (six times as often), so no headset frame draws the far world six times. */
-  function catchSides() {
-    if (!SEE.on || side < 0) return cubeCam.update(renderer, scene), void (side = 5);
+  /** One of the six sides at a time: no picture has the far world drawn six times on top of it. */
+  function catchSide() {
     const was = renderer.getRenderTarget(), t = envRT.texture;
     cubeCam.updateMatrixWorld();
-    side = (side + 1) % 6;
     t.generateMipmaps = side === 5;
     renderer.setRenderTarget(envRT, side);
     renderer.render(scene, cubeCam.children[side]);
@@ -219,10 +217,11 @@ export function createOcean({ scene, eng, layout, colliders, player, avatar, bus
     // (a headset with a chip of its own: its water holds the sky alone. The far islands would be some 60 shaders more, and
     // 150 draw calls and close to a million triangles in one frame, twice a second)
     const alone = SEE.on && standalone() && skyDome;
+    side = (side + 1) % 6;
     try {
-      if (!alone) catchSides();
+      if (!alone) patienceOf(renderer).picture(catchSide, { aside: true });
     } catch {}
-    if (skyDome) {
+    if (skyDome && (alone || side === 0)) {
       // the dome on its own, round the origin of a scene of its own for a moment
       const home = skyDome.parent;
       skyOnly.add(skyDome);
@@ -238,8 +237,6 @@ export function createOcean({ scene, eng, layout, colliders, player, avatar, bus
     if (skyDome) skyDome.position.copy(domeAt), skyDome.updateMatrixWorld();
     renderer.shadowMap.autoUpdate = auto;
     for (const o of hideForEnv) o.visible = true;
-    envY = camera.position.y;
-    envAgo = 0;
   }
 
   // --- the water ------------------------------------------------------------------------------------------
@@ -1287,13 +1284,19 @@ ${SHORE_GLSL}`}
     }
     partU.uPx.value = eng.h / (2 * Math.tan((camera.fov * Math.PI) / 360));
     stepParticles(dt);
-    // the sky in the water, now and then (first frame at once)
+    // the sky in the water, a side at a time, each now and then (all six right after one another at first)
     envT -= dt;
     envAgo += dt;
     // (and soon after a big climb or drop: the sky high up isn't the sky down here)
-    if (!SEE.room && (envT <= 0 || (envAgo > 0.8 && Math.abs(camP.y - envY) > Math.max(25, Math.abs(envY) * 0.2)))) {
-      envT = TIER[tierNow].env / (SEE.on && !standalone() ? 6 : 1);
-      captureSky();
+    if (!SEE.room) {
+      // (nor what wasn't ready to be drawn then: patient.js)
+      if (!rush && envAgo > 0.8 && (Math.abs(camP.y - envY) > Math.max(25, Math.abs(envY) * 0.2) || (envAgo > 2 && patienceOf(renderer).missed))) rush = 6;
+      if (rush === 6) (envY = camP.y), (envAgo = 0);
+      if (rush || envT <= 0) {
+        rush = Math.max(0, rush - 1);
+        envT = TIER[tierNow].env / (SEE.on && standalone() ? 1 : 6);
+        captureSky();
+      }
     }
     watchOthers(dt, reduced);
     sealife.update(dt, t, reduced, under);

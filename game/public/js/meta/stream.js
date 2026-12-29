@@ -38,6 +38,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { cluster } from "./lod.js";
 import { neon, toy } from "./mats.js";
 import { VIEW } from "./view.js";
+import { breath } from "../engine/breath.js";
 
 export const STREAM = {
   minNear: 45, // m: full detail at least this far out (no pop-in near you)
@@ -109,7 +110,7 @@ export function createStream({ camera, engine }) {
       return;
     }
     if (w === 1 && !e.liteBuilt) {
-      queue.add(e);
+      if (!e.busy) queue.add(e);
       if (e.s < 0) apply(e, e.built ? 2 : 0);
       return;
     }
@@ -123,7 +124,7 @@ export function createStream({ camera, engine }) {
   function buildOne() {
     let best = null;
     for (const e of queue) {
-      if (!items.has(e) || (e.w === 2 ? e.built : e.w === 1 ? e.liteBuilt : true)) {
+      if (!items.has(e) || (e.w === 2 ? e.built : e.w === 1 ? e.liteBuilt || e.busy : true)) {
         queue.delete(e);
         continue;
       }
@@ -193,6 +194,18 @@ export function createStream({ camera, engine }) {
         if (e.liteBuilt) return;
         e.lite();
         e.liteBuilt = true;
+      };
+      /** The same in short steps, a picture between one and the next (engine/breath.js): for a big one while people play. */
+      e.ready = async () => {
+        if (e.liteBuilt || e.busy) return;
+        if (!e.liteSteps) return e.prebuild();
+        e.busy = true;
+        try {
+          for (const steps = e.liteSteps(); !steps.next().done; ) await breath();
+          e.liteBuilt = true;
+        } finally {
+          e.busy = false;
+        }
       };
       items.add(e);
       return e;
@@ -266,20 +279,30 @@ function visibleIn(o, root) {
  * out (0.3); o.tint(material, mesh): a colour of its own for a material (a textured one's); o.fallback: the colour for a
  * material with none (a shader's). Returns a Group (null: nothing to draw).
  */
-export function liteOf(root, { cell = 0, skip = null, keep = null, tint = null, minOpacity = 0.3, maxInstances = 2048, fallback = "#5d5578", neonGain = 1, rim = undefined, shadows = false, name = "lite" } = {}) {
+export function liteOf(root, o) {
+  const steps = liteSteps(root, o);
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+  }
+}
+/** The same a mesh at a time (yields between them): made of what stood there, and how, when it began. */
+export function* liteSteps(root, { cell = 0, skip = null, keep = null, tint = null, minOpacity = 0.3, maxInstances = 2048, fallback = "#5d5578", neonGain = 1, rim = undefined, shadows = false, name = "lite" } = {}) {
   root.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
-  const rel = new THREE.Matrix4(), im = new THREE.Matrix4();
-  const solid = [], both = [], glow = [], kept = [];
+  const im = new THREE.Matrix4(), from = (o) => new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+  const solid = [], both = [], glow = [], kept = [], todo = [];
   const fb = new THREE.Color(fallback);
   root.traverse((o) => {
     // kept as they are (a sign's lettering, a trim's neon line: one draw each, shared with the full detail)
-    if ((o.isMesh || o.isLine) && visibleIn(o, root) && (keep?.(o) || (o.isLine && !skip?.(o)))) return void kept.push(o);
+    if ((o.isMesh || o.isLine) && visibleIn(o, root) && (keep?.(o) || (o.isLine && !skip?.(o)))) return void kept.push([o, from(o)]);
     if (!(o.isMesh && !o.isSkinnedMesh) || !o.geometry?.attributes?.position || !visibleIn(o, root) || skip?.(o)) return;
     if (o.layers.mask === 0 && o.userData.streamMask === undefined) return; // (left out of every camera: not drawn)
+    todo.push([o, from(o)]);
+  });
+  for (const [o, rel] of todo) {
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     const groups = Array.isArray(o.material) && o.geometry.groups.length ? o.geometry.groups : [{ start: 0, count: Infinity, materialIndex: 0 }];
-    rel.multiplyMatrices(inv, o.matrixWorld);
     const n = o.isInstancedMesh ? Math.min(o.count, maxInstances) : 1;
     for (const gr of groups) {
       const m = mats[gr.materialIndex ?? 0];
@@ -308,8 +331,9 @@ export function liteOf(root, { cell = 0, skip = null, keep = null, tint = null, 
         } else g.applyMatrix4(rel);
         (glowing ? glow : m.side === THREE.DoubleSide ? both : solid).push(g);
       }
+      yield;
     }
-  });
+  }
   if (!solid.length && !both.length && !glow.length && !kept.length) return null;
   const out = new THREE.Group();
   out.name = name;
@@ -330,11 +354,12 @@ export function liteOf(root, { cell = 0, skip = null, keep = null, tint = null, 
     mesh.receiveShadow = false;
     mesh.matrixAutoUpdate = false;
     out.add(mesh);
+    yield;
   }
-  for (const o of kept) {
+  for (const [o, rel] of kept) {
     const c = new o.constructor(o.geometry, o.material);
     c.matrixAutoUpdate = false;
-    c.matrix.multiplyMatrices(inv, o.matrixWorld);
+    c.matrix.copy(rel);
     c.renderOrder = o.renderOrder;
     out.add(c);
   }
@@ -343,13 +368,13 @@ export function liteOf(root, { cell = 0, skip = null, keep = null, tint = null, 
 /** position, normal and color only (indexed), coloured `base` (× its own vertex colours), clustered when cell > 0. */
 function prepare(src, base, vcol, gain, cell) {
   let g = new THREE.BufferGeometry();
-  g.setAttribute("position", src.attributes.position.clone());
-  if (src.attributes.normal) g.setAttribute("normal", src.attributes.normal.clone());
+  const count = src.attributes.position.count, coarse = cell > 0 && count > 24, own1 = (a) => (coarse ? a : a.clone()); // (made coarse, its own numbers are only read)
+  g.setAttribute("position", own1(src.attributes.position));
+  if (src.attributes.normal) g.setAttribute("normal", own1(src.attributes.normal));
   else g.computeVertexNormals();
-  if (src.index) g.setIndex(src.index.clone());
-  const count = g.attributes.position.count;
+  if (src.index) g.setIndex(own1(src.index));
   let own = vcol?.count === count ? vcol : null;
-  if (cell > 0 && count > 24) {
+  if (coarse) {
     if (own) g.setAttribute("color", own); // (its own colours, averaged where its corners are)
     const c = cluster(g, cell);
     if (c.index.length < 3) return null;
@@ -367,11 +392,7 @@ function prepare(src, base, vcol, gain, cell) {
   }
   const n = g.attributes.position.count, col = new Float32Array(n * 3);
   const r = base.r * gain, gg = base.g * gain, b = base.b * gain;
-  for (let i = 0; i < n; i++) {
-    col[i * 3] = r * (own ? own.getX(i) : 1);
-    col[i * 3 + 1] = gg * (own ? own.getY(i) : 1);
-    col[i * 3 + 2] = b * (own ? own.getZ(i) : 1);
-  }
+  for (let i = 0; i < n; i++) (col[i * 3] = own ? r * own.getX(i) : r), (col[i * 3 + 1] = own ? gg * own.getY(i) : gg), (col[i * 3 + 2] = own ? b * own.getZ(i) : b);
   g.setAttribute("color", new THREE.BufferAttribute(col, 3));
   return g;
 }
@@ -405,6 +426,16 @@ const shared = new Map(); // share key → a stand-in made once (copies share it
  */
 export function streamObject(stream, root, { id, at = root.position, near = 70, far = 300, r = 0, y, cell = 0, pin, skip, fixed, bounds, share = null } = {}) {
   const show = swap(root);
+  function* liteBy() {
+    let l = share && shared.get(share);
+    if (l) l = l.clone();
+    else {
+      l = yield* liteSteps(root, { cell, skip });
+      if (share && l) shared.set(share, l.clone());
+    }
+    if (l) (l.visible = false), root.add(l); // (shown by show(), next)
+    show.lite = l;
+  }
   return stream.add({
     id,
     at,
@@ -416,15 +447,9 @@ export function streamObject(stream, root, { id, at = root.position, near = 70, 
     pin,
     fixed,
     lite: () => {
-      let l = share && shared.get(share);
-      if (l) l = l.clone();
-      else {
-        l = liteOf(root, { cell, skip });
-        if (share && l) shared.set(share, l.clone());
-      }
-      if (l) (l.visible = false), root.add(l); // (shown by show(), next)
-      show.lite = l;
+      for (const steps = liteBy(); !steps.next().done; );
     },
+    liteSteps: liteBy,
     show,
   });
 }

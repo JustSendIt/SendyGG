@@ -26,13 +26,21 @@ export function noised(x, z, s) {
   nd[2] = duz * (k2 + k4 * ux);
   return nd;
 }
+/** The same value noise without its gradient (most askers want the height alone): noised(x, z, s)[0]. */
+export function noiseAt(x, z, s) {
+  const i = Math.floor(x), j = Math.floor(z);
+  const fx = x - i, fz = z - j;
+  const ux = fx * fx * fx * (fx * (fx * 6 - 15) + 10), uz = fz * fz * fz * (fz * (fz * 6 - 15) + 10);
+  const a = hash2(i, j, s), b = hash2(i + 1, j, s), c = hash2(i, j + 1, s), d = hash2(i + 1, j + 1, s);
+  return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+}
 // a rotation between octaves (no grid-aligned artefacts)
 const RC = Math.cos(0.6), RS = Math.sin(0.6);
 /** Ridged multifractal: sharp crests (0..~1). */
 export function ridged(x, z, s, oct = 5) {
   let sum = 0, amp = 0.55, w = 1, px = x, pz = z;
   for (let o = 0; o < oct; o++) {
-    let n = 1 - Math.abs(noised(px, pz, s + o)[0] * 2 - 1);
+    let n = 1 - Math.abs(noiseAt(px, pz, s + o) * 2 - 1);
     n *= n;
     n *= w;
     w = Math.min(1, n * 1.8);
@@ -98,7 +106,7 @@ export function clampToRing(p, v, cx, cz) {
 function ringFloor(r, pass, x, z) {
   const rise = 24 * GROW * smooth(out(690), out(800), r), rim = 38 * GROW * smooth(out(1280), out(1440), r), gone = 1 - smooth(out(1475), out(1560), r);
   if (gone <= 0 || rise <= 0) return -Infinity;
-  const n = noised(x / 270, z / 270, 71)[0] - 0.5;
+  const n = noiseAt(x / 270, z / 270, 71) - 0.5;
   return (rise + rim + 30 * n) * gone * (0.5 + 0.5 * pass);
 }
 export const WEST = Math.atan2(COMPASS.W[1], COMPASS.W[0]); // the sunset's bearing (x, z)
@@ -172,7 +180,7 @@ export function layerHeight(L, x, z, cx = 0, cz = 0, floorAt = null) {
   const k = L.freq;
   const px = x * k, pz = z * k;
   // where the big peaks stand (a slow massif field), the crests, the eroded flanks
-  const massif = smooth(0.15, 0.85, noised(px * 0.35 + 17.3, pz * 0.35 - 4.1, L.seed + 90)[0]);
+  const massif = smooth(0.15, 0.85, noiseAt(px * 0.35 + 17.3, pz * 0.35 - 4.1, L.seed + 90));
   const crest = ridged(px, pz, L.seed);
   const flank = eroded(px * 1.7 + 3.1, pz * 1.7 - 7.7, L.seed);
   const env = smooth(0, 0.3, t) * (1 - smooth(0.72, 1, t));

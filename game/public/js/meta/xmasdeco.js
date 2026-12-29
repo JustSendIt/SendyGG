@@ -18,13 +18,14 @@
 // Warm white, red and green bulbs (no pink), twinkling gently (still with reduced motion), brighter at night into the
 // bloom. What it costs: the palace's garland and trim, the buildings' garlands and wreaths (2 + 2 meshes), every fixed
 // bulb in one cloud of points, one instanced mesh per dressed tree species near you, one per region's palms.
-//   const deco = createDeco({ meta, parent });   deco.update(dt, t, reduced) every frame while they're up
+//   const deco = await createDeco({ meta, parent });   deco.update(dt, t, reduced) every frame while they're up
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { rng } from "./layout.js";
 import { POST_TOP, RAIL } from "./palace-rail.js";
 import { VIEW } from "./view.js";
 import { lightChip } from "../vr/see.js";
+import { breath } from "../engine/breath.js";
 
 const D2R = Math.PI / 180;
 export const DECO = {
@@ -555,8 +556,8 @@ function wornMaterial(U) {
   return m;
 }
 
-/** Everything above, in the world: built once (xmas.js buildDecor), under `parent` (the decorations' one switch). */
-export function createDeco({ meta, parent, dress = null }) {
+/** Everything above, in the world: built once (xmas.js buildDecor), in short steps, under `parent` (the decorations' one switch). */
+export async function createDeco({ meta, parent, dress = null }) {
   const phone = lightChip();
   const low = phone || (meta.engine?.tier ?? 3) <= 1;
   const U = { uDecoT: { value: 0 }, uDecoNight: { value: 0 } };
@@ -592,6 +593,7 @@ export function createDeco({ meta, parent, dress = null }) {
     stat.palaceBulbs = P.bulbs.length;
   }
 
+  await breath();
   // the buildings: each landmark's lights, garlands and wreaths worked out now (from its dressing and its place), put
   // in only once its model is (a far stand-in has another shape)
   const plans = new Map(); // id -> { bulbs: [from, n], green: [from, n], wreaths: [from, n], done }
@@ -600,6 +602,7 @@ export function createDeco({ meta, parent, dress = null }) {
   for (const [id, pl] of meta.places ?? []) {
     const e = LM[id], d = e?.file && dress?.[e.file];
     if (!d || !pl.grp) continue;
+    await breath();
     const [fw, fd] = e.footprint ?? [18, 18], k = Math.min(pl.p.grow ?? 1, (pl.p.fit * 2 + 2.4) / Math.max(fw, fd, 1)); // (world.js swapIn's)
     pl.grp.updateWorldMatrix(true, false);
     const M = pl.grp.matrixWorld.clone().multiply(new THREE.Matrix4().makeScale(k, k, k));
@@ -625,6 +628,7 @@ export function createDeco({ meta, parent, dress = null }) {
   for (let i = 0; i < wreath.count; i++) wreath.setMatrixAt(i, zero);
   group.add(wreath);
 
+  await breath();
   // the cloud itself
   const n = cloud.length, CP = new Float32Array(n * 3), CC = new Float32Array(n * 3), CG = new Float32Array(n * 3), col = new THREE.Color(), R = rng(77);
   cloud.forEach(([x, y, z, s, c, on], i) => {
@@ -673,6 +677,7 @@ export function createDeco({ meta, parent, dress = null }) {
     for (const [sp, o] of Object.entries(DECO.dressed)) {
       const g = T.geometry(sp)?.[1];
       if (!g) continue;
+      await breath();
       const geo = treeWearGeo(g, { ...o, space: DECO.space.tree * (low ? 1.5 : 1), baubles: low ? Math.ceil((o.baubles ?? 0) / 2) : o.baubles ?? 0, seed: sp.length * 7 });
       const h = geo && T.wear(sp, geo, wornMaterial(U), { n: low ? DECO.phone.trees : DECO.trees.n, reach: low ? DECO.phone.reach : DECO.trees.reach });
       if (!h) continue;
@@ -693,6 +698,7 @@ export function createDeco({ meta, parent, dress = null }) {
   });
   for (const [region, list] of byRegion) {
     // one mesh a region: the palm's shape from each of its parts once, every palm's place from one part's cells
+    await breath();
     const parts = new Map();
     for (const o of list) if (!parts.has(o.name)) parts.set(o.name, o.geometry);
     const geo = palmWearGeo(mergeGeometries([...parts.values()].map((g) => new THREE.BufferGeometry().setAttribute("position", g.attributes.position))), list[0].userData.sway);

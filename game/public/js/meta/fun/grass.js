@@ -17,6 +17,7 @@ import { hash01, rng } from "../layout.js";
 import { PAL, withRim } from "../mats.js";
 import { roadNear } from "../road-surface.js";
 import { islandOf } from "../worlds.js";
+import { breath } from "../../engine/breath.js";
 
 export const ENCOUNTER_CHANCE = 0.16; // per second of walking in the grass
 const R_MIN = 4.6, R_MAX = 6.2;
@@ -151,20 +152,34 @@ export async function buildGrass(world, items, { avoid = [], onStir } = {}) {
 
   const roadAt = roadNear(Object.values(layout.roads).flat()); // (every district's)
   // where a tuft may stand: on the island, off the paths and doorsteps, clear of landmarks, rings and pickups
+  const arrivals = Object.values(layout.arrivals);
+  // (the spots to keep clear of, by 8 m cells: each in every cell its circle reaches)
+  const CELL = 8, spots = new Map(), cellOf = (i, j) => (i + 32768) * 65536 + j + 32768;
+  for (const a of avoid)
+    for (let i = Math.floor((a.x - a.r - 1e-6) / CELL); i <= Math.floor((a.x + a.r + 1e-6) / CELL); i++)
+      for (let j = Math.floor((a.z - a.r - 1e-6) / CELL); j <= Math.floor((a.z + a.r + 1e-6) / CELL); j++) {
+        const k = cellOf(i, j), c = spots.get(k);
+        c ? c.push(a) : spots.set(k, [a]);
+      }
   const free = (r, x, z) => {
     if (layout.islandAt(x, z) !== r || layout.field(r, x, z) + (layout.beach?.in ?? 0) > -1.2) return false; // (off the beach: layout.beach)
     for (const pl of mine(r)) if (Math.hypot(pl.p.x - x, pl.p.z - z) < pl.p.fit + 1.6 || Math.hypot(pl.p.front.x - x, pl.p.front.z - z) < 3.4) return false;
     if (roadAt(x, z) < 3.0) return false;
     const lp = layout.launchpad;
     if (Math.hypot(lp.x - x, lp.z - z) < lp.r + 3.5) return false;
-    for (const a of Object.values(layout.arrivals)) if (Math.hypot(a.x - x, a.z - z) < 4 || (a.ring && Math.hypot(a.ring.x - x, a.ring.z - z) < 4)) return false;
+    for (const a of arrivals) if (Math.hypot(a.x - x, a.z - z) < 4 || (a.ring && Math.hypot(a.ring.x - x, a.ring.z - z) < 4)) return false;
     for (const b of layout.bridges) for (const [ex, ez] of [[b.ax, b.az], [b.bx, b.bz]]) if (Math.hypot(ex - x, ez - z) < 6.5) return false;
-    for (const a of avoid) if (Math.hypot(a.x - x, a.z - z) < a.r) return false;
+    const close = spots.get(cellOf(Math.floor(x / CELL), Math.floor(z / CELL)));
+    if (close) for (const a of close) if (Math.hypot(a.x - x, a.z - z) < a.r) return false;
     return true;
   };
   const byRegion = new Map();
   const mine = (r) => byRegion.get(r) ?? byRegion.set(r, [...places.values()].filter((pl) => pl.p.region === r)).get(r);
-  const roadGap = (r, x, z) => Math.min(99, ...(layout.roads[r] ?? []).map(([ax, az, bx, bz]) => segDist(x, z, ax, az, bx, bz)));
+  const roadGap = (r, x, z) => {
+    let gap = 99;
+    for (const g of layout.roads[r] ?? []) gap = Math.min(gap, segDist(x, z, g[0], g[1], g[2], g[3]));
+    return gap;
+  };
 
   const patches = [];
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3();
@@ -175,6 +190,7 @@ export async function buildGrass(world, items, { avoid = [], onStir } = {}) {
     // candidate hearts: how much of a disc round each is free for grass, and how near a path (you pass them)
     const cands = [];
     for (let k = 0; k < 1400 && cands.length < 160; k++) {
+      if (k % 8 === 7) await breath(); // (in short steps, a picture in between: engine/breath.js)
       const x = isl.x0 + rnd() * isl.w * isl.res, z = isl.z0 + rnd() * isl.h * isl.res;
       if (!free(r, x, z)) continue;
       const rad = R_MIN + rnd() * (R_MAX - R_MIN);
@@ -195,6 +211,7 @@ export async function buildGrass(world, items, { avoid = [], onStir } = {}) {
     for (const c of chosen) {
       // tufts: a jittered disc, denser at the heart, only where grass may grow
       const pts = [];
+      await breath();
       for (let k = 0; k < 900 && pts.length < 130; k++) {
         const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * c.rad;
         const x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d;

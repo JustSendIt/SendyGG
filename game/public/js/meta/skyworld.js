@@ -4,7 +4,6 @@
 // (pads.js) and the clouds you bounce on (clouds.js), all from public/meta/sky.json (shared with the server). world.js calls installSky once the
 // world is mounted and sky.update(dt, t, reduced) every frame, before the key light snaps to you; a
 // failure here never stops the world (world.js drops the sky and plays on under the old night).
-import { SEE } from "../vr/see.js";
 import * as funProgress from "./fun/progress.js";
 import { createClouds } from "./clouds.js";
 import { createDayNight } from "./daynight.js";
@@ -17,6 +16,7 @@ import { createRings } from "./rings.js";
 import { createSpace } from "./space.js";
 import { installWeather } from "./weather/index.js";
 import { skyFor } from "./twins.js";
+import { breath } from "../engine/breath.js";
 
 let skyDoc = null;
 /** sky.json with its lookups (the same maths as game/meta/rings.mjs skyOf). */
@@ -52,8 +52,8 @@ export async function installSky({ meta, sky: old, lights, marks = null, progres
   let space = null;
   const dn = createDayNight({ scene, camera, eng, sky: old, lights, moon: () => space?.center ?? null, groundAt: (x, z) => meta.mountainAt?.(x, z) ?? 0 });
   if (old?.mountains) old.mountains.visible = false; // the old wireframe ring steps aside
-  const ranges = SKY_ONLY ? null : buildRanges(scene, { center: sky.center, tier: eng.tier, floorAt: sky.floorAt, doc: sky.doc });
-  await SEE.rest?.(); // (in VR: the waiting room's next picture)
+  const ranges = SKY_ONLY ? null : await buildRanges(scene, { center: sky.center, tier: eng.tier, floorAt: sky.floorAt, doc: sky.doc });
+  await breath(); // (a picture in between: engine/breath.js)
   space = SKY_ONLY ? null : createSpace({ meta, sky, dn, progress });
   const rings = SKY_ONLY ? null : createRings({ meta, sky, layer, marks });
   const pads = SKY_ONLY ? null : createPads({ meta, sky, layer, marks });
@@ -135,7 +135,7 @@ export async function installSky({ meta, sky: old, lights, marks = null, progres
       }
       if (t - tierAt > 1) {
         tierAt = t;
-        ranges?.setTier(eng.tier);
+        void ranges?.setTier(eng.tier);
       }
     },
     dispose() {

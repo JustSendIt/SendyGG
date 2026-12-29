@@ -214,6 +214,8 @@
     get pct() { return pct; },
     get where() { return whereNow; },
     get stage() { return stage; },
+    /** The launch pad is over it: somebody has things to press. */
+    get held() { return held; },
     rename(where) {
       if (!where) return;
       whereNow = String(where);

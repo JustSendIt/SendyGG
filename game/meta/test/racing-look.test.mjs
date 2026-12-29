@@ -69,6 +69,6 @@ test("racing look: a wheel is as wide and as tall as the car says", () => {
 test("racing look: no highlight can turn a pixel infinite (the bloom spreads one into a black block)", () => {
   const read = (f) => readFileSync(new URL(`../../public/js/${f}`, import.meta.url), "utf8");
   assert.match(read("meta/engine.js"), /clamp\( texture2D\( tDiffuse, vUv \), 0\.0, 60\.0 \)/);
-  assert.equal(read("engine/cinema.js").match(/clamp\(texture2D\(tDiffuse, vUv\), 0\.0, 400\.0\)/g)?.length, 2);
+  assert.equal(read("engine/cinema.js").match(/clamp\(texture2D\(tDiffuse, (vUv\)|uv\)\.rgb), 0\.0, 400\.0\)/g)?.length, 2);
   assert.match(read("engine/land.js"), /#endif\s*[^`]*roughnessFactor = max\(0\.16, roughnessFactor\)/, "the wet road's floor is after its puddles");
 });
