@@ -182,6 +182,7 @@ export function carModel(id, paint = null, mods = null) {
   root.traverse((o) => o.name === "exFlame" && ud.flames.push(o));
   ud.spec = S;
   ud.mods = md;
+  ud.color = own ?? PAINTS[pi].c;
   return root;
 }
 /** A car as it's built, before its parts are baked together (tests: its "shell" and its "face" by name). */
@@ -208,15 +209,12 @@ function spline(P, per, tension = 0) {
 const PER = [2, 2, 3, 4, 3, 3];
 const SH = PER[0] + PER[1] + PER[2] + PER[3]; // (the shoulder's sample: the side below it, the top from it)
 
-const WINGS = ["own", "none", "lip", "duck", "gt", "huge"];
-function build(S, color, md, baked = true) {
-  const L = { ...S.look, wing: md.wing ? WINGS[md.wing] : S.look.wing }, m = mats(), paint = paintMat(color, S.accent, md.finish);
-  const glassM = glassMat(md.tint, S.accent), wide = md.kit === 2 ? 0.055 : 0, drop = md.kit >= 1 ? 0.025 : 0; // (a widebody's flares, a street kit's stance)
-  const root = new THREE.Group();
-  root.name = `car-${S.id}`;
-  const body = new THREE.Group();
-  body.name = "body";
-  root.add(body);
+/**
+ * A car's body as its lines: where along it (t 0 the tail … 1 the nose; z the car's own meters) its top, its sides, its
+ * glass and its roof stand. The outside is lofted from them (build), and its cabin sits inside the very same ones (cabin.js).
+ */
+export function bodyShape(S, md = cleanMods(null, S)) {
+  const L = S.look, wide = md.kit === 2 ? 0.055 : 0; // (a widebody's flares)
   const fe = Boolean(L.frontEngine);
   const zF = S.a, zR = -S.b; // the axles (from the centre of mass)
   const zFront = zF + L.fo, zRear = zFront - L.L;
@@ -343,6 +341,34 @@ function build(S, color, md, baked = true) {
     if (ay > -Infinity) for (let i = 0; i < SH; i++) if (pts[i][1] < lid) pts[i][1] = lid;
     return pts;
   }
+  /** How far out the side stands at z along the car, y up it (from the sill to the shoulder). */
+  const skinAt = (z, y) => {
+    const hp = half2(Math.max(0, Math.min(1, tOf(z))));
+    for (let i = PER[0]; i < SH; i++) if (y <= hp[i + 1][1]) return lerp(hp[i][0], hp[i + 1][0], Math.max(0, Math.min(1, (y - hp[i][1]) / (hp[i + 1][1] - hp[i][1] || 1))));
+    return hp[SH][0];
+  };
+  const rearU = fe ? 0.46 : 0.36, screenU = L.screen ?? 0.36; // the rear window's and the windscreen's shares of it
+  const roofAt = (u) => {
+    // the roof's height along the greenhouse (u: 0 its back, 1 its front)
+    const base = top(lerp(c0, c1, u));
+    if (u > 1 - screenU) return lerp(H, base, Math.pow((u - (1 - screenU)) / screenU, 1.5));
+    if (u < rearU) return lerp(base, H, Math.pow(u / rearU, fe ? 0.55 : 0.8));
+    return H + 0.012 * Math.sin(((u - rearU) / (1 - screenU - rearU)) * Math.PI);
+  };
+  const ghW = (t, u) => [wid(t) * 0.74, wid(t) * (L.angular ? 0.5 : 0.56) * (1 - 0.12 * Math.max(0, u - 0.6))]; // its base and roof half-widths
+  return { fe, zF, zR, zFront, zRear, tOf, zOf, tF, tR, rF, rR, archF, archR, H, half, c0, c1, noseH, cowlH, tailH, deckH, open, FR, top, wid, shoulder, botH, zAt, half2, skinAt, duct, rearU, screenU, roofAt, ghW, lift: (L.lift ?? 0) - (md.kit >= 1 ? 0.025 : 0) };
+}
+
+const WINGS = ["own", "none", "lip", "duck", "gt", "huge"];
+function build(S, color, md, baked = true) {
+  const L = { ...S.look, wing: md.wing ? WINGS[md.wing] : S.look.wing }, m = mats(), paint = paintMat(color, S.accent, md.finish);
+  const glassM = glassMat(md.tint, S.accent), wide = md.kit === 2 ? 0.055 : 0, drop = md.kit >= 1 ? 0.025 : 0; // (a widebody's flares, a street kit's stance)
+  const root = new THREE.Group();
+  root.name = `car-${S.id}`;
+  const body = new THREE.Group();
+  body.name = "body";
+  root.add(body);
+  const { fe, zF, zR, zFront, zRear, tOf, zOf, tF, tR, rF, rR, archF, archR, H, half, c0, c1, tailH, deckH, open, FR, top, wid, shoulder, botH, zAt, half2, skinAt, duct, rearU, screenU, roofAt, ghW } = bodyShape(S, md);
   const NH = PER.reduce((a, b) => a + b, 0) + 1;
   const ringAt = (t) => {
     const hp = half2(t), ring = [];
@@ -391,12 +417,6 @@ function build(S, color, md, baked = true) {
     }
   }
 
-  /** How far out the side stands at z along the car, y up it (from the sill to the shoulder). */
-  const skinAt = (z, y) => {
-    const hp = half2(Math.max(0, Math.min(1, tOf(z))));
-    for (let i = PER[0]; i < SH; i++) if (y <= hp[i + 1][1]) return lerp(hp[i][0], hp[i + 1][0], Math.max(0, Math.min(1, (y - hp[i][1]) / (hp[i + 1][1] - hp[i][1] || 1))));
-    return hp[SH][0];
-  };
   /** A sticker w × h laid on the car's side round (z0, y0): on the curve under it, a few mm out. */
   const onSide = (mat, w, h, z0, y0, sx, lift = 0.006) => {
     const g = new THREE.PlaneGeometry(w, h, 10, 10), p = g.attributes.position;
@@ -423,15 +443,6 @@ function build(S, color, md, baked = true) {
   }
 
   // --- the greenhouse: tinted glass, the roof in the paint (a roadster: its screen, seats and hoops) ---------------------------
-  const rearU = fe ? 0.46 : 0.36, screenU = L.screen ?? 0.36; // the rear window's and the windscreen's shares of it
-  const roofAt = (u) => {
-    // the roof's height along the greenhouse (u: 0 its back, 1 its front)
-    const base = top(lerp(c0, c1, u));
-    if (u > 1 - screenU) return lerp(H, base, Math.pow((u - (1 - screenU)) / screenU, 1.5));
-    if (u < rearU) return lerp(base, H, Math.pow(u / rearU, fe ? 0.55 : 0.8));
-    return H + 0.012 * Math.sin(((u - rearU) / (1 - screenU - rearU)) * Math.PI);
-  };
-  const ghW = (t, u) => [wid(t) * 0.74, wid(t) * (L.angular ? 0.5 : 0.56) * (1 - 0.12 * Math.max(0, u - 0.6))]; // its base and roof half-widths
   if (!open) {
     const G = 30, glassR = [], roofR = [];
     for (let i = 0; i <= G; i++) {

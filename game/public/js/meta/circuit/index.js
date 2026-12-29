@@ -29,12 +29,13 @@ import { CARS, CAR_ANIM, PAINTS, carById, cleanCar } from "./cars.js";
 import { createCar, placeCar, speeds, stepCar } from "./physics.js";
 import { carInput, chasePose, driveStep, padPush } from "./drive.js";
 import { carModel } from "./model.js";
+import { createCockpit } from "./cockpit.js";
 import { buildCircuit } from "./scene.js";
 import { createKit } from "./kit.js";
 import { NPC_LEVELS, NPC_MAX } from "./npc.js";
 import { carNumbers, createCircuitHud, fmt } from "./hud.js";
 import { createCarSound } from "./sound.js";
-import { burn } from "../rocket.js";
+import { NITRO, burn } from "../rocket.js";
 import { CAR_SEAT } from "../entities.js";
 import { Menu } from "../menu.js";
 import { Chip } from "../sounds.js";
@@ -170,8 +171,10 @@ export function installCircuit({ meta, hud = null, layer }) {
   function dropCar() {
     if (!mine) return;
     mine.offInteract?.();
+    mine.cockpit?.dispose();
     scene.remove(mine.root);
     mine = null;
+    seatNow();
     syncBodies();
   }
   /**
@@ -205,6 +208,7 @@ export function installCircuit({ meta, hud = null, layer }) {
     saved.last = { id: mine.spec.id, paint };
     keep(saved);
     restyleShowroom(mine.spec.id);
+    mine.cockpit?.dispose(), (mine.cockpit = null); // (its inside wears the car's paint too: built again)
     scene.remove(mine.root);
     mine.root = carModel(mine.spec.id, paint, mods);
     mine.root.rotation.order = "YXZ";
@@ -256,6 +260,7 @@ export function installCircuit({ meta, hud = null, layer }) {
     cam.chase(null);
     snd.stop();
     hudUi.drive(null);
+    seatNow();
     const c = mine.car, lx = Math.cos(c.yaw), lz = -Math.sin(c.yaw); // (its left side)
     const x = c.x + lx * 2.1, z = c.z + lz * 2.1;
     const d = T.deckAt(x, z, c.hint, {});
@@ -278,6 +283,17 @@ export function installCircuit({ meta, hud = null, layer }) {
     leaveFlight();
     drive(id, null, { x: pos.x, y: d.y, z: pos.z, yaw: d.yaw });
   }
+  // from your own eyes (first person) you sit in the car's own inside (cockpit.js), built the first time you look out of it
+  let nearWas = 0;
+  const lamp = new THREE.Vector3();
+  function seatNow() {
+    const on = driving && Boolean(mine) && cam.view === "first" && !cam.state.photo, lens = meta.camera;
+    if (on && !mine.cockpit) mine.cockpit = createCockpit(mine.spec.id, { paint: mine.root.userData.color, mods: mine.root.userData.mods, low: (meta.engine?.tier ?? 2) < 2, hands: meta.avatar?.tints?.primary }), mine.root.add(mine.cockpit.root);
+    mine?.cockpit?.show(on);
+    if (on !== nearWas > 0) on ? ((nearWas = lens.near), (lens.near = 0.1)) : ((lens.near = nearWas), (nearWas = 0)), lens.updateProjectionMatrix(), document.documentElement.classList.toggle("in-car", on);
+    if (meta.auras) meta.auras.seat = on ? lamp.set(mine.car.x + Math.sin(mine.car.yaw) * 9, mine.car.y + 4, mine.car.z + Math.cos(mine.car.yaw) * 9) : null;
+    return on ? mine.cockpit : null;
+  }
   /** Something else moved you (a warp, a door): out of it, the car stays where it was. */
   function lostCar() {
     driving = false;
@@ -286,6 +302,7 @@ export function installCircuit({ meta, hud = null, layer }) {
     cam.chase(null);
     snd.stop();
     hudUi.drive(null);
+    seatNow();
     mine?.offInteract?.();
     if (mine) mine.offInteract = interact.add({ id: "circuit:mine", at: () => mine?.root.position, radius: 3.4, verb: "Drive", label: mine.spec.name, priority: 2, enabled: () => !driving && !s.frozen, onInteract: () => getIn() });
     syncBodies();
@@ -936,16 +953,27 @@ export function installCircuit({ meta, hud = null, layer }) {
         if (driving && c.thr < 0.1 && (mine.lastThr ?? 0) > 0.7 && c.rpm > c.spec.redline * 0.7) mine.flameT = 0.12;
         mine.lastThr = c.thr;
         mine.flameT = Math.max(0, mine.flameT - dt);
-        for (const f of ud.flames ?? []) f.visible = !reduced && mine.flameT > 0, f.visible && f.scale.set(1, 1, 0.6 + Math.random() * 0.8);
+        const seat = seatNow();
+        for (const f of ud.flames ?? []) f.visible = !seat && !reduced && mine.flameT > 0, f.visible && f.scale.set(1, 1, 0.6 + Math.random() * 0.8);
         if (driving) {
           const S = mine.spec, slide = Math.abs(Math.atan2(sp.v, Math.max(Math.abs(sp.u), 1))) * 57.3;
           snd.drive(S, { rpm: frozen ? S.redline * 0.15 : c.rpm, thr: frozen ? 0 : c.thr, kmh: sp.kmh, slip: frozen ? 0 : c.slipR + c.slipF, boost: c.boostP, cut: c.shiftT > 0 });
-          hudUi.drive({ kmh: sp.kmh, gear: c.gear, rpm: S.curve === "ev" ? sp.kmh / S.top : c.rpm / S.redline, slide: Math.abs(sp.u) > 8 ? slide : 0 });
+          if (!seat) hudUi.drive({ kmh: sp.kmh, gear: c.gear, rpm: S.curve === "ev" ? sp.kmh / S.top : c.rpm / S.redline, slide: Math.abs(sp.u) > 8 ? slide : 0 });
           lapStep(t);
           const pl = places();
           const L = lapStore();
           const me = meRacer();
           const inRace = me && race.state === "go" && !me.result;
+          if (seat) {
+            // (its own gauges tell you all that: the dash on the screen steps aside)
+            hudUi.drive(null);
+            for (const h of seat.hands) h.visible = !SEE.eyes;
+            seat.update(dt, { steer: c.steer, speed: sp.kmh, rpm: frozen ? S.redline * 0.15 : c.rpm, gear: c.gear, gas: c.thr, brake: c.brk, boost: c.boostP, nitro: s.nitroT > 0 ? s.nitroT / NITRO.burn : s.coolT > 0 ? 1 - s.coolT / NITRO.cool : 1, night, lap: inRace ? me.laps + 1 : 0, laps: race?.laps ?? 0, place: inRace ? pl?.pos ?? 0 : 0, cars: pl?.cars ?? 0, time: lap?.t0 ? (t - lap.t0) * 1000 : 0 });
+            seat.feel(dt, c, { nitro: Boolean(c.boost), edge: Math.abs(c.off ?? 0) > (T.half ?? 9) - 1.6, reduced });
+            // (you look where you put your look: the camera's own turn, from the way the car goes)
+            const cs = cam.state, y = cs.yaw - c.yaw - Math.PI;
+            seat.look(meta.camera, { yaw: Math.atan2(Math.sin(y), Math.cos(y)), pitch: -cs.pitch });
+          }
           hudUi.lap({ ms: lap && lap.t0 ? Math.round((t - lap.t0) * 1000) : null, last: lastLap, best: L.best, delta: delta(t), lap: inRace ? me.laps + 1 : null, of: race?.laps ?? C.laps, pos: inRace ? pl?.pos : null, cars: pl?.cars });
         }
       }

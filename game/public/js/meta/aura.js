@@ -41,7 +41,7 @@ export const AURA = {
   shell: { r: (SIZE * SENDLING.w) / 2, h: (SIZE * SENDLING.h) / 2, y: SENDLING.h / 2 }, // the glow round a Sendling: its half-width, half-height and middle (m; its faint edge shows right out to the shell)
   glow: 0.75, // its strength in the full dark (× its colour, added to what's behind)
   pool: { r: 3.6, k: 0.5, over: 6 }, // the light on the ground: radius (m), strength, gone this high up (m)
-  light: { intensity: 60, range: 20, decay: 1.4, y: 3.2 }, // yours in the full dark: intensity (cd), reach (m), height (m: well over the head, never a hot spot on it)
+  light: { intensity: 60, range: 20, decay: 1.4, y: 3.2, seat: 0.5 }, // yours in the full dark: intensity (cd), reach (m), height (m: well over the head, never a hot spot on it)
   self: { k: 0.22, reach: 1.7 }, // your own Sendling's share of your light, and how far round its middle that holds (m)
   near: 5.5, // a glow is full once the camera is this far out past its edge (m; the usual follow view is ~8 m off)
   far: 70, // others' auras fade out by here (m, × the render distance)
@@ -275,6 +275,7 @@ export function createAuras({ scene, groundAt = () => -Infinity, max = AURA.max 
         light.color.copy(c.core);
         light.intensity = AURA.light.intensity * F.k;
         light.position.set(pos.x, pos.y + AURA.light.y, pos.z);
+        if (F.seat) light.position.copy(F.seat), (light.intensity *= AURA.light.seat);
         // your Sendling's share of it: where the light and your middle are this frame (view space, as the shaders see them)
         if (F.self && F.camera) {
           if (--F.selfT <= 0) (F.selfT = 30), F.self.traverse((o) => o.material && [o.material].flat().forEach(selfLit)); // (what it wears comes and goes)
@@ -319,6 +320,10 @@ export function createAuras({ scene, groundAt = () => -Infinity, max = AURA.max 
         edges.needsUpdate = true;
       }
       if (!on && light.intensity) light.intensity = 0;
+    },
+    /** In a car, seen from its seat: your light goes on ahead of it (at: a Vector3), so the road's lit and not the dash; null: over you. */
+    set seat(at) {
+      F.seat = at;
     },
     /** For the console and tests. */
     stats() {

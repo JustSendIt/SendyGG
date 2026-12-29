@@ -79,7 +79,9 @@ export const LAYOUTS = {
   // (golf with the pulled swing: the trigger is your grip on the club, not the meter's press)
   swing: { A: null, X: 2, Y: 9, B: null, L3: null, R3: null, RT: null, RG: 5, LT: 2, LG: 4, rs: "turn", arms: "club", say: { RT: "Hold, pull your hand back, swing through", LS: "Aim", LG: "A longer club, as you let go", RG: "A shorter club, as you let go", X: "The caddy", Y: "The scorecard" },
     byHand: { arm: "Club behind the ball, hold the trigger, swing through it", LS: "Aim", LG: "A longer club, as you let go", RG: "A shorter club, as you let go", X: "The caddy", Y: "The scorecard" } },
-  race: { ...FACE, RT: 7, RG: 5, LT: 6, LG: 0, rs: "turn", lean: true, say: { RT: "Gas", LT: "Brake", RG: "Nitro", LG: "Handbrake", A: "Handbrake", B: "Back on the road", LS: "Steer" } },
+  race: { ...FACE, RT: 7, RG: 5, LT: 6, LG: 0, rs: "turn", lean: true, say: { RT: "Gas", LT: "Brake", RG: "Nitro", LG: "Handbrake", A: "Handbrake", B: "Back on the road", LS: "Steer" },
+    // (in the seat your grips hold the wheel: nitro's under your other thumb)
+    handPads: { RG: null, LG: null, X: 5 }, byHand: { arm: "Squeeze the wheel, turn it", RT: "Gas", LT: "Brake", X: "Nitro", A: "Handbrake", B: "Back on the road", LS: "Steer, if you'd rather" } },
   snow: { ...FACE, RT: 7, RG: 2, LT: 6, LG: 2, rs: "turn", lean: true, say: { RT: "Tuck", LT: "Brake", A: "Jump", RG: "Grab (in the air)", LG: "Grab (in the air)", B: "Back on the course", LS: "Carve" } },
   wave: { ...FACE, RT: 7, RG: 5, LT: 6, LG: 5, rs: "turn", lean: true, say: { RT: "Paddle, then pump", LT: "Stall", A: "Stand up, and launch", RG: "Grab the rail", LG: "Grab the rail", B: "Let this wave go", LS: "Carve" } },
   menu: { A: null, B: null, X: null, Y: null, L3: null, R3: null, RT: null, RG: null, LT: null, LG: null, rs: "turn", up: true, say: { RT: "Press what you point at", B: "Back", LS: "Scroll" } },

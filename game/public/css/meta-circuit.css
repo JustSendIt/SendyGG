@@ -127,3 +127,14 @@ html.motion-off .cir-go.on { animation: none; }
 .cir-count.send { color: var(--cir-lime); text-shadow: 0 0 34px rgba(158, 232, 31, 0.95), 0 6px 0 var(--cir-ink); }
 @media (max-width: 699px) { .cir-item { right: auto; left: var(--g-l, 12px); max-width: 52vw; } }
 @media (prefers-reduced-motion: reduce) { .cir-item.on, .cir-count.on { animation: none; } }
+
+/* in its seat (first person): what's at hand is said up top, under the clock, clear of the wheel and its gauges */
+html.in-car .meta-prompt { top: calc(var(--g-t, 12px) + var(--top-off, 0px) + 3.4rem); bottom: auto; }
+/* (an upright phone: under the map, beside the counters, on two lines if it needs them; on its side: right of Sendy's helper) */
+@media (max-width: 640px) {
+  html.in-car .meta-prompt { top: calc(var(--g-t, 12px) + var(--top-off, 0px) + 8.7rem); left: var(--g-l, 8px); right: 76px; margin-inline: 0 auto; flex-wrap: wrap; border-radius: 18px; max-width: calc(100% - 84px); white-space: normal; }
+  html.in-car .meta-prompt-alt { border-left: 0; padding-left: 0; }
+}
+@media (max-height: 500px) and (min-width: 641px) {
+  html.in-car .meta-prompt { left: 230px; }
+}

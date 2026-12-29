@@ -97,4 +97,8 @@
   .rc-speed { min-width: 0; padding: 4px 10px 9px; }
   .rc-speed b { font-size: max(var(--text-floor), 1.5rem); }
 }
+/* in the seat (first person) the car's own gauges say it: nothing over them or its wheel */
+html.in-car .rc-speed, html.in-car .rc-keys { display: none; }
+/* (the air rushes by outside the glass) */
+html.in-car #ui > .rc-lines { -webkit-mask-image: linear-gradient(#000 38%, transparent 56%); mask-image: linear-gradient(#000 38%, transparent 56%); }
 html.ui-off .rc-hud, html.ui-off .rc-tools, html.ui-off .rc-keys, html.ui-off #ui > .rc-lines { display: none; }

@@ -472,7 +472,7 @@ export function createCamera(camera, colliders) {
       if (s.view !== "first" && !s.shoulder && !s.seat && !s.deck && !reduced && idle > 9 && !moving && !s.photo) s.yaw += dt * 0.05;
       // a touch wider when running; a phone held upright sees more around you (wider, a little further back)
       const portrait = camera.aspect < 0.9;
-      const base = (portrait ? 66 : 55) + (inside() ? 12 : s.deck ? (portrait ? 14 : 19) : 0); // (wider in a cabin, and in a ship's hall: its windows all round you)
+      const base = (portrait ? 66 : 55) + (inside() ? 12 : ch && s.view === "first" ? (portrait ? 10 : 7) : s.deck ? (portrait ? 14 : 19) : 0); // (wider in a cabin, in a car's seat, and in a ship's hall: its windows all round you)
       s.kickFov = Math.max(0, s.kickFov - dt * Math.max(6, s.kickFov * 3.2));
       s.pull = Math.max(0, s.pull - dt * Math.max(0.12, s.pull * 3));
       s.nitro += ((s.nitroOn && !reduced ? 1 : 0) - s.nitro) * Math.min(1, dt * 4);

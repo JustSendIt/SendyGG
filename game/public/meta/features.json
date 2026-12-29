@@ -227,6 +227,11 @@
       "where": "world"
     },
     {
+      "id": "cockpits",
+      "name": "Drive from inside the car: in first person you sit in the driver's seat of any of the seventeen cars, each with a cabin of its own, looking out through its windshield over its nose, your mittens on the wheel and the speed, revs, gear, nitro and lap on its gauges. In Send Racing press C (or 🎥) and on the Send Sky Circuit choose First person. In VR you sit there at real size and turn the wheel with your own hands",
+      "where": "world"
+    },
+    {
       "id": "shoes",
       "name": "Shoes for your Sendling: a 👟 feet slot of its own and a new pair to claim at Season Hall every week (thirteen of our own designs, from Canvas Sneakers and Puddle Boots to Send Jet Boots), each shoe walking and running with its foot; and every body piece sits flush on your Sendling now, covering it underneath, between the legs",
       "where": "world"

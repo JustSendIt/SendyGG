@@ -25,6 +25,7 @@ import { createCar, placeCar, speeds } from "../meta/circuit/physics.js";
 import { MOVE, carInput, chasePose, driveStep, moveOf, padPush } from "../meta/circuit/drive.js";
 import { NPC_LEVELS, NPC_LEVEL_IDS, NPC_MAX } from "../meta/circuit/npc.js";
 import { carModel } from "../meta/circuit/model.js";
+import { createCockpit, createGrip } from "../meta/circuit/cockpit.js";
 import { createCarSound } from "../meta/circuit/sound.js";
 import { NITRO, burn } from "../meta/rocket.js";
 import { createCamera } from "../meta/camera.js";
@@ -39,6 +40,7 @@ import { bump } from "../meta/bump.js";
 import { RACING as WORD } from "../routes.js";
 import { wrapOfLook, wrapVehicle } from "../meta/wrap.js";
 import { chosenLook } from "../meta/sendlings/chosen.js";
+import { colorsOf } from "../meta/sendlings/dress.js";
 import { showResults } from "../results/sheet.js";
 import { PARTY_LINE, createStakeBox } from "../party/stakes.js";
 import { celebrate, warmCelebrate } from "../engine/celebrate.js";
@@ -291,7 +293,8 @@ const T = () => K?.T;
 // --- the race -----------------------------------------------------------------------------------------------------------
 let me = null; // your car: { c (physics), root (model), spec, knocked, sentAt, lastFire }
 // your car wears the Vehicle wrap of the Sendling you chose to play as (sendlings/chosen.js); everyone else's, theirs
-let myWrapKey = null;
+let myWrapKey = null, myColor; // (and your mittens on its wheel: your Sendling's own color)
+chosenLook().then((l) => l && colorsOf({ sendling: l })).then((c) => c && (myColor = c.primary)).catch(() => {});
 chosenLook().then(wrapOfLook).then((k) => ((myWrapKey = k), me && wrapVehicle(me.root, k))).catch(() => {});
 const wrapOf = (id) => {
   const look = S.room?.members?.find((m) => m.id === id)?.sendling;
@@ -360,9 +363,11 @@ function startDriving(r, resume) {
 }
 function stopDriving() {
   if (!me) return;
+  me.cockpit?.dispose();
   me.root.removeFromParent();
   kick.gone(-1);
   me = null;
+  inCar();
   if (lamp) lamp.intensity = 0;
   snd.stop();
 }
@@ -496,6 +501,7 @@ function readControls() {
     padWas = b;
   } else padWas = [];
   moveOf(keys, stick, ctl.move);
+  if (me?.grip?.steer != null && camMode === 2) ctl.move.x = me.grip.steer; // (your own hands on its wheel, in VR)
   ctl.jumpHeld = keys.has("Space") || padHand;
   return ctl;
 }
@@ -519,12 +525,49 @@ const flight = { y: 6, to: new THREE.Vector3(), v: new THREE.Vector3(), on: fals
 /** C: behind the car (the Universe's chase), further back, first person (the Universe's views). */
 function setCam(m) {
   camMode = m;
+  inCar();
   cam.setView(m === 2 ? "first" : "third");
   cam.state.dist = m === 1 ? 13 : 8.6;
 }
 
+// first person: your car's own inside (meta/circuit/cockpit.js), built the first time you look out of it
+const near = camera.near;
+/** Your cockpit while you're looking out of it (first person, in a car), else null: the car's outside again. */
+function inCar() {
+  const on = Boolean(me && camMode === 2);
+  if (on && !me.cockpit) me.cockpit = createCockpit(me.spec.id, { paint: me.root.userData.color, mods: me.root.userData.mods, low: TIER < 2, hands: myColor }), me.root.add(me.cockpit.root);
+  me?.cockpit?.show(on);
+  document.documentElement.classList.toggle("in-car", on);
+  if (camera.near !== (on ? 0.1 : near)) (camera.near = on ? 0.1 : near), camera.updateProjectionMatrix();
+  return on ? me.cockpit : null;
+}
+/** The camera at your eyes in it: down a little on the wheel and the gauges, wider the faster you go. */
+function driverView(seat, dt) {
+  const c = me.c, nitro = me.gauge.nitroT > 0, tall = camera.aspect < 0.8;
+  seat.feel(dt, c, { nitro, edge: Math.abs(c.off ?? 0) > T().half - 1.6, reduced });
+  seat.look(camera, { pitch: tall ? -0.2 : -0.075 });
+  const fov = (tall ? 76 : 62) + (reduced ? 0 : Math.min(5, Math.hypot(c.vx, c.vz) * 0.06) + (nitro ? 5 : 0)), next = camera.fov + (fov - camera.fov) * Math.min(1, dt * 4);
+  if (Math.abs(next - camera.fov) > 0.01) (camera.fov = next), camera.updateProjectionMatrix();
+}
+
 // in VR (vr/see.js): the driver's eyes, turning with the car
-SEE.page = { eyes: (on) => setCam(on ? 2 : 0), me: () => (me && camMode === 2 ? { x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw: me.c.yaw + Math.PI, goes: true } : null) };
+const SEAT = new THREE.Vector3();
+SEE.page = {
+  eyes: (on) => setCam(on ? 2 : 0),
+  me() {
+    if (!me || camMode !== 2) return null;
+    // (in its seat at its real size: your own neck does the rest)
+    const seat = inCar();
+    seat.root.updateWorldMatrix(true, false), SEAT.copy(seat.eye).applyMatrix4(seat.root.matrixWorld);
+    return { x: SEAT.x, y: SEAT.y, z: SEAT.z, yaw: me.c.yaw + Math.PI, goes: true };
+  },
+  /** Your own hands: squeeze the wheel's rim with one or both and turn it. */
+  hands(dt, main, off) {
+    if (!me || camMode !== 2) return null;
+    (me.grip ??= createGrip(inCar())).step([main, off]);
+    return null;
+  },
+};
 
 // --- the frame ----------------------------------------------------------------------------------------------------------------
 let last = performance.now(), t0 = performance.now();
@@ -594,6 +637,7 @@ function frame(now) {
     me.lastThr = c.thr;
     me.flameT = Math.max(0, me.flameT - dt);
     for (const f of ud.flames ?? []) (f.visible = !reduced && me.flameT > 0), f.visible && f.scale.set(1, 1, 0.6 + Math.random() * 0.8);
+    if (camMode === 2) seatOf(sp.kmh, c, sNow, dt);
     snd.drive(me.spec, { rpm: c.rpm, thr: c.thr, kmh: sp.kmh, slip: c.slipR + c.slipF, boost: c.boostP, cut: c.shiftT > 0 });
     hudDrive(sp.kmh, c, sNow);
   } else ctl.nitro = false;
@@ -642,6 +686,13 @@ function frame(now) {
   Space.listen?.(camera, me ? me.root : null);
   E.render(dt);
 }
+/** What your cockpit shows: its wheel, its lever and its gauges, from the car and the race. */
+function seatOf(kmh, c, sNow, dt) {
+  const g = me.gauge, v = S.race, mine = v?.racers.find((r) => r.id === S.seat);
+  if (me.grip && !SEE.eyes) me.grip.drop();
+  for (const h of inCar().hands) h.visible = !SEE.eyes; // (there your own are on it)
+  inCar().update(dt, { steer: c.steer, speed: kmh, rpm: c.rpm, gear: c.gear, gas: c.thr, brake: c.brk, boost: c.boostP, nitro: g.nitroT > 0 ? g.nitroT / NITRO.burn : g.coolT > 0 ? 1 - g.coolT / NITRO.cool : 1, night: smoothNight(world.night), lap: mine ? Math.min(v.laps, mine.laps + 1) : 0, laps: v?.laps ?? 0, place: mine?.place ?? 0, cars: v?.racers.length ?? 0, time: lapT0 ? performance.now() - lapT0 : Math.max(0, sNow - (me.goAt || sNow)) });
+}
 function cameraStep(dt, t) {
   let car = null;
   if (me) car = chasePose(me.c, pose);
@@ -654,7 +705,8 @@ function cameraStep(dt, t) {
   if (shot) {
     const f = T().at(shot.s, {}), a = T().at((shot.s + (shot.ahead ?? 30)) % T().length, {}), x = f.x + f.rx * (shot.side ?? 0), z = f.z + f.rz * (shot.side ?? 0);
     camera.position.set(x, f.y + (shot.h ?? 3), z), camera.lookAt(shot.to ? new THREE.Vector3(...shot.to) : new THREE.Vector3(a.x + a.rx * (shot.aim ?? 0), a.y + (shot.up ?? 1.4), a.z + a.rz * (shot.aim ?? 0)));
-  } else if (car) {
+  } else if (me && camMode === 2) driverView(inCar(), dt);
+  else if (car) {
     // where the Sky Circuit puts you: in the seat over the car's middle (the first person's eyes are from there)
     rider.pos.set(car.x, car.y + CAR_SEAT.y, car.z);
     if (me) rider.vel.set(me.c.vx, me.c.vy, me.c.vz);
@@ -942,7 +994,7 @@ function drawWatch(R) {
 function drawRace() {
   el.screen.dataset.mode = "race";
   el.screen.replaceChildren(
-    h("div.rc-tools", {}, h("button.gf-btn.sm", { type: "button", "data-tip": "Put your car back on the road (R)", title: "Back on the road (R)", "aria-label": "Back on the road", onclick: backOnRoad }, "↺"), h("button.gf-btn.sm", { type: "button", "data-tip": "Change the camera view (C)", title: "Camera (C)", "aria-label": "Change the camera", onclick: () => (camMode = (camMode + 1) % 3) }, "🎥"), h("button.gf-btn.sm", { type: "button", "data-tip": "Leave the race", title: "Leave the race", "aria-label": "Leave the race", onclick: () => confirm("Leave the race? You can come back to your party with its code.") && send({ op: "leave" }) }, "✕")),
+    h("div.rc-tools", {}, h("button.gf-btn.sm", { type: "button", "data-tip": "Put your car back on the road (R)", title: "Back on the road (R)", "aria-label": "Back on the road", onclick: backOnRoad }, "↺"), h("button.gf-btn.sm", { type: "button", "data-tip": "Change the camera view (C)", title: "Camera (C)", "aria-label": "Change the camera", onclick: () => setCam((camMode + 1) % 3) }, "🎥"), h("button.gf-btn.sm", { type: "button", "data-tip": "Leave the race", title: "Leave the race", "aria-label": "Leave the race", onclick: () => confirm("Leave the race? You can come back to your party with its code.") && send({ op: "leave" }) }, "✕")),
     coarse ? h("div.rc-touch", {}, h("div.rc-steer", {}, pedal("left", "◀", "left"), pedal("right", "▶", "right")), h("div.rc-pedals", {}, nitroButton(), pedal("brake", "BRAKE", "brake"), pedal("gas", "GAS", "gas"))) : h("div.rc-keys.gf-dim", {}, "W/↑ gas · S/↓ brake · A D steer · W W nitro · Space handbrake · R road · C camera"),
   );
   hud(true);
@@ -997,25 +1049,33 @@ function hudDrive(kmh, c, sNow) {
   flag(el.speed, "no", performance.now() - gaugeNo < 300);
   if ((performance.now() | 0) % 4 === 0) drawMap();
 }
-let mapPts = null, mapFor = null;
+let mapPts = null, mapFor = null, mapLine = null, mapPx = 0;
+addEventListener("resize", () => (mapPx = 0));
 function drawMap() {
   if (!K) return;
   const cv = el.map, g = cv.getContext("2d"), Tt = T();
+  // (as many dots as the screen has there: 180 × 180 of its own are the drawing's, whatever size it's shown)
+  if (!mapPx && cv.clientWidth) (mapPx = Math.round(cv.clientWidth * Math.min(3, devicePixelRatio || 1))), cv.width !== mapPx && (cv.width = cv.height = mapPx);
+  g.setTransform(cv.width / 180, 0, 0, cv.height / 180, 0, 0);
   if (mapFor !== K.id) {
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (let i = 0; i < Tt.N; i++) (x0 = Math.min(x0, Tt.X[i])), (x1 = Math.max(x1, Tt.X[i])), (z0 = Math.min(z0, Tt.Z[i])), (z1 = Math.max(z1, Tt.Z[i]));
     const sc = 160 / Math.max(x1 - x0, z1 - z0);
     mapPts = { x0, z0, sc, ox: (180 - (x1 - x0) * sc) / 2, oz: (180 - (z1 - z0) * sc) / 2 };
     mapFor = K.id;
+    mapLine = null;
   }
   const P = (x, z) => [mapPts.ox + (x - mapPts.x0) * mapPts.sc, mapPts.oz + (z - mapPts.z0) * mapPts.sc];
+  if (!mapLine) {
+    mapLine = new Path2D();
+    for (let i = 0; i < Tt.N; i += 3) mapLine[i ? "lineTo" : "moveTo"](...P(Tt.X[i], Tt.Z[i]));
+    mapLine.closePath();
+  }
   g.clearRect(0, 0, 180, 180);
   g.lineWidth = 5;
   g.strokeStyle = "rgba(255,255,255,0.85)";
-  g.beginPath();
-  for (let i = 0; i <= Tt.N; i += 3) g[i ? "lineTo" : "moveTo"](...P(Tt.X[i % Tt.N], Tt.Z[i % Tt.N]));
-  g.closePath();
-  g.stroke();
+  g.lineJoin = "round";
+  g.stroke(mapLine);
   const st = P(Tt.X[0], Tt.Z[0]);
   g.fillStyle = "#ffb340";
   g.fillRect(st[0] - 4, st[1] - 4, 8, 8);
@@ -1057,6 +1117,8 @@ expose("sendRacing", {
   S, get me() { return me; }, get K() { return K; }, get world() { return world; }, send, others, keys, ctl, cam, camera, auto: false, autoNitro: false, tier: TIER,
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures }),
   show: showCourse, engine: E,
+  /** The car the next photo has. */
+  car: (o) => (myCar = cleanCar(o)),
   /** A photo of a course: your car parked (or driven, with auto) `s` m round it, nothing sent to the server. */
   async preview(id, s = 60, off = 0, view = 0) {
     await showCourse(id);
