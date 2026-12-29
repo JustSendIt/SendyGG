@@ -265,6 +265,11 @@
       "id": "gunsByHand",
       "name": "Guns by hand in VR, in Send Royale and the Arenas: your second hand steadies a long gun, you pull the old magazine out and push a new one in off your belt, a slide pulled back readies an emptied gun, and a hard swing hits whoever's right in front of you. The buttons still do it all",
       "where": "world"
+    },
+    {
+      "id": "rideByBody",
+      "name": "Ride with your body in VR: lean to carve, crouch to go faster and spring up to jump, on skis, snowboards, skateboards and surfboards, in the world and in Send Skiing, Send Surfing and the skate park. Sweep your poles back to push, swing your arms to skate and to paddle, lean out over your skis off the big hill, turn a snowmobile's bars with both hands, slide a curling stone and rub the ice in front of it, and shoot the biathlon with the rifle in your hands. Settings → VR view → Ride with your body turns it off",
+      "where": "world"
     }
   ]
 }

@@ -1673,11 +1673,11 @@ test("vr: what touches on a page is one piece, whatever order it's read in, and 
 
 test("vr: the ☰ on your wrist opens at a look and a touch, never as a hand passes by, holds something or shoots", () => {
   const V = read("js/vr/session.js"), from = V.indexOf("function wrist(dt, main, off, aiming) {"), code = V.slice(from, V.indexOf("\n}\n", from) + 2), sizes = V.match(/const REACH = [^;]+;|const TOUCH = [^;]+;/g).join("\n");
-  const run = ({ tip = () => [0, 1.2, -0.4], look = [0, 1.2, -0.4], facing = 0.9, trigger = 0, grip = 0, aiming = false, aim = [[0.3, 1, 0], [0, 0, 1]], game = false, frames: n = 72, hit = null }) => {
+  const run = ({ tip = () => [0, 1.2, -0.4], look = [0, 1.2, -0.4], facing = 0.9, trigger = 0, grip = 0, aiming = false, aim = [[0.3, 1, 0], [0, 0, 1]], game = false, frames: n = 72, hit = null, both = false, near = false }) => {
     const badge = new THREE.Vector3(0, 1.2, -0.4), p = new THREE.Vector3(0, 1.6, 0), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(p, new THREE.Vector3(...look), new THREE.Vector3(0, 1, 0)));
     const S = { hands: { wrist: () => badge, facing: () => facing, lit() {} }, head: { p, q }, wristWas: false, touched: 0, age: 9, knows: true, screen: { holo: { face: { hit: () => hit } } } };
-    const wrist = runInNewContext(`${sizes}\n${code}\nwrist`, { S, Math, Boolean, V: new THREE.Vector3(), W: new THREE.Vector3(), pressed, feel: (h, name) => (assert.equal(h, main), felt.push(name)) });
-    const felt = [], main = { side: "right", on: true, hand: false, tip: new THREE.Vector3(), p: new THREE.Vector3(9, 9, 9), a: false, trigger, grip, game, aim: { o: new THREE.Vector3(...aim[0]), d: new THREE.Vector3(...aim[1]).normalize() } };
+    const wrist = runInNewContext(`${sizes}\n${code}\nwrist`, { S, SEE: { arms: true, page: { twoHands: () => both } }, Math, Boolean, V: new THREE.Vector3(), W: new THREE.Vector3(), pressed, feel: (h, name) => (assert.equal(h, main), felt.push(name)) });
+    const felt = [], main = { side: "right", on: true, hand: false, tip: new THREE.Vector3(), p: near ? badge.clone() : new THREE.Vector3(9, 9, 9), a: false, trigger, grip, game, aim: { o: new THREE.Vector3(...aim[0]), d: new THREE.Vector3(...aim[1]).normalize() } };
     let count = 0, glance = false;
     for (let i = 0; i < n; i++) {
       main.tip.set(...tip(i / 72));
@@ -1697,6 +1697,9 @@ test("vr: the ☰ on your wrist opens at a look and a touch, never as a hand pas
   // pointed at from further off, a pull opens it; not under a gun, and not through the panel that stands over it
   const aim = [[0.4, 1.2, 0], [-0.4, 0, -0.4]], away = () => [0.4, 1.2, 0], pull = (t) => (t > 0.3 ? 1 : 0);
   assert.equal(run({ tip: away, aim, trigger: pull }).count, 1), assert.equal(run({ tip: away, aim, trigger: pull, aiming: true }).count, 0), assert.equal(run({ tip: away, aim, trigger: pull, hit: {} }).count, 0);
+  // both hands on one thing (a rifle, a broom): that trigger isn't meant for the ☰ beside it, and the wrist's little watch stays shut; a real touch still opens it
+  assert.equal(run({ tip: away, near: true, trigger: pull }).count, 1), assert.deepEqual(run({ tip: away, near: true, trigger: pull, both: true }), { count: 0, glance: false, felt: "" });
+  assert.equal(run({ tip: away, aim, trigger: pull, both: true }).count, 0), assert.equal(run({ both: true }).count, 1);
 });
 
 test("vr: a card that's changed is read again at once, one you time in every picture, and one that only stands there is left alone", () => {

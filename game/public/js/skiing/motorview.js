@@ -5,6 +5,7 @@
 //
 //   const m = machineModel(kind, tint, number);   kind: "sled" | "bike"; tint 0..3 (the world's four colours)
 //   m.userData.steer(k)        the bars (and the skis) turned: k −1..1, right +
+//   m.userData.grips           where hands hold the bars: { on (the part that turns), at [x (left; right is −x), y, z] on it }
 //   m.userData.dispose()       its own parts (the kit); the world's model is shared and stays
 //   RIDE_SEAT[kind]            where its rider sits (the avatar's jetSeat: avatar.js)
 
@@ -33,6 +34,7 @@ function sweep(pts, r0, r1) {
 export function machineModel(kind, tint = 0, number = 1) {
   const root = kind === "sled" ? sledModel(tint) : motoModel(tint, number), ud = root.userData, own = [];
   root.rotation.order = "YXZ"; // (the heading, then the nose up or down, then the lean: as the world turns them)
+  ud.grips = kind === "sled" ? { on: ud.bars, at: [0.4, 0.28, -0.04] } : { on: ud.front, at: [0.365, 0.368, 0.004] };
   if (kind === "sled") {
     ud.steer = (k) => {
       if (ud.bars) ud.bars.rotation.y = -k * 0.45;

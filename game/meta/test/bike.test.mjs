@@ -61,6 +61,11 @@ test("a mountain bike steers as a bike does: the bars at a crawl, a lean at spee
   run(fast, 1.5, { thr: 0.5, steer: 1 });
   const u = bikeSpeeds(fast).u, lat = Math.abs(u * fast.r) / BIKE.g;
   assert.ok(fast.lean > 0.6 && lat > 0.7 && lat < 1.2, `leant in (${fast.lean.toFixed(2)} rad), ${lat.toFixed(2)} g round it`);
+  // (as it's drawn: a right turn, the yaw falling, has its left side up; a left turn its right side)
+  const left = createBike();
+  left.vz = 12;
+  run(left, 1.5, { thr: 0.5, steer: -1 });
+  assert.ok(fast.r < 0 && fast.bank > 0.5 && left.r > 0 && left.bank < -0.5, `over to the inside: ${fast.bank.toFixed(2)}, ${left.bank.toFixed(2)}`);
   // the same turn on a berm (the ground banked 30° into it): round it harder
   const bermed = createBike();
   bermed.vz = 12;

@@ -9,6 +9,7 @@ import { createActs, modeOf, pressKey } from "./acts.js";
 import { createAsks } from "./asks.js";
 import { BACK } from "./buttons.js";
 import { createArms, createSqueeze, createTap } from "./arms.js";
+import { createBody } from "./body.js";
 import { createMotion } from "./motion.js";
 import { breather, createDrawer, fit, isFit, placeOf, prepare, woken } from "./draw.js";
 import { PAGE, SOUND, createFeel } from "./feel.js";
@@ -172,6 +173,7 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
     visor: createVisor(),
     floats: createFloats({ rename: (el) => S?.screen.rename(el) }),
     arms: createArms(),
+    body: createBody(),
     feel: createFeel((side, k, ms) => pulse(S?.[side], k, ms), soft),
     did: null, // (the hand that pressed or gripped last: what comes of it is felt there)
     squeeze: createSqueeze(),
@@ -194,7 +196,7 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
     play: "foot",
     rows: { key: "", list: [] },
     taught: "",
-    howT: 0,
+    howT: 0, moved: 0,
     bWas: false,
     bMenu: false, // (this press of B began in a menu)
     bCard: false, // (or on the Actions card)
@@ -203,7 +205,7 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
     touched: 0, // (s a fingertip has been on the ☰; -1: it has pressed it, and is still there)
     look: 0, // (s left in which an arm's swing goes where you look)
     keyWas: {}, // (the buttons that are keys of their own, as they were)
-    anyWas: false,
+    anyWas: 0,
   });
   S.acts = createActs({ leave, recenter: middle, turnAround: () => S && (S.view.about(), S.visor.blink(1)) });
   // (what its own buttons open takes its place)
@@ -587,6 +589,7 @@ function pinchStick(h) {
 }
 const UP = new THREE.Vector3(0, 1, 0);
 
+const AHEAD = { x: 0, z: -1 };
 /** Your hands as the arms' gestures read them: from the middle of the room, its ahead at -z. */
 function inBody(h) {
   const b = S.view.base;
@@ -597,21 +600,22 @@ function inBody(h) {
 /**
  * The ☰ on the other hand's wrist: looked at and touched with a fingertip; or pointed at (main.worn), or at hand, and
  * pressed. A trigger held in the game goes by it, and so does a hand that squeezes something. aiming: a gun held with both
- * hands points right over that wrist, so then only a touch counts. → { at: where it is, or null,
+ * hands points right over that wrist, so then only a touch counts (and with one thing in both hands: SEE.page.twoHands).
+ * → { at: where it is, or null,
  * glance: you're looking at it, press }.
  */
 function wrist(dt, main, off, aiming) {
   const s = S, b = s.hands.wrist(off.side, off.on), was = s.wristWas, now = (s.wristWas = pressed(main.trigger, was) || main.a);
   main.worn = off.worn = false;
   if (!b) return (s.touched = 0), { at: null, glance: false, press: false };
-  const eye = s.head.p, look = V.set(0, 0, -1).applyQuaternion(s.head.q).dot(W.copy(b).sub(eye).normalize()), face = s.hands.facing(off.side, eye), out = { at: b, glance: face > 0.45 && look > 0.85 && b.distanceTo(eye) < 0.85, press: false };
+  const eye = s.head.p, look = V.set(0, 0, -1).applyQuaternion(s.head.q).dot(W.copy(b).sub(eye).normalize()), face = s.hands.facing(off.side, eye), both = Boolean(SEE.arms && SEE.page?.twoHands?.()), out = { at: b, glance: !both && face > 0.45 && look > 0.85 && b.distanceTo(eye) < 0.85, press: false };
   if (!main.on) return out;
   // (a bare hand's place is its palm: its fingertips count too)
   const far = main.tip.distanceTo(b), near = b.distanceTo(main.p) < REACH || (main.hand && b.distanceTo(main.aim.o) < REACH * 1.4), to = V.copy(b).sub(main.aim.o), along = to.dot(main.aim.d), miss = to.addScaledVector(main.aim.d, -along).length();
   // (hung: that hand has a hold of something. A hand on its way past it presses nothing, only one that stays there)
   const hung = Boolean(off.fix?.on), climbs = hung || Boolean(main.fix?.on);
   // (the hologram stands right over it: a hand that points at that means that)
-  const over = (near && !climbs) || ((!(aiming || climbs) || main.hand) && along > 0.05 && along < 1.2 && miss < 0.035 && !s.screen.holo.face.hit(main)), on = over && !(main.game && was);
+  const over = !both && ((near && !climbs) || ((!(aiming || climbs) || main.hand) && along > 0.05 && along < 1.2 && miss < 0.035 && !s.screen.holo.face.hit(main))), on = over && !(main.game && was);
   // a touch: once each, and never by a hand that's squeezing something
   const free = !main.game && Math.max(main.trigger, main.grip, main.hand || hung ? 0 : off.trigger) < 0.4;
   if (far > AWAY || s.gripped > 1) s.touched = 0; // (nor by the gun that wrist's own hand has hold of; and right at it, only a touch that stays)
@@ -740,7 +744,7 @@ function act(t, dt, frame) {
   const arms = SEE.arms && SEE.page?.hands && !SEE.world ? null : VP.arms === "on" ? L.arms : null; // (a sport played by hand reads them itself: byHand)
   if (name !== S.layout) {
     S.layout = name;
-    S.arms.reset();
+    S.arms.reset(), S.body.reset();
     const root = document.documentElement.classList;
     root.toggle("vr-menu", name === "menu"), root.toggle("vr-busy", name !== "menu" && name !== "foot");
   }
@@ -767,11 +771,11 @@ function act(t, dt, frame) {
   }
   // (golf: a hand that closes round the club never changes it, a squeeze let go does)
   if (name === "swing" || name === "golf") (main.grip = S.taps[0](dt, as[1], main.trigger)), (off.grip = S.taps[1](dt, as[2], Math.max(main.trigger, off.trigger)));
-  if (VP.lean === "on" && L.lean) {
-    // (your head tipped to a side: past 5°, all the way over at 25°)
-    const tip = -EU.setFromQuaternion(head.q).z, k = Math.max(0, Math.abs(tip) - 0.09) / 0.35;
-    add.x = Math.max(-1, Math.min(1, add.x + Math.sign(tip) * Math.min(1, k)));
-  }
+  // (a board's game reads your body itself, and does with it what that board does; on wheels a lean is the stick's)
+  const rides = eyes && VP.arms === "on" && L.lean && (VP.lean === "all" || (VP.lean !== "off" && L.byBody));
+  const body = S.body.update(dt, head, [main, off], rides ? view.ahead(AHEAD) : null);
+  SEE.body = rides && L.byBody ? body : null;
+  if (rides && !L.byBody) add.x = Math.max(-1, Math.min(1, add.x + body.steer));
   // (one controller alone has no wrist to touch: its own top button, held, is the ☰)
   // (and the B that closed a menu is no B in the game: not before it's let go and pressed again)
   const b = main.b;
@@ -806,9 +810,12 @@ function act(t, dt, frame) {
   }
   S.bWas = b;
   // (a how-to card up while the game goes on: any new press puts it away, once you've had a moment to read it)
-  const how = firstOf(HOW), any = S.pad.buttons.some((b) => b.pressed);
+  // (and so does riding on with your body, or closing a hand, where those play and no button has to)
+  const how = firstOf(HOW), any = S.pad.buttons.filter((b) => b.pressed).length + as.filter((k) => k > 0.6).length;
+  S.moved = how && SEE.body ? Math.max(0, S.moved + (Math.abs(body.steer) > 0.3 || body.low > 0.5 || body.push > 0.4 ? dt : -dt / 2)) : 0;
+  if (S.moved > 0.8 && S.howT > 5) hush();
   S.howT = how ? S.howT + dt : 0;
-  if (how && any && !S.anyWas && S.howT > (how.matches(".bc-lineup") ? 0.6 : 2.5)) hush();
+  if (how && any > S.anyWas && S.howT > (how.matches(".bc-lineup") ? 0.6 : 2.5)) hush();
   else if (how && S.screen.menu && SEE.world && how.matches(".bc-how")) hush(); // (a menu's come up: the card is never over it)
   S.anyWas = any;
   // (the stick walks the way you look; on wheels, snow, a wave or a wall it steers, wherever your head is)
@@ -1007,7 +1014,7 @@ function stop() {
   S = null;
   SEE.on = SEE.room = headset.on = false;
   SEE.rest = null;
-  SEE.cam = SEE.gun = SEE.held = SEE.words = HANDS.words = SEE.feel = SEE.hum = null;
+  SEE.cam = SEE.gun = SEE.held = SEE.body = SEE.words = HANDS.words = SEE.feel = SEE.hum = null;
   s.feel?.stop();
   SEE.eyes = SEE.arms = false;
   SEE.who = -1;

@@ -169,3 +169,20 @@ test("Skate Island sits in open sea, above the water, and the Universe installs 
   assert.match(menu, /id: "skateisland".*worldSheet\("skateisland"\)/);
   assert.match(menu, /id: "skatepark".*location\.assign\("\/skate"\)/);
 });
+
+test("D takes you right, on the ground, in the air and on a rail: the rider hands the board your steer turned round", () => {
+  // (the board's own is + to the left, the way its yaw turns: right of where you go is (−fz, fx))
+  const park = buildPark(PARKS.land), [x, z, ry] = spotOf(park, "plaza");
+  const right = (steer) => {
+    const b = createBoard(park, { rand: seeded(7) }), S = b.state;
+    b.place(x, z, ry), (S.sp = 5);
+    b.step(1 / 60, NONE);
+    const at = [S.x, S.z], f = [S.vx / 5, S.vz / 5], yaw = S.yaw;
+    for (let i = 0; i < 30; i++) b.step(1 / 60, { ...NONE, steer });
+    return [(S.x - at[0]) * -f[1] + (S.z - at[1]) * f[0], S.yaw - yaw];
+  };
+  const [d, turned] = right(-1), [a] = right(1);
+  assert.ok(d > 0.3 && turned < -0.3 && a < -0.3, `${d.toFixed(2)} m right, ${turned.toFixed(2)} rad`);
+  const rider = readFileSync(new URL("../../public/js/meta/skate/rider.js", import.meta.url), "utf8");
+  assert.match(rider, /const steer = B \? .*input\.move\.x \+ B\.steer.* : input\.move\.x/), assert.match(rider, /\n\s*steer: -steer,/);
+});

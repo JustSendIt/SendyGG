@@ -63,9 +63,12 @@ export const LAYOUTS = {
   drive: { ...FACE, RT: "+", RG: 5, LT: "-", LG: 4, rs: "turn", lean: true, say: { RT: "Go", LT: "Slow down", RG: "Nitro", LG: "The other prompt", A: "Hop", B: "Grab (in the air)", X: "Get off", LS: "Steer" } },
   // (a car's item is a key of its own, with no pad button: B presses it)
   car: { ...FACE, B: "KeyQ", RT: "+", RG: 5, LT: "-", LG: 4, rs: "turn", lean: true, say: { RT: "Go", LT: "Brake, then reverse", RG: "Nitro", LG: "Race, or a pit stop", A: "Handbrake", B: "Use your item", X: "Get out", LS: "Steer" } },
-  board: { ...FACE, RT: "+", RG: 5, LT: "-", LG: 4, rs: "turn", lean: true, say: { RT: "Push; twice quickly for the rocket", LT: "Slow down", RG: "Grind a rail or a ledge", LG: "Manual", A: "Crouch, let go to ollie", B: "Flip trick", Y: "Grab (in the air)", X: "Step off, or back on", LS: "Turn, spin, pick the trick" } },
-  slope: { ...FACE, RT: "+", RG: 5, LT: "-", LG: 4, rs: "turn", lean: true, say: { RT: "Push off", LT: "Slow down", RG: "Nitro", A: "Hop, or send it off a lip", B: "Grab (in the air)", X: "Get on a lift", LS: "Carve" } },
-  swell: { ...FACE, RT: "+", RG: 5, LT: "-", LG: 4, rs: "turn", lean: true, say: { RT: "Paddle, then pump", LT: "Stall, or duck under", RG: "Nitro", LG: "Trail a hand on the wave", A: "Stand up, then launch", X: "Use", LS: "Carve" } },
+  board: { ...FACE, RT: "+", RG: 5, LT: "-", LG: 4, rs: "turn", lean: true, say: { RT: "Push; twice quickly for the rocket", LT: "Slow down", RG: "Grind a rail or a ledge", LG: "Manual", A: "Crouch, let go to ollie", B: "Flip trick", Y: "Grab (in the air)", X: "Step off, or back on", LS: "Turn, spin, pick the trick" },
+    byBody: { body: "Lean to turn. Crouch, then spring up: an ollie. Sweep an arm back: a push", LS: "Turn, spin, pick the trick" } },
+  slope: { ...FACE, RT: "+", RG: 5, LT: "-", LG: 4, rs: "turn", lean: true, say: { RT: "Push off", LT: "Slow down", RG: "Nitro", A: "Hop, or send it off a lip", B: "Grab (in the air)", X: "Get on a lift", LS: "Carve" },
+    byBody: { body: "Lean to carve, back to brake. Crouch to tuck, spring up to hop. Push with your poles", LS: "Carve, if you'd rather" } },
+  swell: { ...FACE, RT: "+", RG: 5, LT: "-", LG: 4, rs: "turn", lean: true, say: { RT: "Paddle, then pump", LT: "Stall, or duck under", RG: "Nitro", LG: "Trail a hand on the wave", A: "Stand up, then launch", X: "Use", LS: "Carve" },
+    byBody: { body: "Paddle with your arms, spring up to stand. Then lean to carve, bob to pump", LS: "Carve, if you'd rather" } },
   climb: { ...FACE, RT: 0, RG: null, LT: 4, LG: null, rs: "turn", arms: "pull", say: { grips: "Hold and pull: climb hand over hand", RT: "Leap", A: "Leap", LT: "Feet", B: "Let go", X: "Let go, or chalk up", Y: "Rest" } },
   // (/climbing, where the wall asks for less: climb and leap)
   wall: { A: 0, B: null, X: null, Y: null, L3: null, R3: null, RT: 0, RG: null, LT: 0, LG: null, rs: "turn", arms: "pull", say: { grips: "Hold and pull: climb hand over hand", RT: "Leap", LT: "Leap", A: "Leap", LS: "Climb, if you'd rather" },
@@ -82,8 +85,10 @@ export const LAYOUTS = {
   race: { ...FACE, RT: 7, RG: 5, LT: 6, LG: 0, rs: "turn", lean: true, say: { RT: "Gas", LT: "Brake", RG: "Nitro", LG: "Handbrake", A: "Handbrake", B: "Back on the road", LS: "Steer" },
     // (in the seat your grips hold the wheel: nitro's under your other thumb)
     handPads: { RG: null, LG: null, X: 5 }, byHand: { arm: "Squeeze the wheel, turn it", RT: "Gas", LT: "Brake", X: "Nitro", A: "Handbrake", B: "Back on the road", LS: "Steer, if you'd rather" } },
-  snow: { ...FACE, RT: 7, RG: 2, LT: 6, LG: 2, rs: "turn", lean: true, say: { RT: "Tuck", LT: "Brake", A: "Jump", RG: "Grab (in the air)", LG: "Grab (in the air)", B: "Back on the course", LS: "Carve" } },
-  wave: { ...FACE, RT: 7, RG: 5, LT: 6, LG: 5, rs: "turn", lean: true, say: { RT: "Paddle, then pump", LT: "Stall", A: "Stand up, and launch", RG: "Grab the rail", LG: "Grab the rail", B: "Let this wave go", LS: "Carve" } },
+  snow: { ...FACE, RT: 7, RG: 2, LT: 6, LG: 2, rs: "turn", lean: true, say: { RT: "Tuck", LT: "Brake", A: "Jump", RG: "Grab (in the air)", LG: "Grab (in the air)", B: "Back on the course", LS: "Carve" },
+    byBody: { body: "Lean to carve, back to brake. Crouch to tuck, spring up to jump. Push with your poles", LS: "Carve, if you'd rather" } },
+  wave: { ...FACE, RT: 7, RG: 5, LT: 6, LG: 5, rs: "turn", lean: true, say: { RT: "Paddle, then pump", LT: "Stall", A: "Stand up, and launch", RG: "Grab the rail", LG: "Grab the rail", B: "Let this wave go", LS: "Carve" },
+    byBody: { body: "Spring up to stand and to launch. Lean to carve, bob to pump, lean back to stall", LS: "Carve, if you'd rather" } },
   menu: { A: null, B: null, X: null, Y: null, L3: null, R3: null, RT: null, RG: null, LT: null, LG: null, rs: "turn", up: true, say: { RT: "Press what you point at", B: "Back", LS: "Scroll" } },
 };
 // (byHand: what a sport your own arms play is told as, from your own eyes: sports/hands.js)
@@ -103,10 +108,11 @@ LAYOUTS.realm = { ...LAYOUTS.land, Y: null, say: less(LAYOUTS.land.say, "Y") };
 const made = new Map();
 /**
  * A layout as you have it: with your left hand as the main one, "left" and "right" stay on the hands of that side (sides);
- * with your arms off, the stick climbs and nothing asks you to swing; a sport your arms play says so, from your own eyes.
+ * with your arms off, the stick climbs and nothing asks you to swing; a sport your arms play says so, from your own eyes,
+ * and so does a board your body rides (body.js).
  */
-export function layoutOf(name, { hand = "right", arms = "on", view = null } = {}) {
-  const L = LAYOUTS[name], swap = hand === "left" && L?.sides, still = arms === "off" && L?.arms, own = arms === "on" && view === "eyes" && L?.byHand;
+export function layoutOf(name, { hand = "right", arms = "on", view = null, lean = "boards" } = {}) {
+  const L = LAYOUTS[name], swap = hand === "left" && L?.sides, still = arms === "off" && L?.arms, own = arms === "on" && view === "eyes" && (L?.byHand || (lean !== "off" && L?.byBody));
   if (!swap && !still && !own) return L;
   const key = `${name}|${swap}|${still}|${Boolean(own)}`;
   if (made.has(key)) return made.get(key);
@@ -114,7 +120,7 @@ export function layoutOf(name, { hand = "right", arms = "on", view = null } = {}
   if (swap) to = { ...to, RG: L.LG, LG: L.RG, say: { ...L.say, RG: L.say.LG, LG: L.say.RG } };
   if (still === "pull") to = { ...to, arms: null, say: { LS: "Climb", ...less(less(L.say, "grips"), "LS") } };
   else if (still) to = { ...to, arms: null, say: Object.fromEntries(Object.entries(to.say).map(([k, v]) => [k, v.replace(/ \(or swing your arm\)$/, "")])) };
-  if (own) to = { ...to, ...L.handPads, say: L.byHand };
+  if (own) to = { ...to, ...L.handPads, say: L.byHand ?? { ...less(L.byBody, "LS"), ...L.say, LS: L.byBody.LS } };
   made.set(key, to);
   return to;
 }

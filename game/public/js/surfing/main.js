@@ -12,6 +12,7 @@
 //   Q let the wave go; a pad (the stick, A jump, X or RB grab, B let it go); on a phone the left thumb is the stick,
 //   wherever it lands, the right has JUMP and GRAB.
 import { SEE, keyed } from "../vr/see.js";
+import { VP } from "../vr/prefs.js";
 import { hide, mark } from "../onpage.js";
 import * as THREE from "three";
 import { BOARD_KINDS, FORMATS, FORMAT_IDS, HEATS, LEVEL_NAMES, SPOTS, SPOT_IDS, cleanBoard, spotOf } from "./spots.js";
@@ -345,10 +346,17 @@ function leadCall(was, v) {
   if (b.id === S.seat) callOut("You take the lead!", { tone: "good" });
   else if (a?.id === S.seat) callOut(`${b.name} takes the lead`, { tone: "bad" });
 }
+/** In VR, where your body rides it (vr/body.js). */
+const bodied = () => Boolean(SEE.on) && VP.arms === "on" && VP.view === "eyes" && VP.lean !== "off";
 /** Who's in the water, as the count runs (engine/broadcast.js: any key or tap skips it), and the controls the first time. */
 function lineUp(v) {
   const s = spotOf(v.spot), F = FORMATS[v.format] ?? FORMATS.heat;
   showLineUp({ emoji: s.emoji, title: s.name, sub: `${F.name} · ${v.secs / 60} minutes · ${v.surfers.length} in the water`, sides: [{ name: "In the water", color: "#c6f000", wrap: true, players: v.surfers.slice(0, 8).map((r) => ({ name: r.name, you: r.id === S.seat, human: !r.npc })), more: 0 }] }, { ms: 3000 });
+  if (bodied()) return void firstTime("surfing.own", {
+    named: true, title: "🏄 Surf with your body",
+    rows: [["Spring up", "Out of a crouch as the wave lifts you, and again off the lip"], ["Lean", "Turn the board"], ["Bob", "Up and down: pump for speed"], ["Lean back", "Slow down for the tube"], ["A low hand", "In the air, squeeze it down by your feet: a grab"]],
+    note: `${F.blurb} Drop down, turn hard at the bottom, and take the speed up to the lip.`,
+  });
   firstTime(coarse && !SEE.on ? "surfing.touch" : "surfing.keys", {
     title: "🏄 How to surf",
     rows: coarse && !SEE.on
@@ -505,6 +513,14 @@ function readInput(dt) {
     jump ||= b(0);
     grab ||= b(2) || b(5);
     skip ||= b(1);
+  }
+  const B = SEE.body, r = me?.rd.state;
+  if (B && r) {
+    // (in VR, vr/body.js: up out of a crouch stands you up, and throws you off the lip; you lean to carve, bob to pump, lean back to stall)
+    x += B.steer;
+    if (r.phase === "ride") y += B.fore < -0.3 ? B.fore : B.bob;
+    jump ||= B.risen();
+    grab ||= B.reach !== 0;
   }
   inp.steer = clamp(x, -1, 1);
   inp.push = clamp(y, -1, 1);
@@ -828,7 +844,7 @@ function ringOf(s) {
   const left = RIDE.popAt - s.T, k = clamp(1 + left * 1.5, 0.55, 2.6), now = Math.abs(left) < 0.24;
   el.ring.firstChild.style.setProperty("--k", k.toFixed(3));
   el.ring.classList.toggle("now", now);
-  const text = now ? "NOW!" : left > 0 ? (coarse && !SEE.on ? "JUMP" : keyed("Space").toUpperCase()) : "UP!";
+  const text = now ? "NOW!" : left > 0 ? (coarse && !SEE.on ? "JUMP" : bodied() ? "GET LOW" : keyed("Space").toUpperCase()) : "UP!";
   if (el.ring.lastChild.textContent !== text) el.ring.lastChild.textContent = text;
 }
 function card(...kids) {

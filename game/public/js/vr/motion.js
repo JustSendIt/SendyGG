@@ -13,6 +13,7 @@ export function createMotion(side) {
   const h = {
     side, on: false, bare: false, ui: false, trigger: 0, grip: 0, squeeze: false, // squeeze: a finger closed round something
     p: new THREE.Vector3(), q: new THREE.Quaternion(), v: new THREE.Vector3(), w: new THREE.Vector3(), // the grip in the world: place, turn, m/s, rad/s
+    to: new THREE.Vector3(0, 0, -1), // the way it points (a controller's own ray), in the world
     d: new THREE.Vector3(), // m your arm alone took it since the last picture, to the hair (nothing's smoothed)
     at: null, // where a page has it drawn (a point of the world's: the hold it has), or null: where your hand is
     /** How fast it was really going as it let go (m/s, the world's): a hand opens a moment after its throw is at its best. */
@@ -52,6 +53,7 @@ export function createMotion(side) {
       now.p.copy(from.p), now.q.copy(from.q), (now.set = true);
       rig.setFromRotationMatrix(room.matrixWorld);
       h.p.copy(from.p).applyMatrix4(room.matrixWorld), h.q.copy(rig).multiply(from.q);
+      if (from.aim) h.to.copy(from.aim.d).applyQuaternion(rig);
       h.v.copy(vel).applyQuaternion(rig), h.w.copy(turn).applyQuaternion(rig), h.d.applyQuaternion(rig);
       (h.ui = Boolean(from.ui)), (h.bare = Boolean(from.hand)), (h.trigger = from.trigger), (h.grip = from.squeeze ?? from.grip);
       const held = Math.max(h.trigger, h.grip);

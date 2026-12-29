@@ -183,7 +183,7 @@ export function createMotos({ meta, M, R, groundAt, ui = null, stopSki = () => {
     m.jetSeat = MOTO_SEAT;
     m.jetStand = 1;
     m.jetPitch = h.pitch + h.flip;
-    m.jetRoll = h.roll + (h.air ? h.twist : 0);
+    m.jetRoll = h.bank + (h.air ? h.twist : 0);
     m.jetYaw = 0;
     m.jetPose = (k.grabK ?? 0) > 0.02 ? "superman" : null; // (a grab: off the seat, hanging on to it)
     m.jetPoseK = k.grabK ?? 0;
@@ -258,14 +258,14 @@ export function createMotos({ meta, M, R, groundAt, ui = null, stopSki = () => {
           // where it's parked
           at = h.y;
           if (h.air || Math.hypot(h.vx, h.vz) > 0.05) stepBike(h, Math.min(dt, 0.05), { thr: 0, steer: 0 }, env), meta.bumps?.hit({ kind: "moto", h });
-          else (h.y = h.gy = env.heightAt(h.x, h.z)), (h.vx = h.vz = h.vy = 0), (h.air = false), (h.roll = 0), (h.pitch = 0);
+          else (h.y = h.gy = env.heightAt(h.x, h.z)), (h.vx = h.vz = h.vy = 0), (h.air = false), (h.roll = h.bank = 0), (h.pitch = 0);
           const away = (h.x - k.m.x) ** 2 + (h.z - k.m.z) ** 2 > 4, far = (pos.x - h.x) ** 2 + (pos.z - h.z) ** 2 > 100 * 100;
           k.alone = away ? k.alone + dt : 0;
-          if ((k.alone > MOTOS.home && far) || h.y < waterY - 1) Object.assign(h, { x: k.m.x, z: k.m.z, yaw: k.m.yaw, y: k.m.y, vx: 0, vy: 0, vz: 0, pitch: 0, roll: 0, lean: 0, air: false }), (k.alone = 0);
+          if ((k.alone > MOTOS.home && far) || h.y < waterY - 1) Object.assign(h, { x: k.m.x, z: k.m.z, yaw: k.m.yaw, y: k.m.y, vx: 0, vy: 0, vz: 0, pitch: 0, roll: 0, bank: 0, lean: 0, air: false }), (k.alone = 0);
         }
         const parked = k !== ride && !h.air && Math.hypot(h.vx, h.vz) < 0.05;
         k.root.position.set(h.x, h.y, h.z);
-        k.root.rotation.set(-(h.pitch + h.flip), h.yaw, parked ? MOTOS.stand : h.roll + (h.air ? h.twist : 0)); // (parked: leant on its stand)
+        k.root.rotation.set(-(h.pitch + h.flip), h.yaw, parked ? MOTOS.stand : h.bank + (h.air ? h.twist : 0)); // (parked: leant on its stand)
         const ud = k.root.userData;
         if (ud.stand) ud.stand.visible = parked;
         if (ud.front) ud.front.rotation.y = h.bars * 1.3;

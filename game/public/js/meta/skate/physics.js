@@ -73,8 +73,8 @@ export const RIDES = {
   scooter: { ...PHYS, push: 2.8, run: 3.6, pushMax: 7.4, runMax: 9.6, kick: 1.9, crr: 0.011, turn: 3.1, carveMax: 3.6, popMin: 2.9, popMax: 5.1, crouchT: 0.28, spinMax: 9.6, spinAcc: 32, bodyFlip: 6.0 },
 };
 
-/** One frame's input (the page's controls, or a test's). */
-export const INPUT = { steer: 0, push: 0, run: false, jumpHeld: false, dirX: 0, dirY: 0, flip: false, grab: false, grind: false, grindTap: false, manual: false, kick: false, nitro: false };
+/** One frame's input (the page's controls, or a test's). steer: + is to the left, the way yaw turns. */
+export const INPUT = { steer: 0, push: 0, run: false, jumpHeld: false, eased: false, dirX: 0, dirY: 0, flip: false, grab: false, grind: false, grindTap: false, manual: false, kick: false, nitro: false };
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]); return l > 1e-9 ? [v[0] / l, v[1] / l, v[2] / l] : null; };
@@ -632,7 +632,8 @@ export function createBoard(park, { rand = Math.random, phys = PHYS } = {}) {
     S.wantGrind = inp.grind || inp.grindTap ? 0.28 : Math.max(0, S.wantGrind - dt);
     if (inp.manual && S.phase === "air") S.wantManual = 0.6;
     else S.wantManual = Math.max(0, S.wantManual - dt);
-    const jumpUp = S.jumpWas && !inp.jumpHeld;
+    const jumpUp = S.jumpWas && !inp.jumpHeld && !inp.eased;
+    if (inp.eased) S.crouch = 0; // (up out of a crouch gently: no pop)
     S.jumpWas = inp.jumpHeld;
     for (let i = 0; i < n; i++) {
       S.t += h;

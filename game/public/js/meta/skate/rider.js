@@ -24,6 +24,7 @@ import { createSkateSound } from "./sound.js";
 import { GRAB_POSE, holdOn, RIDE_LEAN, rideModel, rideName, RIDE_INFO, SPIN_OF, standOn, turnParts } from "./rides.js";
 import { skateCode } from "./anim.js";
 import { burn, nitroStep, NITRO } from "../rocket.js";
+import { SEE } from "../../vr/see.js";
 
 const NAME_OF = (id) => (FLIPS[id] ?? GRABS[id] ?? GRINDS[id] ?? MANUALS[id] ?? SPECIALS[id])?.name ?? id;
 const typing = (t) => Boolean(t?.closest?.("input, textarea, select, [contenteditable]"));
@@ -155,6 +156,7 @@ export function createRider({ meta, hud = null, park, look = loadLook(), onBanke
 
   // --- the trick keys: J/C flip, K grab, I grind, O manual (and the pad's B, Y, RB, LB; the touch buttons) ----------
   const held = { grab: false, grind: false };
+  let down = false; // (you crouch on it, in VR)
   const edge = { flip: false, grind: false, manual: false };
   const touchHeld = { grab: false, grind: false };
   const blocked = () => Menu.isOpen?.() || controls.held;
@@ -370,28 +372,35 @@ export function createRider({ meta, hud = null, park, look = loadLook(), onBanke
     // Shift: a kick-push, one foot down and back, a shove every KICK_EVERY while it's held
     kickT = Math.max(0, kickT - dt);
     const S0 = board.state;
-    const kick = Boolean(input.runNow) && kickT <= 0 && S0.phase === "ride" && S0.crouch === 0 && !S0.manual;
+    // (in VR, vr/body.js: you lean to turn, a crouch loads the ollie, up out of it fast pops it and up slowly doesn't; an arm
+    // swept back is your foot's shove, and a hand by your feet in the air has hold of the board)
+    const B = SEE.body, sprung = Boolean(B?.risen(0.45)), was = down;
+    down = Boolean(B) && !sprung && B.low > (was ? 0.15 : 0.35);
+    const steer = B ? Math.max(-1, Math.min(1, input.move.x + B.steer)) : input.move.x, hold = Boolean(B?.reach) && S0.phase === "air";
+    if (hold) edge.manual = false;
+    const kick = (Boolean(input.runNow) || Boolean(B?.shoved())) && kickT <= 0 && S0.phase === "ride" && S0.crouch === 0 && !S0.manual;
     if (kick) kickT = KICK_EVERY;
     // W W: the rocket
     burning = nitroStep(player.state, input, dt, meta.bus, player.pos);
     const inp = {
       kick,
       nitro: burning,
-      steer: input.move.x,
+      steer: -steer, // (yours is + to the right; the board's turns, spins and balance count the way its yaw does)
       push: input.move.y,
       run: false,
-      jumpHeld: Boolean(input.jumpHeld),
+      jumpHeld: Boolean(input.jumpHeld) || down,
+      eased: was && !down && !sprung,
       dirX: input.move.x,
       dirY: input.move.y,
       flip: edge.flip,
-      grab: held.grab || pad.y || touchHeld.grab,
-      grind: held.grind || pad.rb || touchHeld.grind,
+      grab: held.grab || pad.y || touchHeld.grab || hold,
+      grind: held.grind || (pad.rb && !hold) || touchHeld.grind,
       grindTap: edge.grind,
       manual: edge.manual,
     };
     edge.flip = edge.grind = edge.manual = false;
     input.jump = false;
-    lastSteer = input.move.x;
+    lastSteer = steer;
     const evs = board.step(Math.min(dt, 0.05), inp);
     lastStep = evs;
     for (const e of evs) said(e);

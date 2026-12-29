@@ -17,6 +17,9 @@
 /* a biathlon's sights: five targets a unit apart (--u), black till they fall; the sight rides the aim and the sway */
 .sk-range { --u: min(64px, 15vw); position: absolute; left: 50%; top: 30%; transform: translateX(-50%); display: grid; gap: 6px; justify-items: center; padding: 10px 14px 12px; border-radius: 16px; border: 2px solid var(--lime); pointer-events: none; }
 .sk-range[hidden] { display: none; }
+/* (in VR, with the rifle in your hands, the plates stand in the world: only the words, above them) */
+.sk-range[data-own="1"] { top: max(64px, 9vh); }
+.sk-range[data-own="1"] .sk-range-view { display: none; }
 .sk-range-head { font-family: var(--font-disp, "Luckiest Guy", system-ui, sans-serif); font-size: max(var(--text-floor), 1.15rem); color: var(--lime); letter-spacing: 0.02em; }
 .sk-range-view { position: relative; width: calc(var(--u) * 6); height: calc(var(--u) * 2.2); border-radius: 12px; background: #f4f6f0; overflow: hidden; }
 .sk-target { position: absolute; left: calc(50% + var(--k) * var(--u)); top: 50%; width: calc(var(--u) * var(--r) * 2); height: calc(var(--u) * var(--r) * 2); margin: calc(var(--u) * var(--r) * -1) 0 0 calc(var(--u) * var(--r) * -1); border-radius: 50%; background: #0c0e09; box-shadow: 0 0 0 3px #f4f6f0, 0 0 0 5px #0c0e09; }

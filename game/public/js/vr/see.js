@@ -15,6 +15,7 @@ export const SEE = {
   who: -1, // which player of a match those eyes are
   gun: null, // the hand that aims, in the world: { p, q, o, d } (its grip, and its ray)
   arms: false, // your arms play (Settings: Use your arms, from your own eyes)
+  body: null, // what your body does on what you ride: { steer, fore, low, bob, push, rush, reach, sprung(), risen(), shoved(), skis() } (vr/body.js), or null: buttons and sticks only
   held: null, // the gun drawn in it (meta/royale/guns3d.js)
   grips: null, // (dt, main, off, head, gun) → 2: the other hand has hold of it, so its squeeze is no button, nor is its wrist; 1: it's right at it; 0. Your hands (vr/motion.js) on that gun, before the buttons are read; it may turn gun (steadied by both): royale/handplay.js
   // what a screen shows at its edges when something happens to you: here it's at the rim of your view, and on the mark of your

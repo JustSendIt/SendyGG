@@ -105,7 +105,7 @@ export function createMotor({ K, kind = K.motor }) {
   let held = 0;
   const sync = () => {
     const u = (sled ? sledSpeeds(h) : bikeSpeeds(h)).u;
-    Object.assign(s, { x: h.x, y: h.y, z: h.z, vx: h.vx, vy: h.vy, vz: h.vz, heading: h.yaw, v: u, onSnow: !h.air, air: h.air ? h.airT : 0, pitch: h.pitch, roll: h.roll, flip: h.air ? h.flip : 0, twist: h.air ? h.twist : 0, spin: h.air ? h.spin : 0, bars: sled ? h.bars : clamp((h.bars ?? 0) / SNOWBIKE.bars, -1, 1), grabbing: Boolean(h.grabbing) });
+    Object.assign(s, { x: h.x, y: h.y, z: h.z, vx: h.vx, vy: h.vy, vz: h.vz, heading: h.yaw, v: u, onSnow: !h.air, air: h.air ? h.airT : 0, pitch: h.pitch, roll: sled ? h.roll : h.bank, flip: h.air ? h.flip : 0, twist: h.air ? h.twist : 0, spin: h.air ? h.spin : 0, bars: sled ? h.bars : clamp((h.bars ?? 0) / SNOWBIKE.bars, -1, 1), grabbing: Boolean(h.grabbing) });
   };
   const ride = {
     s, h, kind,
@@ -113,7 +113,7 @@ export function createMotor({ K, kind = K.motor }) {
       return h.yaw;
     },
     place(x, y, z, heading = 0) {
-      Object.assign(h, { x, y: K.heightAt(x, z), z, yaw: heading, vx: 0, vy: 0, vz: 0, r: 0, bars: 0, lean: 0, pitch: 0, roll: 0, pv: 0, rv: 0, air: false, airT: 0, crashed: false, rider: true, gy: K.heightAt(x, z), flip: 0, twist: 0, spin: 0, flipV: 0, twistV: 0, spinV: 0, grabbing: false });
+      Object.assign(h, { x, y: K.heightAt(x, z), z, yaw: heading, vx: 0, vy: 0, vz: 0, r: 0, bars: 0, lean: 0, pitch: 0, roll: 0, pv: 0, rv: 0, bank: 0, bv: 0, air: false, airT: 0, crashed: false, rider: true, gy: K.heightAt(x, z), flip: 0, twist: 0, spin: 0, flipV: 0, twistV: 0, spinV: 0, grabbing: false });
       held = 0;
       s.crash = 0;
       sync();

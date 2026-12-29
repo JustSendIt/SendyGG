@@ -17,10 +17,10 @@ const PAGE_MODE = { golf: "golf", soccer: "soccer", bowling: "bowling", basketba
 export const rowsOf = (mode, page) => (mode ? resolve(mode) : PAGE_MODE[page] ? resolve(PAGE_MODE[page]) : (PAGE_KEYS[page] ?? []).flatMap(([inputs, does]) => inputs.map((input) => ({ input, does }))));
 
 /** The controls a layout names (map.js), as they're printed on them: for a right hand that aims, and for a left one. */
-const RIGHT = { RT: "Right trigger", RG: "Right grip", LT: "Left trigger", LG: "Left grip", A: "A", B: "B", X: "X", Y: "Y", L3: "Left stick pressed", R3: "Right stick pressed", LS: "Left stick", RS: "Right stick", grips: "Both grips", arm: "Your arms" };
-const LEFT = { RT: "Left trigger", RG: "Left grip", LT: "Right trigger", LG: "Right grip", A: "X", B: "Y", X: "A", Y: "B", L3: "Right stick pressed", R3: "Left stick pressed", LS: "Right stick", RS: "Left stick", grips: "Both grips", arm: "Your arms" };
+const RIGHT = { RT: "Right trigger", RG: "Right grip", LT: "Left trigger", LG: "Left grip", A: "A", B: "B", X: "X", Y: "Y", L3: "Left stick pressed", R3: "Right stick pressed", LS: "Left stick", RS: "Right stick", grips: "Both grips", arm: "Your arms", body: "Your body" };
+const LEFT = { RT: "Left trigger", RG: "Left grip", LT: "Right trigger", LG: "Right grip", A: "X", B: "Y", X: "A", Y: "B", L3: "Right stick pressed", R3: "Left stick pressed", LS: "Right stick", RS: "Left stick", grips: "Both grips", arm: "Your arms", body: "Your body" };
 /** Bare hands: a pinch, and the other hand pinched and drawn. Everything else is on the ☰'s card. */
-const BARE = { RT: "Pinch", LS: "Other hand: pinch and draw" };
+const BARE = { RT: "Pinch", LS: "Other hand: pinch and draw", body: "Your body" };
 export const namesFor = (hand = "right") => (hand === "bare" ? BARE : hand === "left" ? LEFT : RIGHT);
 const ORDER = ["RT", "RG", "LT", "LG", "A", "B", "X", "Y", "L3", "R3"];
 const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, Back: 8, Start: 9, L3: 10, R3: 11, RSpress: 11, Dleft: 14, Dright: 15 };

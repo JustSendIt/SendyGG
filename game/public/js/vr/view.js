@@ -85,6 +85,14 @@ export function createView() {
     get rush() {
       return Math.max(Math.min(1, Math.max(0, speed - 3.5) / 14), Math.min(1, spin / 4.5));
     },
+    /** The way what you ride goes, on the floor of your room: a unit { x, z }, or null when nothing carries you. */
+    ahead(out) {
+      const w = world(), st = w?.player.state, to = rideYaw ?? (w && kind ? wrap((st.yaw ?? w.player.yaw) + Math.PI) : null);
+      if (to == null) return null;
+      F.set(-Math.sin(to), 0, -Math.cos(to)).applyQuaternion(turned(Q).invert());
+      const d = Math.hypot(F.x, F.z) || 1;
+      return (out.x = F.x / d), (out.z = F.z / d), out;
+    },
     /** From here on, your head as it is now stands in the middle, looking ahead. */
     recenter() {
       base.set = false;

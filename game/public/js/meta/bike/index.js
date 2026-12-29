@@ -193,7 +193,7 @@ export function createBikes({ meta, M, R, groundAt, rockAt = () => false, ui = n
     m.jetSeat = BIKE_SEAT;
     m.jetStand = 1;
     m.jetPitch = h.pitch + h.flip;
-    m.jetRoll = h.roll + (h.air ? h.twist : 0);
+    m.jetRoll = h.bank + (h.air ? h.twist : 0);
     m.jetYaw = 0;
     m.jetPose = (k.grabK ?? 0) > 0.02 ? "superman" : null; // (a grab: off the seat, hanging on to it)
     m.jetPoseK = k.grabK ?? 0;
@@ -275,7 +275,7 @@ export function createBikes({ meta, M, R, groundAt, rockAt = () => false, ui = n
     if (ride || s.frozen || s.ride) return false;
     dress();
     prompt(own);
-    Object.assign(own.h, { x, z, yaw, y: groundAt(x, z), gy: groundAt(x, z), vx: Math.sin(yaw) * v, vz: Math.cos(yaw) * v, vy: 0, pitch: 0, roll: 0, lean: 0, r: 0, bars: 0 });
+    Object.assign(own.h, { x, z, yaw, y: groundAt(x, z), gy: groundAt(x, z), vx: Math.sin(yaw) * v, vz: Math.cos(yaw) * v, vy: 0, pitch: 0, roll: 0, bank: 0, lean: 0, r: 0, bars: 0 });
     climbOn(own, opts);
     return ride === own;
   }
@@ -312,13 +312,13 @@ export function createBikes({ meta, M, R, groundAt, rockAt = () => false, ui = n
           if (!k.own) {
             const away = (h.x - k.m.x) ** 2 + (h.z - k.m.z) ** 2 > 4, far = (pos.x - h.x) ** 2 + (pos.z - h.z) ** 2 > 80 * 80;
             k.alone = away ? k.alone + dt : 0;
-            if (k.alone > BIKES.home && far) Object.assign(h, { x: k.m.x, z: k.m.z, yaw: k.m.yaw, y: groundAt(k.m.x, k.m.z), pitch: 0, roll: 0, lean: 0 }), (k.alone = 0);
+            if (k.alone > BIKES.home && far) Object.assign(h, { x: k.m.x, z: k.m.z, yaw: k.m.yaw, y: groundAt(k.m.x, k.m.z), pitch: 0, roll: 0, bank: 0, lean: 0 }), (k.alone = 0);
           }
         }
         k.root.visible = true;
         const parked = k !== ride && !h.air && Math.hypot(h.vx, h.vz) < 0.05 && (k.own || (h.x - k.m.x) ** 2 + (h.z - k.m.z) ** 2 > 4);
         k.root.position.set(h.x, h.y, h.z);
-        k.root.rotation.set(-(h.pitch + h.flip), h.yaw, parked ? 1.35 : h.roll + (h.air ? h.twist : 0)); // (left lying where you stepped off)
+        k.root.rotation.set(-(h.pitch + h.flip), h.yaw, parked ? 1.35 : h.bank + (h.air ? h.twist : 0)); // (left lying where you stepped off)
         const ud = k.root.userData;
         if (ud.front) ud.front.rotation.y = h.bars * 1.4;
         if (ud.cranks) ud.cranks.rotation.x = h.crank;
@@ -367,7 +367,7 @@ export function createBikes({ meta, M, R, groundAt, rockAt = () => false, ui = n
       if (!k) return;
       carried = hook = null;
       if (k.own) k.used = false;
-      else Object.assign(k.h, { x: k.m.x, z: k.m.z, yaw: k.m.yaw, y: groundAt(k.m.x, k.m.z), vx: 0, vy: 0, vz: 0, pitch: 0, roll: 0, lean: 0 }), (k.alone = 0);
+      else Object.assign(k.h, { x: k.m.x, z: k.m.z, yaw: k.m.yaw, y: groundAt(k.m.x, k.m.z), vx: 0, vy: 0, vz: 0, pitch: 0, roll: 0, bank: 0, lean: 0 }), (k.alone = 0);
     },
     mount,
     /** You've come some other way than walking (your skis off where the snow ends: `why` is said as yours goes on). */
@@ -380,7 +380,7 @@ export function createBikes({ meta, M, R, groundAt, rockAt = () => false, ui = n
       if (!k) return false;
       carried = null;
       hook = null;
-      Object.assign(k.h, { x, z, yaw, y: groundAt(x, z), vx: Math.sin(yaw) * v, vz: Math.cos(yaw) * v, pitch: 0, roll: 0, lean: 0 });
+      Object.assign(k.h, { x, z, yaw, y: groundAt(x, z), vx: Math.sin(yaw) * v, vz: Math.cos(yaw) * v, pitch: 0, roll: 0, bank: 0, lean: 0 });
       climbOn(k);
       return true;
     },

@@ -31,7 +31,7 @@ import { EDGE, holdLine } from "../edge.js";
 import { BEACH } from "../terrain.js";
 import { BOARD_ANIM, cleanGear, crossAt, DECK, DECK_GATE, defaultGear, GONDOLA_ANIM, LIFT, mountainsOf, SKI_ANIM, SKY_PORT } from "./resort.js";
 import { gondolaHop, HOP, liftHop, rideLeft, rideTime } from "./hop.js";
-import { createRide, RAIL } from "./ride.js";
+import { createRide, RAIL, SKI } from "./ride.js";
 import { NITRO, nitroStep } from "../rocket.js";
 import { CABIN } from "./cabin.js";
 import { buildResort } from "./scene.js";
@@ -41,6 +41,7 @@ import { breath } from "../../engine/breath.js";
 import { ROCK } from "../peak/rock.js";
 import { busyWhile } from "../../engine/rejoin.js";
 import { WAIT, createWait } from "../wait.js";
+import { SEE } from "../../vr/see.js";
 
 const SIT = 0; // m: your feet's point over the chair's seat (sitting, the avatar drops its hips onto it: avatar.js hipY)
 const GUEST_KEY = "meta3d.skiGear";
@@ -343,6 +344,7 @@ export async function installSki({ meta, hud, layer, skyApi, up = () => {} }) {
     avatar.motion.skiNitro = S.fire < 0.02 ? 0 : S.fire;
     const inp = S.hold ? { steer: 0, fwd: 0, jump: false, grab: false } : { steer: input.move.x, fwd: input.move.y, jump: Boolean(input.jump), grab: Boolean(input.descendHeld || input.pound), rocket: S.boost };
     if (S.hold) (ride.s.vx = ride.s.vz = 0), (ride.s.vy = Math.min(0, ride.s.vy));
+    else SEE.body?.skis(inp, ride.s, SKI.pushMax); // (in VR: you lean, crouch, spring and pole)
     const from = [ride.s.x, ride.s.z];
     for (const e of ride.step(dt, inp)) onRideEvent(e);
     const s = ride.s;

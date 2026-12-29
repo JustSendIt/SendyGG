@@ -53,7 +53,7 @@ const TAU = Math.PI * 2;
 
 /** A bike at rest on the ground at (x, y, z), facing yaw (spec: its numbers, if it isn't a mountain bike). */
 export function createBike({ x = 0, y = 0, z = 0, yaw = 0, spec = null } = {}) {
-  const h = { x, y, z, vx: 0, vy: 0, vz: 0, yaw, r: 0, lean: 0, pitch: 0, roll: 0, pv: 0, rv: 0, air: false, airT: 0, spin: 0, flip: 0, twist: 0, spinV: 0, flipV: 0, twistV: 0, grab: 0, grabbing: false, clear: 0, rider: true, crashed: false, hopCool: 0, gy: y, crank: 0, pedal: 0, brake: 0, bars: 0, wheelie: 0 };
+  const h = { x, y, z, vx: 0, vy: 0, vz: 0, yaw, r: 0, lean: 0, pitch: 0, roll: 0, pv: 0, rv: 0, bank: 0, bv: 0, air: false, airT: 0, spin: 0, flip: 0, twist: 0, spinV: 0, flipV: 0, twistV: 0, grab: 0, grabbing: false, clear: 0, rider: true, crashed: false, hopCool: 0, gy: y, crank: 0, pedal: 0, brake: 0, bars: 0, wheelie: 0 };
   if (spec) h.B = spec;
   return h;
 }
@@ -125,6 +125,8 @@ function step(h, dt, inp, env, out) {
     h.pitch += h.pv * dt;
     h.rv += (-h.roll * 4 - h.rv * 3) * dt;
     h.roll += h.rv * dt;
+    h.bv += (-h.bank * 4 - h.bv * 3) * dt;
+    h.bank += h.bv * dt;
     h.y += h.vy * dt;
     across(h, dt, env, out);
     const g = env.heightAt(h.x, h.z);
@@ -223,6 +225,10 @@ function step(h, dt, inp, env, out) {
   h.pitch += h.pv * dt;
   h.rv += (pk * pk * (tilt.roll - h.lean - h.roll) - 2 * pz * pk * h.rv) * dt;
   h.roll += h.rv * dt;
+  // (roll is what a landing is judged by, as the trails were built with. What you see is its bank: over to the inside of a
+  // turn, a right one with its left side up, and as far from upright on a berm as on the flat)
+  h.bv += (pk * pk * (tilt.roll * (1 - Math.min(1, Math.abs(h.lean) / 0.6)) + h.lean - h.bank) - 2 * pz * pk * h.bv) * dt;
+  h.bank += h.bv * dt;
 }
 
 export function cap(h, B = BIKE) {
@@ -289,12 +295,12 @@ function land(h, g, env, out, B = BIKE) {
     h.crashed = h.rider;
     h.vx *= 0.3;
     h.vz *= 0.3;
-    Object.assign(h, { pitch: tilt.pitch, roll: tilt.roll, pv: 0, rv: 0 });
+    Object.assign(h, { pitch: tilt.pitch, roll: tilt.roll, pv: 0, rv: 0, bank: tilt.roll, bv: 0 });
     out.push({ type: h.rider ? "crash" : "land", why, hit: into, x: h.x, z: h.z });
     return;
   }
   if (res.sideways && Math.hypot(h.vx, h.vz) > 0.5) (h.yaw = wrap(Math.atan2(h.vx, h.vz))), (h.r = 0); // (swung into line with where it's going)
-  if (side > R.land.clean[1]) Object.assign(h, { roll: tilt.roll, rv: 0, lean: 0 }); // (and upright on the ground)
+  if (side > R.land.clean[1]) Object.assign(h, { roll: tilt.roll, rv: 0, lean: 0, bank: tilt.roll, bv: 0 }); // (and upright on the ground)
   const off = Math.min(1, Math.max(res.spinOff, side * 0.6) / (Math.PI / 2));
   const keep = res.clean ? 1 : res.sideways ? Math.max(0.35, 0.8 - 0.45 * off) : 0.75; // (a slide scrubs speed off)
   h.vx *= keep;

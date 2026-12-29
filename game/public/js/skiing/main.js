@@ -22,6 +22,7 @@
 //   in the air, R back on the course, C the camera; a pad (left stick, A jump, X grab, B back on the course); on a
 //   phone, ◀ ▶ and TUCK, BRAKE and JUMP buttons.
 import { SEE, keyed } from "../vr/see.js";
+import { VP } from "../vr/prefs.js";
 import * as THREE from "three";
 import { COURSES, COURSE_IDS, GROUPS, LEVELS, MOGUL_RULES, PARK_RULES, RULES, countTurn, courseCard, courseOf, featureAt, finishAt, judgeGates, onCourse, parkScore } from "./courses.js";
 import { SKIER_LEVELS, SKIER_LEVEL_IDS, createSkier, flank, jumpInput, nordicInput, parkInput, skateInput, skierInput, sledInput } from "./npc.js";
@@ -40,7 +41,7 @@ import { createCinema } from "../engine/cinema.js";
 import { createSkiSound } from "./sound.js";
 import { createWeight } from "./weight.js";
 import { DROP, createHeli, dropPlan } from "./heli.js";
-import { RAIL, createRide } from "../meta/ski/ride.js";
+import { RAIL, SKI, createRide } from "../meta/ski/ride.js";
 import { createGearRig } from "../meta/ski/gear.js";
 import { cleanGear, defaultGear } from "../meta/ski/resort.js";
 import { createAvatar } from "../meta/avatar.js";
@@ -602,7 +603,7 @@ function poseRider(o, st, dt, t) {
     }
     const k = Math.min(1, dt * 12);
     pitch = o.mp = (o.mp ?? 0) + ((o.gp ?? 0) * (air ? 0.5 : 1) + (air ? st.flip ?? 0 : 0) - (o.mp ?? 0)) * k;
-    roll = o.mr = (o.mr ?? 0) + ((air ? 0 : o.gr ?? 0) - (sled ? 0 : clamp((st.steer ?? 0) * Math.min(1, (st.v ?? 0) / 9) * 0.45, -0.5, 0.5)) - (o.mr ?? 0)) * k;
+    roll = o.mr = (o.mr ?? 0) + ((air ? 0 : o.gr ?? 0) + (sled ? 0 : clamp((st.steer ?? 0) * Math.min(1, (st.v ?? 0) / 9) * 0.45, -0.5, 0.5)) - (o.mr ?? 0)) * k;
   }
   // on the snow as it's drawn: its two skis and its track each on it
   let up = 0;
@@ -781,7 +782,8 @@ function startCard(v) {
   // (the park's card comes once for each way of scoring: rails and kickers, airs, the pipe, moguls, flips)
   const kind = !park || c.format === "features" ? "" : `.${c.flips ? "flips" : c.format}`, moguls = c?.format === "moguls";
   const turn = moguls ? "Turn in the bumps · spin in the air" : "Spin in the air · balance on a rail", lean = moguls ? "Tuck and brake · flip in the air" : "Flip in the air · press on a rail", pop = moguls ? "Pop off a lip" : "Pop off a lip, hop onto a rail";
-  const card = () => S.race?.n === v.n && S.race.phase !== "over" && (c?.curl ? firstTime(coarse && !SEE.on ? "skiing.curl.touch" : "skiing.curl.keys", {
+  const bodied = () => c && byArm() && ownCard(c, { moguls, turn, pop });
+  const card = () => S.race?.n === v.n && S.race.phase !== "over" && (bodied() ? firstTime(...bodied()) : c?.curl ? firstTime(coarse && !SEE.on ? "skiing.curl.touch" : "skiing.curl.keys", {
     title: "🥌 How to curl",
     rows: coarse && !SEE.on ? [["◀ ▶", "Set the broom: your line"], ["− +", "Lighter or heavier"], ["TURN", "Which way it curls"], ["THROW", "Let it go, then hold to sweep"]] : [["A D", "Set the broom: your line"], ["W S", "Heavier or lighter"], ["E", "Which way it curls"], ["Space", "Throw, then hold to sweep"], ["C", "Change the camera"]],
     note: "Two stones each, in turn. A stone curls about a meter the way it turns, so aim beside your mark. No throw is perfect: sweep a slow one home. Your best stone counts.",
@@ -815,6 +817,20 @@ function startCard(v) {
     note: "Ski between each gate's two flags. A missed gate adds 2 seconds.",
   }));
   setTimeout(card, Math.max(0, v.goAt - (v.count ?? 3000) - serverNow()));
+}
+/** …and in VR, where your body and your hands do it: [id, card], or null (the sticks and the buttons do). */
+function ownCard(c, { moguls, turn, pop }) {
+  const T = (id, title, rows, note) => [`skiing.own.${id}`, { named: true, title, rows, note }];
+  if (c.curl) return T("curl", "🥌 Curl by hand", [["Squeeze", "Take your stone by its stick"], ["Look", "Down the ice: there goes your line"], ["Twist", "Your wrist: which way it curls"], ["Push, let go", "Softly for a guard, hard for a hit"], ["Rub", "Your broom on the ice: further and straighter"]], "Two stones each, in turn. Rock yours first: the panel says how far that push goes. Your best stone counts.");
+  if (VP.lean === "off") return null;
+  const lean = ["Lean", "Steer"], back = ["Lean back", "Brake"], spring = ["Spring up", pop], crouch = ["Crouch", "Tuck: go faster"];
+  if (c.motor) return T(`motor.${c.motor}`, `${c.emoji} Ride by hand`, [["Both grips", "Take hold of the bars, and turn them"], [keyed("W"), "Gas"], [keyed("S"), "Brake before a turn"], ["Spring up", "Pop off a lip"]], `${c.track.laps} laps, everyone at once, turning left. Land a jump straight: the bars spin you in the air.`);
+  if (c.rink) return T("skate", "⛸️ Skate with your arms", [["Your arms", "Swing them to stride, harder to sprint"], ["Lean", "Turn: the blades hold only so tight a line"], ["Lean back", "Brake before a turn"]], `${c.rink.laps} laps, everyone at once, turning left. Watch the Legs bar.`);
+  if (c.sled) return T("sled", "🛷 Slide with your body", [["Your arms", "Sweep them back to run it off the block"], ["Lean", "Steer: a touch is enough"], ["Lean back", "Brake, if a wall has you too high"]], "The ice carries you round the bends: ride low and smooth, and stay off the lips.");
+  if (c.hill) return T("jump", "🦅 Jump with your body", [["Spring up", "Out of a crouch, at the end of the table"], ["Lean forward", "In the air: fly the V"], ["Sink down", "Just before the snow: a telemark"]], `One jump each, in turn. ${c.hill.perM} points a meter past the lime K line, and style for the landing.`);
+  if (isPark(c)) return T(`park${moguls ? ".moguls" : ""}`, moguls ? "🥊 Moguls with your body" : "🏂 The park with your body", [["Lean", turn], ...(moguls ? [crouch, back] : []), spring, ["A low hand", "In the air, squeeze it down by your feet: a grab"], [keyed("A D"), "Forward and back: a flip"]], "Let go before you land, and land it straight.");
+  if (c.nordic) return T(`nordic${c.ranges ? ".range" : ""}`, c.ranges ? "🎯 A biathlon by hand" : "💨 Nordic with your poles", [["Your poles", "Sweep them back to push, harder to sprint"], lean, ["Crouch", "Tuck on the way down"], back, ...(c.ranges ? [["At a range", "Point the rifle, pull the trigger. Both hands steady it"]] : [])], c.ranges ? `Five targets each time. A miss adds ${RANGE.missMs / 1000} seconds.` : "Watch the Legs bar: sprint the climbs and the finish, rest on the way down.");
+  return T("ski", "⛷️ Ski with your body", [["Lean", "Carve that way"], crouch, back, ["Spring up", "Jump"], ["Your poles", "Sweep them back to push off"]], "Ski between each gate's two flags. A missed gate adds 2 seconds.");
 }
 function startSkiing(r, resume) {
   if (!K || K.id !== S.race.course) return;
@@ -904,6 +920,7 @@ const keys = new Set();
 const HELD = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "KeyE"]);
 let jumpTap = false, padWas = [];
 /** Held on the keyboard, the screen's buttons or a pad: the push (a skater's sprint, a sweep), and the grab. */
+const rushing = () => (SEE.body?.rush ?? 0) > 0.4; // (in VR: your arms, swung as hard as they go)
 const pushing = () => keys.has("Space") || touch.has("jump") || Boolean(padWas[0]), grabbing = () => keys.has("KeyE") || touch.has("grab") || Boolean(padWas[2]);
 addEventListener("keydown", (e) => {
   if (e.target?.tagName === "INPUT" || e.target?.tagName === "SELECT") return;
@@ -980,6 +997,7 @@ function jumpFrame(step) {
   }
   return evs;
 }
+const HACK = { x: -0.34, z: 0.6 }; // (where a stone waits to be thrown)
 /**
  * Curling, each frame: your broom, your weight and your turn while the stone is yours; your sweeping while it slides;
  * the stones where the server has them (drawn between its last two words); the panel. Back: where the camera looks.
@@ -989,15 +1007,18 @@ function curlFrame(dt, sNow) {
   if (!G) return world.stones([]), world.broom(null), (curl.list = []), (curl.broomAt = null), curlUi(null), null;
   const mine = Boolean(me) && !me.preview && G.by === S.seat, tag = `${S.race.n}:${G.n}`, aiming = mine && G.phase === "aim" && curl.sent !== tag;
   if (aiming) {
-    const inp = me.inp, grab = grabbing();
-    curl.aim = clamp(curl.aim - inp.steer * 0.8 * dt, -SHEET.aim, SHEET.aim); // (right on the stick is right on the sheet: −x)
-    curl.v = clamp(curl.v + inp.fwd * 0.6 * dt, SHEET.v[0], SHEET.v[1]);
-    if (grab && !curl.grabWas) (curl.turn = -curl.turn), Chip.play("skrGate");
+    const inp = me.inp, grab = grabbing(), hand = own?.stone?.on || own?.stone?.thrown ? own.stone : null;
+    if (hand) (curl.aim = hand.aim), (curl.v = hand.v ?? curl.v), (curl.turn = hand.turn ?? curl.turn); // (in your own hand, in VR)
+    else {
+      curl.aim = clamp(curl.aim - inp.steer * 0.8 * dt, -SHEET.aim, SHEET.aim); // (right on the stick is right on the sheet: −x)
+      curl.v = clamp(curl.v + inp.fwd * 0.6 * dt, SHEET.v[0], SHEET.v[1]);
+      if (grab && !curl.grabWas && !byArm()) (curl.turn = -curl.turn), Chip.play("skrGate"); // (a hand that closes takes the stone)
+    }
     curl.grabWas = grab;
-    if (inp.jump) (curl.sent = tag), send({ op: "throw", aim: round2(curl.aim), v: Math.round(curl.v * 1000) / 1000, turn: curl.turn }), Chip.play("skrGate");
+    if (inp.jump || hand?.thrown) (curl.sent = tag), send({ op: "throw", aim: round2(curl.aim), v: Math.round(curl.v * 1000) / 1000, turn: curl.turn }), Chip.play("skrGate");
   }
   if (me) me.inp.jump = false;
-  const sweep = mine && G.phase === "slide" && pushing();
+  const sweep = mine && G.phase === "slide" && (pushing() || Boolean(own?.rubs));
   if (sweep !== curl.sweeping) (curl.sweeping = sweep), send({ op: "sweep", on: sweep });
   // the stones, a little behind the server's newest word so there are always two to draw between
   const at = sNow - 120, list = [], A = curl.prev, B = curl.now;
@@ -1017,8 +1038,10 @@ function curlFrame(dt, sNow) {
   }
   // (the stone in the thrower's hand: at the hack, then out to the hog line with them)
   // (by their right hand, so it shows from behind them; onto the middle line as they slide out)
-  const k = G.phase === "deliver" ? clamp((sNow - G.at) / (G.deliverMs || SHEET.deliverMs), 0, 1) : 0, hand = G.phase === "aim" || G.phase === "deliver" ? 0.6 + (SHEET.hog - 0.6) * k ** 1.6 : null;
-  if (hand != null && G.by != null) list.push({ k: 0, x: -0.34 * (1 - k), z: hand, color: stoneColor(G.by) });
+  // (in VR it's under your own hand, and goes from where you let go)
+  const at0 = mine && (own?.stone?.on || own?.stone?.thrown) ? (curl.from = { x: own.stone.x, z: own.stone.z, tag }) : curl.from?.tag === tag ? curl.from : HACK;
+  const k = G.phase === "deliver" ? clamp((sNow - G.at) / (G.deliverMs || SHEET.deliverMs), 0, 1) : 0, hand = G.phase === "aim" || G.phase === "deliver" ? at0.z + (SHEET.hog - at0.z) * k ** 1.6 : null;
+  if (hand != null && G.by != null) list.push({ k: 0, x: at0.x * (1 - k), z: hand, color: stoneColor(G.by) });
   (curl.list = list), (curl.live = live), (curl.broomAt = aiming ? curl.aim : null);
   world.stones(list);
   world.broom(aiming ? curl.aim : null);
@@ -1037,6 +1060,8 @@ function curlPose(o, id, st, dt, sNow) {
     if (G.phase === "aim") (x = 0.24), (z = z0 + 0.1), (tuck = 1), (walk = 9);
     else if (G.phase === "deliver") (x = 0.24), (z = z0 + 0.1 + (SHEET.hog - 1.5) * k ** 1.6), (tuck = 1), (walk = 40);
     // (beside their stone, never between it and the eye behind it; they stop short of the house's far side)
+    // (your own eyes, in VR, a step behind it, so it's before you and the ice ahead of it in your broom's reach)
+    else if (s && SEE.eyes && me?.o === o) (x = s.x + 0.65), (z = z0 + Math.min(s.z - 1.15, SHEET.tee + 0.6)), (sweep = G.phase === "slide" && curl.sweep), (walk = 14);
     else if (s) (x = s.x + 1.15), (z = z0 + Math.min(s.z + 0.1, SHEET.tee + 0.6)), (sweep = G.phase === "slide" && curl.sweep), (walk = 14);
     else (x = 1.15), (z = z0 + SHEET.hog - 1.3);
   } else {
@@ -1066,16 +1091,16 @@ function curlUi(G, mine = false, aiming = false, sNow = 0) {
       h("b.sk-range-head", {}, `🥌 Your stone · ${Math.max(0, Math.ceil((G.at + G.aimMs - sNow) / 1000))} s`),
       h("div.sk-curl-bar", { style: `--v:${bar.toFixed(3)};--tee:${tee.toFixed(3)}` }, h("i"), h("u")),
       h("small.sk-range-foot", {}, `Weight: ${word} · Turn: ${curl.turn > 0 ? "right ↻" : "left ↺"} · Broom ${Math.abs(curl.aim) < 0.05 ? "on the middle" : `${Math.abs(curl.aim).toFixed(1)} m ${curl.aim > 0 ? "left" : "right"}`}`),
-      ...(coarse && !SEE.on ? [] : [h("small.sk-range-foot", {}, `${keyed("A D")} broom · ${keyed("W S")} weight · ${keyed("E")} turn · ${keyed("Space")} throws`)]), // (a phone's pads say what they are)
+      ...(coarse && !SEE.on ? [] : [h("small.sk-range-foot", {}, byArm() ? "Squeeze to take it. Look: your line. Twist: its turn. Push, let go" : `${keyed("A D")} broom · ${keyed("W S")} weight · ${keyed("E")} turn · ${keyed("Space")} throws`)]), // (a phone's pads say what they are)
     );
-  } else if (state.startsWith("sweep")) el.range.replaceChildren(h("b.sk-range-head", {}, curl.sweeping ? "🧹 Sweeping!" : "🥌 Your stone"), h("small.sk-range-foot", {}, coarse && !SEE.on ? "Hold THROW to sweep: further and straighter" : `Hold ${keyed("Space")} to sweep: further and straighter`));
+  } else if (state.startsWith("sweep")) el.range.replaceChildren(h("b.sk-range-head", {}, curl.sweeping ? "🧹 Sweeping!" : "🥌 Your stone"), h("small.sk-range-foot", {}, coarse && !SEE.on ? "Hold THROW to sweep: further and straighter" : byArm() ? "Rub the ice with your broom: further and straighter" : `Hold ${keyed("Space")} to sweep: further and straighter`));
   else el.range.replaceChildren(h("small.sk-range-foot", {}, `🥌 ${who} to throw`));
 }
 /** One step on an ice oval: the stride, the sprint and the legs; the laps as this page counts them (the server's count stands). */
 function skateFrame(step, auto) {
   const s = me.ride.s, inp = me.inp, rink = K.rink;
   inp.jump = false;
-  const evs = me.ride.step(step, inp, me.legs, auto ? Boolean(inp.sprint) : pushing());
+  const evs = me.ride.step(step, inp, me.legs, auto ? Boolean(inp.sprint) : pushing() || rushing());
   if (!me.home) {
     const lap = lapOf(me.laps, rink), f = lapStep(me.laps, rink, s.x, s.z), now = lapOf(me.laps, rink);
     if (f >= 0) (me.home = true), !me.done && flash("🏁 Finish!", true);
@@ -1098,8 +1123,9 @@ function motorFrame(step, auto) {
   return evs;
 }
 function nordicFrame(step, auto) {
-  const s = me.ride.s, inp = me.inp, fire = inp.jump || (auto && inp.shot);
+  const s = me.ride.s, inp = me.inp, gun = own?.rifle?.on && !auto ? own.rifle : null, fire = inp.jump || (auto && inp.shot) || Boolean(gun?.fired);
   me.clock += step;
+  if (gun) gun.fired = false;
   inp.jump = false;
   const at = me.done ? null : rangeStep(K, me.shoot, s.z, Math.hypot(s.vx, s.vz), me.clock);
   if (at !== me.at) rangeUi((me.at = at));
@@ -1109,9 +1135,10 @@ function nordicFrame(step, auto) {
     if (!b.told && !b.done && r.z - s.z < 50 && r.z - s.z > 0) (b.told = 1), toast(`🎯 Range ${r.i + 1} ahead: slow down and stop on the mat`, 3200);
     else if (b.done && !b.shots && b.told === 1) (b.told = 2), toast(`Skied past the range: ${RANGE.shots} misses, +${(RANGE.shots * RANGE.missMs) / 1000} s`, 3200);
   }
-  let sprint = auto ? Boolean(inp.sprint) : pushing();
+  let sprint = auto ? Boolean(inp.sprint) : pushing() || rushing();
   if (at) {
-    if (!auto) {
+    if (gun) (me.aim[0] = gun.aim[0]), (me.aim[1] = gun.aim[1]); // (your own hands' aim, in VR)
+    else if (!auto) {
       me.aim[0] = clamp(me.aim[0] + inp.steer * RANGE.aim * step, -RANGE.reach[0], RANGE.reach[0]);
       me.aim[1] = clamp(me.aim[1] + inp.fwd * RANGE.aim * step, -RANGE.reach[1], RANGE.reach[1]);
     }
@@ -1147,17 +1174,19 @@ function rangeUi(b) {
   if (!b) return;
   me.aim[0] = me.aim[1] = 0;
   el.range.dataset.kind = b.kind;
+  el.range.dataset.own = armed() ? "1" : "0"; // (the plates stand in the world then: hands.js)
   el.range.style.setProperty("--r", RANGE.kinds[b.kind].r);
   el.range.replaceChildren(
     h("b.sk-range-head", {}, `🎯 Range ${b.i + 1} · ${RANGE.kinds[b.kind].name}`),
     h("div.sk-range-view", {}, ...Array.from({ length: RANGE.shots }, (_, k) => h(`i.sk-target${b.down & (1 << k) ? ".down" : ""}`, { style: `--k:${k - 2}` })), h("u.sk-sight")),
-    h("small.sk-range-foot", {}, `Shot ${Math.min(RANGE.shots, b.shots + 1)} of ${RANGE.shots} · ${coarse && !SEE.on ? "◀ ▶ TUCK BRAKE aim · FIRE shoots" : `${SEE.on ? keyed("A D") : "A D W S"} aim · ${keyed("Space")} fires`} · miss: +${RANGE.missMs / 1000} s`),
+    h("small.sk-range-foot", {}, `Shot ${Math.min(RANGE.shots, b.shots + 1)} of ${RANGE.shots} · ${coarse && !SEE.on ? "◀ ▶ TUCK BRAKE aim · FIRE shoots" : armed() ? "Trigger fires" : `${SEE.on ? keyed("A D") : "A D W S"} aim · ${keyed("Space")} fires`} · miss: +${RANGE.missMs / 1000} s`),
   );
 }
 /** Each frame at a range: the sights where the aim and the sway put them. */
 function rangeSights() {
   const b = me?.at, sight = b && el.range.querySelector(".sk-sight");
   if (!sight) return;
+  if (el.range.dataset.own !== (armed() ? "1" : "0")) rangeUi(b);
   const sw = swayAt(seedOf(S.race?.n ?? 0, S.seat ?? 0, b.i), b.kind, me.clock - b.at);
   sight.style.setProperty("--x", (me.aim[0] + sw[0]).toFixed(3));
   sight.style.setProperty("--y", (-(me.aim[1] + sw[1])).toFixed(3));
@@ -1188,7 +1217,22 @@ function readControls(inp) {
   inp.fwd = clamp(y, -1, 1);
   inp.jump = Boolean(jump);
   inp.grab = Boolean(grab);
+  if (SEE.body && me && !K.curl && !me.at) byBody(SEE.body, inp, me.ride.s);
   return inp;
+}
+/** In VR, what your body does on them (vr/body.js): each event's own way. */
+function byBody(B, inp, s) {
+  if (K.hill) {
+    // (the take-off's yours to spring; then lean out over your skis for the V, and sink into the telemark)
+    inp.jump = B.sprung() || inp.jump;
+    if (!s.onSnow && Math.abs(inp.fwd) < 0.3) inp.fwd = B.low > 0.45 ? -1 : B.fore > 0.3 ? 1 : inp.fwd;
+  } else if (K.motor) {
+    // (both hands on the bars: they steer; else you lean it)
+    const bars = own?.bars;
+    (inp.steer = clamp(inp.steer + (bars ?? B.steer), -1, 1)), (inp.jump = B.sprung() || inp.jump);
+    if (bars != null) inp.grab = false;
+  }
+  else B.skis(inp, s, SKI.pushMax, Boolean(K.nordic || K.rink || K.chute), !K.rink); // (on skates it's your arms alone that stride)
 }
 
 // --- the camera: behind you down the hill (C: closer, further back, your own eyes) ------------------------------------------
@@ -1199,13 +1243,28 @@ function setCam(m) {
   camMode = m;
   camSet = false;
 }
+// your own hands in VR (hands.js, fetched with the first picture there): what they're at now, and what they do
+let own = null, ownAt = 0;
+const byArm = () => Boolean(SEE.on) && VP.arms === "on" && VP.view === "eyes", armed = () => byArm() && Boolean(own?.step);
+function byHands(dt, main, off, head) {
+  if (!own) return (own = {}), void import("./hands.js").then((m) => (own = m.createSkiHands(scene))).catch(() => {});
+  if (!own.step) return;
+  ownAt = performance.now();
+  const G = S.race?.curl, s = me?.ride.s, b = me && !me.done ? me.at : null, z0 = K?.curl?.z0, y = K?.curl ? K.heightAt(0, z0) : 0, mine = Boolean(G && K?.curl && me && !me.preview && G.by === S.seat);
+  own.step(dt, main, off, head, {
+    stone: mine && G.phase === "aim" && curl.sent !== `${S.race.n}:${G.n}` ? { z0, y, aim: curl.aim } : null,
+    broom: mine && (G.phase === "deliver" || G.phase === "slide") ? { y } : null,
+    range: b ? { i: b.i, kind: b.kind, down: b.down, sway: swayAt(seedOf(S.race?.n ?? 0, S.seat ?? 0, b.i), b.kind, me.clock - b.at), you: { x: s.x, y: s.y, z: s.z, yaw: Math.atan2(K.cx(s.z + 1) - K.cx(s.z), 1), still: Math.hypot(s.vx, s.vz) < 0.3 } } : null,
+    bars: K?.motor && me && !me.done ? { yaw: camYaw, grips: me.o.machine?.userData.grips } : null,
+  });
+}
 // in VR (vr/see.js): your own eyes, your skis' way ahead
-SEE.page = { eyes: (on) => setCam(on ? 2 : 0), me: () => (me && camMode === 2 && camSet ? { x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw: camYaw + Math.PI, goes: true, hide: me.o.av.root } : null),
+SEE.page = { hands: byHands, twoHands: () => Boolean(own?.both), eyes: (on) => (setCam(on ? 2 : 0), on || own?.away?.()), me: () => (me && camMode === 2 && camSet ? { x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw: camYaw + Math.PI, goes: true, hide: me.o.av.root } : null),
   // (you see your own skis or board under you, and your poles are in your hands)
   get keep() {
     return me?.o.av.skiRig ?? null;
   },
-  gear: () => (me && !me.done && !K?.curl && !K?.chute && !K?.motor && !K?.rink && !K?.hill && myGear.ride !== "board" ? { key: `poles ${myGear.poles?.color}`, both: true, make: () => vrPole(myGear.poles?.color ?? "#c6f000") } : null),
+  gear: () => (me && !me.done && !me.at && !K?.curl && !K?.chute && !K?.motor && !K?.rink && !K?.hill && myGear.ride !== "board" ? { key: `poles ${myGear.poles?.color}`, both: true, make: () => vrPole(myGear.poles?.color ?? "#c6f000") } : null),
 };
 /** A ski pole, down from your hand. */
 function vrPole(color) {
@@ -1284,6 +1343,7 @@ function frame(now) {
   last = now;
   E.resize();
   if (!world || !K) return void E.render(dt);
+  if (own?.step && now - ownAt > 400) own.away(); // (no hands of yours here for a while)
   const sNow = serverNow();
   // the helicopter's drop before the count (heli.js): s seconds into it (0 while everyone waits aboard), or −1: none on
   // (window.sendSkiing.freeze = s holds it at s, for photos)

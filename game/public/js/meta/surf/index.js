@@ -32,6 +32,7 @@ import { createSpray, createWake } from "../../surfing/spray.js";
 import { noiseTexture } from "../../surfing/sky.js";
 import { pin, smooth } from "../../helpers.js";
 import { expose } from "../../testhooks.js";
+import { SEE } from "../../vr/see.js";
 
 export const SURF_ANIM = { ride: 86, paddle: 87, air: 88, barrel: 89, spin: 90, floater: 91, wipe: 92, nitro: 104 };
 BUMP.shapes.surf ??= { back: -0.95, front: 0.95, r: 0.3, mass: 95 }; // (a board and its rider: jet skis bounce off you)
@@ -267,8 +268,11 @@ export async function installSurf({ meta, hud, layer }) {
     // nitro (W W, ⚡, RB): the player's own gauge, the rocket on the board's tail (no timed runs in the surf: always on)
     ride.boost = phase0 !== "air" && phase0 !== "wipe" && phase0 !== "pop" ? nitroStep(s, input, dt, bus, p) : (input.nitro && bus.emit("nitroNotReady", { left: s.coolT }), (input.nitro = false), false);
     // (lying on it, S, the stick pulled back, ⤓ or B ducks under the wave; Space, ⤒ or A stands you up)
-    const evs = board.step(Math.min(dt, 0.05), tNow, { steer: input.move.x, push: input.move.y, sprint: input.runNow, jump: input.jump, duck: input.descendHeld || input.move.y < -0.5, boost: ride.boost, touch: reachHeld() });
-    ride.steer = input.move.x;
+    // (in VR, vr/body.js: your arms paddle, up out of a crouch stands you up; then lean to carve, bob to pump, lean back to stall)
+    const B = SEE.body, lies = phase0 === "paddle", steer = B ? pin(input.move.x + B.steer, -1, 1) : input.move.x;
+    const push = !B || input.move.y < -0.2 ? input.move.y : pin(lies ? Math.max(input.move.y, B.push) : input.move.y + (phase0 !== "ride" ? 0 : B.fore < -0.3 ? B.fore : B.bob), -1, 1);
+    const evs = board.step(Math.min(dt, 0.05), tNow, { steer, push, sprint: input.runNow || (lies && B?.push > 0.85), jump: input.jump || Boolean(B && (lies ? B.sprung() : B.risen())), duck: input.descendHeld || input.move.y < -0.5, boost: ride.boost, touch: reachHeld() || Boolean(B?.reach) });
+    ride.steer = steer;
     for (const e of evs) onEvent(e);
     const b = board.state;
     // the sand under you: step off onto the beach
