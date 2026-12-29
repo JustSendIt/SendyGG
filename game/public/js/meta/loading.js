@@ -136,21 +136,23 @@
   };
   /**
    * How quick the line is, in Mbit/s: the quickest of the page's own bigger files, from its first byte to its last. (Not
-   * all the files over all the time: hundreds of small ones wait for each other, and a line of 100 looks like one of 13.
-   * Nor the browser's own figure: Chrome's says 1.6 to every new visitor.) Null: no such file in yet, and none remembered
-   * (files kept from the last visit come from the disk and say nothing: then what the line did that time).
+   * all the files over all the time: hundreds of small ones wait for each other, and a line of 100 looks like one of 13.)
+   * None came over the line: what it did the last time. Never measured, and the game's bigger files are all here from
+   * another visit: the line is as good as free, so the browser's own figure will do (it stops at 10; to a new visitor
+   * Chrome says 1.6, whatever the line). Null: nothing to say yet.
    */
   function speed() {
-    let v = 0;
+    let v = 0, had = 0;
     for (const e of performance.getEntriesByType('resource')) {
-      const ms = e.responseEnd - e.responseStart;
-      if (e.transferSize > 100000 && e.responseStart && !e.name.includes(FILM)) v = Math.max(v, (e.transferSize * 8) / Math.max(1, ms) / 1000);
+      if (e.name.includes(FILM) || !e.responseStart) continue;
+      if (e.transferSize > 100000) v = Math.max(v, (e.transferSize * 8) / Math.max(1, e.responseEnd - e.responseStart) / 1000);
+      else if (!e.transferSize && e.encodedBodySize > 100000) had++;
     }
     try {
-      if (!v) return document.readyState === 'loading' ? null : Number(localStorage.getItem('line.mbps')) || null;
-      localStorage.setItem('line.mbps', v.toFixed(1));
+      if (v) localStorage.setItem('line.mbps', v.toFixed(1));
+      else if (document.readyState !== 'loading') v = Number(localStorage.getItem('line.mbps')) || 0;
     } catch {}
-    return v || null;
+    return v || (had > 2 && navigator.connection?.downlink >= 10 ? 40 : null);
   }
   /** Is there room for a clip? A line with plenty to spare, nobody saving data, a device with memory to spare. */
   function roomy() {
@@ -220,6 +222,7 @@
     film = null;
     if (!f) return;
     clearInterval(f.timer);
+    speed(); // (kept for the next time: by now more of the game's files have come)
     if (!v) return;
     try {
       if (v.videoWidth && v.classList.contains('on')) {

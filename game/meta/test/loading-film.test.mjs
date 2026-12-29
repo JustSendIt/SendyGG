@@ -161,7 +161,7 @@ test("a slow line, data saved, little memory or a headset: stills that turn over
     assert.ok(p.imgs().length >= 3, `${name}: ${p.imgs().length} stills`);
     assert.ok(p.imgs()[0].className.includes("drift"), name);
   }
-  const quick = loaded({ connection: undefined, mbps: 60 });
+  const quick = loaded({ connection: null, mbps: 60 });
   quick.run(1500);
   assert.equal(quick.videos().length, 1, "a quick line on a browser that doesn't say");
   const fresh = loaded({ connection: { effectiveType: "4g", downlink: 1.6 }, mbps: 60 });
@@ -170,6 +170,29 @@ test("a slow line, data saved, little memory or a headset: stills that turn over
   const middling = loaded({ mbps: 25 });
   middling.run(5000);
   assert.equal(middling.videos().length, 0, "25 Mbit/s: the game's files need all of it");
+});
+
+test("somebody who comes back, the game's files all here: a clip if the browser says the line is quick, and what's measured is kept", () => {
+  const back = (connection, was = null) => {
+    const p = page({ connection });
+    if (was) p.box.localStorage.setItem("line.mbps", was);
+    p.L.open({ where: "Sendy Universe" });
+    p.imgs()[0].onload();
+    for (let i = 0; i < 4; i++) p.S.entries.push({ name: `/js/${i}.js`, transferSize: 0, encodedBodySize: 200000, requestStart: 1, responseStart: 2, responseEnd: 3 });
+    p.ready();
+    p.run(3000);
+    return p.videos().length;
+  };
+  assert.equal(back({ effectiveType: "4g", downlink: 10 }), 1, "never measured, the line free");
+  assert.equal(back({ effectiveType: "4g", downlink: 1.6 }), 0);
+  assert.equal(back(null), 0, "a browser that doesn't say, never measured");
+  assert.equal(back(null, "80"), 1, "measured the last time");
+  assert.equal(back({ effectiveType: "4g", downlink: 10 }, "12"), 0, "measured slow the last time");
+  const p = page({ mbps: 90 });
+  p.L.open({ where: "Sendy Universe" });
+  p.file();
+  p.L.done();
+  assert.equal(Math.round(p.box.localStorage.getItem("line.mbps")), 90, "kept as the screen goes");
 });
 
 test("out of sight under the present, the film waits", () => {
