@@ -4,12 +4,13 @@
 // your choices (card.js). Coming from another page of ours in the headset, VR carries on by itself where the browser
 // allows it (Quest: the "sessiongranted" event, heard by js/padgate.js as the page starts), else the button says Continue.
 import { installFrames } from "./frames.js";
-import { VP, onPref } from "./prefs.js";
+import { VP, bothEyes, onPref } from "./prefs.js";
 
 const MODE = "immersive-vr", WAS = "send.vr.on";
-const ASK = { optionalFeatures: ["local-floor", "bounded-floor", "hand-tracking", "layers"] }; // (layers: both eyes drawn at once, pair.js)
+const ask = () => ({ optionalFeatures: ["local-floor", "bounded-floor", "hand-tracking", ...(bothEyes() ? ["layers"] : [])] }); // (layers: both eyes drawn at once, pair.js)
 const heard = new Set();
 let here = false, wanted = false, btn = null, watch = 0, load = null, mod = null, starting = false, tried = false, broke = false;
+let fails = 0; // starts in a row that never came to a picture
 
 /**
  * A phone or a tablet says it does VR too (held in a cardboard box, with nothing to press): no button for it. "Desktop
@@ -87,28 +88,39 @@ export async function carry() {
   return !vr.broke && enter({ carried: true });
 }
 
+/**
+ * No picture came of it: what to do now. got: the headset was ours for a moment. (Its browser may be stuck so that no start
+ * comes to one on any page until it's closed: said from the second time on)
+ */
+async function sorry(got) {
+  if (got) fails++;
+  const again = fails > 1, say = await import("../ui.js");
+  say.toast(!got ? (here ? "Your headset didn't answer. Put it on, wake it, then press Enter VR" : "No headset here yet") : again ? "VR didn't start again. Close your headset's browser all the way, open it, then press Enter VR" : `VR didn't start. Press ${vr.broke ? "Reload for VR" : "Enter VR"} to try again`, again ? { ms: 9000 } : undefined);
+}
+
 /** Into VR. From a press (the browser insists), or its own go-ahead from the page before (carried). */
 async function enter({ carried = false } = {}) {
   if (starting || vr.on || !xr()) return false;
   if (vr.broke) return window.SendyPad?.hop(), location.reload(), false;
   starting = true;
   say();
-  let s = null;
+  for (const t of document.querySelectorAll?.("#toast-zone > .toast") ?? []) if (t.textContent.startsWith("VR didn't start")) t.remove(); // (a new try: the word on the last one goes)
+  let s = null, told = false;
   try {
-    s = await xr().requestSession(MODE, ASK); // (first: the press that asked is only good for a moment)
+    s = await xr().requestSession(MODE, ask()); // (first: the press that asked is only good for a moment)
     kept(true);
     installFrames(); // (VR carried on from the page before may be quicker than look())
     vrStyles();
     const m = mod ?? (await within(ready(), LATE));
-    await m.begin(s, { carried, ended: (left) => (left && kept(false), draw(), say()) });
-    return true;
+    // (came: it had at least one picture. One that's over before that was no visit: said, or a press would seem to do nothing)
+    await m.begin(s, { carried, ended: (left, came = true) => (left && kept(false), came ? (fails = 0) : ((told = true), sorry(true)), draw(), say()) });
+    return !told;
   } catch (e) {
     console.warn("VR didn't start", e);
     // (the headset is already ours: given back, never left dark)
     if (s) kept(false), s.end().catch(() => {});
     else if (carried) return false; // (nobody asked on this page: the button says Continue)
-    const { toast } = await import("../ui.js");
-    toast(s ? `VR didn't start. Press ${vr.broke ? "Reload for VR" : "Enter VR"} to try again` : here ? "Your headset didn't answer. Put it on, wake it, then press Enter VR" : "No headset here yet");
+    if (!told) sorry(Boolean(s));
     return false;
   } finally {
     starting = false;

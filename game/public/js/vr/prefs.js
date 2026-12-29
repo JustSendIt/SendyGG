@@ -34,6 +34,19 @@ const read = () => {
   }
 };
 
+/**
+ * Whether this browser is to draw both your eyes at once (pair.js; it takes a surface of the headset's "layers"). Off, but
+ * where it's told to: localStorage "send.vr.two" = "on". A Quest 3 that had drawn so ended every later visit in the moment it
+ * began, on every page, until its browser was closed (the owner's, 2026-12-29).
+ */
+export const bothEyes = () => {
+  try {
+    return localStorage.getItem("send.vr.two") === "on";
+  } catch {
+    return false;
+  }
+};
+
 /** Your choices now. */
 export const VP = read();
 const heard = new Set();

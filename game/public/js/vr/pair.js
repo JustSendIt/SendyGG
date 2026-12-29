@@ -8,6 +8,7 @@
 //   paired(text)                        a vertex shader's text, for both eyes
 //   createSheets(session, gl, pair, k)  the headset's surface of two sheets
 import * as THREE from "three";
+import { bothEyes } from "./prefs.js";
 
 /**
  * What's drawn on two sheets is named apart from what's drawn on the page or for one eye: three.js names a shader by the
@@ -188,7 +189,7 @@ const keep = (o) => {
   } catch {}
 };
 export const onTrial = {
-  may: () => !(kept().short >= 2) || Date.now() - kept().at > WEEK,
+  may: () => bothEyes() && (!(kept().short >= 2) || Date.now() - kept().at > WEEK),
   /** It's on: → each picture says so, and once it's been a while it has proven itself. */
   start(carried = false, now = performance.now()) {
     keep({ short: (carried ? 0 : (kept().short ?? 0)) + 1, at: Date.now() });

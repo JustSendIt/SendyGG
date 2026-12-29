@@ -105,7 +105,7 @@ export async function begin(session, how) {
     await setUp(session, how);
   } catch (e) {
     // (over before it began: nobody says so then, and the page would go on as if in VR)
-    if (S?.session === session) stop();
+    if (S?.session === session) S.report.oops("begin", e), stop();
     throw e;
   }
 }
@@ -131,14 +131,20 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
     undo: [],
   };
   const s = S;
-  session.addEventListener("end", stop); // (first of all: whatever goes wrong from here on, the page gets its own things back)
-  const L = room();
-  try {
-    s.drawer.use(L);
-  } catch {
-    await fit(L.renderer.domElement, L.renderer.getContext()); // (a context that wasn't asked for with a headset in mind)
+  session.addEventListener("end", () => S === s && (s.report.at("ended"), stop())); // (first of all: whatever goes wrong from here on, the page gets its own things back)
+  let L = room();
+  for (let turn = 0, why = ""; ; turn++) {
+    try {
+      s.drawer.use(L);
+      break;
+    } catch (e) {
+      why += `${turn ? ", then " : ""}${e?.name ?? ""} ${e?.message ?? e}`;
+      if (turn > 1) throw new Error(why);
+    }
+    // (a context that wasn't asked for with a headset in mind; and should that not do, the plainest there is, on a small 3D of its own)
+    if (turn) s.drawer.plainly(), (s.lobby = L = createLobby());
+    await fit(L.renderer.domElement, L.renderer.getContext()).catch((e) => (why += `, ${e?.message ?? e}`));
     if (S !== s) return;
-    s.drawer.use(L);
   }
   s.report.surface("", L.chip, s.drawer.layer); // (known before the first note goes: it may be the only one)
   if (carried) s.report.at("carried"); // (over from the page before)
@@ -929,7 +935,7 @@ function stop() {
   frames.stop();
   SEE.engine?.resize?.(true);
   dispatchEvent(new Event("vr:off"));
-  s.ended(document.visibilityState !== "hidden" && !leaving);
+  s.ended(document.visibilityState !== "hidden" && !leaving, s.n > 0);
 }
 // (a page that's being left ends its session too: the next one carries on)
 let leaving = false;

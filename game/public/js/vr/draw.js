@@ -478,6 +478,8 @@ export function createDrawer(session, oops = () => {}, { carried = false, sharp:
         if (E?.renderer.domElement === canvas) E = layer = gl = last = sheets = null;
       }, { once: true });
     },
+    /** From now on the plainest surface there is. */
+    plainly: () => (plain = true),
     /** The same place on a new surface, the plainest there is: the last one never showed a thing. */
     again() {
       if (!E) return;

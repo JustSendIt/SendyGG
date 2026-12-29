@@ -16,7 +16,7 @@ import { handheld } from "../../public/js/vr/boot.js";
 import { frames, installFrames } from "../../public/js/vr/frames.js";
 import { LAYOUTS, MODE_LAYOUT, PAGE_LAYOUT, createTurn, emptyPad, layoutOf, padOf, pressed, raw } from "../../public/js/vr/map.js";
 import { fresh, shadows, split, spoken, stops, sum, turned } from "../../public/js/vr/paint.js";
-import { CHOICES, DEFAULTS, clean } from "../../public/js/vr/prefs.js";
+import { CHOICES, DEFAULTS, bothEyes, clean } from "../../public/js/vr/prefs.js";
 import { bounds } from "../../public/js/vr/paint.js";
 import * as PIECES from "../../public/js/vr/pieces.js";
 import { createReport, device } from "../../public/js/vr/report.js";
@@ -444,7 +444,8 @@ test("vr: a headset is given its picture before its first frame: a real one send
   }
   // and the session has it before anything is waited for, and asks for its first frame at the very end of the same call
   const src = read("js/vr/session.js"), begin = src.slice(src.indexOf("async function setUp"), src.indexOf("\n}\n", src.indexOf("async function setUp")));
-  assert.match(begin, /\n {2}try \{\n {4}s\.drawer\.use\(L\);\n {2}\} catch/);
+  assert.match(begin, /\n {2}let L = room\(\);\n {2}for \(let turn = 0, why = ""; ; turn\+\+\) \{\n {4}try \{\n {6}s\.drawer\.use\(L\);\n {6}break;/);
+  assert.match(begin, /if \(turn > 1\) throw new Error\(why\);[^]*s\.drawer\.plainly\(\), \(s\.lobby = L = createLobby\(\)\);\n {4}await fit\(/, "one it won't take is made fit, and then the plainest there is, before it's given up");
   assert.ok(!/await/.test(begin.slice(0, begin.indexOf("s.drawer.use(L)"))), "nothing is waited for before the headset has its surface");
   assert.match(begin, /\n {2}ask\(S\);\n {2}watch\(S\);/);
   assert.match(src, /const SPACES = \["local-floor", "local", "viewer"\]/);
@@ -554,11 +555,12 @@ test("vr: a headset that can't say where your head is from the floor is asked fr
 
 test("vr: a start that fails leaves nothing behind: the page is itself again, and the button works", async () => {
   const src = read("js/vr/session.js"), code = src.slice(src.indexOf("async function begin("), src.indexOf("\n}\n", src.indexOf("async function begin(")) + 2);
-  const did = [], session = {}, box = { S: null, did, setUp: async (s) => { box.S = { session: s }; throw new Error("over before it began"); }, stop: () => (did.push("stop"), (box.S = null)) };
+  const did = [], session = {}, box = { S: null, did, setUp: async (s) => { box.S = { session: s, report: { oops: (where, e) => did.push(`${where}: ${e.message}`) } }; throw new Error("over before it began"); }, stop: () => (did.push("stop"), (box.S = null)) };
   const begin = runInNewContext(`${code}\nbegin`, box);
   await assert.rejects(begin(session, {}), /before it began/);
-  assert.deepEqual(did, ["stop"]);
-  assert.match(src, /if \(S\?\.session === session\) stop\(\);/);
+  assert.deepEqual(did, ["begin: over before it began", "stop"], "and the site's log hears why");
+  assert.match(src, /session\.addEventListener\("end", \(\) => S === s && \(s\.report\.at\("ended"\), stop\(\)\)\);/);
+  assert.match(src, /s\.ended\(document\.visibilityState !== "hidden" && !leaving, s\.n > 0\);/);
 });
 
 test("vr: what you hold to your eye or lean up to isn't cut open, and far roads stay on their ground as on the page", () => {
@@ -1327,7 +1329,7 @@ test("vr: a scene made ready before you stand in it: one of each kind of thing, 
 });
 
 /** js/vr/boot.js on a page of its own, with a clock to turn: code is how long VR's own takes to come (ms; null: it fails). */
-function vrPage({ was = "1", code = 0, refuse = false, fails = false } = {}) {
+function vrPage({ was = "1", code = 0, refuse = false, fails = false, dies = 0, two = false } = {}) {
   let now = 0;
   const did = [], timers = [], keep = { "send.vr.on": was }, step = async (ms) => {
     for (const end = now + ms; now < end; ) {
@@ -1338,10 +1340,10 @@ function vrPage({ was = "1", code = 0, refuse = false, fails = false } = {}) {
   };
   const later = (fn, ms = 0) => timers.push({ at: now + ms, fn });
   const session = { end: async () => did.push("given back") }, live = { on: false };
-  const mod = { live: () => live.on, warm() {}, begin: async (_, { carried }) => { if (fails) throw new Error("no picture"); did.push(carried ? "in, carried" : "in"), (live.on = true); } };
+  const mod = { live: () => live.on, warm() {}, begin: async (_, { carried, ended }) => { if (fails) throw new Error("no picture"); if (dies-- > 0) return void ended(true, false); (live.ended = ended), did.push(carried ? "in, carried" : "in"), (live.on = true); } };
   const el = () => ({ dataset: {}, set onclick(_) {}, addEventListener(k, fn) { this[k] = fn; }, remove() {}, append() {} }), made = [];
   const box = {
-    VP: { offer: "on" }, onPref() {}, installFrames: () => did.push("frames"), URL, Boolean, Promise, Error, Math, Set, Array, console: { warn() {} }, setTimeout: later, setInterval: () => 1, clearInterval() {}, performance: { now: () => now }, matchMedia: () => ({ matches: false }),
+    VP: { offer: "on" }, onPref() {}, bothEyes: () => two, installFrames: () => did.push("frames"), URL, Boolean, Promise, Error, Math, Set, Array, console: { warn() {} }, setTimeout: later, setInterval: () => 1, clearInterval() {}, performance: { now: () => now }, matchMedia: () => ({ matches: false }),
     sessionStorage: { getItem: (k) => keep[k] ?? null, setItem: (k, v) => (keep[k] = v), removeItem: (k) => delete keep[k] }, location: { reload: () => did.push("reload") },
     document: { querySelector: () => null, createElement: () => (made.push(el()), made.at(-1)), head: el(), body: el() },
     navigator: { userAgent: "Quest 3 OculusBrowser/144", xr: { isSessionSupported: async () => true, addEventListener: (k, fn) => k === "sessiongranted" && (box.granted = fn), requestSession: async () => { did.push(`asked at ${now}`); if (refuse) throw new Error("not from a press"); return session; } } },
@@ -1403,6 +1405,36 @@ test("vr: code that didn't load can't be had again on that page: no headset is t
   assert.deepEqual(q.did.filter((d) => d !== "frames"), ["code", "asked at 500", "given back", "VR didn't start. Press Enter VR to try again"]);
   assert.match(q.button().textContent, /Enter VR/);
   assert.match(read("js/vr/card.js"), /vr\.broke \? "🥽 Reload for VR"/);
+});
+
+test("vr: a visit that's over before it had a picture is told to you, and the second time what helps: the browser closed and opened again", async () => {
+  const p = vrPage({ was: null, dies: 3 }), said = () => p.did.filter((d) => /^VR didn't/.test(d));
+  p.offer();
+  await p.step(500);
+  const press = async () => (p.button().click(), await p.step(100));
+  await press();
+  assert.deepEqual(said(), ["VR didn't start. Press Enter VR to try again"]);
+  assert.match(p.button().textContent, /Enter VR/), assert.equal(p.keep["send.vr.on"], undefined);
+  await press(), await press();
+  assert.equal(said().length, 3), assert.match(said()[1], /Close your headset's browser all the way, open it/), assert.equal(said()[2], said()[1]);
+  // one with a picture: all is well again, and leaving says nothing
+  await press();
+  assert.equal(p.did.at(-1), "in"), (p.live.on = false), p.live.ended(true, true), await p.step(50);
+  assert.equal(said().length, 3);
+});
+
+test("vr: both eyes at once is asked of a headset only where this browser is told to: a Quest that drew so took no later visit", async () => {
+  const src = read("js/vr/boot.js"), asked = (two) => runInNewContext(`${/const ask = [^\n]*/.exec(src)[0].replace("const ask =", "ask =")}\nask().optionalFeatures`, { bothEyes: () => two });
+  assert.deepEqual([...asked(false)], ["local-floor", "bounded-floor", "hand-tracking"]);
+  assert.deepEqual([...asked(true)], ["local-floor", "bounded-floor", "hand-tracking", "layers"]);
+  assert.match(src, /requestSession\(MODE, ask\(\)\)/), assert.match(read("js/vr/pair.js"), /may: \(\) => bothEyes\(\) && /);
+  const was = Object.getOwnPropertyDescriptor(globalThis, "localStorage"), put = (value) => Object.defineProperty(globalThis, "localStorage", { configurable: true, writable: true, value });
+  try {
+    put(null), assert.equal(bothEyes(), false, "nor where nothing is kept"), put({ getItem: () => null }), assert.equal(bothEyes(), false);
+    put({ getItem: (k) => (k === "send.vr.two" ? "on" : null) }), assert.equal(bothEyes(), true);
+  } finally {
+    was ? Object.defineProperty(globalThis, "localStorage", was) : delete globalThis.localStorage;
+  }
 });
 
 test("vr: a headset with its own chip gets the lighter make of everything, on whichever page VR began", () => {

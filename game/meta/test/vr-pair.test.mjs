@@ -63,7 +63,7 @@ function chip({ has = true, draws = true, links = true } = {}) {
 }
 /** A headset with two-sheet surfaces for the length of a test. swap: its sheets are the other way round. */
 function headset({ swap = false } = {}) {
-  const was = [globalThis.XRWebGLBinding, globalThis.XRWebGLLayer, globalThis.localStorage], it = { made: [], plain: 0, refuses: false, kept: new Map(), turn: 0 };
+  const was = [globalThis.XRWebGLBinding, globalThis.XRWebGLLayer, globalThis.localStorage], it = { made: [], plain: 0, refuses: false, kept: new Map([["send.vr.two", "on"]]), turn: 0 }; // (told to try it: prefs.js bothEyes())
   Object.defineProperty(globalThis, "localStorage", { configurable: true, writable: true, value: { getItem: (k) => it.kept.get(k) ?? null, setItem: (k, v) => it.kept.set(k, String(v)) } });
   const session = (it.session = {
     renderState: { baseLayer: null, layers: [] }, next: null,
@@ -306,15 +306,16 @@ test("vr: out of VR within half a minute, twice running, and that headset gets o
     assert.ok(onTrial.may()), onTrial.start(), assert.ok(onTrial.may(), "once may be anybody"), onTrial.start(), assert.ok(!onTrial.may());
     (Date.now = () => day() + 8 * 864e5), assert.ok(onTrial.may()), (Date.now = day);
     // half a minute of it, and it has shown it can
-    H.kept.clear(), onTrial.start(false, 0);
+    H.kept.delete("send.vr.both"), onTrial.start(false, 0);
     const pic = onTrial.start(false, 0);
     assert.ok(!onTrial.may()), pic(29000), assert.ok(!onTrial.may()), pic(30001), assert.ok(onTrial.may());
     // who goes from page to page in it sees it
-    H.kept.clear();
+    H.kept.delete("send.vr.both");
     for (let i = 0; i < 6; i++) onTrial.start(true);
     assert.ok(onTrial.may());
-    // a browser that keeps nothing goes on as if it were the first time
-    globalThis.localStorage = null, onTrial.start(), assert.ok(onTrial.may());
+    // a browser that isn't told to try it doesn't, nor one that keeps nothing
+    H.kept.clear(), assert.ok(!onTrial.may());
+    globalThis.localStorage = null, onTrial.start(), assert.ok(!onTrial.may());
   } finally {
     Date.now = day;
     H.stop();
