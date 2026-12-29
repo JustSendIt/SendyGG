@@ -506,15 +506,19 @@ export function drawSkin(ctx, key, size = 512) {
 
 /** Skin `key`'s wardrobe icon on a 128 px canvas (transparent round it): a tyre round a wheel that wears the skin. */
 export function drawIcon(ctx, key) {
+  // drawn as 128 × 128, on a canvas of any size
+  const k = ctx.canvas.width / 128, side = 256 * Math.max(1, Math.ceil(k / 2));
   const tile = document.createElement("canvas");
-  tile.width = tile.height = 256;
-  drawSkin(tile.getContext("2d", { willReadFrequently: true }), key, 256);
-  ctx.clearRect(0, 0, 128, 128);
+  tile.width = tile.height = side;
+  drawSkin(tile.getContext("2d", { willReadFrequently: true }), key, side);
   ctx.save();
+  ctx.scale(k, k);
+  ctx.clearRect(0, 0, 128, 128);
   ctx.beginPath();
   ctx.arc(64, 64, 61, 0, Math.PI * 2);
   ctx.fillStyle = "#111410";
   ctx.fill();
+  ctx.save();
   ctx.beginPath();
   ctx.arc(64, 64, 47, 0, Math.PI * 2);
   ctx.clip();
@@ -535,4 +539,5 @@ export function drawIcon(ctx, key) {
     ctx.fillRect(-2.5, -4.5, 5, 9);
     ctx.restore();
   }
+  ctx.restore();
 }

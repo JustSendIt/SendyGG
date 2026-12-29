@@ -56,8 +56,8 @@ function textures() {
     closedUntil: 0,
   };
   TEX.chart = document.createElement("canvas");
-  TEX.chart.width = 256;
-  TEX.chart.height = 96;
+  TEX.chart.width = 768; // (drawn as 256 × 96, three dots to each)
+  TEX.chart.height = 288;
   TEX.chartTex = new THREE.CanvasTexture(TEX.chart);
   TEX.chartTex.colorSpace = THREE.SRGBColorSpace;
   TEX.screenMat = new THREE.MeshBasicMaterial({ map: TEX.chartTex, color: new THREE.Color(0.95, 0.95, 0.95) });
@@ -135,6 +135,7 @@ function drawBoard(T, t) {
   T.bt.needsUpdate = true;
   // the posts' screens: $SEND's last forty ticks as a line
   const c = T.chart.getContext("2d"), hist = T.hist, lo = Math.min(...hist), hi = Math.max(...hist), up = hist[hist.length - 1] >= hist[0];
+  c.setTransform(3, 0, 0, 3, 0, 0);
   c.fillStyle = "#0c0a12";
   c.fillRect(0, 0, 256, 96);
   c.strokeStyle = "rgba(255,179,64,.25)";

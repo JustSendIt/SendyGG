@@ -5,9 +5,10 @@
 import * as THREE from "three";
 import { createAvatar } from "../avatar.js";
 import { dressAvatar } from "./dress.js";
+import { ratio } from "../../crisp.js";
 
 export function createThumbs({ w = 132, h = 156 } = {}) {
-  const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
+  const dpr = ratio();
   let renderer = null;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: "low-power" });

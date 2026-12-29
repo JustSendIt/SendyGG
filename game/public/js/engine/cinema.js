@@ -203,7 +203,8 @@ export function createCinema(E, { mood = "golden", at = [0, 0], reach = 40, turn
       room.traverse((o) => (o.geometry?.dispose(), o.material?.dispose()));
       env?.dispose(), (env = next);
     } else {
-      const size = coarse ? 512 : 1024, next = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+      // (no mipmaps: the sky behind is only ever magnified, and without them a phone's 1024 is 48 MB)
+      const size = coarse || E.tier < 2 ? 1024 : 2048, next = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.LinearFilter });
       u.uDisc.value = M.stars ? 0 : 1;
       new THREE.CubeCamera(0.1, 100, next).update(renderer, skyScene);
       u.uDisc.value = 0; // (the sun itself lights through its own light: not twice)

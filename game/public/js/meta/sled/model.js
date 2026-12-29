@@ -26,9 +26,10 @@ function wordMat() {
   if (typeof document === "undefined") return null;
   if (word) return word;
   const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 128;
+  c.width = 1024;
+  c.height = 256;
   const g = c.getContext("2d");
+  g.scale(2, 2); // (drawn as 512 × 128, two dots to each)
   g.font = "italic 900 92px system-ui, sans-serif";
   g.textAlign = "center";
   g.textBaseline = "middle";

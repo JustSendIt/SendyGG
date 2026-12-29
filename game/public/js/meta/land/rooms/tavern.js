@@ -30,8 +30,8 @@ let K = null;
 function kept() {
   if (K) return K;
   const slate = document.createElement("canvas");
-  slate.width = 384;
-  slate.height = 256;
+  slate.width = 768; // (drawn as 384 × 256, two dots to each)
+  slate.height = 512;
   const st = new THREE.CanvasTexture(slate);
   st.colorSpace = THREE.SRGBColorSpace;
   K = {
@@ -48,6 +48,7 @@ function kept() {
 }
 function drawSlate(Kp) {
   const g = Kp.slate.getContext("2d");
+  g.setTransform(2, 0, 0, 2, 0, 0);
   g.fillStyle = "#26302a";
   g.fillRect(0, 0, 384, 256);
   g.strokeStyle = "rgba(255,255,255,.08)";

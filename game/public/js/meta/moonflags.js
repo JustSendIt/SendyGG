@@ -133,6 +133,7 @@ export function createMoonFlags({ meta, moon }) {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.generateMipmaps = false; // (no mips: a far cell would bleed into its neighbours)
   tex.minFilter = THREE.LinearFilter;
+  tex.anisotropy = 8;
   drawCell(ag, 0, null);
   const cloths = new THREE.InstancedMesh(clothGeo, clothMaterial(tex), N);
   cloths.name = "moonFlagCloths";

@@ -64,6 +64,7 @@ import { CODE_EXAMPLE, CODE_LEN, CODE_WORDS, readCode } from "../partycode.js";
 import { airBlend, airLook, airTurns } from "./aircam.js";
 import { expose, hookOf } from "../testhooks.js";
 import { pin as clamp, round2 } from "../helpers.js";
+import { crisp } from "../crisp.js";
 import { hide, put } from "../onpage.js";
 
 // the score (engine/zen.js): the mountain's own, calm in the lobby, up while you race
@@ -861,9 +862,10 @@ function seen(r, t) {
 }
 function nameTag(text, color) {
   const cv = document.createElement("canvas");
-  cv.width = 256;
-  cv.height = 64;
+  cv.width = 512;
+  cv.height = 128;
   const g = cv.getContext("2d");
+  g.scale(2, 2);
   g.fillStyle = "rgba(10,12,8,0.74)";
   g.beginPath();
   g.roundRect?.(8, 10, 240, 44, 22) ?? g.rect(8, 10, 240, 44);
@@ -1868,9 +1870,15 @@ function hudRide(speed, sNow) {
   if (mapTick++ % 6 === 0) drawMap();
 }
 /** The hill from above: the course's line top to bottom, its gates, and everyone on it. */
+crisp(el.map, paintMap);
 function drawMap() {
+  if (K) paintMap(el.map);
+}
+/** The map, in a 120 × 300 picture's units, at the dots it's shown with. */
+function paintMap(cv) {
   if (!K) return;
-  const cv = el.map, g = cv.getContext("2d"), W = cv.width, H = cv.height;
+  const g = cv.getContext("2d"), W = 120, H = 300;
+  g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
   if (K.curl) {
     // curling: the house from above (the far hog line at the foot), the stones in it, and your broom
     const sc = (W - 12) / (2 * SHEET.half), zTop = SHEET.back + 0.45, P = (x, z) => [W / 2 - x * sc, 8 + (zTop - z) * sc];

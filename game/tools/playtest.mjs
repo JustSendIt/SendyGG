@@ -5,7 +5,7 @@
 //
 //   node game/tools/playtest.mjs --url http://127.0.0.1:4810/ [--script steps.js] [--shots dir] [--shot out.png]
 //                                [--width 1280] [--height 900] [--wait 2500] [--title] [--launch] [--timeout 600000]
-//                                [--phone] [--safe-area top,right,bottom,left] [--init before-page.js] [--profile dir] [--then url --then-script file]
+//                                [--phone] [--dpr n] [--safe-area top,right,bottom,left] [--init before-page.js] [--profile dir] [--then url --then-script file]
 //                                [--bypass-csp] (a test wallet's local RPC: the World Kit's testnet rehearsal)
 //   MAP_RULES="MAP sendy.gg 104.21.16.41"  maps host names (Chrome --host-resolver-rules), e.g. to test a live
 //                                           host through a chosen address
@@ -116,11 +116,11 @@ ws.onmessage = (m) => {
     if (msg.error) p.reject(new Error(msg.error.message));
     else p.resolve(msg.result);
   } else if (msg.method === "Runtime.bindingCalled" && msg.params.name === "__shot") {
-    // the script asked for a screenshot: shot("name") saves <--shots dir>/name.png; shot("name.webp") a 480 px wide
-    // WebP of the page (tools/portal-previews.mjs: a portal's arrival picture)
+    // the script asked for a screenshot: shot("name") saves <--shots dir>/name.png; shot("name.webp") a
+    // WebP of the page as wide as it is (tools/portal-previews.mjs: a portal's arrival picture)
     fs.mkdirSync(SHOTS, { recursive: true });
     const name = msg.params.payload.replace(/[^\w.-]/g, "_"), webp = name.endsWith(".webp");
-    cdp("Page.captureScreenshot", webp ? { format: "webp", quality: 72, clip: { x: 0, y: 0, width: W, height: H, scale: 480 / W } } : { format: "png" })
+    cdp("Page.captureScreenshot", webp ? { format: "webp", quality: 78 } : { format: "png" })
       .then((r) => fs.writeFileSync(path.join(SHOTS, webp ? name : name + ".png"), Buffer.from(r.data, "base64")))
       .catch(() => {});
   } else if (msg.method === "Runtime.bindingCalled" && msg.params.name === "__prof") {
@@ -166,7 +166,7 @@ await cdp("Runtime.enable");
 await cdp("Page.enable");
 await cdp("Log.enable");
 const phone = W < 700 || flag("phone");
-await cdp("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: phone ? 2 : 1, mobile: phone });
+await cdp("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: Number(arg("dpr", 0)) || (phone ? 2 : 1), mobile: phone });
 if (phone) await cdp("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
 const SAFE = String(arg("safe-area", "")).split(",").filter(Boolean).map(Number);
 if (SAFE.length === 4) {

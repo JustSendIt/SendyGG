@@ -47,7 +47,7 @@ export function travertine(name, { course = 0, block = 1.4, rough = 0.86, joint 
 
 /** Where people have been on the sand: a picture of it from above, trodden (red) and freshly printed (green). */
 export function trail({ phone = false } = {}) {
-  const W = phone ? 512 : 1024, H = Math.round((W * SAND.b) / SAND.a), cv = document.createElement("canvas"), g = cv.getContext("2d"), k = W / (SAND.a * 2);
+  const W = 1024, H = Math.round((W * SAND.b) / SAND.a), cv = document.createElement("canvas"), g = cv.getContext("2d"), k = W / (SAND.a * 2);
   (cv.width = W), (cv.height = H), (g.fillStyle = "#000"), g.fillRect(0, 0, W, H);
   const tex = new THREE.CanvasTexture(cv);
   tex.flipY = false;

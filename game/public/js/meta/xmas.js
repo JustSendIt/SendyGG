@@ -19,6 +19,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RH, onRh, rhApi, rhSignedIn } from "../sendrh/rh.js";
 import { h, toast } from "../ui.js";
+import { bigIcon } from "../crisp.js";
 import { Menu, panel } from "./menu.js";
 import { Chip } from "./sounds.js";
 import { celebrate } from "../engine/celebrate.js";
@@ -382,7 +383,7 @@ export async function installXmas({ meta }) {
       id: "present-reveal",
       title: `🎁 Day ${day}'s present`,
       body: [
-        h("div.xmas-reveal", h("img", { src: `img/wardrobe/${r.typeId}.png`, alt: "", width: 160, height: 160, onerror: (e) => (e.target.style.display = "none") }), h("p.lead", `You got: ${r.name}!`), h("p.muted", `${TIER[r.tier] ?? ""} · a Christmas piece for your Sendling. It's in your wardrobe now: dress your Sendling from My Sendling or at the Fitting Room in Sendling Gardens.`), h("p.muted", wrapWords())),
+        h("div.xmas-reveal", h("img", bigIcon(r.typeId)), h("p.lead", `You got: ${r.name}!`), h("p.muted", `${TIER[r.tier] ?? ""} · a Christmas piece for your Sendling. It's in your wardrobe now: dress your Sendling from My Sendling or at the Fitting Room in Sendling Gardens.`), h("p.muted", wrapWords())),
         h("div.row", h("button.btn.btn-primary", { type: "button", "data-tip": "Open your wardrobe and dress your Sendling", onclick: () => (document.querySelector('[data-panel="present-reveal"] .meta-x')?.click(), dressWith(r.typeId)) }, "👗 Dress my Sendling"), h("button.btn.btn-ghost", { type: "button", "data-tip": "Open the Sendmas present hunt", onclick: () => openSheet() }, "🎄 The hunt")),
       ],
     });

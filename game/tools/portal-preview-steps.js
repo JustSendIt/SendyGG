@@ -5,12 +5,16 @@ const guest = [...document.querySelectorAll("button,a")].find((b) => /Explore as
 if (guest) guest.click(), await sleep(2500);
 const shots = [];
 const hide = () => {
+  document.querySelector(".dlg-skip")?.click(); // (Sendy's welcome, on an account's first visit)
+  for (const b of document.querySelectorAll(".cit-card .cit-go")) b.click(); // (the Sendlands' welcome)
   document.documentElement.classList.add("ui-off");
   for (const s of document.querySelectorAll(".meta-layer > :not(.meta-labels), #toast-zone, .portal-card")) s.style.visibility = "hidden";
 };
 const snap = async (key, settle = 4500) => {
   hide();
   await sleep(settle);
+  hide();
+  await sleep(600);
   await shot(`${key}.webp`);
   shots.push(key);
 };

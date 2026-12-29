@@ -432,9 +432,10 @@ function seen(r, t) {
 }
 function nameTag(text, color) {
   const cv = document.createElement("canvas");
-  cv.width = 256;
-  cv.height = 64;
+  cv.width = 512;
+  cv.height = 128;
   const g = cv.getContext("2d");
+  g.scale(2, 2);
   g.fillStyle = "rgba(10,6,24,0.72)";
   g.beginPath();
   if (g.roundRect) g.roundRect(8, 10, 240, 44, 22);

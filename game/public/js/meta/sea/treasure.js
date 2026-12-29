@@ -18,6 +18,7 @@ import { loadTwins } from "../twins.js";
 import { spotIn } from "../worlds.js";
 import { dressWith, pieceArrived } from "../sendlings/arrived.js";
 import { plainGeo as bare } from "../../helpers.js";
+import { bigIcon } from "../../crisp.js";
 
 const TIER = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Cosmic"];
 const part = (g, hex, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => paint(bare(g.rotateX(rx).rotateY(ry).rotateZ(rz).translate(x, y, z)), hex);
@@ -165,7 +166,7 @@ export function createTreasure({ scene, interact, bus, ocean }) {
       id: "sunken-reveal",
       title: "🏴‍☠️ Sunken treasure!",
       body: [
-        h("div.sunken-reveal", h("img", { src: `img/wardrobe/${r.typeId}.png`, alt: "", width: 160, height: 160, onerror: (e) => (e.target.style.display = "none") }), h("p.lead", `You found: ${r.name}!`), h("p.muted", `${TIER[r.tier] ?? ""} · ${state.pieces[r.typeId]?.wreck ? `from ${WRECK_BY_ID[state.pieces[r.typeId].wreck]?.name ?? "a wreck"}, sunk ${WRECK_BY_ID[state.pieces[r.typeId].wreck]?.era ?? "long ago"}` : "a piece of the Sunken Treasure"}, for your Sendling. It's in your wardrobe now: dress your Sendling from My Sendling or at the Fitting Room in Sendling Gardens.`)),
+        h("div.sunken-reveal", h("img", bigIcon(r.typeId)), h("p.lead", `You found: ${r.name}!`), h("p.muted", `${TIER[r.tier] ?? ""} · ${state.pieces[r.typeId]?.wreck ? `from ${WRECK_BY_ID[state.pieces[r.typeId].wreck]?.name ?? "a wreck"}, sunk ${WRECK_BY_ID[state.pieces[r.typeId].wreck]?.era ?? "long ago"}` : "a piece of the Sunken Treasure"}, for your Sendling. It's in your wardrobe now: dress your Sendling from My Sendling or at the Fitting Room in Sendling Gardens.`)),
         h("div.row", h("button.btn.btn-primary", { type: "button", "data-tip": "Open your Sendling's wardrobe", onclick: () => (document.querySelector('[data-panel="sunken-reveal"] .meta-x')?.click(), dressWith(r.typeId)) }, "👗 Dress my Sendling"), h("button.btn.btn-ghost", { type: "button", "data-tip": "Every chest and its clue", onclick: () => openMap() }, "🗺️ Treasure map")),
       ],
     });

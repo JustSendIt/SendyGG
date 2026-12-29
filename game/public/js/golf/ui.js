@@ -4,6 +4,7 @@
 // Easy: hold and let go; Pro: the expert three clicks, go, power, then the accuracy window: early hooks, late slices,
 // missing it mishits), the scorecard, the hole's map, the board. Keyboard, gamepad (main.js) and touch.
 import { SEE, keyed } from "../vr/see.js";
+import { crisp, paintPatches } from "../crisp.js";
 import { VP, onPref } from "../vr/prefs.js";
 import { SPANS } from "../results/rank.js";
 import { PARTY_LINE } from "../party/stakes.js";
@@ -596,24 +597,32 @@ export function createUI({ C, api, state, byHand = () => false, onStart, onSwing
     modal.dataset.kind = "card";
     modal.dataset.final = final ? "1" : "";
   }
-  const mapCache = new Map();
+  const mapCache = new Map(); // the ground by hole and size, the last two kept
   function map() {
-    const S = state(), hole = C.holes[S.round.hole], cv = h("canvas.gf-map", { width: "520", height: "624" }), g = cv.getContext("2d");
+    const S = state(), hole = C.holes[S.round.hole], cv = h("canvas.gf-map", { width: "520", height: "624" });
     const xs = hole.line.map((p) => p.x), zs = hole.line.map((p) => p.z);
     const x0 = Math.min(...xs) - 55, x1 = Math.max(...xs) + 55, z0 = Math.min(...zs) - 30, z1 = Math.max(...zs) + 30;
     const k = Math.min(520 / (x1 - x0), 624 / (z1 - z0)), X = (x) => (x - x0) * k, Z = (z) => (hole.north ? (z - z0) * k : (z1 - z) * k);
-    let img = mapCache.get(hole.n);
-    if (!img) {
-      img = g.createImageData(520, 624);
-      const col = { tee: [87, 181, 72], fairway: [78, 166, 64], first: [67, 153, 58], rough: [58, 133, 49], deep: [47, 111, 40], green: [98, 199, 90], fringe: [86, 185, 78], bunker: [228, 208, 156], water: [47, 123, 184], ob: [40, 70, 40] };
-      for (let j = 0; j < 624; j += 2)
-        for (let i = 0; i < 520; i += 2) {
-          const x = x0 + i / k, z = hole.north ? z0 + j / k : z1 - j / k, c = col[C.lieAt(x, z)] ?? col.deep;
-          for (const [di, dj] of [[0, 0], [1, 0], [0, 1], [1, 1]]) img.data.set([...c, 255], ((j + dj) * 520 + i + di) * 4);
-        }
-      mapCache.set(hole.n, img);
-    }
-    g.putImageData(img, 0, 0);
+    const col = { tee: [87, 181, 72], fairway: [78, 166, 64], first: [67, 153, 58], rough: [58, 133, 49], deep: [47, 111, 40], green: [98, 199, 90], fringe: [86, 185, 78], bunker: [228, 208, 156], water: [47, 123, 184], ob: [40, 70, 40] };
+    openModal(`🗺️ ${hole.title}`, h("div", {}, cv, h("p.gf-dim", {}, "Rings every 50 m from your ball; the dashed line is your aim; the white dot the pin.")));
+    crisp(cv, () => {
+      // drawn in a 520 × 624 picture's units, at the dots it's shown with
+      const g = cv.getContext("2d"), W = cv.width, H = cv.height, u = W / 520, key = `${hole.n}:${W}x${H}`;
+      let img = mapCache.get(key);
+      if (!img) {
+        img = g.createImageData(W, H);
+        paintPatches(img.data, W, H, (i, j) => {
+          const x = x0 + (i + 0.5) / u / k, z = hole.north ? z0 + (j + 0.5) / u / k : z1 - (j + 0.5) / u / k;
+          return col[C.lieAt(x, z)] ?? col.deep;
+        });
+        if (mapCache.size > 1) mapCache.delete(mapCache.keys().next().value);
+        mapCache.set(key, img);
+      }
+      g.putImageData(img, 0, 0);
+      g.setTransform(u, 0, 0, u, 0, 0);
+      drawOver(g);
+    });
+    function drawOver(g) {
     g.fillStyle = "#1e4d1a";
     for (const t of C.treesNear((x0 + x1) / 2, (z0 + z1) / 2, Math.max(x1 - x0, z1 - z0))) g.beginPath(), g.arc(X(t.x), Z(t.z), t.cr * k, 0, 7), g.fill();
     const b = S.ball;
@@ -630,7 +639,7 @@ export function createUI({ C, api, state, byHand = () => false, onStart, onSwing
     g.beginPath(), g.arc(X(b.x), Z(b.z), 5, 0, 7), g.fill();
     g.fillStyle = "#f4f6f0";
     g.beginPath(), g.arc(X(hole.pin.x), Z(hole.pin.z), 5, 0, 7), g.fill();
-    openModal(`🗺️ ${hole.title}`, h("div", {}, cv, h("p.gf-dim", {}, "Rings every 50 m from your ball; the dashed line is your aim; the white dot the pin.")));
+    }
   }
   /** The board: each Send ID's best full 18, today, this week or all time (results/rank.js SPANS). */
   async function boardModal(span = "all") {

@@ -391,7 +391,7 @@ details.fn .body { padding: 0.7rem 0.8rem; display: grid; gap: 0.5rem; }
 .result { font-family: var(--mono); font-size: max(var(--text-floor), 0.8rem); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--ink-1); border-radius: 10px; padding: 0.5rem 0.7rem; border: 1px solid var(--ink-4); max-height: 320px; overflow: auto; }
 
 /* sendy */
-.sendy { width: 96px; height: 96px; background: url(../img/sendy-idle.png) 0 0 / 96px 2880px no-repeat; animation: sendy-idle 1.2s steps(30) infinite; flex: 0 0 auto; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.6)); }
+.sendy { width: 96px; height: 96px; background: url(../img/sendy-idle.webp) 0 0 / 96px 2880px no-repeat; animation: sendy-idle 1.2s steps(30) infinite; flex: 0 0 auto; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.6)); }
 @keyframes sendy-idle { to { background-position: 0 -2880px; } }
 .speech { position: relative; padding: 0.7rem 0.9rem; border-radius: 16px; background: var(--ink-2); border: 1.5px solid var(--g-edge); line-height: 1.5; }
 

@@ -9,6 +9,7 @@ import { SEE, keyed } from "../vr/see.js";
 import { CAT_OF, emblemSVG } from "../engine/art/style.js";
 import { LOOKS } from "./islands.js";
 import { contours } from "./layout.js";
+import { ratio } from "../crisp.js";
 import { ARENA, outline as arenaOutline, toWorld as arenaToWorld } from "./sports/arenas.js";
 import { MAP_ZOOM_MAX, MAP_ZOOM_MIN, clampMapZoom, mapSpan, moonDisc, orbitDisc, pinchMapZoom, stepMapZoom, viewRadius, wheelMapZoom, zoomedRadius } from "./mapframe.js";
 import { escHtml as esc } from "../helpers.js";
@@ -185,85 +186,56 @@ export function createHud3d(layer, { layout, onMinimap, onWarpTo, onWalkTo, coar
   const disc = moonDisc(moon);
   const sweep = orbitDisc(moon);
   const { cx: cx0, cz: cz0, span } = mapSpan(layout.bounds, sweep);
-  // the static picture, drawn once at 2x (finer when the square is wider)
-  const base = document.createElement("canvas");
+  // the static picture, in its own units (BS a side; finer when the square is wider): its outlines are worked out once
+  // and drawn each time straight at the size they're shown, so it's sharp at any zoom
   const BS = sweep && disc && sweep.r > disc.r ? 640 : 360;
-  base.width = base.height = BS;
-  {
-    const g = base.getContext("2d");
-    const toPx = (x, z) => [((x - cx0) / span + 0.5) * BS, ((z - cz0) / span + 0.5) * BS];
+  const toPx = (x, z) => [((x - cx0) / span + 0.5) * BS, ((z - cz0) / span + 0.5) * BS];
+  const lines = (segs) => {
+    const p = new Path2D();
+    for (const [ax, ay, bx, by] of segs) p.moveTo(ax, ay), p.lineTo(bx, by);
+    return p;
+  };
+  const closed = (points) => {
+    const p = new Path2D();
+    points.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y)));
+    p.closePath();
+    return p;
+  };
+  const grid = [];
+  for (let i = 0; i <= BS; i += 24) grid.push([i, 0, i, BS], [0, i, BS, i]);
+  // [path, fill, stroke, width], in the order they're laid down
+  const still = [
+    [lines(grid), null, "rgba(255,255,255,0.1)", 1], // a faint grid
+    [lines(layout.bridges.map((b) => [...toPx(b.ax, b.az), ...toPx(b.bx, b.bz)])), null, "rgba(0,229,255,0.85)", 3],
+  ];
+  for (const r of layout.regionIds) {
+    const L = LOOKS[r];
+    for (const loop of contours(layout.islands[r], 0, { smooth: 1, tol: 0.8 })) still.push([closed(loop.map(([x, z]) => toPx(x, z))), L.top, L.trim, 2]);
+    const roads = (layout.roads[r] ?? []).map((s) => [...toPx(s[0], s[1]), ...toPx(s[2], s[3])]);
+    still.push([lines(roads), null, layout.palace ? "rgba(198,240,0,0.6)" : "rgba(255,255,255,0.28)", 2]); // (Sendy Universe's are lanes of energy)
+  }
+  // the sports' stadiums (sports/arenas.js): each its footprint in its stone, edged in its sport's colour
+  for (const a of layout.arenas ?? []) {
+    const S = ARENA[a.sport];
+    if (S) still.push([closed(arenaOutline(S, 0, 2).map(([lx, lz]) => toPx(...arenaToWorld(a, lx, lz)))), S.stone, S.gem, 2]);
+  }
+  const spots = new Path2D(), dotsIn = new Path2D();
+  for (const p of layout.places.values()) {
+    const [x, y] = toPx(p.x, p.z);
+    spots.rect(x - 4, y - 4, 8, 8);
+    dotsIn.rect(x - 2.5, y - 2.5, 5, 5);
+  }
+  const lp = layout.launchpad, home = lp.pad === false ? lp.spawn : lp; // (home: the Launchpad, or the palace's Ascension Deck)
+  const ring = new Path2D();
+  ring.arc(...toPx(home.x, home.z), 7, 0, Math.PI * 2);
+  still.push([spots, "#141a12"], [dotsIn, "#fff4dc"], [ring, null, "#c6f000", 3]);
+  function drawStill(g) {
     g.fillStyle = "rgba(6,9,5,0.92)";
     g.fillRect(0, 0, BS, BS);
-    // a faint grid
-    g.strokeStyle = "rgba(255,255,255,0.1)";
-    g.lineWidth = 1;
-    for (let i = 0; i <= BS; i += 24) {
-      g.beginPath();
-      g.moveTo(i, 0);
-      g.lineTo(i, BS);
-      g.moveTo(0, i);
-      g.lineTo(BS, i);
-      g.stroke();
+    for (const [path, fill, stroke, width] of still) {
+      if (fill) (g.fillStyle = fill), g.fill(path);
+      if (stroke) (g.strokeStyle = stroke), (g.lineWidth = width), g.stroke(path);
     }
-    for (const b of layout.bridges) {
-      g.strokeStyle = "rgba(0,229,255,0.85)";
-      g.lineWidth = 3;
-      g.beginPath();
-      g.moveTo(...toPx(b.ax, b.az));
-      g.lineTo(...toPx(b.bx, b.bz));
-      g.stroke();
-    }
-    for (const r of layout.regionIds) {
-      const L = LOOKS[r];
-      for (const loop of contours(layout.islands[r], 0, { smooth: 1, tol: 0.8 })) {
-        g.beginPath();
-        loop.forEach(([x, z], i) => (i ? g.lineTo(...toPx(x, z)) : g.moveTo(...toPx(x, z))));
-        g.closePath();
-        g.fillStyle = L.top;
-        g.fill();
-        g.strokeStyle = L.trim;
-        g.lineWidth = 2;
-        g.stroke();
-      }
-      for (const s of layout.roads[r] ?? []) {
-        g.strokeStyle = layout.palace ? "rgba(198,240,0,0.6)" : "rgba(255,255,255,0.28)"; // (Sendy Universe's are lanes of energy)
-        g.lineWidth = 2;
-        g.beginPath();
-        g.moveTo(...toPx(s[0], s[1]));
-        g.lineTo(...toPx(s[2], s[3]));
-        g.stroke();
-      }
-    }
-    // the sports' stadiums (sports/arenas.js): each its footprint in its stone, edged in its sport's colour
-    for (const a of layout.arenas ?? []) {
-      const S = ARENA[a.sport];
-      if (!S) continue;
-      g.beginPath();
-      arenaOutline(S, 0, 2).forEach(([lx, lz], i) => {
-        const [x, y] = toPx(...arenaToWorld(a, lx, lz));
-        i ? g.lineTo(x, y) : g.moveTo(x, y);
-      });
-      g.closePath();
-      g.fillStyle = S.stone;
-      g.fill();
-      g.strokeStyle = S.gem;
-      g.lineWidth = 2;
-      g.stroke();
-    }
-    for (const p of layout.places.values()) {
-      const [x, y] = toPx(p.x, p.z);
-      g.fillStyle = "#141a12";
-      g.fillRect(x - 4, y - 4, 8, 8);
-      g.fillStyle = "#fff4dc";
-      g.fillRect(x - 2.5, y - 2.5, 5, 5);
-    }
-    const lp = layout.launchpad, home = lp.pad === false ? lp.spawn : lp; // (home: the Launchpad, or the palace's Ascension Deck)
-    const [lx, ly] = toPx(home.x, home.z);
-    g.strokeStyle = "#c6f000";
-    g.lineWidth = 3;
-    g.beginPath();
-    g.arc(lx, ly, 7, 0, Math.PI * 2);
-    g.stroke();
   }
   let mapAt = 0;
   // layers on the minimap (ski/minimap.js: the mountains): ground(g, v) under the Send Moon, labels(g, v) over all but you
@@ -272,7 +244,7 @@ export function createHud3d(layer, { layout, onMinimap, onWarpTo, onWalkTo, coar
   // chip's, at the text floor), in the canvas's pixels: re-read when those change size
   let keepOut = [], labelFont = "800 14px sans-serif", labelPx = 14;
   const readKeep = () => {
-    const dpr = Math.min(2, devicePixelRatio || 1);
+    const dpr = ratio();
     const o = mapBtn.getBoundingClientRect();
     keepOut = [mapName, zoomBar].filter((e) => e.offsetWidth).map((e) => {
       const r = e.getBoundingClientRect();
@@ -394,7 +366,7 @@ export function createHud3d(layer, { layout, onMinimap, onWarpTo, onWalkTo, coar
     zoomDirty = false;
     mapAt = t;
     const W = sizeOf(cvs).w || 160;
-    const dpr = Math.min(2, devicePixelRatio || 1);
+    const dpr = ratio();
     if (cvs.width !== Math.round(W * dpr)) cvs.width = cvs.height = Math.round(W * dpr);
     const g = cvs.getContext("2d");
     const S = cvs.width;
@@ -409,13 +381,13 @@ export function createHud3d(layer, { layout, onMinimap, onWarpTo, onWalkTo, coar
     g.fillRect(0, 0, S, S);
     const k = (S / BS) * zoom;
     g.setTransform(k, 0, 0, k, S / 2 - px * k, S / 2 - pz * k);
-    g.drawImage(base, 0, 0);
+    drawStill(g);
     g.setTransform(1, 0, 0, 1, 0, 0);
     // the layers' view: world (x, z) to the circle's pixels, its pixels a metre, and you
     const ppm = (BS * k) / span, ox = (0.5 * BS - (cx0 / span) * BS - px) * k + S / 2, oy = (0.5 * BS - (cz0 / span) * BS - pz) * k + S / 2;
     const v = layers.size ? { S, dpr, ppm, t, x: (x) => ox + x * ppm, y: (z) => oy + z * ppm, you: player.pos, keepOut, font: labelFont, fontPx: labelPx } : null;
     for (const L of layers) L.ground?.(g, v);
-    // the Send Moon, in the circle's own pixels (the base picture is scaled, and would blur it away)
+    // the Send Moon, in the circle's own pixels
     if (disc) {
       const mx = (((disc.x - cx0) / span + 0.5) * BS - px) * k + S / 2;
       const my = (((disc.z - cz0) / span + 0.5) * BS - pz) * k + S / 2;

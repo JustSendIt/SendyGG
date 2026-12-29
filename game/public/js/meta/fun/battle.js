@@ -34,6 +34,7 @@ import { play } from "./sounds.js";
 import { between as rand } from "../../helpers.js";
 import { keepPixels } from "../../vr/see.js";
 import { sizeOf } from "../../onpage.js";
+import { ratio } from "../../crisp.js";
 
 const ME_HP = 34;
 const MOVES = ["pump", "dump", "hodl"];
@@ -182,7 +183,6 @@ export function openBattle({ enc, species, colors = null, look = null, retro = f
     renderer.toneMappingExposure = 1.05;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
-    renderer.setPixelRatio(Math.min(1.5, devicePixelRatio || 1));
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2("#2a0a3c", 0.012);
     const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 400);
@@ -295,6 +295,8 @@ export function openBattle({ enc, species, colors = null, look = null, retro = f
     const camFrom = new THREE.Vector3(), camAt = new THREE.Vector3(), shake = { t: 0, a: 0 };
     function resize() {
       const w = Math.max(1, root.clientWidth), hh = Math.max(1, root.clientHeight);
+      // the screen's own ratio while the picture stays within 2560 × 1440 dots (a phone: 3), never under 1.5
+      renderer.setPixelRatio(Math.max(Math.min(1.5, ratio()), Math.min(ratio(), Math.sqrt((2560 * 1440) / (w * hh)))));
       renderer.setSize(w, hh, false);
       composer.setPixelRatio(renderer.getPixelRatio());
       composer.setSize(w, hh);

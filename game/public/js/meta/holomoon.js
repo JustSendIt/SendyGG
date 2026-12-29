@@ -288,7 +288,7 @@ function frameGeometry(w, h, t) {
   return g;
 }
 /** A neon sign from text, on a canvas (the game's display font when it has loaded). */
-function signTexture(text, w = 1024, h = 256) {
+function signTexture(text, w = 2048, h = 512) {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
@@ -309,6 +309,7 @@ function signTexture(text, w = 1024, h = 256) {
   g.fillText(text, w / 2, h * 0.54);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
   return t;
 }
 /** mulberry32: the crowd stands in the same places on every screen. */

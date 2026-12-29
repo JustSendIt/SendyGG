@@ -33,7 +33,7 @@ export async function showTitle(o = {}) {
     stageEl,
     h(
       "div.title-copy",
-      h("img.title-logo", { src: "img/logo-128.png", alt: "", width: 96, height: 96 }),
+      h("img.title-logo", { src: "img/logo-256.webp", alt: "", width: 96, height: 96 }),
       h("h1.title-name.display", "Sendy"),
       h("p.title-sub.display", "Universe"),
       h("p.title-tag", "A whole universe to play, free in your browser."),

@@ -11,6 +11,7 @@
 // saturation, Page Up/Down the brightness; Shift for bigger steps) and takes a finger or a mouse anywhere on it.
 import { h } from "./ui.js";
 import { normalizeHex } from "./hex.js";
+import { crisp } from "./crisp.js";
 
 export { normalizeHex };
 
@@ -34,19 +35,23 @@ export function hsvToHex({ h: hue, s, v }) {
 }
 
 const WHEEL = 168; // px across
-let disc = null; // the wheel's pixels at full brightness, drawn once
-function wheelPixels(ctx) {
-  if (!disc) {
-    disc = ctx.createImageData(WHEEL, WHEEL);
-    const R = WHEEL / 2;
-    for (let y = 0; y < WHEEL; y++) {
-      for (let x = 0; x < WHEEL; x++) {
-        const dx = x + 0.5 - R, dy = y + 0.5 - R, r = Math.hypot(dx, dy) / R, i = (y * WHEEL + x) * 4;
-        if (r > 1) continue;
-        const hex = hsvToHex({ h: ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360, s: r, v: 1 });
-        const n = parseInt(hex.slice(1), 16);
-        (disc.data[i] = n >> 16), (disc.data[i + 1] = (n >> 8) & 255), (disc.data[i + 2] = n & 255);
-        disc.data[i + 3] = r > 0.985 ? Math.round(255 * (1 - r) / 0.015) : 255; // (a soft edge)
+let disc = null; // the wheel's pixels at full brightness, drawn once for the size it's shown at
+function wheelPixels(canvas) {
+  const ctx = canvas.getContext("2d"), N = canvas.width;
+  if (!ctx) return;
+  if (disc?.width !== N) {
+    disc = ctx.createImageData(N, N);
+    const R = N / 2;
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        const dx = x + 0.5 - R, dy = y + 0.5 - R, far = Math.hypot(dx, dy), i = (y * N + x) * 4;
+        if (far > R) continue;
+        const turn = (((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360) / 60, s = far / R;
+        for (let c = 0; c < 3; c++) {
+          const q = ([5, 3, 1][c] + turn) % 6;
+          disc.data[i + c] = Math.round((1 - s * clamp(Math.min(q, 4 - q), 0, 1)) * 255);
+        }
+        disc.data[i + 3] = Math.round(255 * Math.min(1, R - far)); // (a soft edge, a dot wide)
       }
     }
   }
@@ -83,7 +88,6 @@ export function colorInput({ value = "#9ee81f", label = "Color", tip = null, swa
     : null;
   const pop = h("div.cpick-pop", { id, hidden: true }, wheel, h("label.cpick-row", h("span", "Brightness"), bright), h("label.cpick-row", h("span", "Hex"), field), err, quick);
   const el = h(`div.cpick${className ? `.${className}` : ""}`, { role: "group", "aria-label": label }, btn, pop);
-  let ctx = null; // (the wheel is drawn the first time it opens)
 
   function draw({ keepField = false } = {}) {
     chip.style.background = cur;
@@ -175,8 +179,7 @@ export function colorInput({ value = "#9ee81f", label = "Color", tip = null, swa
     btn.setAttribute("aria-expanded", String(on));
     el.classList.toggle("is-open", on);
     if (on) {
-      ctx ??= canvas.getContext?.("2d") ?? null;
-      if (ctx) wheelPixels(ctx);
+      if (canvas.getContext) crisp(canvas, wheelPixels);
       draw();
     }
   };

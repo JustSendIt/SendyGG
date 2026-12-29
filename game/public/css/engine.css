@@ -690,7 +690,7 @@ body[data-view="scene"] .scene.is-front.is-first:not(.is-look) > .scene-body { d
 
 /* ===== Sendy (2D sheet) ===== */
 .sendy2d { position: relative; width: var(--sz); height: var(--sz); flex: 0 0 auto; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.6)); }
-.sendy2d-idle { position: absolute; inset: 0; background: url(../img/sendy-idle.png) 0 0 / 100% auto no-repeat; animation: sendy2d-idle 2s steps(30) infinite; }
+.sendy2d-idle { position: absolute; inset: 0; background: url(../img/sendy-idle.webp) 0 0 / 100% auto no-repeat; animation: sendy2d-idle 2s steps(30) infinite; }
 @keyframes sendy2d-idle { to { background-position: 0 calc(var(--sz) * -30); } }
 .sendy2d-act { position: absolute; display: none; background-repeat: no-repeat; }
 .sendy2d.acting .sendy2d-act { display: block; }

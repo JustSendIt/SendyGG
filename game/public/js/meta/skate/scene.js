@@ -5,6 +5,7 @@
 // (deck.js's graphic under it, your grip, trucks and wheels). Nothing here moves the board: physics.js does.
 import * as THREE from "three";
 import { drawDeck, normLook } from "./deck.js";
+import { crisp } from "../../crisp.js";
 import { rocketOne } from "../rocket.js";
 import { arcUp } from "./park.js";
 import { MURAL, parkMaterials } from "./surfaces.js";
@@ -369,6 +370,9 @@ export function buildBoard(look, { px = 384 } = {}) {
 
 /** A deck's graphic drawn flat for the customizer's preview (a canvas of its own). */
 export function deckPreview(canvas, look) {
+  crisp(canvas, () => paintDeck(canvas, look));
+}
+function paintDeck(canvas, look) {
   const g = canvas.getContext("2d");
   const W = canvas.width, H = canvas.height;
   g.clearRect(0, 0, W, H);

@@ -61,9 +61,9 @@
     text-shadow: 0 4px 0 #0c1207, 0 0 24px rgba(255, 255, 255, 0.45); }
   .sl-load .sl-sendy { position: relative; width: clamp(110px, 26vw, 170px); aspect-ratio: 1; cursor: pointer; border: 0; padding: 0; background: none;
     animation: sl-bob 2.2s ease-in-out infinite; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45)); }
-  /* Sendy's own art: the idle loop is a strip of 30 frames down (img/sendy-idle.png), each reaction 17 across
+  /* Sendy's own art: the idle loop is a strip of 30 frames down (img/sendy-idle.webp), each reaction 17 across
      (img/sendy/sendy-act-*.webp), played as sprite sheets */
-  .sl-load .sl-sendy i { position: absolute; inset: 0; background: url(/img/sendy-idle.png) 0 0 / 100% 3000% no-repeat; animation: sl-idle 1.6s steps(29) infinite; pointer-events: none; }
+  .sl-load .sl-sendy i { position: absolute; inset: 0; background: url(/img/sendy-idle.webp) 0 0 / 100% 3000% no-repeat; animation: sl-idle 1.6s steps(29) infinite; pointer-events: none; }
   .sl-load .sl-sendy i.act { background-size: 1700% 100%; animation: sl-act 0.95s steps(16) forwards; }
   @keyframes sl-idle { to { background-position: 0 100%; } }
   @keyframes sl-act { to { background-position: 100% 0; } }

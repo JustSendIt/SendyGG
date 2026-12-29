@@ -177,11 +177,13 @@ const BUILD_MODELS = {
 function blockLooks() {
   const tex = (draw) => {
     const c = document.createElement("canvas");
-    c.width = c.height = 64;
-    draw(c.getContext("2d"));
+    c.width = c.height = 256; // (drawn as 64 × 64, four dots to each)
+    const x = c.getContext("2d");
+    x.scale(4, 4);
+    draw(x);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
-    t.magFilter = THREE.NearestFilter;
+    t.anisotropy = 8;
     return t;
   };
   const toon = (o) => sendyMat(o);

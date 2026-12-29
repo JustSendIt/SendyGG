@@ -113,10 +113,11 @@ test("portals: the arrival pictures are small enough to open at once", () => {
   const dir = path.join(GAME, "public/img/portals");
   const files = readdirSync(dir).filter((f) => f.endsWith(".webp"));
   assert.ok(files.length >= 20, `${files.length} pictures`);
+  // (1280 × 720 for sharp screens; only the card you open loads its one picture)
   for (const f of files) {
     const b = readFileSync(path.join(dir, f));
     assert.equal(b.subarray(8, 12).toString(), "WEBP", `${f}: a WebP`);
-    assert.ok(statSync(path.join(dir, f)).size < 120_000, `${f}: ${statSync(path.join(dir, f)).size} bytes`);
+    assert.ok(statSync(path.join(dir, f)).size < 140_000, `${f}: ${statSync(path.join(dir, f)).size} bytes`);
   }
 });
 

@@ -960,8 +960,8 @@ export function createSendy3D(canvas, opts = {}) {
   const src = opts.src || DEFAULT_SRC;
   const fallbackSrc = opts.fallbackSrc || DEFAULT_FALLBACK;
   const quality = opts.quality === "low" ? "low" : "high";
-  const capDpr = quality === "low" ? 1 : 2;
-  const maxPixels = quality === "low" ? 700 * 700 : 1600 * 1600;
+  const capDpr = 3; // (the screen's own dots; "low" only holds how many in all)
+  const maxPixels = quality === "low" ? 1000 * 1000 : 1600 * 1600;
   const cam = opts.camera || {};
   let camYaw = cam.yaw ?? 0;
   let camPitch = cam.pitch ?? 0.06;

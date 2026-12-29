@@ -8,6 +8,7 @@
 import * as THREE from "three";
 import { createAvatar } from "../meta/avatar.js";
 import { dressAvatar } from "../meta/sendlings/dress.js";
+import { ratio } from "../crisp.js";
 
 const READY = new THREE.Color("#c6f000"), WAITING = new THREE.Color("#5d6470"), AWAY = new THREE.Color("#2b2f36");
 const GAP = 1.15; // between two Sendlings of a side
@@ -27,7 +28,7 @@ export function createLineup() {
     el.hidden = true; // no WebGL: the list below says it all
     return { el, set() {}, dispose() {} };
   }
-  renderer.setPixelRatio(Math.min(2, globalThis.devicePixelRatio || 1));
+  renderer.setPixelRatio(ratio());
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
@@ -107,7 +108,8 @@ export function createLineup() {
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016), t = now / 1000;
     last = now;
     const w = el.clientWidth;
-    if (w && w !== width) {
+    if (w && (w !== width || renderer.getPixelRatio() !== ratio())) {
+      renderer.setPixelRatio(ratio());
       width = w;
       renderer.setSize(w, el.clientHeight || Math.round(w * 0.34), false);
       cam.aspect = w / (el.clientHeight || Math.round(w * 0.34));

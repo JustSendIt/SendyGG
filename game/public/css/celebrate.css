@@ -19,7 +19,7 @@
 .cel-pop .cel-badge { flex: 0 0 auto; font-size: max(var(--text-floor, 14px), 1.4rem); line-height: 1; }
 /* the 2D Sendy (engine/sendy2d.js) on pages without the app's stylesheet */
 .cel .sendy2d { position: relative; width: var(--sz); height: var(--sz); flex: 0 0 auto; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55)); }
-.cel .sendy2d-idle { position: absolute; inset: 0; background: url(../img/sendy-idle.png) 0 0 / 100% auto no-repeat; animation: cel-idle 2s steps(30) infinite; }
+.cel .sendy2d-idle { position: absolute; inset: 0; background: url(../img/sendy-idle.webp) 0 0 / 100% auto no-repeat; animation: cel-idle 2s steps(30) infinite; }
 @keyframes cel-idle { to { background-position: 0 calc(var(--sz) * -30); } }
 .cel .sendy2d-act { position: absolute; display: none; background-repeat: no-repeat; }
 .cel .sendy2d.acting .sendy2d-act { display: block; }

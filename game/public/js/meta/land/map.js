@@ -10,6 +10,7 @@
 // at another, it travels (the server's `travel`, as E at the stone does); anything else can be marked on the minimap.
 // The Kingdom Realm's areas (realm/areas/art.js: minimap(px), fullMap.draw(cv)) get the picture and the zoom.
 import { Menu } from "../menu.js";
+import { crisp, ratio } from "../../crisp.js";
 
 /** The part of a picture of the land [0, W] × [0, H] that's in view on a canvas S pixels a side (not the whole of it scaled). */
 function drawPart(g, img, W, H, toX, toY, ppm, S) {
@@ -82,7 +83,7 @@ export function installLandMap({ hud, art, size: [W, H], portals = [] }) {
       wrap.className = "cit-fullmap-wrap";
       wrap.style.cssText = "position:relative;width:100%;max-width:640px;margin:0 auto;touch-action:none";
       const cv = document.createElement("canvas");
-      cv.width = cv.height = 1024;
+      cv.width = cv.height = 1024; // (then the size it's shown at, in the screen's own dots: crisp.js)
       cv.className = "cit-fullmap";
       cv.style.cssText = "width:100%;display:block;cursor:grab";
       cv.setAttribute("role", "img");
@@ -300,7 +301,7 @@ export function installLandMap({ hud, art, size: [W, H], portals = [] }) {
         key.append(sum, grid);
         key.addEventListener("toggle", () => {
           if (!key.open || grid.childElementCount || !L) return;
-          const dpr = Math.min(2, devicePixelRatio || 1);
+          const dpr = ratio();
           for (const e of L.legendOf()) {
             const row = document.createElement("div");
             row.style.cssText = "display:flex;align-items:center;gap:8px";
@@ -324,8 +325,8 @@ export function installLandMap({ hud, art, size: [W, H], portals = [] }) {
         }, 1000);
         requestAnimationFrame(fillGo);
       }
-      draw();
-      requestAnimationFrame(() => cv.isConnected && draw()); // (again once it has its size: the names keep to the text floor)
+      crisp(cv, draw); // (and again once it has its size, at the screen's dots)
+      requestAnimationFrame(() => cv.isConnected && draw()); // (the names keep to the text floor)
       wantDetail();
       return out;
     },

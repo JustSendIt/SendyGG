@@ -30,7 +30,7 @@ export function mountHome(root, { fresh = false } = {}) {
       ? xm.card
       : h(
           "div.home-name",
-          h("img.title-logo", { src: "/img/logo-128.png", alt: "", width: 84, height: 84 }),
+          h("img.title-logo", { src: "/img/logo-256.webp", alt: "", width: 84, height: 84 }),
           h("h1.title-name.display", "Sendy"),
           h("p.title-sub.display", "Universe"),
           h("p.title-tag", NET.visitor ? "A shared practice world: free play money, nothing here is real." : "A whole universe to play, free in your browser."),

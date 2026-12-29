@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Every portal's arrival picture (public/img/portals/<key>.webp: portal-dest.js), drawn from where you'll arrive, the way
-// you'll face, at half past noon, the HUD hidden, 480 × 270: Sendy Universe's Deck and its eight districts, the
+// you'll face, at half past noon, the HUD hidden, 1280 × 720: Sendy Universe's Deck and its eight districts, the
 // Playground's Launchpad and its islands, and each page a portal opens. Run it against a local server of this checkout
 // (a public-mode one: PUBLIC_ORIGIN, PUBLIC_ONLY=1) after the world, a land or a showcase world changes:
 //   node game/tools/portal-previews.mjs --origin http://localhost:4951 [--only world,citadel]

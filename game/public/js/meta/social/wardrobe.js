@@ -20,6 +20,7 @@ import { createTrails } from "./trails.js";
 import { SLOTS, defaultColors, itemOf, wear as wearLook } from "./looks.js";
 import { dressAvatar } from "../sendlings/dress.js";
 import { sizeOf } from "../../onpage.js";
+import { ratio } from "../../crisp.js";
 
 const SLOT_ICON = { head: "🎩", face: "🕶️", back: "🎒", trail: "✨" };
 const SLOT_NAME = { head: "Head", face: "Eyes", back: "Back", trail: "Trail" }; // (Season Hall's face items are eyewear: a Sendling wears them in its eyes slot)
@@ -54,7 +55,7 @@ export function turntable({ colors, size = [300, 340], fill = 0 } = {}) {
     wrap.replaceChildren(h("p.dim", "This browser can't draw the turntable."));
     return { el: wrap, setColors() {}, wear() {}, dress() {}, setTrail() {}, dispose() {}, avatar: null };
   }
-  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  renderer.setPixelRatio(ratio());
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
@@ -210,6 +211,7 @@ export function turntable({ colors, size = [300, 340], fill = 0 } = {}) {
   }
   function fit() {
     const at = sizeOf(canvas), w = at.w || size[0], hh = at.h || size[1];
+    if (renderer.getPixelRatio() !== ratio()) renderer.setPixelRatio(ratio());
     if (canvas.width !== Math.round(w * renderer.getPixelRatio()) || canvas.height !== Math.round(hh * renderer.getPixelRatio())) {
       renderer.setSize(w, hh, false);
       cam.aspect = w / hh;

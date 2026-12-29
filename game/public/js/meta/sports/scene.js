@@ -15,6 +15,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { neon, paint, toy, PAL } from "../mats.js";
 import { STADIUMS, bowlDist, inGate, islandIn, standsTop, toWorld } from "./stadiums.js";
 import { bed } from "../ambience.js";
+import { lightChip } from "../../vr/see.js";
 import { HOLES, heightAt as greenAt, GREEN } from "./rules/putt.js";
 import { alleyOf } from "./alley.js";
 import { createFolk, fanColors } from "../folk.js";
@@ -89,6 +90,8 @@ export function buildStadiums(scene, stream = null, { only = null, as = null, li
     stadiums: out,
     update(dt, t, camera) {
       for (const s of out.values()) {
+        const floor = s.parts.floor;
+        if (floor?.visible) floor.userData.sharpen?.(Math.hypot(s.st.at[0] - camera.position.x, s.st.at[1] - camera.position.z) - s.st.R);
         // the crowd heard from the stands (3D sound: ambience.js), a murmur that swells with its excitement
         if (s.crowd) (s.bed ??= bed("crowd", { at: { x: s.st.at[0], y: 6, z: s.st.at[1] }, ref: s.st.R * 0.45, range: s.st.R + 80 })).update(Math.min(1, s.crowd.excite * 1.4));
         if (s.entry) {
@@ -336,15 +339,20 @@ function romanFacade(st) {
 function floorMesh(st, sport = st.sport) {
   const b = st.bowl;
   if (sport === "putt") return greenMesh(st);
-  const W = b.ax * 2, L = b.az * 2, ppm = Math.min(16, 1400 / Math.max(W, L)), cv = document.createElement("canvas");
-  cv.width = Math.round(W * ppm);
-  cv.height = Math.round(L * ppm);
+  // painted small from far off; near you (sharpen, by the distance rule below) as sharp as a match's own ground is
+  // (venue.js groundOf), so only the field you're at takes that much memory
+  const W = b.ax * 2, L = b.az * 2, far = Math.min(16, 1400 / Math.max(W, L)), cv = document.createElement("canvas");
   const c = cv.getContext("2d");
-  c.setTransform(ppm, 0, 0, ppm, W * ppm * 0.5, L * ppm * 0.5); // field metres, origin in the middle, +z down the canvas
-  PAINT[sport](c, st, W, L);
+  const paint = (ppm) => {
+    cv.width = Math.round(W * ppm);
+    cv.height = Math.round(L * ppm);
+    c.setTransform(ppm, 0, 0, ppm, W * ppm * 0.5, L * ppm * 0.5); // field metres, origin in the middle, +z down the canvas
+    PAINT[sport](c, st, W, L);
+  };
+  paint(far);
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 16;
   const shape = new THREE.Shape(), S = coreSamples(b, 6);
   S.forEach((s, i) => (i ? shape.lineTo : shape.moveTo).call(shape, s[0] + s[2] * b.rc, -(s[1] + s[3] * b.rc)));
   const geo = new THREE.ShapeGeometry(shape);
@@ -354,6 +362,16 @@ function floorMesh(st, sport = st.sport) {
   const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: sport === "hockey" ? 0.15 : sport === "hoops" || sport === "bowling" ? 0.35 : sport === "colosseum" ? 0.95 : 0.85, metalness: 0 }));
   m.position.y = 0.04;
   m.receiveShadow = true;
+  let sharp = false;
+  m.userData.sharpen = (d) => {
+    // (in close at 30 m from the island, let go past 60: no flapping at the edge)
+    const want = d < (sharp ? 60 : 30);
+    if (want === sharp) return;
+    sharp = want;
+    tex.dispose();
+    paint(want ? Math.min(44, (lightChip() ? 2048 : 4096) / Math.max(W, L)) : far);
+    tex.needsUpdate = true;
+  };
   return m;
 }
 const line = (c, w = 0.12) => ((c.strokeStyle = "#f6f2ff"), (c.lineWidth = w));

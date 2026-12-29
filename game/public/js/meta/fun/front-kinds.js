@@ -715,8 +715,8 @@ function arcade(ctx, q) {
     if (!scr.cv) {
       if (typeof document === "undefined") return false;
       scr.cv = document.createElement("canvas");
-      scr.cv.width = 160;
-      scr.cv.height = 116;
+      scr.cv.width = 480; // (drawn as 160 × 116, three dots to each)
+      scr.cv.height = 348;
       scr.g = scr.cv.getContext("2d");
       if (!scr.g) return false;
       scr.tex = new THREE.CanvasTexture(scr.cv);
@@ -726,6 +726,7 @@ function arcade(ctx, q) {
       m.screen.material.needsUpdate = true;
     }
     const g = scr.g, W = 160, H = 116;
+    g.setTransform(3, 0, 0, 3, 0, 0);
     g.fillStyle = "#06101c";
     g.fillRect(0, 0, W, H);
     g.textAlign = "center";
