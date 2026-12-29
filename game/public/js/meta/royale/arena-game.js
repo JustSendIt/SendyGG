@@ -9,6 +9,7 @@ import { haptic } from "./haptics.js";
 import * as THREE from "three";
 import { createRoyaleNet } from "./net.js";
 import { createGuns3d } from "./guns3d.js";
+import { createHandPlay } from "./handplay.js";
 import { createGunSounds } from "./gunsound.js";
 import { createFeel } from "./feel.js";
 import { aimFrom, coneOf, cool, heatAfter, seedOf, spreadDir } from "./aim.js";
@@ -316,7 +317,8 @@ export function createArenaGame({ meta, hud, layer, map }) {
     if (!s || S.phase !== "match" || !me.alive || S.g?.ph !== "live" || me.reload > 0 || !meta.cam.aiming) return;
     const G = GUNS[s.id];
     if (now < S.nextShot) return;
-    if (S.mags[me.cur] <= 0) { snd.click(); feel.empty(); S.nextShot = now + 0.25; S.trigger = false; S.burstLeft = 0; reload(); return; }
+    if (S.mags[me.cur] <= 0) { snd.click(); feel.empty(); S.nextShot = now + 0.25; S.trigger = false; S.burstLeft = 0; hands.empty(now) || reload(); return; }
+    if (!hands.ready) { if (S.trigger) snd.click(), feel.empty(); S.trigger = false; S.burstLeft = 0; return; } // (in VR: its magazine is in your other hand)
     // (the camera's ray, met with the world from level with your eyes: over the shoulder, a wall or a bush between the
     // camera and you is never what you're aiming at)
     const a = meta.cam.aim();
@@ -356,9 +358,12 @@ export function createArenaGame({ meta, hud, layer, map }) {
     if (!s) return;
     const G = GUNS[s.id];
     if (S.mags[S.me.cur] >= G.mag || !(S.me.ammo[G.ammo] > 0)) return;
+    hands.skip();
     net.send({ t: "reload" });
     feel.reload(G);
   }
+  // your own two hands on it, in VR (handplay.js)
+  const hands = createHandPlay({ S, meta, g3, snd, brief: (t, ms) => brief(t, ms), net, reload, live: () => S.phase === "match" && S.me.alive && S.g?.ph === "live" });
   function slot(i) {
     if (!S.me.slots[i] || i === S.me.cur) return;
     S.me.cur = i;
@@ -660,6 +665,7 @@ export function createArenaGame({ meta, hud, layer, map }) {
       removeEventListener("keyup", onKeyUp);
       net.close();
       loot.dispose();
+      hands.dispose();
       g3.dispose();
       feel.dispose();
       trig.dispose();
@@ -674,7 +680,7 @@ export function createArenaGame({ meta, hud, layer, map }) {
       return S;
     },
     get parts() {
-      return { H, A, g3, loot, net };
+      return { H, A, g3, loot, net, hands };
     },
   };
 }

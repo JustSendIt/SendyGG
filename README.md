@@ -126,6 +126,7 @@ checked against the world, Send Block shards and catches are capped, and stars o
 - Send Power from SendRH.com only: your verified SendRH.com account's number, kept up to date while you play, on the HUD, nameplates, your Send ID and the Send Power Tower; everything you earn in Sendy Universe is XP toward one level that never goes down
 - Send Royale from a car: shoot, and the window drops and your Sendling leans out with the gun, one mitten still on the wheel, ahead, behind, or over the roof for the far side; let go and you're back in your seat. Everyone sees you out there, and can hit you there. In VR, hold your own hand and head out of the window
 - Loading screens that move: real clips from all over Sendy Universe behind the rocket bar, from flights over the land to Send Sports, racing, surfing and gliding at the edge of space, a new one each time, without making anything load slower
+- Guns by hand in VR, in Send Royale and the Arenas: your second hand steadies a long gun, you pull the old magazine out and push a new one in off your belt, a slide pulled back readies an emptied gun, and a hard swing hits whoever's right in front of you. The buttons still do it all
 <!-- sendy:features:end -->
 
 ## Latest updates

@@ -14,6 +14,8 @@
 //                     stickers   [{ x, y, z, w, h }]: SEND decals, one on each side (at +x and -x)
 //                     muzzle     [x, y, z]; barrelEnd: the barrel's (or the bolt's) front z; ahead: m a loaded round
 //                                sticks out past the muzzle (a rocket's warhead)
+//                     mag        { mid, top, from, to }: its magazine's middle, its top (where it goes in), and which of
+//                                detail's points it is (yours comes out by hand in VR: gunhands.js); null: loaded by the round
 //                     box, length, tris }
 //   wrapUnits(id)   how much bigger the paint is drawn (guns3d shrinks its mesh back), so a wrap's tiles read on a gun
 //   GUN_TONES       the paint's own two colors (unwrapped)
@@ -166,6 +168,7 @@ function kit() {
   const K = {
     P,
     stickers: [],
+    mag: null, // [mid, top, the first and the last of P.D it is]
     muzzle: null,
     barrelEnd: -Infinity,
     ahead: 0,
@@ -326,6 +329,7 @@ function scope(K, z0, z1, y, { rt = 0.0125, ro = 0.025, re = 0.018, h = 0.03, ri
 }
 /** A box magazine down from its top (z its middle, y top), len long, d deep, w wide, curving forward by `curve` (rad). */
 function boxMag(K, { z, top, len, d, w = 0.024, curve = 0.25, tone = C.metal, plate = C.lime, n = 5 }) {
+  const first = K.P.D.length;
   const F = [], Bk = [];
   let cz = z, cy = top, a = 0;
   for (let i = 0; i <= n; i++) {
@@ -341,11 +345,14 @@ function boxMag(K, { z, top, len, d, w = 0.024, curve = 0.25, tone = C.metal, pl
   const nz = Math.cos(a), ny = Math.sin(a), dz = Math.sin(a), dy = -Math.cos(a), e = d / 2 + 0.003;
   const q = (s, k) => [cz + nz * s + dz * k, cy + ny * s + dy * k];
   if (plate) K.put(plate, side([q(e, -0.004), q(e, 0.005), q(-e, 0.005), q(-e, -0.004)], w + 0.004, { b: 0.0016 }));
+  K.mag = [[0, (top + cy) / 2, (z + cz) / 2], [0, top, z], first, K.P.D.length];
 }
 /** A drum magazine (its axis across) centered at (y, z): r round, w wide; its hub, a lime winding key. */
 function drumMag(K, { y, z, r = 0.068, w = 0.052, tone = C.metal }) {
+  const first = K.P.D.length;
   K.D(lathe([[0, -w / 2 - 0.005], [r * 0.4, -w / 2 - 0.005], [r * 0.46, -w / 2], [r * 0.93, -w / 2], [r, -w / 2 + 0.006], [r, w / 2 - 0.006], [r * 0.93, w / 2], [r * 0.46, w / 2], [r * 0.4, w / 2 + 0.005], [0, w / 2 + 0.005]], { axis: "x", y, z, seg: 16 }), tone);
   K.D(rbox(0.006, 0.032, 0.007, w / 2 + 0.008, y, z, 0.002), C.lime);
+  K.mag = [[0, y, z], [0, y + r * 0.8, z], first, K.P.D.length];
 }
 /** An AR-pattern pair of receivers (the upper "A", the lower "B") from z0 to z1 round the bore at by. Returns the upper's top. */
 function arReceiver(K, { by, z0 = -0.065, z1 = 0.165, w = 0.03, well = 0.085, wellBot = -0.004, upper = "A", lower = "B" }) {
@@ -916,7 +923,8 @@ export function gunRecipe(id) {
   const K = kit();
   (BUILD[id] ?? BUILD[BY_CLASS[G.cls]] ?? BUILD.carbine)(K);
   const merge = (L) => (L.length ? mergeGeometries(L) : null);
-  const R = { paint: merge(K.P.A), paint2: merge(K.P.B), detail: merge(K.P.D), band: merge(K.P.band), stickers: K.stickers, muzzle: K.muzzle ?? [0, 0.06, 0.5], barrelEnd: K.barrelEnd, ahead: K.ahead, sight: K.sight ?? null };
+  const R = { paint: merge(K.P.A), paint2: merge(K.P.B), detail: merge(K.P.D), band: merge(K.P.band), stickers: K.stickers, muzzle: K.muzzle ?? [0, 0.06, 0.5], barrelEnd: K.barrelEnd, ahead: K.ahead, sight: K.sight ?? null, mag: null };
+  if (K.mag) { const n = (k) => K.P.D.slice(0, k).reduce((t, g) => t + g.attributes.position.count, 0); R.mag = { mid: K.mag[0], top: K.mag[1], from: n(K.mag[2]), to: n(K.mag[3]) }; }
   const box = new THREE.Box3();
   let tris = 0;
   for (const g of [R.paint, R.paint2, R.detail, R.band]) if (g) g.computeBoundingBox(), box.union(g.boundingBox), (tris += g.attributes.position.count / 3);

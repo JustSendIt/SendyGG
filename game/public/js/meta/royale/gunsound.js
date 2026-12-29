@@ -197,6 +197,14 @@ export function createGunSounds() {
       const D = dest(null);
       if (D) burst(D.ctx, D.out, D.ctx.currentTime, { type: "bandpass", f: 2600, q: 4, peak: 0.25, decay: 0.03 });
     },
+    /** One step of a reload you do by hand (VR): "out" "take" "in" "back". */
+    part(k) {
+      const D = dest(null), [f, p] = { out: [1100, 0.24], take: [700, 0.12], in: [1500, 0.3], back: [2300, 0.28] }[k] ?? [1200, 0.2];
+      if (!D) return;
+      burst(D.ctx, D.out, D.ctx.currentTime, { type: "bandpass", f, q: 4.5, peak: p, attack: 0.001, decay: 0.05 });
+      tone(D.ctx, D.out, D.ctx.currentTime, { type: "triangle", f0: f / 4, f1: f / 6, peak: p * 0.45, decay: 0.05 });
+      if (k === "back") burst(D.ctx, D.out, D.ctx.currentTime + 0.09, { type: "bandpass", f: 1500, q: 4.5, peak: 0.26, attack: 0.001, decay: 0.05 });
+    },
     /** A reload, timed to the gun's own (secs): the magazine out, the new one seated, the slide or bolt sent home; a shotgun's shells one by one, a revolver's cylinder. Returns the moments (s) for the hands to feel. */
     reload(cal, secs = 2, cls = "rifle") {
       const T = Math.max(0.6, secs);

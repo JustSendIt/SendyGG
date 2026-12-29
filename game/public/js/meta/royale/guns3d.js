@@ -30,6 +30,8 @@ import { neon, paint, toy } from "../mats.js";
 import { brandMats } from "../brand.js";
 import { myWrap, paintable, wrapVehicle } from "../wrap.js";
 
+/** Where a gun's own middle is from the hand that aims it in VR (that hand's frame, -z ahead), m. */
+export const HELD_AT = [0, 0.015, -0.05];
 const HAND = 1.6; // a gun's size in a Sendling's hand (the Universe's toy scale)
 const wrapKey = (w) => (typeof w === "string" && w ? w : null);
 
@@ -57,6 +59,27 @@ export function createGuns3d({ meta, scene }) {
     geos.set(key, G);
     return G;
   }
+  // a gun without its magazine, and the magazine alone (round its own middle): cut from the same points, for your own hands
+  const cuts = new Map();
+  let byOwn = false, magIn = null, fell = null, fallT = 0, latch = null, shell = null;
+  function cutOf(key, M) {
+    if (!M) return null;
+    if (cuts.has(key)) return cuts.get(key);
+    const [id, r] = key.split("|"), g = geoOf(id, Number(r)).detail, pick = (keep) => {
+      const out = new THREE.BufferGeometry();
+      for (const [n, a] of Object.entries(g.attributes)) {
+        const k = a.itemSize, src = a.array, from = M.from * k, to = M.to * k;
+        const arr = keep ? src.slice(from, to) : new src.constructor(src.length - (to - from));
+        if (!keep) arr.set(src.subarray(0, from)), arr.set(src.subarray(to), from);
+        out.setAttribute(n, new THREE.BufferAttribute(arr, k, a.normalized));
+      }
+      return out;
+    };
+    const cut = { bare: pick(false), mag: pick(true).translate(-M.mid[0], -M.mid[1], -M.mid[2]) };
+    return cuts.set(key, cut), cut;
+  }
+  /** A round in your hand, for a gun with no magazine. */
+  const round = () => (shell ??= paint(new THREE.CapsuleGeometry(0.011, 0.045, 4, 12).rotateX(Math.PI / 2).toNonIndexed(), "#c9962e"));
   function model(id, rarity = 0) {
     if (!GUNS[id]) return null;
     const R = gunRecipe(id), K = kitOf(id), G = geoOf(id, rarity);
@@ -70,7 +93,8 @@ export function createGuns3d({ meta, scene }) {
     };
     if (K.paint) add(K.paint, paintLight).scale.setScalar(1 / K.k);
     if (K.paint2) add(K.paint2, paintDark).scale.setScalar(1 / K.k);
-    add(G.detail, mat);
+    const detail = add(G.detail, mat);
+    Object.assign(grp.userData, { detail, whole: G.detail, mag: R.mag, key: `${id}|${rarity}` }); // (cutOf: its magazine out by hand)
     if (G.glow) add(G.glow, neon(G.color, 1.6), false); // (an epic's, a legendary's band: lit, the bloom's)
     const B = brandMats();
     if (B && K.sticker) add(K.sticker, B.word, false).renderOrder = 2;
@@ -302,9 +326,41 @@ export function createGuns3d({ meta, scene }) {
       if (slot) sides.set(avatar, slot);
       else sides.delete(avatar);
     },
+    /**
+     * Your gun as your own hands have it (VR: handplay.js): R (gunhands.js), the other hand, the gun's spots. Its magazine is out
+     * of it, or in that hand; the slide you still have to pull glows. null: whole again.
+     */
+    byHand(R, off = null, spots = null, mine = false) {
+      byOwn = mine; // (reloading by hand: it's held still where your hands go)
+      const d = vm?.userData, whole = !R || R.state === "in";
+      if (d?.detail) {
+        const cut = !whole && R.state !== "rack" && d.mag ? cutOf(d.key, d.mag) : null, geo = cut?.bare ?? d.whole;
+        if (d.detail.geometry !== geo) d.detail.geometry = geo;
+      }
+      const m = R?.holds && d ? cutOf(d.key, d.mag)?.mag ?? round() : null;
+      if (m && !magIn) (magIn = new THREE.Mesh(m, mat)), (magIn.castShadow = false), scene.add(magIn);
+      if (magIn) {
+        magIn.visible = Boolean(m) && Boolean(vm?.visible);
+        if (m) (magIn.geometry = m), magIn.quaternion.copy(vm.quaternion).slerp(qa.copy(off.q).multiply(FLIP), 0.5), magIn.position.set(0, R.holds === "new" ? 0.055 : 0.03, 0).applyQuaternion(magIn.quaternion).add(off.p); // (held by its foot: its top shows over your mitten)
+      }
+      const rack = R?.state === "rack" && vm;
+      if (rack && !latch) (latch = new THREE.Mesh(new THREE.CapsuleGeometry(0.008, 0.03, 4, 10).rotateZ(Math.PI / 2), neon("#c6f000", 1.4)));
+      if (latch) {
+        latch.visible = Boolean(rack);
+        if (rack) { if (latch.parent !== vm) vm.add(latch); latch.position.set(spots.rack[0], spots.rack[1] + 0.012, spots.rack[2] - R.slide); }
+      }
+    },
+    /** The magazine let go: it falls from there. */
+    dropMag(p, q) {
+      const d = vm?.userData, geo = d ? cutOf(d.key, d.mag)?.mag ?? round() : null;
+      if (!geo) return;
+      if (!fell) (fell = new THREE.Mesh(geo, mat)), scene.add(fell);
+      (fell.geometry = geo), fell.position.copy(p), fell.quaternion.copy(q).multiply(FLIP), (fell.visible = true), (fallT = 0);
+    },
     /** The view model itself, or null. */
     get viewed() { return vm; },
     update(dt, t, camera, first, pose = null) {
+      if (fell?.visible) (fallT += dt), (fell.position.y -= (0.4 + 9.8 * fallT) * dt), fell.rotateX(dt * 4), (fell.visible = fallT < 0.7);
       for (const L of [tracers, flashes]) for (const F of L) {
         if (!F.m.visible) continue;
         if ((F.life -= dt) <= 0) F.m.visible = false;
@@ -352,9 +408,9 @@ export function createGuns3d({ meta, scene }) {
         vm.position.copy(vmPos).add(vmOff);
         const hand = SEE.gun; // (in VR it's in your own hand, and goes where you point it: no bob, no sway)
         SEE.held = hand && first ? vm : null;
-        if (hand) vm.position.set(0, 0.015, -0.05 + kickK * 0.05).applyQuaternion(vmQ.copy(hand.q)).add(hand.p);
+        if (hand) vm.position.set(0, HELD_AT[1], HELD_AT[2] + kickK * 0.05).applyQuaternion(vmQ.copy(hand.q)).add(hand.p);
         V.roll += ((dip * 0.55 + V.sprint * 0.35 - V.swayX * 3) - V.roll) * Math.min(1, dt * 10);
-        if (hand) (V.roll = 0), ea.set(-kickK * 0.1 + dip * 0.35, 0, 0);
+        if (hand) (V.roll = 0), ea.set(-kickK * 0.1 + (byOwn ? 0 : dip * 0.35), 0, 0);
         else ea.set(-kickK * (0.12 - 0.06 * e) + dip * 0.45 + V.sprint * 0.55 + V.draw * 0.7 + V.swayY * 2, V.sprint * 0.45 + V.swayX * 2, V.roll + kickK * (Math.random() - 0.5) * 0.02);
         if (C && !hand) (ea.x += (1 - C.k) * 1.1), (ea.z -= (1 - C.k) * 0.5);
         vm.quaternion.copy(vmQ).multiply(FLIP).multiply(qa.setFromEuler(ea));
@@ -371,6 +427,9 @@ export function createGuns3d({ meta, scene }) {
       cross()?.classList.remove("ry-ads", "ry-scoped");
       heldBy.clear();
       if (vm) scene.remove(vm);
+      for (const o of [magIn, fell, latch]) o?.removeFromParent();
+      for (const c of cuts.values()) c.bare.dispose(), c.mag.dispose();
+      shell?.dispose(), latch?.geometry.dispose();
       for (const L of [tracers, flashes, sparks, booms]) for (const x of L) scene.remove(x.m);
       void meta;
     },

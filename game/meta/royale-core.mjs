@@ -15,6 +15,8 @@ import { coneOf, cool, heatAfter, seedOf, spreadDir as spreadOf } from "../publi
 
 export const REWIND_MS = 250;
 const EYE = 1.5, PICK_R = 3;
+/** A swing of the gun in your own hand (VR: gunhands.js): m it reaches, s between two, m/s it takes, its harm from and by how fast. */
+export const BLOW = { reach: 1.9, gap: 0.6, least: 3, dmg: 25, more: 5, most: 45, wide: 0.55 };
 export const RIDE = { bike: 30, moto: 40, atv: 34, sled: 37, jetski: 37, car: 45 };
 const RIDE_SLACK = 1.12, RIDE_AIM = 3.5, RIDE_LAG = 0.3;
 const num = (v) => (typeof v === "number" ? v : typeof v === "string" && v.length < 32 ? Number(v) : NaN);
@@ -254,11 +256,32 @@ export function createCore(M, { all, say, W, map, rand, drops, takenIds, bots: b
     if (v && v.sh <= 0) wreck?.(v, by);
     if (q.hp <= 0) die(q, by, how, head);
   }
+  /**
+   * A swing (d: from the eyes to the gun's end as it hits, v: m/s): the nearest foe that way within a gun's length and an arm's,
+   * with nothing solid between you. On foot only, once in BLOW.gap s, however fast a page says it was.
+   */
+  function blow(p, msg) {
+    const d = vec3(msg.d), v = num(msg.v), L = d ? Math.hypot(d[0], d[2]) : 0;
+    if (!d || !d.every(Number.isFinite) || !(L > 0.05) || !(v >= BLOW.least) || !p.alive || p.state !== "ground" || p.ride || p.using || !p.slots[p.cur] || M.t < (p.nextBlow ?? 0)) return;
+    p.nextBlow = M.t + BLOW.gap;
+    p.safe = 0;
+    let best = null, near = BLOW.reach;
+    for (const q of all) {
+      if (q === p || !q.alive || q.team === p.team || q.ride) continue;
+      const x = q.x - p.x, z = q.z - p.z, far = Math.hypot(x, z);
+      if (far > near || Math.abs(q.y - p.y) > 1.5 || (far > 0.4 && (x * d[0] + z * d[2]) / (far * L) < BLOW.wide)) continue;
+      if (W.clear({ x: p.x, y: p.y + EYE, z: p.z }, { x: q.x, y: q.y + 1.1, z: q.z })) (best = q), (near = far);
+    }
+    if (!best) return;
+    const n = Math.round(Math.min(BLOW.most, BLOW.dmg + (Math.min(20, v) - BLOW.least) * BLOW.more));
+    if (!p.bot) p.out.push({ t: "hit", pid: best.pid, n, head: 0, sh: best.sh > 0 ? 1 : 0, blow: 1 });
+    hurt(best, n, p, "blow");
+  }
   /** A driver's page says where they lean out and aim ([yaw, pitch]), or that they're sat inside: for a moment after a shot they're out all the same. */
   function lean(p, w) {
     const ok = p.ride?.kind === "car" && Array.isArray(w) && w.length === 2 && w.every((v) => typeof v === "number" && Number.isFinite(v)) && Math.abs(w[1]) < 1.6 && !p.reloadAt;
     if (ok) p.leans = dirOf(w);
     else if (!(p.ride?.kind === "car" && p.leanTill > M.t)) p.leans = null;
   }
-  return { lean, pick, take, gunItem, gunScore, dropSlot, dropItems, reload, humanShot, fire, spreadDir, rangeOf, at, firstBody, hitscan, projectiles, blast, strike, hurt, launched };
+  return { lean, blow, pick, take, gunItem, gunScore, dropSlot, dropItems, reload, humanShot, fire, spreadDir, rangeOf, at, firstBody, hitscan, projectiles, blast, strike, hurt, launched };
 }

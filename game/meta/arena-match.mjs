@@ -110,6 +110,7 @@ export function createArenaMatch({ id, seed = 1, mode = "tdm", map: mapId, peopl
       switch (msg.t) {
         case "mv": return move(p, msg);
         case "shot": return G.phase === "live" ? humanShot(p, msg) : undefined;
+        case "blow": return G.phase === "live" ? blow(p, msg) : undefined; // (a gun swung in your own hand)
         case "reload": return reload(p);
         case "slot": if (Number.isInteger(msg.i) && msg.i >= 0 && msg.i < SLOTS && p.slots[msg.i]) (p.cur = msg.i), (p.reloadAt = 0), (p.burstLeft = 0), (p.dirty = true); return;
         case "pick": return MODE.pickup ? pick(p, str(msg.id), Number.isInteger(msg.k) ? msg.k : null) : undefined;
@@ -163,7 +164,7 @@ export function createArenaMatch({ id, seed = 1, mode = "tdm", map: mapId, peopl
     hillAt: () => (G.hill >= 0 ? map.hills[G.hill] : null),
     spawnOf: (p) => spawnFor(p),
   };
-  const { pick, gunItem, dropItems, reload, humanShot, fire, hurt, projectiles } = createCore(M, { all, say, W, map, rand, drops, takenIds, bots: () => bots, die: (q, by, how, head) => die(q, by, how, head) });
+  const { blow, pick, gunItem, dropItems, reload, humanShot, fire, hurt, projectiles } = createCore(M, { all, say, W, map, rand, drops, takenIds, bots: () => bots, die: (q, by, how, head) => die(q, by, how, head) });
 
   /* ---------- the flow: freeze, live, after; rounds or the clock ---------- */
   function flow() {

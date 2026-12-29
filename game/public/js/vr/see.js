@@ -16,6 +16,7 @@ export const SEE = {
   gun: null, // the hand that aims, in the world: { p, q, o, d } (its grip, and its ray)
   arms: false, // your arms play (Settings: Use your arms, from your own eyes)
   held: null, // the gun drawn in it (meta/royale/guns3d.js)
+  grips: null, // (dt, main, off, head, gun) → 2: the other hand has hold of it, so its squeeze is no button, nor is its wrist; 1: it's right at it; 0. Your hands (vr/motion.js) on that gun, before the buttons are read; it may turn gun (steadied by both): royale/handplay.js
   // what a screen shows at its edges when something happens to you: here it's at the rim of your view, and on the mark of your
   // aim (visor.js, hands.js). A game says it whether VR is on or not. hurt: struck, 0 … 1 (it fades by itself); from: from
   // where, rad clockwise from ahead (null: all round); out: off the safe ground; cold: slowed; hit: your shot struck

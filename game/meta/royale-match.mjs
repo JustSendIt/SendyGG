@@ -116,6 +116,7 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
         case "glide": return p.state === "fall" ? glide(p) : undefined;
         case "stow": return stow(p);
         case "shot": return humanShot(p, msg);
+        case "blow": return blow(p, msg); // (a gun swung in your own hand)
         case "pick": return pick(p, str(msg.id), Number.isInteger(msg.k) ? msg.k : null);
         case "open": return open(p, num(msg.i));
         case "use": return use(p, str(msg.id));
@@ -187,7 +188,7 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
   };
   const takenIds = new Set();
   // the shots, the damage and the loot's pick-ups (royale-core.mjs: the arenas share them)
-  const { lean, pick, take, gunItem, dropSlot, dropItems, reload, humanShot, fire, hurt, projectiles } = createCore(M, { all, say, W, map, rand, drops, takenIds, bots: () => bots, die: (q, by, how, head) => die(q, by, how, head), wreck: (v, by) => wreck(v, by) });
+  const { lean, blow, pick, take, gunItem, dropSlot, dropItems, reload, humanShot, fire, hurt, projectiles } = createCore(M, { all, say, W, map, rand, drops, takenIds, bots: () => bots, die: (q, by, how, head) => die(q, by, how, head), wreck: (v, by) => wreck(v, by) });
 
   /* ---------- moving: the page's word, kept honest ---------- */
   function move(p, msg) {

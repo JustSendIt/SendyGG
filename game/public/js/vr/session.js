@@ -176,6 +176,7 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
     did: null, // (the hand that pressed or gripped last: what comes of it is felt there)
     squeeze: createSqueeze(),
     motion: { left: createMotion("left"), right: createMotion("right"), head: createMotion("head") },
+    byGun: false, gripped: 0, steadied: false, steady: new THREE.Quaternion(), // (gripped(): your gun in both hands)
     taps: [createTap(), createTap()], // (golf's grips: the main hand's, the other's)
     turn: createTurn(),
     tip: createTurn({ rate: 2 }),
@@ -553,7 +554,7 @@ function words(label) {
 }
 // (said only while your arms are on)
 const ARMS_TIP = { bat: "Swing your arm and you swing.", fight: "Swing your arm to strike.", land: "Swing your arm to strike.", realm: "Swing your arm to strike.", climb: "Hold a grip, pull, and reach on with the other hand." };
-const TIP = { guns: "Your hand is the gun: it shoots where you point it.", arena: "Your hand is the gun: it shoots where you point it.", build: "Blocks go where you point, buildings in front of you.", ...Object.fromEntries(["drive", "car", "board", "slope", "swell"].map((k) => [k, "Tip your head to steer, if you like: ☰, Actions, VR view."])) };
+const TIP = { guns: "Your hand is the gun. The other one steadies it, or pulls its magazine out for a new one off your belt.", arena: "Your hand is the gun. The other one steadies it, or pulls its magazine out for a new one off your belt.", build: "Blocks go where you point, buildings in front of you.", ...Object.fromEntries(["drive", "car", "board", "slope", "swell"].map((k) => [k, "Tip your head to steer, if you like: ☰, Actions, VR view."])) };
 /** The first time you do something new in the world in VR: its controls, once (a game's own page has its own card). */
 function teach(name) {
   if (S.age < 2 || S.taught === name || S.screen.menu || !SEE.world || onPage(HOW)) return;
@@ -601,8 +602,8 @@ function wrist(dt, main, off, aiming) {
   const over = (near && !climbs) || ((!(aiming || climbs) || main.hand) && along > 0.05 && along < 1.2 && miss < 0.035 && !s.screen.holo.face.hit(main)), on = over && !(main.game && was);
   // a touch: once each, and never by a hand that's squeezing something
   const free = !main.game && Math.max(main.trigger, main.grip, main.hand || hung ? 0 : off.trigger) < 0.4;
-  if (far > AWAY) s.touched = 0;
-  else if (s.touched >= 0) (s.touched = free && far < TOUCH && face > 0.3 && look > 0.8 ? s.touched + dt : 0), s.touched > (hung ? 4 * STAY : STAY) && ((s.touched = -1), (out.press = true));
+  if (far > AWAY || s.gripped > 1) s.touched = 0; // (nor by the gun that wrist's own hand has hold of; and right at it, only a touch that stays)
+  else if (s.touched >= 0) (s.touched = free && far < TOUCH && face > 0.3 && look > 0.8 ? s.touched + (s.gripped ? dt / 4 : dt) : 0), s.touched > (hung ? 4 * STAY : STAY) && ((s.touched = -1), (out.press = true));
   const lit = on || far < TOUCH * 1.6;
   if (lit && !s.wristLit && look > 0.8 && !main.game) feel(main, "over"); // (you're about to touch it: not a hand going past in the game)
   s.wristLit = lit;
@@ -774,6 +775,9 @@ function act(t, dt, frame) {
   }
   if ((main.menu || off.menu) && !S.menuWas) summon(off.menu ? off : main);
   S.menuWas = main.menu || off.menu;
+  // (a gun in both your hands: what the other one does to it is no button)
+  const pulled = off.trigger;
+  if (gripped(dt, main, off, aiming && name !== "menu")) off.grip = off.trigger = 0;
   padOf(S.pad, L, main, off, add, t);
   // (a layout's button that is a key, not one of the pad's)
   for (const [k, down] of [["A", main.a], ["B", main.b], ["X", off.a]]) {
@@ -781,7 +785,7 @@ function act(t, dt, frame) {
     S.keyWas[k] = down;
   }
   top.b = y;
-  [main.trigger, main.grip, off.grip] = as;
+  [main.trigger, main.grip, off.grip] = as, (off.trigger = pulled);
   // (out of a menu with B, wherever you point: a card closes as Escape closes it; the launch pad has a back of its own)
   if (name === "menu" && b) {
     if (!SEE.engine && !S.bCard) (S.pad.buttons[1].pressed = true), (S.pad.buttons[1].value = 1);
@@ -845,11 +849,30 @@ function act(t, dt, frame) {
   return E;
 }
 
+/** The gun you aim, in your own two hands (SEE.grips: royale/handplay.js) → whether the other one is on it. S.gripped: what it answered. */
+const HELD_Q = new THREE.Quaternion(), BY = new THREE.Quaternion();
+function gripped(dt, main, off, on) {
+  const M = S.motion, was = S.byGun;
+  S.byGun = Boolean(on && SEE.grips && main.on), (S.gripped = 0), (S.steadied = false);
+  if (!S.byGun) return was && (M.left.reset(), M.right.reset(), M.head.reset()), false;
+  const rig = S.view.rig, two = [main, off].map((h) => {
+    const m = M[h.side].step(dt, h, rig);
+    m.buzz = (name, k = 1) => feel(h, name, k);
+    return m;
+  });
+  const at = M.head.step(dt, { on: true, p: S.head.p, q: S.head.q, trigger: 0, grip: 0 }, rig);
+  aimNow(main), HELD_Q.copy(GUN.q);
+  S.gripped = SEE.grips(dt, two[0], two[1], at, GUN);
+  // (how it turned it, in the gun's own frame: the same again wherever you're carried this frame)
+  S.steady.copy(HELD_Q.invert().multiply(GUN.q)), (S.steadied = true);
+  return S.gripped > 1;
+}
 /** A sport played by hand (sports/hands.js): both of yours and your head, as the picture they're drawn in has them. */
 function byHand(dt, name, main, off) {
   const M = S.motion;
   if (!SEE.arms || !SEE.eyes || SEE.world || name === "menu" || !SEE.page?.hands) {
     drawnAt(main, null, dt), drawnAt(off, null, dt);
+    if (S.byGun) return;
     return M.left.reset(), M.right.reset(), M.head.reset();
   }
   const two = [main, off].map((h) => {
@@ -902,6 +925,9 @@ function aimNow(h) {
   rig.getWorldQuaternion(Q);
   GUN.p.copy(h.p).applyMatrix4(rig.matrixWorld), GUN.q.copy(Q).multiply(h.aim.q);
   GUN.o.copy(h.aim.o).applyMatrix4(rig.matrixWorld), GUN.d.copy(h.aim.d).applyQuaternion(Q);
+  if (!S.steadied) return;
+  BY.copy(GUN.q).multiply(S.steady).multiply(Q.copy(GUN.q).invert()); // (that turn, in the world's)
+  GUN.q.premultiply(BY), GUN.d.applyQuaternion(BY), GUN.o.sub(GUN.p).applyQuaternion(BY).add(GUN.p);
 }
 /** The camera at your head, for whatever asks what you can see. */
 function see() {

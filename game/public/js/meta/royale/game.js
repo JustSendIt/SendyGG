@@ -14,6 +14,7 @@ import { createRides } from "./rides.js";
 import { createLeanOut } from "./leanout.js";
 import { LEAN } from "./lean.js";
 import { createGuns3d } from "./guns3d.js";
+import { createHandPlay } from "./handplay.js";
 import { createGunSounds } from "./gunsound.js";
 import { createFeel } from "./feel.js";
 import { aimFrom, coneOf, cool, heatAfter, seedOf, spreadDir } from "./aim.js";
@@ -305,7 +306,8 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     if (!s || S.phase !== "match" || drop.state !== "ground" || me.using || me.reload > 0 || !meta.cam.aiming) return;
     const G = GUNS[s.id];
     if (now < S.nextShot) return;
-    if (S.mags[me.cur] <= 0) { snd.click(); feel.empty(); S.nextShot = now + 0.25; S.trigger = false; S.burstLeft = 0; reload(); return; }
+    if (S.mags[me.cur] <= 0) { snd.click(); feel.empty(); S.nextShot = now + 0.25; S.trigger = false; S.burstLeft = 0; hands.empty(now) || reload(); return; }
+    if (!hands.ready) { if (S.trigger) snd.click(), feel.empty(); S.trigger = false; S.burstLeft = 0; return; } // (in VR: its magazine is in your other hand)
     if (lean.on && !lean.ready) return void (S.trigger || S.burstLeft > 0 ? lean.call(now) : 0, lean.shut && now - (S.shutAt ?? -9) > 4 && ((S.shutAt = now), brief("Too close to the wall to lean out"))); // (out of the window first: shot as soon as you are)
     // from your eyes toward what the crosshair is on (the camera's ray, met with the island)
     // (the camera's ray, met with the world from level with your eyes: over the shoulder, a wall or a bush between the
@@ -351,9 +353,12 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     if (!s) return;
     const G = GUNS[s.id];
     if (S.mags[S.me.cur] >= G.mag || !(S.me.ammo[G.ammo] > 0)) return;
+    hands.skip();
     net.send({ t: "reload" });
     feel.reload(G);
   }
+  // your own two hands on it, in VR (handplay.js)
+  const hands = createHandPlay({ S, meta, g3, snd, brief: (t, ms) => brief(t, ms), net, reload, live: () => canFight() && !lean.on && !S.me.using });
   function slot(i) {
     if (!S.me.slots[i] || i === S.me.cur) return;
     S.me.cur = i;
@@ -646,6 +651,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
       lean.dispose();
       wrecks.dispose();
       loot.dispose();
+      hands.dispose();
       g3.dispose();
       feel.dispose();
       wall.dispose();
@@ -663,7 +669,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     },
     /** Its parts (for the console and the tests). */
     get parts() {
-      return { drop, sight, loot, g3, H, net, plan, trig, rides, lean };
+      return { drop, sight, loot, g3, H, net, plan, trig, rides, lean, hands };
     },
   };
   function mapState(Z) {
