@@ -7,6 +7,7 @@
 import { Chip } from "../meta/sounds.js";
 import { SFX, audioCore } from "../sfx.js";
 import { hzOf as N, pin as clamp } from "../helpers.js";
+import { SEE } from "../vr/see.js";
 
 const { voice, noise } = Chip;
 Chip.define("srfBeep", (c, o) => voice(c, o, { f0: N(72), d: 0.16, g: 0.05 }));
@@ -56,6 +57,7 @@ export function createSurfSound() {
   return {
     /** This frame: your speed (m/s), the rail (0…1), how near the breaking wave is (0…1), in the tube, in the air. */
     ride({ speed = 0, rail = 0, roar = 0, tube = false, air = false } = {}) {
+      if (!air) SEE.hum?.(tube ? "tube" : "water", Math.min(1, speed / 12) * (tube ? 1 : 0.35 + 0.65 * Math.min(1, rail)));
       const cr = live() ? audioCore() : null;
       if (!cr) return this.stop();
       v ??= make(cr);

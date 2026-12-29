@@ -503,7 +503,7 @@ test("vr: a headset's frame never goes by empty: it draws where you were while t
       draw: () => (last = {}, log.push(`draw ${engine.name}`)), light: () => log.push(`light ${engine.name}`), health: () => "",
     };
     room.name = "room", ready.add(room), D.use(room), (had = next);
-    S = { drawer: D, lobby: room, ref: {}, last: 0, age: 0, sure: 1, n: 0, drawn: 0, wait: 0, onto: null, head: { p: { copy() {} }, q: { copy() {} } }, view: V, screen: {}, acts: {}, visor: {}, report: { at() {}, came() {}, frame() {}, cost() {}, surface() {}, oops: (w) => log.push(`oops ${w}`) }, session: { visibilityState: "visible", requestAnimationFrame: () => ++asked, cancelAnimationFrame() {} } };
+    S = { drawer: D, lobby: room, ref: {}, last: 0, age: 0, sure: 1, n: 0, drawn: 0, wait: 0, onto: null, head: { p: { copy() {} }, q: { copy() {} } }, view: V, screen: {}, acts: {}, visor: {}, feel: { update() {} }, report: { at() {}, came() {}, frame() {}, cost() {}, surface() {}, oops: (w) => log.push(`oops ${w}`) }, session: { visibilityState: "visible", requestAnimationFrame: () => ++asked, cancelAnimationFrame() {} } };
     const box = { S, SEE, VP: {}, SPACES: ["a", "b", "c"], TALL: 1.6, performance: { now: () => now }, woken() {}, facing() {}, unseen() {}, HID: [], isFit: () => true, room: () => (S.lobby ??= room), steer: (E) => (steered.add(E), (S.best = { E, g: { less: 0 } })), govern: (E, ms) => (assert.ok(ms >= 0), assert.equal(E, engine), judged++), headset: { hz: 72 }, toast() {}, leave() {}, chipOf: () => "", calm() {}, console, setTimeout: () => 0, frames: { run() {} }, SOON: 300, SETTLE: 0.7, closeBy: () => false,
       act: (t, dt) => { if (bad(S.n)) throw new Error("a game's own fault"); return box.placed(dt, S.head, true); } };
     runInNewContext([...["picture", "change", "dark", "tick", "placed", "inLobby"].map(part), src.match(/const ask = .*/)[0]].join("\n").replace("S.lobby.update(", "(() => {})("), box);
@@ -1039,9 +1039,10 @@ test("vr: a canvas on the page is copied right after the page drew it, and only 
   assert.match(read("js/vr/session.js"), /frames\.run\(t\);\n\s*S\.screen\.grab\(/);
 });
 
-test("vr: Ask Sendy and Support are there on a menu and as you walk, never where a trigger plays", () => {
+test("vr: Ask Sendy and Support are there on a menu and as you walk, never where a trigger plays or a card is up", () => {
   const css = read("css/vr.css");
   assert.match(css, /\.in-vr\.vr-busy \.sg-root \{ display: none; \}/);
+  assert.match(css, /\.in-vr:has\(\.gf-modal, body > \.modal\) \.sg-root:not\(\.open\) \{ display: none; \}/);
   assert.match(read("js/vr/session.js"), /root\.toggle\("vr-busy", name !== "menu" && name !== "foot"\)/);
 });
 
@@ -1581,8 +1582,8 @@ test("vr: the ☰ on your wrist opens at a look and a touch, never as a hand pas
   const run = ({ tip = () => [0, 1.2, -0.4], look = [0, 1.2, -0.4], facing = 0.9, trigger = 0, grip = 0, aiming = false, aim = [[0.3, 1, 0], [0, 0, 1]], game = false, frames: n = 72, hit = null }) => {
     const badge = new THREE.Vector3(0, 1.2, -0.4), p = new THREE.Vector3(0, 1.6, 0), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(p, new THREE.Vector3(...look), new THREE.Vector3(0, 1, 0)));
     const S = { hands: { wrist: () => badge, facing: () => facing, lit() {} }, head: { p, q }, wristWas: false, touched: 0, age: 9, knows: true, screen: { holo: { face: { hit: () => hit } } } };
-    const wrist = runInNewContext(`${sizes}\n${code}\nwrist`, { S, Math, Boolean, V: new THREE.Vector3(), W: new THREE.Vector3(), pressed });
-    const main = { side: "right", on: true, hand: false, tip: new THREE.Vector3(), p: new THREE.Vector3(9, 9, 9), a: false, trigger, grip, game, aim: { o: new THREE.Vector3(...aim[0]), d: new THREE.Vector3(...aim[1]).normalize() } };
+    const wrist = runInNewContext(`${sizes}\n${code}\nwrist`, { S, Math, Boolean, V: new THREE.Vector3(), W: new THREE.Vector3(), pressed, feel: (h, name) => (assert.equal(h, main), felt.push(name)) });
+    const felt = [], main = { side: "right", on: true, hand: false, tip: new THREE.Vector3(), p: new THREE.Vector3(9, 9, 9), a: false, trigger, grip, game, aim: { o: new THREE.Vector3(...aim[0]), d: new THREE.Vector3(...aim[1]).normalize() } };
     let count = 0, glance = false;
     for (let i = 0; i < n; i++) {
       main.tip.set(...tip(i / 72));
@@ -1590,13 +1591,13 @@ test("vr: the ☰ on your wrist opens at a look and a touch, never as a hand pas
       const out = wrist(1 / 72, main, { side: "left", on: true, trigger: 0 }, aiming);
       (count += out.press ? 1 : 0), (glance = out.glance);
     }
-    return { count, glance };
+    return { count, glance, felt: felt.join() };
   };
   const by = (t) => [0.3 - t * 3, 1.2, -0.4]; // (it passes at 3 m/s)
-  assert.deepEqual(run({}), { count: 1, glance: true }, "touched, and once however long it stays");
+  assert.deepEqual(run({}), { count: 1, glance: true, felt: "over" }, "touched, and once however long it stays; a tick as you come near");
   assert.equal(run({ aiming: true }).count, 1, "with a gun in that hand too");
   assert.equal(run({ tip: by }).count, 0, "a hand going past");
-  assert.equal(run({ look: [2, 1.6, -0.5] }).count, 0, "you don't look there");
+  assert.deepEqual(run({ look: [2, 1.6, -0.5] }), { count: 0, glance: false, felt: "" }, "you don't look there");
   assert.equal(run({ facing: -0.2 }).count, 0, "it's turned away from you");
   assert.equal(run({ grip: 1 }).count, 0, "a hand that holds something"), assert.equal(run({ game: true, trigger: 1 }).count, 0, "a hand that shoots");
   // pointed at from further off, a pull opens it; not under a gun, and not through the panel that stands over it

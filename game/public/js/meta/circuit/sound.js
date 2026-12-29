@@ -10,6 +10,7 @@
 //   const snd = createCarSound();  snd.drive(spec, { rpm, thr, kmh, slip, boost, air });  snd.shift(up);  snd.hit(k)
 //   snd.others([{ id, spec, kmh, d }]);  snd.stop()
 import { SFX, Space, audioCore } from "../../sfx.js";
+import { SEE } from "../../vr/see.js";
 
 const VOICES = {
   v12: { cyl: 12, wave: "sawtooth", sub: 0.25, drive: 2.2, q: 4, cut: [900, 7200], roar: 0.18, burble: 0, whistle: 0, gain: 0.07 },
@@ -170,6 +171,8 @@ export function createCarSound() {
   return {
     /** Your car this frame. */
     drive(spec, st) {
+      SEE.hum?.("engine", 0.2 + 0.45 * (st.thr ?? 0) + (st.kmh ?? 0) / 800);
+      if (st.slip > 1.5) SEE.hum?.("skid", st.slip / 8);
       const cr = core();
       if (!cr) return this.stop();
       if (!mine || mineKind !== spec.engine) {
@@ -184,12 +187,14 @@ export function createCarSound() {
     },
     /** A gear change: the cut (drive's `cut`) and an upshift's crack. */
     shift(up) {
+      SEE.feel?.("cirShift");
       const cr = core();
       if (!cr || !mine || !mine.V.cyl || !up) return;
       crack(cr.ctx, cr.sfx, cr.ctx.currentTime + 0.01, 0.05, 900);
     },
     /** A barrier or another car: a thump, k 0..1. */
     hit(k) {
+      SEE.feel?.("cirHit", { k });
       const cr = core();
       if (!cr) return;
       const c = cr.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain();

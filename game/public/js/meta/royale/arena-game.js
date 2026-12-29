@@ -5,6 +5,7 @@
 // two flags, the tags), the kits, the scoreboard and the results. The server (meta/arena-match.mjs) decides everything:
 // this page shows it at once and sends where you are and what you do.
 import { SEE, lightChip } from "../../vr/see.js";
+import { haptic } from "./haptics.js";
 import * as THREE from "three";
 import { createRoyaleNet } from "./net.js";
 import { createGuns3d } from "./guns3d.js";
@@ -187,7 +188,11 @@ export function createArenaGame({ meta, hud, layer, map }) {
       case "gone": return loot.gone(m.id);
       case "shot": return otherShot(m);
       case "spark": g3.spark({ x: m.p[0], y: m.p[1], z: m.p[2] }, m.w); return;
-      case "boom": g3.boom({ x: m.p[0], y: m.p[1], z: m.p[2] }); snd.boom({ x: m.p[0], y: m.p[1], z: m.p[2], d: dist({ x: m.p[0], z: m.p[2] }) }); return;
+      case "boom": {
+        const d = dist({ x: m.p[0], z: m.p[2] });
+        g3.boom({ x: m.p[0], y: m.p[1], z: m.p[2] }), snd.boom({ x: m.p[0], y: m.p[1], z: m.p[2], d }), feel.boom(d);
+        return;
+      }
       case "hit": H.hit(m.head); snd.hit(m.head, m.sh); feel.hit(m.head); return;
       case "hurt": {
         snd.hurt();
@@ -205,7 +210,7 @@ export function createArenaGame({ meta, hud, layer, map }) {
         if (m.pid === S.pid) (alive(false), (S.kitOpen = MODE().kits === "pick"));
         return;
       }
-      case "act": if (m.pid !== S.pid) brief(m.kind === "plant" ? "They're planting the charge!" : "They're defusing!"); return;
+      case "act": if (m.pid === S.pid) haptic("plant"); else brief(m.kind === "plant" ? "They're planting the charge!" : "They're defusing!"); return;
       case "planted": A?.banner("Charge planted", `At ${m.site}: ${m.s} s to go off`); snd.boom?.({ x: m.p[0], y: m.p[1], z: m.p[2], d: 9999 }); return;
       case "defused": A?.banner("Defused!"); return;
       case "flag": A?.banner(`Flag ${m.k} taken`, m.team === S.team ? "By your team" : "By them", 1.6); return;
@@ -227,12 +232,14 @@ export function createArenaGame({ meta, hud, layer, map }) {
       A?.banner("Go!", "", 0.9);
       S.kitOpen = false;
     } else if (m.ph === "post") {
+      if (m.win != null) SEE.feel?.(m.win === S.team ? "win" : "lose");
       const why = { charge: "The charge went off", defused: "Defused", time: "Time ran out", down: "" }[m.why] ?? "";
       A?.banner(m.win == null ? "Round drawn" : m.win === S.team ? "Round won" : "Round lost", why, 3);
     }
   }
   function ctfMsg(m) {
     const ours = m.team === S.team;
+    if (m.k === "took" && m.pid === S.pid) SEE.feel?.("hold");
     if (m.k === "took") A?.banner(ours ? "They took your flag!" : m.pid === S.pid ? "You have their flag!" : "Your team has their flag", m.pid === S.pid ? "Run it home" : "", 2);
     else if (m.k === "scored") A?.banner(m.team === S.team ? "Captured!" : "They captured", "", 2);
     else if (m.k === "home") A?.banner(ours ? "Your flag is back" : "Their flag went back", "", 1.4);
@@ -243,6 +250,7 @@ export function createArenaGame({ meta, hud, layer, map }) {
     S.results = { won: Boolean(r.won), draw, line: sc ? `${sc[S.team] ?? sc[0]} – ${sc[1 - S.team] ?? sc[1]}` : `#${r.place}`, kills: r.kills, deaths: r.deaths, score: r.score, xp: S.xp };
     S.phase = "over";
     S.kitOpen = false;
+    if (!draw) SEE.feel?.(r.won ? "win" : "lose");
     A?.results(S.results);
     if (!A) {
       // (it ended while this page was away: the card alone)

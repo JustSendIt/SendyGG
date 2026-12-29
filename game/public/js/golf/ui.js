@@ -486,6 +486,7 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
     }
     const x = (p) => `${12 + 80 * Math.max(-0.15, Math.min(1.1, p))}%`;
     const on = meter.ph !== "idle", p = meter.ph === "down" ? meter.power : meter.p;
+    if (on) SEE.hum?.("charge", 0.15 + 0.7 * p, true);
     el.cur.style.left = x(on ? meter.p : 0);
     el.fill.style.width = on ? `${80 * Math.max(0, Math.min(1.1, p))}%` : "0";
     el.fill.classList.toggle("hot", on && p > 1);

@@ -72,7 +72,7 @@ export function createCabin({ meta, rocket, low = false }) {
       if (hopT >= 0) return;
       hopT = 0;
       Chip.play("royaleHop", {});
-      haptic("land", 1);
+      haptic("land", 1, true);
     },
     step(dt) {
       if (hopT < 0) return false;
@@ -105,7 +105,7 @@ export function createCabin({ meta, rocket, low = false }) {
     },
     update(dt, t, { aboard = false, over = false, d = 0, reduced = false } = {}) {
       open = Math.max(0, Math.min(1, open + (over ? dt / 0.9 : -dt / 0.6)));
-      if (over !== was && (was = over) && aboard) Chip.play("royaleHatch", {}), haptic("step", 1);
+      if (over !== was && (was = over) && aboard) Chip.play("royaleHatch", {}), haptic("step", 1, true);
       rocket.userData.hatch(reduced ? Number(open > 0) : open, reduced ? 0 : t);
       const rush = aboard ? 0 : Math.exp(-d / 70);
       hum.set(aboard ? 0.12 + 0.14 * open : 0.5 * rush, aboard ? 150 + 520 * open : 500 + 1500 * rush);

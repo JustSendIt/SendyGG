@@ -539,7 +539,10 @@ export function createHud3d(layer, { layout, onMinimap, onWarpTo, onWalkTo, coar
     }
     const cat = it.place ? CAT_OF[it.place] : null;
     const html = `${coarse && !SEE.on ? "" : `<kbd aria-hidden="true" data-own>${promptKey}</kbd>`}${cat ? `<span class="meta-prompt-token">${emblemSVG(cat, 26)}</span>` : ""}<span class="meta-prompt-what">${esc(it.verb)} <b>${esc(it.label)}</b>${it.hold && it.onHold ? ` <i class="meta-prompt-hold">· ${coarse && !SEE.on ? "hold" : `hold ${SEE.on ? "it" : "E"}`}: ${esc(it.hold)}</i>` : ""}</span>${alt ? `<span class="meta-prompt-alt">${coarse && !SEE.on ? "F:" : `<kbd aria-hidden="true" data-own>${keyed("F")}</kbd>`} ${esc(alt.verb)} <b>${esc(alt.label)}</b></span>` : ""}`;
-    if (html !== promptHtml) prompt.innerHTML = promptHtml = html; // (a ride's prompt is a new one every frame: the same words stay)
+    if (html !== promptHtml) {
+      prompt.innerHTML = promptHtml = html; // (a ride's prompt is a new one every frame: the same words stay)
+      if (!it.leave) SEE.feel?.("near"); // (there's something to use here)
+    }
     prompt.classList.add("on");
   }
   /** How far into a press-and-hold (0–1): a bar fills along the prompt's foot. */

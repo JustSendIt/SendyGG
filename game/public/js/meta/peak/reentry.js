@@ -6,6 +6,7 @@
 //   const fx = createReentry({ scene });  fx.update(dt, t, bodies, reduced)   bodies: [{ id, p, v, heat }] (Vector3s)
 import * as THREE from "three";
 import { SFX, audioCore } from "../../sfx.js";
+import { SEE } from "../../vr/see.js";
 import { pin as clamp } from "../../helpers.js";
 
 const SHEATH_V = /* glsl */ `
@@ -173,7 +174,7 @@ export function createReentry({ scene }) {
   let mine = null;
   // the roar (yours): noise through a band that opens with the heat
   const roar = createNoiseLoop();
-  const sound = (k) => roar.set(0.32 * k, 220 + 1800 * k);
+  const sound = (k) => (k > 0.02 && SEE.hum?.("fire", k), roar.set(0.32 * k, 220 + 1800 * k));
 
   return {
     /** bodies: [{ id, p, v, heat, mine }] (heat 0..1): each gets a fire, which fades out once it's gone. */

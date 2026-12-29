@@ -9,6 +9,7 @@ import { BACK } from "./buttons.js";
 import { createArms, createSqueeze, createTap } from "./arms.js";
 import { createMotion } from "./motion.js";
 import { breather, createDrawer, fit, isFit, prepare, woken } from "./draw.js";
+import { PAGE, SOUND, createFeel } from "./feel.js";
 import { createFloats } from "./floats.js";
 import { FULL, createGovernor, held } from "./govern.js";
 import { headset } from "../meta/perf.js";
@@ -150,6 +151,8 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
     visor: createVisor(),
     floats: createFloats({ rename: (el) => S?.screen.rename(el) }),
     arms: createArms(),
+    feel: createFeel((side, k, ms) => pulse(S?.[side], k, ms), soft),
+    did: null, // (the hand that pressed or gripped last: what comes of it is felt there)
     squeeze: createSqueeze(),
     motion: { left: createMotion("left"), right: createMotion("right"), head: createMotion("head") },
     taps: [createTap(), createTap()], // (golf's grips: the main hand's, the other's)
@@ -186,6 +189,9 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
   S.screen.holo.does = { menu: put(() => S.acts.menu()), actions: put(() => S.acts.toggle(S.mode, S.play, naming())), recenter: middle, close: put(() => {}) };
   S.view.rig.add(S.screen.root, S.hands.root, S.visor.mesh);
   S.drawer.wears([S.view.rig, S.hands.mark, S.floats.root]);
+  // (a gun and a blow are your main hand's, whichever pressed last)
+  SEE.feel = (name, o, page) => S?.feel.heard(name, o, /^(gun|fight):/.test(name) ? VP.hand : S.did ?? VP.hand, undefined, page ? PAGE : SOUND);
+  SEE.hum = (name, k, main) => S && S.layout !== "menu" && S.feel.hum(name, k, main ? VP.hand : null); // (an engine that idles behind a menu isn't in your hands)
   S.pad.vibrationActuator = { type: "dual-rumble", playEffect: (_, o = {}) => (rumble(o), Promise.resolve("complete")), reset: () => Promise.resolve("complete") };
   S.screen.keys.system = Boolean(session.isSystemKeyboardSupported);
   take();
@@ -417,17 +423,18 @@ const pulse = (h, k, ms = 26) => {
     else gp?.vibrationActuator?.playEffect?.("dual-rumble", { duration: ms, strongMagnitude: k, weakMagnitude: k });
   } catch {}
 };
-/** What a hand feels of the page: how strong, and for how many ms. (null: the one with the wrist) */
-const FEEL = { over: [0.12, 14], press: [0.5, 22], tap: [0.2, 14], no: [0.3, 60], slide: [0.08, 8], told: [0.28, 45], open: [0.55, 34], close: [0.35, 20] };
-function feel(h, name) {
-  if (S && FEEL[name]) pulse(h ?? (VP.hand === "left" ? S.right : S.left), ...FEEL[name]);
+/** How much of it you want (Settings: Buzz in your hands). */
+const soft = () => ({ on: 1, soft: 0.5 })[VP.buzz] ?? 0;
+/** What a hand feels (feel.js). (h: null, the one with the wrist) */
+function feel(h, name, k = 1) {
+  S?.feel.play(name, (h ?? S[VP.hand === "left" ? "right" : "left"]).side, k);
 }
-/** A game's rumble: a light one in the hand that did it, a heavy one in both. */
+/** A game's own rumble (a gamepad's): a light one in the hand that did it, a heavy one in both. */
 function rumble({ duration = 40, strongMagnitude = 0, weakMagnitude = 0 }) {
   if (!S) return;
-  const main = VP.hand === "left" ? S.left : S.right, off = main === S.left ? S.right : S.left;
-  pulse(main, Math.max(strongMagnitude, weakMagnitude * 0.7), duration);
-  if (strongMagnitude > 0.6) pulse(off, strongMagnitude * 0.7, duration);
+  const main = VP.hand === "left" ? S.left : S.right, off = main === S.left ? S.right : S.left, s = soft();
+  if (s) pulse(main, Math.max(strongMagnitude, weakMagnitude * 0.7) * s, duration);
+  if (s && strongMagnitude > 0.6) pulse(off, strongMagnitude * 0.7 * s, duration);
 }
 
 const WAS = new THREE.Vector3(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), W = new THREE.Vector3(), EU = new THREE.Euler(0, 0, 0, "YXZ"), GUN = { p: new THREE.Vector3(), q: new THREE.Quaternion(), o: new THREE.Vector3(), d: new THREE.Vector3() };
@@ -446,6 +453,9 @@ function readHands(frame) {
     if (h.src !== src) (h.src = src), (h.held = false), (h.pinch = null);
     raw(src, h.held, h);
     h.squeeze = h.grip; // (as your finger has it: what a game makes of it comes after, but your hands show this)
+    const down = h.trigger > 0.5 || h.grip > 0.5 || h.a || h.b;
+    if (down && !h.down) S.did = h.side;
+    h.down = down;
     const ray = src && frame.getPose(src.targetRaySpace, S.ref), grip = src?.gripSpace ? frame.getPose(src.gripSpace, S.ref) : ray;
     h.on = Boolean(src && (grip ?? ray));
     if (!h.on) continue;
@@ -531,7 +541,10 @@ function wrist(dt, main, off, aiming) {
   const free = !main.game && Math.max(main.trigger, main.grip, main.hand ? 0 : off.trigger) < 0.4;
   if (far > AWAY) s.touched = 0;
   else if (s.touched >= 0) (s.touched = free && far < TOUCH && face > 0.3 && look > 0.8 ? s.touched + dt : 0), s.touched > STAY && ((s.touched = -1), (out.press = true));
-  s.hands.lit(on || far < TOUCH * 1.6, s.knows ? 0 : Math.max(0, Math.sin(s.age * 4)));
+  const lit = on || far < TOUCH * 1.6;
+  if (lit && !s.wristLit && look > 0.8 && !main.game) feel(main, "over"); // (you're about to touch it: not a hand going past in the game)
+  s.wristLit = lit;
+  s.hands.lit(lit, s.knows ? 0 : Math.max(0, Math.sin(s.age * 4)));
   if (on) (main.worn = true), (main.reach = Math.max(0.05, along)), (out.press ||= now && !was);
   return out;
 }
@@ -601,6 +614,7 @@ function tick(t, frame) {
     }
   }
   if (S !== s) return;
+  s.feel.update();
   if ((E ??= s.drawer.engine) && s.drawer.ready()) {
     try {
       // (your head lost for a moment: the picture as it last was, never a flash of plain color)
@@ -662,7 +676,7 @@ function act(t, dt, frame) {
   // the pad: your thumbs and fingers, your arms, your lean
   pinchStick(off);
   const add = S.arms.update(dt, [inBody(main), inBody(off)], arms, { hit: L.hit, line: SEE.page?.line ?? 0, charge: SEE.page?.charge?.() ?? 0 });
-  if (add.hit != null && !S.hitWas) pulse(main, 0.35 + add.power * 0.5, 40);
+  if (add.hit != null && !S.hitWas) feel(main, "swing", 0.6 + 0.8 * add.power);
   // (an arm that swings still points up and back as it's noticed: the blow goes where you look, not where the hand does)
   S.look = add.hit != null && !S.hitWas && L.arms === "swing" ? 0.3 : Math.max(0, S.look - dt);
   S.hitWas = add.hit != null;
@@ -772,7 +786,7 @@ function byHand(dt, name, main, off) {
   if (!SEE.arms || !SEE.eyes || SEE.world || name === "menu" || !SEE.page?.hands) return M.left.reset(), M.right.reset(), M.head.reset();
   const two = [main, off].map((h) => {
     const m = M[h.side].step(dt, h, S.view.rig);
-    m.buzz = (k, ms) => pulse(h, k, ms);
+    m.buzz = (name, k = 1) => feel(h, name, k);
     return m;
   });
   const at = M.head.step(dt, { on: true, p: S.head.p, q: S.head.q, trigger: 0, grip: 0 }, S.view.rig);
@@ -871,7 +885,8 @@ function stop() {
   S = null;
   SEE.on = SEE.room = headset.on = false;
   SEE.rest = null;
-  SEE.cam = SEE.gun = SEE.held = SEE.words = HANDS.words = null;
+  SEE.cam = SEE.gun = SEE.held = SEE.words = HANDS.words = SEE.feel = SEE.hum = null;
+  s.feel?.stop();
   SEE.eyes = SEE.arms = false;
   SEE.who = -1;
   document.documentElement.classList.remove("in-vr", "vr-menu", "vr-busy");

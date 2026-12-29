@@ -22,6 +22,7 @@ body:has(:is(.meta-menu, .meta-sheet, .sheet, .dlg).open, .pm-panel:not([hidden]
 .vr-enter:disabled { opacity: 0.75; cursor: default; }
 /* (Ask Sendy and Support: on a menu and as you walk, never where a trigger drives, swings or shoots) */
 .in-vr.vr-busy .sg-root { display: none; }
+.in-vr:has(.gf-modal, body > .modal) .sg-root:not(.open) { display: none; } /* (nor over a card you're reading) */
 /* a headset counts as a touch screen: its thumb controls stay out of the picture */
 /* (and the keyboard's own hints: your hands hold no keys) */
 .in-vr :is(.meta-hint, .rc-keys, .sf-keys, .cl-keys, .vr-enter, .meta-touch, .meta-stick, .meta-stick-zone, .sp-pad, .sp-stick, .sf-stick, .sf-stickpad, .cl-stick, .cl-stickpad, .rc-touch, .pk-touch, .sk-touch, .ry-keys-touch) { visibility: hidden; pointer-events: none; }
@@ -77,7 +78,9 @@ body:has(:is(.meta-menu, .meta-sheet, .sheet, .dlg).open, .pm-panel:not([hidden]
 .vr-key-go, .vr-key[aria-selected="true"] { background: #c6f000; border-color: #c6f000; color: #10210a; }
 
 /* the VR view card on a game's own page (a phone on its side: closer together) */
-@media (max-height: 460px) { .vr-card { padding: 8px 14px; max-height: 98vh; } .vr-card .va-top { margin-bottom: 4px; } .vr-card .vr-set { gap: 6px; } .vr-card .vr-set :is(.btn, select), .vr-card .va-x { min-height: 40px; } }
+@media (max-height: 460px) { .vr-card { padding: 8px 14px; max-height: 98vh; } .vr-card .va-top { margin-bottom: 4px; } .vr-card .vr-set { gap: 6px; } .vr-card .vr-set :is(.btn, select), .vr-card .va-x { min-height: 40px; }
+  .vr-card .vr-set { grid-template-columns: max-content minmax(0, 1fr); } .vr-card .vr-tabs { order: -1; } .vr-card .vr-set > :is(.vr-choices, .vr-half) { grid-column: 1 / -1; } } /* (its two tabs beside Enter VR) */
+@media (max-width: 480px) and (max-height: 740px) { .vr-card { padding: 10px 14px; max-height: 98vh; } .vr-card .va-top { margin-bottom: 6px; } .vr-card .vr-set { gap: 6px; } .vr-card .vr-set .vr-choices { gap: 3px; } .vr-card .vr-set .btn, .vr-card .va-x { min-height: 40px; } }
 .vr-veil { position: fixed; inset: 0; z-index: 2147482400; background: rgba(4, 14, 8, 0.6); }
 .vr-title { flex: 1 1 auto; align-self: center; font-size: max(var(--text-floor, 13px), 1.25rem); font-weight: 900; }
 .vr-set { display: grid; gap: 12px; grid-column: 1 / -1; }

@@ -8,6 +8,7 @@
 import { Chip } from "../meta/sounds.js";
 import { SFX, audioCore } from "../sfx.js";
 import { hzOf as N } from "../helpers.js";
+import { SEE } from "../vr/see.js";
 
 const { voice, noise } = Chip;
 Chip.define("skrBeep", (c, o) => voice(c, o, { f0: N(72), d: 0.16, g: 0.05 }));
@@ -129,6 +130,8 @@ export function createSkiSound() {
      * its engine too: { thr 0…1, rev 0…1 (of its top speed), bike, on (false: cut, thrown off or before the start) }.
      */
     ride({ speed = 0, edge = 0, brake = 0, air = false, engine = null } = {}) {
+      if (engine?.on) SEE.hum?.("engine", 0.25 + 0.5 * engine.thr + 0.25 * engine.rev);
+      if (!air) SEE.hum?.("snow", Math.min(1, speed / 12) * (0.12 + 0.88 * Math.max(Math.abs(edge), brake)));
       const cr = live() ? audioCore() : null;
       if (!cr) return this.stop();
       if (engine) {

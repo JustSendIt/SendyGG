@@ -11,6 +11,7 @@ export const CHOICES = {
   tunnel: { label: "Comfort", tip: "Darkens the edges of your view while you move fast", values: [["low", "A little"], ["high", "More"], ["off", "Off"]] },
   hand: { label: "Main hand", tip: "The hand that aims, points and grabs", values: [["right", "Right"], ["left", "Left"]] },
   arms: { label: "Use your arms", tip: "Swing, toss, throw and bowl with your own arms; pull with the grips to climb", values: [["on", "On"], ["off", "Off"]] },
+  buzz: { label: "Buzz in your hands", tip: "What you touch, hit and ride, felt in your controllers", values: [["on", "On"], ["soft", "Softer"], ["off", "Off"]] },
   lean: { label: "Lean to steer", tip: "Tilt your head to carve on skis, a board or a bike", values: [["off", "Off"], ["on", "On"]] },
 };
 

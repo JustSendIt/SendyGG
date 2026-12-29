@@ -8,6 +8,7 @@
 //   (meta/sports/view.js: the Sendlings in their kits, the ball, the broadcast cameras), your stick and buttons sent
 //   (keys, a pad, or a touch stick and buttons), the score at the top; then the result and the room again.
 import { gearGeometry } from "../meta/athlete/parts.js";
+import { matchFeel } from "../vr/feel.js";
 import { SEE, keyed, seeing } from "../vr/see.js";
 import { createHands } from "./hands.js";
 import * as THREE from "three";
@@ -232,7 +233,7 @@ function onMsg(m) {
       const score = bugOf(SPORT, m.s, { names: sideNames(), roster: S.live.roster });
       bug.set(score);
       venue?.board(score); // (and on the stadium's big screens)
-      if (m.ev) events(m.ev), snd.events(m.ev.filter((e) => !(e.hand && e.by === S.idx))), S.evlog.push(...m.ev.map((e) => ({ ...e, at: Math.round(performance.now()) }))), S.evlog.splice(0, Math.max(0, S.evlog.length - 60));
+      if (m.ev) events(m.ev), feels(m.ev), snd.events(m.ev.filter((e) => !(e.hand && e.by === S.idx))), S.evlog.push(...m.ev.map((e) => ({ ...e, at: Math.round(performance.now()) }))), S.evlog.splice(0, Math.max(0, S.evlog.length - 60));
       hud();
       return;
     case "calls": {
@@ -319,6 +320,13 @@ function cheerFor(e) {
       return (S.snap?.top ? 0 : 1) === mine && celebrate({ kind: "point", title: "Run scores!", sub: S.line });
     case "holed":
       return me && celebrate({ kind: "birdie", title: "Holed!", sub: e.n === 1 ? "In one" : `In ${e.n}` });
+  }
+}
+/** In VR: what of it reaches your hands (vr/feel.js). */
+function feels(ev) {
+  if (SEE.feel) for (const e of ev) {
+    const name = matchFeel(SPORT, e, S.idx, S.idx < 0 ? -1 : mySide(), S.snap?.top ? 0 : 1);
+    if (name) SEE.feel(name, { k: e.power ?? e.q ?? 0.8 });
   }
 }
 // --- the coverage (engine/broadcast.js): the walk-out, the score bug, the commentator, the replay -------------------
@@ -457,6 +465,12 @@ if (SPORT === "soccer") {
 }
 const shotAt = new THREE.Vector3();
 /** Your meter, each frame: it starts the moment the rules say it has (snap's `gg`), and runs on your own clock from your press. */
+/** In VR: a wind-up is felt as it builds (v: 0 … 1), with a tick as it comes to the sweet spot. */
+function wound(v, sweet) {
+  SEE.hum?.("charge", v, true);
+  if (sweet && !G.sweet) SEE.feel?.("tap");
+  G.sweet = sweet;
+}
 function shotFrame(now) {
   const s = S.snap, e = el.shot, me = S.live && S.idx >= 0 && s ? view?.athleteAt(FIELD, S.idx) : null;
   const live = Boolean(me && G.down && !S.over && s.gg?.[String(S.you)] !== undefined), said = G.said && now - G.saidAt < 900;
@@ -470,6 +484,7 @@ function shotFrame(now) {
   if (live) {
     const x = s.a[S.idx * 5], z = s.a[S.idx * 5 + 1], goal = R.field(S.live.size ?? Math.ceil(S.live.roster.length / 2)).goalZ * (mySide() === 0 ? 1 : -1) * (s.d ?? 1);
     const [mid, half] = R.sweetSpot(Math.hypot(x, goal - z)), v = R.gaugeOf((now - G.down) / 1000), { band, fill, tip } = e.arcs;
+    wound(v, Math.abs(v - mid) <= half);
     band.setAttribute("stroke-dasharray", `0 ${((mid - half) * 100).toFixed(1)} ${(half * 200).toFixed(1)} 300`);
     fill.setAttribute("stroke-dasharray", `${(v * 100).toFixed(1)} 300`);
     tip.setAttribute("stroke-dasharray", `0 ${Math.max(0, v * 100 - 1.5).toFixed(1)} 3 300`);
@@ -502,6 +517,7 @@ function gaugeFrame(now) {
   const d = ft ? 4.225 : hoopDist();
   if (live && d != null) {
     const [mid, half] = R.sweetSpot(d), v = R.gaugeOf(held);
+    wound(v, Math.abs(v - mid) <= half);
     el.gauge.querySelector(".sp-gauge-band").style.cssText = `left:${(mid - half) * 100}%;width:${half * 200}%`;
     el.gauge.querySelector(".sp-gauge-fill").style.width = `${v * 100}%`;
     el.gauge.classList.toggle("sweet", Math.abs(v - mid) <= half);
@@ -530,6 +546,7 @@ function powerFrame(now) {
   clockFrame();
   if (live) {
     const m = R.meterOf(held), over = held - R.METER.fill;
+    wound(m.v, m.zone === "band");
     el.gauge.querySelector(".sp-gauge-band").style.cssText = `left:${R.METER.band[0] * 100}%;width:${(R.METER.band[1] - R.METER.band[0]) * 100}%`;
     el.gauge.querySelector(".sp-gauge-fill").style.width = `${m.v * 100}%`;
     el.gauge.classList.toggle("sweet", m.zone === "band");

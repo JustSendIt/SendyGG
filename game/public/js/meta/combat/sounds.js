@@ -2,6 +2,7 @@
 // audioCore: the volume sliders, the Sound switch and the limiter apply) and silent until the first press, in hidden
 // tabs and under the motion pause, as every Universe sound is. hit(name, power 0..1).
 import { SFX, Space, audioCore } from "../../sfx.js";
+import { SEE } from "../../vr/see.js";
 
 let noiseBuf = null;
 function env(ctx, out, t, peak, attack, decay) {
@@ -64,8 +65,10 @@ const last = {};
 /**
  * Plays one of the fight's sounds (unknown names are silent); `at` ({ x, y, z } or an Object3D) puts it where it
  * happens (a foe's tell, a hit on a monster, another player's swing: 3D sound, sfx.js Space). Yours stay centred.
+ * yours: felt in your hands in VR (vr/feel.js), as itself or as the name given here; false: it's somebody else's doing.
  */
-export function hit(name, power = 0.5, at = null) {
+export function hit(name, power = 0.5, at = null, yours = true) {
+  if (yours) SEE.feel?.(`fight:${yours === true ? name : yours}`, { k: power, at });
   const make = SOUNDS[name];
   if (!make || !SFX.on || document.hidden || document.documentElement.classList.contains("motion-off")) return;
   const now = performance.now();

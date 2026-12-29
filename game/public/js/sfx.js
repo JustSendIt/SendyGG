@@ -22,6 +22,7 @@ import { normal, change, heard, stored, musicHeard as musicOf, sfxHeard as sfxOf
 import { palette } from "./engine/audio/palette.js";
 import { createSpace } from "./engine/audio/space.js";
 import { hzOf as hz } from "./helpers.js";
+import { SEE } from "./vr/see.js";
 
 const S = { ctx: null, bus: null, out: null, wet: null, send: null, noise: null, live: 0, born: 0, last: {} };
 let gestured = false;
@@ -312,6 +313,7 @@ export const SFX = {
   },
   /** play(name) or play(name, opts): "type" takes { voice: 0–7 }, "coins" { count }, "streak" { n }, "toggle" { on }. */
   play(name, opts) {
+    SEE.feel?.(name, opts, true); // (in VR: in your hands, with the sound off too)
     if (!sfxOf(AUD) || !gestured || document.hidden) return;
     if (document.documentElement.classList.contains("motion-off")) return;
     tapSound(name);

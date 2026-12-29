@@ -34,6 +34,11 @@ export const SEE = {
   //   swipe()    golf: the swing is the pulled one; line: rad, how far left of ahead the target is
   //   ground()   the height the game is played at (0 unless it says)
   page: null,
+  // what your hands feel (vr/feel.js; null: you're not in VR). feel(name, opts, page): a sound of the game's own, by its name and
+  // with what it's played with, whether anybody hears it or not (page: one of sfx.js's); hum(name, k, main): what runs on, said every
+  // frame: an engine, an edge in the snow, a rail under a board (main: in your main hand alone: a swing you wind up)
+  feel: null,
+  hum: null,
 };
 /** A headset with a chip of its own (a Quest, a Pico): its browser says so. */
 export const standalone = () => /OculusBrowser|Quest|Pico|Wolvic/i.test(globalThis.navigator?.userAgent ?? "");

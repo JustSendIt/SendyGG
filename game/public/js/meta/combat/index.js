@@ -23,7 +23,7 @@
 // Space: `space` is the world's ground and walls for the fight: { groundAt(x, z, y), free(x, z, r, footY) (a body
 // may stand there), solid(x, y, z, r) (a point inside a wall), safe(x, z), pvp(x, z), forbidden(x, z) (no foe may set
 // foot), respawn() → {x, y, z} }. islandSpace(meta) builds one from the Universe's colliders.
-import { seeing } from "../../vr/see.js";
+import { SEE, seeing } from "../../vr/see.js";
 import * as THREE from "three";
 import { CM, TUNE, FIGHT_ANIM, FIGHT_HOLD, assist, breakGuard, createFighter, guarding, knockStep, lowerGuard, makeSweep, nextSwing, pickLock, raiseGuard, regen, resolveStrike, rollAngle, rolling, shoveBody, slowmo, spend, startRoll, stunned, sweepStep, swingKind, worldScale } from "./core.js";
 import { armsOf, pieceUrl } from "./weapons.js";
@@ -783,7 +783,7 @@ export async function installCombat({ meta, hud = null, layer = document.querySe
     if (r.res === "broken") {
       floatText(P.x, 2.2, P.z, "Guard broken!", "#ff8a5a", "heavy");
       burst(P.x, 1.1, P.z, "#ff8a5a", 12);
-      sfx("heavy");
+      sfx("heavy", 0.5, null, "broken");
       avatar.guarding?.(false);
     } else if (r.res === "block") sfx("block");
     else sfx("hurt", (r.dmg / stats.hp) * 3);
@@ -843,7 +843,7 @@ export async function installCombat({ meta, hud = null, layer = document.querySe
     }
     floatText(m.x, tagY(m), m.z, `🐾 ${d}`, "#c8ff2e", "");
     burst(m.x, 0.9 + (m.y || 0), m.z, "#c8ff2e", 6);
-    sfx("hit", 0.35, foeAt(m));
+    sfx("hit", 0.35, foeAt(m), false);
     return d;
   }
   /** Another player's pet's blow on you (the server sent it): from your health, never its last point. */
@@ -967,6 +967,7 @@ export async function installCombat({ meta, hud = null, layer = document.querySe
     const ch = charging(n);
     const lv = ch ? CM.chargeLevel(n - hold.at) : 0;
     H.charge(ch, P.x, P.y, P.z, lv);
+    if (ch) SEE.hum?.("charge", 0.25 + 0.6 * lv, true);
     if (ch && lv >= 1 && !hold.full) (hold.full = true), burst(P.x, 1, P.z, "#ffe14a", 10), sfx("lock");
     avatar.charging?.(ch ? lv : 0);
     if (aiming()) controls.setAimHot?.(Boolean(crossTarget(20).foe));

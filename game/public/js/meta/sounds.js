@@ -7,6 +7,7 @@
 // motion pause.
 import { SFX, Space, audioCore, tapSound } from "../sfx.js";
 import { rangeOf, whereOf } from "../engine/audio/space.js";
+import { SEE } from "../vr/see.js";
 
 const last = {};
 const wp = { x: 0, y: 0, z: 0 };
@@ -141,6 +142,7 @@ export const Chip = {
    * keeps it from the zen score's answers (other players' sounds).
    */
   play(name, opts) {
+    SEE.feel?.(name, opts); // (in VR: in your hands, with the sound off too)
     if (!SFX.on || document.hidden || document.documentElement.classList.contains("motion-off")) return;
     const make = SOUNDS[name];
     if (!make) return;

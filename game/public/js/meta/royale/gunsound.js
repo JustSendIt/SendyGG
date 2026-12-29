@@ -10,6 +10,7 @@
 // Indoors (room.indoor: a roof over you) a shot slaps back off the walls at once and dies short; outside it rolls away
 // long and dark. No two shots are quite alike (each one's pitch and colour move a little).
 import { Space, audioCore } from "../../sfx.js";
+import { SEE } from "../../vr/see.js";
 
 // the calibre's voice: crack, body, thump (Hz), its length (s), loudness, how far it carries (m)
 const CAL = {
@@ -198,14 +199,13 @@ export function createGunSounds() {
     },
     /** A reload, timed to the gun's own (secs): the magazine out, the new one seated, the slide or bolt sent home; a shotgun's shells one by one, a revolver's cylinder. Returns the moments (s) for the hands to feel. */
     reload(cal, secs = 2, cls = "rifle") {
-      const D = dest(null);
-      if (!D) return [];
-      const { ctx, out } = D, t = ctx.currentTime, T = Math.max(0.6, secs);
+      const T = Math.max(0.6, secs);
       let steps;
       if (cls === "shotgun") steps = [...Array(Math.max(2, Math.round(T / 0.5)))].map((_, i) => [0.2 + i * 0.45, 900, 0.22]).concat([[T - 0.15, 1300, 0.26]]);
       else if (cls === "pistol" && cal === "44") steps = [[0.15, 2400, 0.16], [0.45, 700, 0.2], [T * 0.75, 1800, 0.18], [T - 0.1, 2600, 0.18]];
       else steps = [[T * 0.12, 1100, 0.22], [T * 0.55, 1500, 0.26], [T * 0.86, 2300, 0.24], [T * 0.92, 1500, 0.2]];
-      for (const [dt, f, p] of steps) {
+      const D = dest(null), { ctx, out } = D ?? {}, t = ctx?.currentTime;
+      if (D) for (const [dt, f, p] of steps) {
         burst(ctx, out, t + dt, { type: "bandpass", f, q: 4.5, peak: p, attack: 0.001, decay: 0.05 });
         tone(ctx, out, t + dt, { type: "triangle", f0: f / 4, f1: f / 6, peak: p * 0.45, decay: 0.05 });
       }
@@ -223,11 +223,13 @@ export function createGunSounds() {
       if (D) burst(D.ctx, D.out, D.ctx.currentTime, { type: "lowpass", f: 500, q: 0.6, peak: 0.35, decay: 0.12 });
     },
     pick() {
+      SEE.feel?.("pick");
       const D = dest(null);
       if (!D) return;
       tone(D.ctx, D.out, D.ctx.currentTime, { type: "triangle", f0: 880, f1: 1320, peak: 0.16, decay: 0.08 });
     },
     open(at) {
+      if (at?.d < 4) SEE.feel?.("chest");
       const D = dest(at, 60, 1.2);
       if (!D) return;
       const t = D.ctx.currentTime;

@@ -29,7 +29,7 @@ export function toss(st, T, dt, main, off, palm, to) {
     const t = (2 * v.y) / FLOAT;
     v.x = (v.x * 0.3 + ((to.x - p.x) / t) * 1.2) / 1.5, v.z = (v.z * 0.3 + ((to.z - p.z) / t) * 1.2) / 1.5;
     st.up = { p, v, was: p.clone() };
-    (off.on ? off : main).buzz(0.25, 20);
+    (off.on ? off : main).buzz("loose", 0.7);
     return null;
   }
   const u = st.up;

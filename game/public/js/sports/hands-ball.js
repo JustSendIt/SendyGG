@@ -34,7 +34,7 @@ function reach(T, dt, st, hands, wasAt, seen, wide = 0) {
     const r = nearest(st.seen ?? seen, seen, ahead(wasAt[i], PALM, P0), palm(h, P1));
     if (r > 0.12 + TOUCH + wide || (!h.squeeze && h.v.length() < 0.8)) return;
     st.wait = 0.45;
-    T.knock(h, 0.3);
+    T.knock(h, h.squeeze ? "hold" : "slap", 0.4);
     T.tell(h.squeeze ? "grab" : "tip", T.toField(P1), T.dirToField(h.v));
   });
 }
@@ -57,7 +57,7 @@ export const hoops = {
     else {
       const was = this.beat;
       this.beat = line || out ? 0 : (this.beat + dt / BOUNCE) % 1;
-      if (this.beat < was && s.ph === "play") low.buzz(0.12, 12);
+      if (this.beat < was && s.ph === "play") low.buzz("bounce");
       T.hold(() => {
         const p = T.toField(palm(low, W)), top = Math.max(0.5, Math.min(1.25, p[1] - 0.1));
         return [p[0], line || out ? top : rules.BALL.r + (top - rules.BALL.r) * Math.abs(Math.cos(Math.PI * this.beat)) ** 0.8, p[2]];
@@ -68,7 +68,7 @@ export const hoops = {
     const go = T.dirToField(v), shot = rules.offShot(b, go, { x: 0, z: f * rules.COURT.hoopZ }), pass = shot ? null : rules.offPass(b, go, people(T, now, side, i));
     if (line && !shot) return; // (at the line it's a shot or it's nothing)
     if (out && !pass) return;
-    T.knock(low, shot ? 0.35 : 0.25);
+    T.knock(low, "loose", shot ? 1 : 0.6);
     T.sent("throw", b, go, 0, (p, h) => ballStep(p, h, rules.BALL), out ? pass.v : shot?.v ?? pass?.v ?? go.map((c) => c * rules.ARM));
   },
   /** Somebody else has it, or nobody: a hand on it, both up to jump. */
@@ -95,7 +95,7 @@ export const volley = {
       const b = T.toField(u.p), v = T.dirToField(main.v), out = rules.offServe(b, v, side());
       if (!out) return;
       this.up = null;
-      T.knock(main, Math.min(1, main.v.length() / 9), "spPock");
+      T.knock(main, "slap", Math.min(1, main.v.length() / 9), "spPock");
       return T.sent("serve", b, v, 0, fly, out.v);
     }
     (this.up = null), T.hold(null);
@@ -111,7 +111,7 @@ export const volley = {
     const with_ = main.on && off.on && main.p.distanceTo(off.p) < 0.5 ? [main, off] : near, v = [0, 0, 0];
     for (const h of with_) T.dirToField(h.v).forEach((c, k) => (v[k] += c / with_.length));
     const out = rules.offHands(now.b, v, side(), mine ? s.n : 0, s.a.length / 10);
-    for (const h of with_) T.knock(h, out.kind === "spike" ? 0.9 : 0.35, h === with_[0] ? "spPock" : null);
+    for (const h of with_) T.knock(h, "slap", out.kind === "spike" ? 1 : 0.35, h === with_[0] ? "spPock" : null);
     T.sent("touch", now.b, v, 0, fly, out.v);
   },
 };
@@ -125,7 +125,7 @@ export const football = {
     if (s.ph === "pre") {
       // the ball's snapped as you squeeze for it (once the play's had a moment to be read)
       const ask = main.squeeze && !main.ui;
-      if (offense && ask && !this.asked && T.age > 0.9) T.press(A), main.buzz(0.3, 30);
+      if (offense && ask && !this.asked && T.age > 0.9) T.press(A), main.buzz("hold");
       return (this.asked = ask), (this.held = []), void 0;
     }
     this.asked = main.squeeze;
@@ -138,13 +138,13 @@ export const football = {
       if (v && pass && v.length() > 2.2) {
         const b = T.toField(between([hand])), go = T.dirToField(v), out = rules.offThrow(b, go, people(T, now, side, i).filter((p) => rules.catches(p.i, s.a.length / 10)));
         if (out) {
-          T.knock(hand, 0.35);
+          T.knock(hand, "loose", 0.8);
           return T.sent("throw", b, go, 0, (p, h) => ((p.vy -= G * h), (p.x += p.vx * h), (p.y = Math.max(0.1, p.y + p.vy * h)), (p.z += p.vz * h)), out.v);
         }
       }
       // a straight arm: your other hand, pushed out
       const free = hand === main ? off : main, out = W.copy(free.v).setY(0).length();
-      if (free.on && out > 2.2 && this.wait <= 0 && !free.squeeze && W.dot(P0.copy(free.p).sub(T.head.p).setY(0)) > 0) (this.wait = 1), T.knock(free, 0.4), T.tell("stiff", T.toField(free.p), T.dirToField(free.v));
+      if (free.on && out > 2.2 && this.wait <= 0 && !free.squeeze && W.dot(P0.copy(free.p).sub(T.head.p).setY(0)) > 0) (this.wait = 1), T.knock(free, "strike", 0.5), T.tell("stiff", T.toField(free.p), T.dirToField(free.v));
       return;
     }
     this.held = [];
@@ -160,7 +160,7 @@ export const football = {
       const p = T.toField(palm(h, P0));
       if (Math.hypot(p[0] - x, p[2] - z) > 0.6 || p[1] > 2.2 || (h.v.length() < 0.9 && !h.squeeze)) continue;
       this.wait = 0.7;
-      T.knock(h, 0.8, "spThud");
+      T.knock(h, "tackle", 0.8, "spThud");
       return T.tell("tackle", p, T.dirToField(h.v));
     }
   },
@@ -180,7 +180,7 @@ export const hockey = {
     const goal = rules.mouth(rules.field(), (side ? -1 : 1) * s.d), mates = () => people(T, now, side, i).filter((p) => !T.o.keeper(p.i));
     const strike = (at, go) => {
       const out = rules.offStroke(at, go, mates(), goal);
-      T.knock(main, Math.min(1, Math.hypot(...go) / 11), out.shot ? "spSlap" : "spClack");
+      T.knock(main, "stick", Math.min(1, Math.hypot(...go) / 11), out.shot ? "spSlap" : "spClack");
       T.sent("stroke", at, go, 0, (p, h) => ballStep(p, h, rules.BALL), out.v);
     };
     if (s.ph !== "play") return drive.reset(), T.hold(null);
@@ -202,7 +202,7 @@ export const hockey = {
       const d = nearest(this.seen ?? seen, seen, ahead(T.was[0], STICK, P0), tip), fast = Math.hypot(...v), at = T.toField(seen);
       if (d < 0.34 && b[1] < 0.5 && (theirs || fast > 3.2)) {
         this.wait = 0.5;
-        if (theirs) T.knock(main, 0.5, "spClack"), T.tell("stroke", [at[0], R, at[2]], v);
+        if (theirs) T.knock(main, "stick", 0.4, "spClack"), T.tell("stroke", [at[0], R, at[2]], v);
         else strike([at[0], Math.max(R, at[1]), at[2]], v);
       }
     }
@@ -210,7 +210,7 @@ export const hockey = {
     // your other hand, into the one who has it: a check
     if (theirs && off.on && !off.ui && off.v.length() > 1.4 && this.wait <= 0) {
       const p = T.toField(palm(off, P0));
-      if (Math.hypot(p[0] - s.a[s.o * 5], p[2] - s.a[s.o * 5 + 1]) < 0.65) (this.wait = 0.7), T.knock(off, 0.8, "spThud"), T.tell("shove", p, T.dirToField(off.v));
+      if (Math.hypot(p[0] - s.a[s.o * 5], p[2] - s.a[s.o * 5 + 1]) < 0.65) (this.wait = 0.7), T.knock(off, "tackle", 0.6, "spThud"), T.tell("shove", p, T.dirToField(off.v));
     }
   },
 };
@@ -230,7 +230,7 @@ export const soccer = {
       T.hold(at);
       if (!v || v.length() < 1.8) return;
       const b = at(), go = T.dirToField(v);
-      T.knock(main, 0.3);
+      T.knock(main, "loose", 0.8);
       return T.sent("throw", b, go, 0, fly, rules.offThrow(b, go, mates()).v);
     }
     T.hold(null), (this.held = []);
@@ -239,7 +239,7 @@ export const soccer = {
     if (s.ph === "play" && s.o < 0 && !T.flying && this.wait <= 0 && now.b[1] > 1.1 && ball.distanceTo(T.head.p) < 0.42) {
       const look = T.dirToField(W.set(0, 0, -1).applyQuaternion(T.head.q)), k = 6 + Math.min(4, T.head.v.length() * 2);
       this.wait = 0.6;
-      T.knock(main, 0.5, "spKick"), off.buzz?.(0.5, 40);
+      T.knock(main, "bump", 1, "spKick");
       return this.strike(T, now.b, look.map((c) => c * k), mates(), goal, fly);
     }
     both.forEach((h, k) => {
@@ -250,8 +250,8 @@ export const soccer = {
       if (!(mine || kick || (s.ph === "play" && near < 1.5 && now.b[1] < 1.6))) return;
       if (s.o >= 0 && T.o.sideOf(s.o) === side && !mine) return;
       this.wait = 0.4;
-      if (s.o >= 0 && !mine) return T.knock(h, 0.5, "spThud"), T.tell("stroke", [now.b[0], R, now.b[2]], go);
-      T.knock(h, Math.min(1, Math.hypot(...go) / 8), "spKick");
+      if (s.o >= 0 && !mine) return T.knock(h, "kick", 0.4, "spThud"), T.tell("stroke", [now.b[0], R, now.b[2]], go);
+      T.knock(h, "kick", Math.min(1, Math.hypot(...go) / 8), "spKick");
       this.strike(T, [now.b[0], Math.max(R, now.b[1]), now.b[2]], go, mates(), goal, fly);
     });
   },

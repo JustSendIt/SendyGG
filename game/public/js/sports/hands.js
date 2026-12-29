@@ -44,9 +44,9 @@ export function createHands(o) {
     /** s since this part of the match (a serve, a pitch) began in your picture. */
     get age() { return age; },
     get flying() { return Boolean(mine && !mine.held); },
-    /** A knock you feel and hear, now. */
-    knock(h, k, name = null) {
-      h.buzz(0.35 + 0.6 * k, 28 + 40 * k);
+    /** A knock you feel (vr/feel.js FEELS) and hear, now. k: how hard, 0 … 1. */
+    knock(h, feel, k, name = null) {
+      h.buzz(feel, 0.35 + 0.65 * k);
       o.snd.mine(name, h.p, 0.35 + 0.65 * k);
     },
     /** Only told (no ball of yours in the air): a swing at nothing, a hand on somebody else's ball. */
@@ -142,7 +142,7 @@ const tennis = {
     const out = strings(T, main, ball, ballWas, now.v, rules.STRINGS);
     if (!out) return;
     const b = { x: now.b[0], y: now.b[1], z: now.b[2] }, v = rules.offRacket(b, out, side(), (s.a.length > 10 ? rules.COURT.double : rules.COURT.single) - 0.1);
-    T.knock(main, Math.min(1, Math.hypot(...v) / 30), "spPock");
+    T.knock(main, "strings", Math.min(1, Math.hypot(...v) / 30), "spPock");
     T.sent("hit", now.b, v, 0, (p, h) => ballStep(p, h, rules.BALL));
   },
   serve(T, dt, main, off, me, f) {
@@ -153,7 +153,7 @@ const tennis = {
     const at = T.toField(u.p), out = strings(T, main, u.p, u.was, T.dirToField(u.v), rules.STRINGS);
     if (!out) return;
     const v = rules.offServe({ x: at[0], y: at[1], z: at[2] }, out, side(), me[0]);
-    T.knock(main, Math.min(1, Math.hypot(...v) / 30), "spPock");
+    T.knock(main, "strings", Math.min(1, Math.hypot(...v) / 30), "spPock");
     this.up = null;
     T.sent("serve", at, v, 0, (p, h) => ballStep(p, h, rules.BALL));
   },
@@ -188,7 +188,7 @@ const baseball = {
         const along = BAT.from + (BAT.end - BAT.from) * hit.at, on = ahead(h1, along), r = main.velocityAt(ahead(main, along, W), new THREE.Vector3());
         const b = T.toField(at.lerpVectors(a[0], a[1], (k - 1 + hit.k) / N)), out = rules.offBat(now.v, T.dirToField(r), along, at.y - on.y);
         this.done = true;
-        T.knock(main, out.bunt ? 0.2 : 0.4 + 0.6 * out.q, out.bunt ? "spThud" : "spCrack");
+        T.knock(main, "bat", out.bunt ? 0.1 : 0.4 + 0.6 * out.q, out.bunt ? "spThud" : "spCrack");
         return T.sent(out.bunt ? "bunt" : "hit", [b[0], Math.max(0.2, b[1]), b[2]], out.v, out.q, (p, h) => ballStep(p, h, { g: G, r: 0.037, drag: 0.0032, rest: 0.42, grip: 0.7 }));
       }
       (h0 = h1), (l0 = l1);
@@ -205,7 +205,7 @@ const baseball = {
     if (v[2] > -1.5) return; // (not toward the plate: it's still in your hand)
     const b = at(), w = -main.w.dot(W.copy(f).normalize()), { kind, power, aim } = rules.offHand(b, v, w);
     const T0 = Math.abs(b[2] - rules.FIELD.home[1]) / (kind === "fast" ? 21 + 7 * Math.min(1.1, power) : kind === "curve" ? 19 : 16.5);
-    T.knock(main, 0.3);
+    T.knock(main, "loose", 1);
     T.sent("pitch", b, v, w, (p, h) => ((p.x += ((aim[0] - b[0]) / T0) * h), (p.y += ((aim[1] - b[1]) / T0) * h), (p.z += ((rules.FIELD.home[1] - b[2]) / T0) * h)));
   },
 };
@@ -228,7 +228,7 @@ const bowling = {
     // (a wrist that turns in, thumb to the pins, hooks it in)
     const w = -main.w.dot(W.copy(T.toWorld([0, 0, 1], new THREE.Vector3())).sub(T.toWorld([0, 0, 0], V)).normalize());
     const { x, ang, speed } = rules.offSwing(b, v, w);
-    T.knock(main, 0.45, "spThud");
+    T.knock(main, "roll", 1, "spThud");
     T.sent("bowl", b, v, w, (p, h) => {
       p.vy = p.y > LANE.ballR ? (p.vy ?? 0) - G * h : 0;
       (p.y = Math.max(LANE.ballR, p.y + p.vy * h)), (p.z += Math.cos(ang) * speed * h);

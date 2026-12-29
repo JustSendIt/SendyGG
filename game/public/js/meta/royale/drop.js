@@ -162,7 +162,7 @@ export function createDrop({ meta, scene, map, plan, low = false }) {
     stowed = false;
     stows = 0;
     meta.cam.deck?.(null);
-    if (v > 20) Chip.play("royaleThump", { k: Math.min(1, v / 62) }), haptic("land", 2), meta.cam.shake?.(0.7 * Math.min(1, v / 62), still); // (down without the wing: a thump, no harm done)
+    if (v > 20) Chip.play("royaleThump", { k: Math.min(1, v / 62) }), haptic("land", 2, true), meta.cam.shake?.(0.7 * Math.min(1, v / 62), still); // (down without the wing: a thump, no harm done)
     glider.visible = false;
     pos.y = floor + 0.05;
     vel.set(0, 0, 0);

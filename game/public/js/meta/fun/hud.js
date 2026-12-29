@@ -46,7 +46,7 @@ export function createFunHud(layer, { onSeason, onShards, onStars }) {
     sayBox.querySelector(".fun-say-who").textContent = who;
     sayActs.replaceChildren(...actions.map(([label, fn, tip]) => h("button.btn.btn-primary.btn-sm", { type: "button", "data-tip": tip ?? label, onclick: () => (hideSay(), fn()) }, label)));
     sayBox.classList.add("on");
-    typing = typewriter(sayText, text, { cps: 55, onChar: (i) => i % 4 === 0 && play("blip") });
+    typing = typewriter(sayText, text, { cps: 55, onChar: (i) => i % 4 === 0 && play("blip", { felt: false }) });
     // a phone: a shorter stay (time to read it, no more), and a tap anywhere on it (but its buttons) clears it
     const small = phone.matches;
     sayT = setTimeout(hideSay, small ? Math.min(ms, 3000) + text.length * 30 : ms + text.length * 18);

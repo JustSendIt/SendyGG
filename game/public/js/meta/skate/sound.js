@@ -8,6 +8,7 @@
 import { Chip } from "../sounds.js";
 import { SFX, audioCore } from "../../sfx.js";
 import { hzOf as N } from "../../helpers.js";
+import { SEE } from "../../vr/see.js";
 
 const { voice, noise } = Chip;
 Chip.define("skPop", (c, o) => {
@@ -72,6 +73,7 @@ export function createSkateSound() {
   return {
     /** Your ride this frame: m/s, grinding or sliding, in the air, on a rough surface (stairs, bricks). */
     ride({ speed = 0, grind = false, air = false, rough = false } = {}) {
+      if (!air) SEE.hum?.(grind ? "rail" : "wheels", grind ? 0.5 + speed / 24 : (speed / 14) * (rough ? 1.8 : 1));
       const cr = live() ? audioCore() : null;
       if (!cr) return this.stop();
       v ??= make(cr);

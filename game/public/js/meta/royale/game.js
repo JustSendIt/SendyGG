@@ -208,10 +208,14 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
       case "opened": loot.opened(m.i); snd.open(map.chests[m.i] ? { ...map.chests[m.i], d: dist(map.chests[m.i]) } : null); return;
       case "shot": return otherShot(m);
       case "spark": g3.spark({ x: m.p[0], y: m.p[1], z: m.p[2] }, m.w); return;
-      case "boom": m.g === "vehicle" ? wrecks.blast({ x: m.p[0], y: m.p[1], z: m.p[2] }) : g3.boom({ x: m.p[0], y: m.p[1], z: m.p[2] }, m.r); snd.boom({ x: m.p[0], y: m.p[1], z: m.p[2], d: dist({ x: m.p[0], z: m.p[2] }) }); return;
+      case "boom": {
+        const at = { x: m.p[0], y: m.p[1], z: m.p[2] }, d = dist(at);
+        m.g === "vehicle" ? wrecks.blast({ ...at }) : (g3.boom({ ...at }, m.r), feel.boom(d)), snd.boom({ ...at, d });
+        return;
+      }
       case "hit": H.hit(m.head); m.v ? snd.impact(null, "metal") : snd.hit(m.head, m.sh); feel.hit(m.head); return; // (v: their vehicle took it)
       case "hurt": {
-        if (m.v) snd.impact(null, "metal"), haptic("step", 1.5); // (your vehicle's shield took it, or some of it)
+        if (m.v) snd.impact(null, "metal"), haptic("metal", 1.5); // (your vehicle's shield took it, or some of it)
         if (m.n > 0) snd.hurt(), feel.hurt(m.n);
         if (m.from) {
           const a = Math.atan2(m.from[0] - player.pos.x, m.from[2] - player.pos.z), cy = meta.cam.yaw ?? player.yaw;
@@ -230,7 +234,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
       }
       case "out": S.results = { place: m.place, wait: m.wait, of: S.roster.size, kills: m.kills, dmg: Math.round(m.dmg), by: m.by ? nameOf(m.by) : null, how: m.by ? null : m.how ?? null, xp: S.xp }; H.results(S.results); S.phase = "over"; Object.assign(S.me, { alive: false, hp: 0, sh: 0 }); drop.serverSays("ground"); return;
       // (the final place: yours, or your team's once it's decided)
-      case "you": S.results = { ...(S.results ?? {}), place: m.place, wait: 0, of: S.roster.size, kills: m.kills, dmg: m.dmg, xp: S.xp }; H.results(S.results); S.phase = "over"; return;
+      case "you": S.results = { ...(S.results ?? {}), place: m.place, wait: 0, of: S.roster.size, kills: m.kills, dmg: m.dmg, xp: S.xp }; H.results(S.results); S.phase = "over"; SEE.feel?.(m.place === 1 ? "win" : "lose"); return;
       case "end": return;
     }
   }

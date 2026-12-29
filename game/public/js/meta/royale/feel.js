@@ -19,6 +19,7 @@ import * as THREE from "three";
 import { haptic } from "./haptics.js";
 import { normalAt } from "./trace.js";
 import { win } from "../../onpage.js";
+import { SEE } from "../../vr/see.js";
 
 const KIND = { steel: "metal", red: "metal", blue: "metal", green: "metal", yellow: "metal", rust: "metal", orange: "metal", copper: "metal", gold: "metal", black: "metal", paint: "metal", wood: "wood", planks: "wood", crate: "wood", darkwood: "wood", glass: "glass", crystal: "glass", ice: "glass", sand: "soft", dirt: "soft", grass: "soft", snow: "soft", gravel: "soft", moss: "soft", sandbag: "soft", carpet: "soft", rubber: "soft" };
 const DUST = { stone: "#b9b2a6", soft: "#9c8462", wood: "#8a6440", metal: "#ffd27a", glass: "#e8f4ff" };
@@ -188,6 +189,8 @@ export function createFeel({ meta, scene, snd, mats = null }) {
       }
       if (cls === "sniper" || cls === "shotgun") snd.cycle?.(cls);
       haptic(cls);
+      // (in VR: the bolt worked, the pump racked)
+      if (SEE.feel) for (const ms of cls === "sniper" ? [320, 600] : cls === "shotgun" ? [260, 420] : []) later(ms, () => haptic("step", 1.2));
       // what the bullet met
       const kind = kindOf(hit);
       if (kind && end && hit.t < 380) {
@@ -208,6 +211,10 @@ export function createFeel({ meta, scene, snd, mats = null }) {
     hit(head, kill = false) {
       haptic(kill ? "kill" : head ? "head" : "hit");
       if (kill) snd.kill?.();
+    },
+    /** Something went off, d m from you. */
+    boom(d) {
+      if (d < 45) haptic("boom", 1.8 * (1 - d / 45));
     },
     /** You were hit for dmg. */
     hurt(dmg = 20) {
@@ -332,7 +339,7 @@ export function createFeel({ meta, scene, snd, mats = null }) {
       if (isLow !== low) (low = isLow), document.documentElement.classList.toggle("ry-low", low);
       if (low) {
         const now = performance.now() / 1000, gap = hp < 20 ? 0.75 : 1.0;
-        if (now - beatAt > gap) (beatAt = now), snd.heart?.(), haptic("step", 0.8);
+        if (now - beatAt > gap) (beatAt = now), snd.heart?.(), haptic("heart", 0.8);
       }
     },
     dispose() {

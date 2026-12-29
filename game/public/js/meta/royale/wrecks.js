@@ -168,7 +168,7 @@ export function createWrecks({ meta, scene, map, H, low = false }) {
       }
       wave.position.set(p.x, g + 0.25, p.z);
       ball.m.uniforms.uP.value.set(p.x, p.y, p.z);
-      if (d < 60) meta.cam.shake?.(0.9 * (1 - d / 60), matchMedia("(prefers-reduced-motion: reduce)").matches), haptic("land", 2.5 * (1 - d / 60));
+      if (d < 60) meta.cam.shake?.(0.9 * (1 - d / 60), matchMedia("(prefers-reduced-motion: reduce)").matches), haptic("boom", 2.5 * (1 - d / 60));
     },
     update(dt, t, T, still) {
       if (list.size) {

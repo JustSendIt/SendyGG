@@ -78,7 +78,7 @@ export async function install({ meta, spec, hud, layer, lights, sky }) {
     player.vel.z += Math.cos(q.yaw) * q.fwd;
     Object.assign(s, { grounded: false, floating: false, bouncing: true, jumps: 1, airTime: 0, coyote: 0, buffer: 0, apexY: p.y });
     Chip.play("royalePad", { at: { x: q.x, y: q.y, z: q.z }, ref: 8, k: Math.min(1, q.up / 30) });
-    haptic("land", 1.5);
+    haptic("land", 1.5, true);
   }
   function rescue(dt) {
     const p = player.pos;

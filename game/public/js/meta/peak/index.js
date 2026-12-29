@@ -40,6 +40,7 @@ import { takes } from "../bindings.js";
 import { busyWhile } from "../../engine/rejoin.js";
 import { createWait } from "../wait.js";
 import { expose } from "../../testhooks.js";
+import { SEE } from "../../vr/see.js";
 import { pin as clamp } from "../../helpers.js";
 
 export { PEAK_ANIM };
@@ -452,6 +453,7 @@ export function installPeak({ meta, hud = null, layer = null, M, groundAt, stopS
     ps.ride = J.phase !== "freefall" ? PEAK_ANIM.canopy : J.track > 0.3 ? PEAK_ANIM.track : PEAK_ANIM.freefall;
     const speed = Math.hypot(J.v.x, J.v.y, J.v.z);
     wind.set(0.04 + 0.32 * clamp(speed / 55, 0, 1) ** 2, 300 + 900 * clamp(speed / 55, 0, 1));
+    SEE.hum?.("wind", speed / 55);
     ui.air({ agl, vy: J.v.y, vh: Math.hypot(J.v.x, J.v.z), delay: base.pullDelay ?? J.t, suit: J.suit, phase: J.phase, minAlt: minOpenAlt(Math.max(speed, -J.v.y)) + 25 });
     // into the wall, the prow or the ground before the canopy's open: a crash
     const inRock = S.near(J.p.x, J.p.z) && S.heightAt(J.p.x, J.p.z) > J.p.y + 0.4 && J.t > 0.3;

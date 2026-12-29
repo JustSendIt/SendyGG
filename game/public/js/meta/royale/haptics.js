@@ -7,12 +7,15 @@
 //     <input type=checkbox switch>, flipped from inside your touch). Unofficial, so it's a bonus: when iOS doesn't
 //     play it, nothing else changes.
 // Settings: localStorage "sendy.haptics" = "off" turns it all off (on by default).
+import { SEE } from "../../vr/see.js";
+
 const KEY = "sendy.haptics";
 const P = {
   // a shot, by class: [ms on a phone, heavy motor, light motor]
   pistol: [14, 0.35, 0.6], smg: [9, 0.2, 0.5], rifle: [16, 0.45, 0.6], marksman: [22, 0.6, 0.5], sniper: [40, 1, 0.5],
   shotgun: [34, 0.9, 0.7], lmg: [14, 0.5, 0.5], launcher: [55, 1, 0.3], special: [12, 0.25, 0.5],
   hit: [8, 0, 0.45], head: [[10, 30, 16], 0.2, 0.9], kill: [[22, 40, 34], 0.7, 0.8], hurt: [38, 0.8, 0.2],
+  boom: [18, 0.5, 0.2], metal: [7, 0.1, 0.35], heart: [7, 0.1, 0.35],
   step: [7, 0.1, 0.35], empty: [5, 0, 0.3], near: [12, 0.3, 0.1], plant: [[20, 60, 20], 0.5, 0.5], land: [18, 0.5, 0.2],
 };
 let on = true;
@@ -36,9 +39,10 @@ function tick() {
   if (was && was !== document.activeElement) was.focus?.({ preventScroll: true }); // (the keys stay with the world)
 }
 
-/** Feel one moment: a gun's class ("rifle", "shotgun"…) or "hit", "head", "kill", "hurt", "step", "empty", "near", "plant", "land". `k` scales it. */
-export function haptic(kind, k = 1) {
+/** Feel one moment: a gun's class ("rifle", "shotgun"…) or "hit", "head", "kill", "hurt", "step", "empty", "near", "plant", "land", "boom", "metal", "heart". `k` scales it; told: its sound has been played (in VR that's what's felt). */
+export function haptic(kind, k = 1, told = false) {
   if (!on) return;
+  if (SEE.feel) return void (told || SEE.feel(`gun:${kind}`, { k })); // (in VR: vr/feel.js has a kick for each)
   const p = P[kind];
   if (!p) return;
   const [ms, strong, weak] = p;

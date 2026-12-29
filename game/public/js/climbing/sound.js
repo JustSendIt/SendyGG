@@ -7,6 +7,7 @@
 import { Chip } from "../meta/sounds.js";
 import { SFX, audioCore } from "../sfx.js";
 import { hzOf as N, pin } from "../helpers.js";
+import { SEE } from "../vr/see.js";
 
 const { voice, noise } = Chip;
 Chip.define("clmBeep", (c, o) => voice(c, o, { f0: N(72), d: 0.16, g: 0.05 }));
@@ -59,6 +60,9 @@ export function createClimbSound() {
   return {
     /** This frame: how far up (0…1), the wind on you (−1…1), the arms left (0…1), climbing (0…1), falling (m/s), the wall. */
     air({ up = 0, wind = 0, grip = 1, move = 0, fall = 0, wall = "arena" } = {}) {
+      // (a gust, the air as you fall; and arms that give out shake)
+      SEE.hum?.("wind", Math.max(Math.abs(wind), pin(fall / 11, 0, 1)));
+      if (grip < 0.35) SEE.hum?.("grip", 1 - grip / 0.35);
       const cr = live() ? audioCore() : null;
       if (!cr) return this.stop();
       v ??= make(cr);

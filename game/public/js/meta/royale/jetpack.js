@@ -118,7 +118,7 @@ export function createJetpack({ meta, S, H, brief, low = false }) {
       if (flying && (!can || !on || me.jet <= JET.reserve)) {
         player.fly(false);
         flying = false;
-        if (on && can) Chip.play("royaleSputter"), haptic("land", 0.8), brief("Out of fuel: land to refill", 2200);
+        if (on && can) Chip.play("royaleSputter"), haptic("land", 0.8, true), brief("Out of fuel: land to refill", 2200);
       }
       layout.noFly = !(on && can && (flying || me.jet >= JET.start));
       if (!on) return H.jet(null);
@@ -127,7 +127,7 @@ export function createJetpack({ meta, S, H, brief, low = false }) {
       idle = flying ? 0 : idle + dt;
       if (flying) {
         S.burned += f - me.jet; // (told with the next move: the server burns what you did)
-        if (me.jet < LOW && t - beepAt > (me.jet < 1.5 ? 0.35 : 0.7)) (beepAt = t), Chip.play("royaleFuel"), haptic("step", 0.7);
+        if (me.jet < LOW && t - beepAt > (me.jet < 1.5 ? 0.35 : 0.7)) (beepAt = t), Chip.play("royaleFuel"), haptic("step", 0.7, true);
       }
       const isFull = me.jet >= JET.fuel;
       if (isFull && !full) Chip.play("nitroReady");

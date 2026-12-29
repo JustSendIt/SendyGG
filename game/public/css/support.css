@@ -16,6 +16,7 @@
 html.ui-off .sg-root:not(.open), html.on-present .sg-root:not(.open), html.meta-photo-on .sg-root, html.sendy-loading .sg-root { display: none; } /* (on-present: a new player's present, whose own buttons lie there) */
 .sg-dock { position: fixed; z-index: 8000; right: calc(28px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: row-reverse; align-items: center; gap: 4px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .sg-root.left .sg-dock { left: calc(28px + env(safe-area-inset-left, 0px)); right: auto; flex-direction: row; }
+@media (max-width: 1240px) { body:has(.gf-modal) .sg-root:not(.open) .sg-dock { display: none; } } /* (it would lie on golf's cards; it's back when they close) */
 .sg-root.right .sg-dock { right: calc(28px + env(safe-area-inset-right, 0px)); left: auto; }
 /* in the middle of a game on a phone (engine/rejoin.js playing()): the stick and the buttons have the corners; back with the result */
 @media (max-width: 900px), (max-height: 500px) { html.in-game .sg-root:not(.open) .sg-dock { display: none; } }
