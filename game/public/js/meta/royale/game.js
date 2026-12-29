@@ -11,6 +11,8 @@ import { createRoyaleNet } from "./net.js";
 import { createDrop } from "./drop.js";
 import { createDropSight } from "./sight.js";
 import { createRides } from "./rides.js";
+import { createLeanOut } from "./leanout.js";
+import { LEAN } from "./lean.js";
 import { createGuns3d } from "./guns3d.js";
 import { createGunSounds } from "./gunsound.js";
 import { createFeel } from "./feel.js";
@@ -50,7 +52,9 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
   const drop = createDrop({ meta, scene, map, plan, low: slim }), sight = createDropSight({ scene, map, plan, root: H.root });
   // the island's rides (rides.js): the server says who's on what; you shoot from any of them
   const coarse = matchMedia("(pointer: coarse)"); // (a touch screen: its own words for the keys)
-  const rides = createRides({ meta, map, send: (m) => net.send(m), me: () => S.pid, can: () => S.phase !== "match" || Boolean(S.me?.alive), ui: { wreck: (m, mine) => onFire(m, mine), gone: (id) => wrecks.out(id), flash: (text) => brief(`${[...String(text)][0]} ${SEE.on ? "the stick you walk with drives · point and pull the trigger to shoot · E gets off" : coarse.matches ? "the stick drives · 🔫 shoots · E gets off" : "W go · S brake · A/D steer · aim and click to shoot · E gets off"}`, 5000) } }); // (each ride's own long key list is the Universe's: here, one short line)
+  // out of a car's window to shoot (leanout.js); its inside is the Circuit's own (cockpit.js), fetched the first time you drive in first person
+  const lean = createLeanOut({ meta, W, low: slim, cockpit: () => import("../circuit/cockpit.js") });
+  const rides = createRides({ meta, map, lean, send: (m) => net.send(m), me: () => S.pid, can: () => S.phase !== "match" || Boolean(S.me?.alive), ui: { wreck: (m, mine) => onFire(m, mine), gone: (id) => wrecks.out(id), flash: (text) => brief(`${[...String(text)][0]} ${SEE.on ? "the stick you walk with drives · point and pull the trigger to shoot · E gets off" : coarse.matches ? "the stick drives · 🔫 shoots · E gets off" : "W go · S brake · A/D steer · aim and click to shoot · E gets off"}`, 5000) } }); // (each ride's own long key list is the Universe's: here, one short line)
 
   const wrecks = createWrecks({ meta, scene, map, H, low: slim }); // (the vehicles that broke down: wrecks.js)
   /** A vehicle just caught fire: yours, one you broke, or somebody's. */
@@ -245,7 +249,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     S.clockAt = performance.now();
     S.left = m.n;
     const now = performance.now();
-    for (const [pid, x, y, z, yaw, st, spd, gun, anim, teamHp, pack] of m.p) {
+    for (const [pid, x, y, z, yaw, st, spd, gun, anim, teamHp, pack, outYaw, outPitch] of m.p) {
       if (pid === S.pid) continue;
       const r = S.roster.get(pid);
       if (!r) continue;
@@ -265,6 +269,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
         r.e = meta.entities.add(r.eid, { kind: "player", p: [x, y, z], ry: yaw, colors: { primary: c, secondary: "#14170f", accent: "#14170f" } });
         r.e.setName(r.name, r.team === S.team ? "Your team" : "");
       }
+      r.e.aimOut = outYaw === undefined ? null : [outYaw, outPitch]; // (out of a car's window, aiming there: entities.js)
       r.e.push([x, y, z], yaw, state === "fall" ? 4 : state === "glide" ? 7 : anim);
     }
     if (m.me) {
@@ -301,17 +306,20 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     const G = GUNS[s.id];
     if (now < S.nextShot) return;
     if (S.mags[me.cur] <= 0) { snd.click(); feel.empty(); S.nextShot = now + 0.25; S.trigger = false; S.burstLeft = 0; reload(); return; }
+    if (lean.on && !lean.ready) return void (S.trigger || S.burstLeft > 0 ? lean.call(now) : 0, lean.shut && now - (S.shutAt ?? -9) > 4 && ((S.shutAt = now), brief("Too close to the wall to lean out"))); // (out of the window first: shot as soon as you are)
     // from your eyes toward what the crosshair is on (the camera's ray, met with the island)
     // (the camera's ray, met with the world from level with your eyes: over the shoulder, a wall or a bush between the
     // camera and you is never what you're aiming at)
     const a = meta.cam.aim();
-    eye.set(player.pos.x, player.pos.y + EYE, player.pos.z);
+    lean.on ? eye.copy(lean.eye) : eye.set(player.pos.x, player.pos.y + EYE, player.pos.z);
     const t0 = aimFrom(a.origin, a.dir, eye), o0 = { x: a.origin.x + a.dir.x * t0, y: a.origin.y + a.dir.y * t0, z: a.origin.z + a.dir.z * t0 };
     const hit = W.ray(o0, { x: a.dir.x, y: a.dir.y, z: a.dir.z }, 600);
     aimPt.set(o0.x, o0.y, o0.z).addScaledVector(a.dir, Math.max(4, hit.t));
-    const aim = aimPt.clone().sub(eye).normalize();
+    const line = aimPt.clone().sub(eye).normalize(), aim = lean.on ? lean.clear(line) : line;
+    if (!aim) { snd.click(); feel.empty(); S.nextShot = now + 0.25; S.burstLeft = 0; lean.due(now, true); return void brief("Your car's in the way"); }
+    lean.due(now, true);
     // the spread (aim.js, the server's own sum): from this shot's number, so the tracer below is the shot that counts
-    const n = (S.shotN = Math.max(S.shotN ?? 0, me.sn ?? 0) + 1), cone = coneOf(G, { ads: S.ads, spd: player.state.speed ?? 0, heat: cool(S.heat ?? 0, now - (S.heatAt ?? -9)) });
+    const n = (S.shotN = Math.max(S.shotN ?? 0, me.sn ?? 0) + 1), cone = coneOf(G, { ads: S.ads, spd: lean.on ? Math.hypot(player.vel.x, player.vel.z) : player.state.speed ?? 0, heat: cool(S.heat ?? 0, now - (S.heatAt ?? -9)) });
     S.heat = heatAfter(S.heat ?? 0, now - (S.heatAt ?? -9), G);
     S.heatAt = now;
     const seed = seedOf(S.pid, n), dirs = Array.from({ length: G.pellets ?? 1 }, (_, k) => spreadDir(aim, cone, seed, k)), dir = new THREE.Vector3(dirs[0].x, dirs[0].y, dirs[0].z);
@@ -321,16 +329,17 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     S.nextShot = now + (G.burst > 1 ? (S.burstLeft > 0 ? 0.07 : shotGap(G) * G.burst) : shotGap(G));
     if (!G.auto && !(G.burst > 1 && S.burstLeft > 0)) S.trigger = false;
     // what you see at once: the flash, the tracer, the sound, the kick
-    const from = meta.cam.view === "first" ? g3.muzzle(muz) ?? eye : eye.clone().addScaledVector(dir, 0.8);
+    const from = (meta.cam.view === "first" ? g3.muzzle(muz) : lean.on ? g3.muzzleOf(meta.avatar, muz) : null) ?? (meta.cam.view === "first" ? eye : eye.clone().addScaledVector(dir, 0.8));
     const w = W.ray({ x: eye.x, y: eye.y, z: eye.z }, { x: dir.x, y: dir.y, z: dir.z }, 600);
-    const end = eye.clone().addScaledVector(dir, Math.min(600, w.t));
-    if (!G.speed) g3.tracer(from, end);
+    const end = eye.clone().addScaledVector(dir, Math.min(600, w.t)), going = lean.on ? player.vel : null;
+    if (!G.speed) g3.tracer(from, end, going);
     for (let k = 1; k < dirs.length && !G.speed; k++) {
       const q = dirs[k], wk = W.ray({ x: eye.x, y: eye.y, z: eye.z }, q, 80), tk = Math.min(80, wk.t);
-      g3.tracer(from, { x: eye.x + q.x * tk, y: eye.y + q.y * tk, z: eye.z + q.z * tk });
+      g3.tracer(from, { x: eye.x + q.x * tk, y: eye.y + q.y * tk, z: eye.z + q.z * tk }, going);
     }
-    g3.flash(from, dir);
+    g3.flash(from, dir, going);
     g3.kick(Math.min(1.5, 0.3 + G.recoil * 0.22));
+    if (lean.on) lean.kick(Math.min(1.5, 0.3 + G.recoil * 0.22));
     const indoor = underRoof(eye);
     snd.shot(G.cal, null, true, { indoor });
     S.firedAt = now;
@@ -535,10 +544,18 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
       wrecks.update(dt, t, T, reduced);
       {
         const gm = GUNS[S.me.slots?.[S.me.cur]?.id], fired = now - (S.firedAt ?? -9) < 1.6;
-        g3.update(dt, t, camera, meta.cam.view === "first" && drop.state === "ground" && S.phase === "match", { ads: S.ads && meta.cam.aiming, speed: player.state.speed ?? 0, grounded: player.state.grounded, yaw: meta.cam.state?.yaw ?? 0, pitch: meta.cam.state?.pitch ?? 0, reload: S.me.reload > 0 && gm ? 1 - S.me.reload / gm.reload : 0 });
+        if (lean.on) {
+          const cant = !canFight() || !gm || S.me.using || S.me.reload > 0 || !meta.cam.aiming;
+          lean.want(!cant && (S.trigger || S.ads || S.burstLeft > 0 || lean.due(now) || now - (S.firedAt ?? -9) < LEAN.hold), meta.cam.aim().dir);
+          lean.show(dt, meta.cam.view === "first", g3);
+        } else g3.side(meta.avatar, null);
+        g3.update(dt, t, camera, meta.cam.view === "first" && drop.state === "ground" && S.phase === "match", { ads: S.ads && meta.cam.aiming, speed: player.state.speed ?? 0, grounded: player.state.grounded, yaw: meta.cam.state?.yaw ?? 0, pitch: meta.cam.state?.pitch ?? 0, reload: S.me.reload > 0 && gm ? 1 - S.me.reload / gm.reload : 0, car: lean.on ? lean : null });
         // the arms: yours up with the look while you aim or fight, at the ready otherwise; theirs up while they shoot
-        g3.aim(meta.avatar, S.ads ? 1 : fired ? 0.85 : 0.3, meta.cam.aiming ? meta.cam.state?.pitch ?? 0 : 0);
-        for (const r of S.roster.values()) if (r.e?.avatar) g3.aim(r.e.avatar, now - (r.shotAt ?? -9) < 1.6 ? 0.9 : 0.3, 0);
+        if (!(lean.on && lean.k > 0.02)) g3.aim(meta.avatar, S.ads ? 1 : fired ? 0.85 : 0.3, meta.cam.aiming ? meta.cam.state?.pitch ?? 0 : 0);
+        for (const r of S.roster.values()) {
+          const av = r.e?.avatar, out = r.e?.lean?.seen ? r.e.lean.gun : null;
+          if (av) g3.side(av, out ? "hand" : null), out ? g3.aim(av, 1, 0, out) : g3.aim(av, now - (r.shotAt ?? -9) < 1.6 ? 0.9 : 0.3, 0);
+        }
       }
       feel.update(dt, { gun: S.phase === "match" && drop.state === "ground" ? GUNS[S.me.slots[S.me.cur]?.id] ?? null : null, ads: S.ads, hp: S.me.hp, alive: S.phase === "match" && S.me.alive, moving: player.state.speed ?? 0 });
       H.update(dt);
@@ -574,7 +591,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
       if (me.reload > 0) me.reload -= dt;
       g3.hold(meta.avatar, "royale-gun", drop.state === "ground" && me.alive ? me.slots[me.cur] : null);
       g3.view(me.slots[me.cur], drop.state === "ground" && me.alive);
-      if (S.trigger || S.burstLeft > 0) tryFire(now);
+      if (S.trigger || S.burstLeft > 0 || (lean.on && lean.ready && lean.due(now))) tryFire(now);
       // ADS: the gun's zoom
       const want = S.ads && meta.cam.aiming && me.slots[me.cur] ? GUNS[me.slots[me.cur].id].zoom ?? 1.25 : 1;
       if (Math.abs(camera.zoom - want) > 0.001) (camera.zoom += (want - camera.zoom) * Math.min(1, dt * 12)), camera.updateProjectionMatrix();
@@ -582,10 +599,12 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
       jet.step(dt, t, { can: S.phase === "match" && drop.state === "ground" && !rides.on, stands: rides.on || player.grounded || player.state.swim > 0, hide: Boolean(rides.on) });
       jet.wear(meta.avatar, me.jet != null && me.alive ? { fly: player.flying, nitro: player.state.nitroT > 0 } : null, dt, t);
       // tell the server where you are (15 a second), off the rocket
-      if (drop.state !== "rocket" && me.alive && S.phase === "match" && now - S.sentAt >= 1 / SEND_HZ) {
+      if (drop.state !== "rocket" && me.alive && S.phase === "match" && (now - S.sentAt >= 1 / SEND_HZ || Boolean(lean.out) !== S.leant)) {
         S.sentAt = now;
+        const w = lean.out;
+        S.leant = Boolean(w); // (out of a car's window, or back in: said at once)
         const p = player.pos;
-        net.send({ t: "mv", p: [r2(p.x), r2(p.y), r2(p.z)], r: r2(player.yaw), a: animOf(player), ...(S.burned > 0 ? { j: r2(S.burned) } : {}) });
+        net.send({ t: "mv", p: [r2(p.x), r2(p.y), r2(p.z)], r: r2(player.yaw), a: animOf(player), ...(w ? { w } : {}), ...(S.burned > 0 ? { j: r2(S.burned) } : {}) });
         S.burned = 0;
       }
       // everyone else: their guns in hand (near), their fire falling, their wings
@@ -624,6 +643,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
       sight.dispose();
       drop.dispose();
       rides.dispose();
+      lean.dispose();
       wrecks.dispose();
       loot.dispose();
       g3.dispose();
@@ -643,7 +663,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
     },
     /** Its parts (for the console and the tests). */
     get parts() {
-      return { drop, sight, loot, g3, H, net, plan, trig };
+      return { drop, sight, loot, g3, H, net, plan, trig, rides, lean };
     },
   };
   function mapState(Z) {

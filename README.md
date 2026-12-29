@@ -124,6 +124,7 @@ checked against the world, Send Block shards and catches are capped, and stars o
 - Emotes are items: six slots on each Sendling, filled on the launch pad; your starter set is free
 - Sendling auras after dark: a soft glow round every Sendling in its own colors, and round yours a light that lights up the ground, buildings, trees and players around you; it fades in at dusk and out at dawn, and shows wherever it's dark, underground, in the realm's halls and deep in the sea; press L (a gamepad's Back, or Settings → Graphics: Your aura) to switch yours off or on whenever you like, and everyone sees it off too
 - Send Power from SendRH.com only: your verified SendRH.com account's number, kept up to date while you play, on the HUD, nameplates, your Send ID and the Send Power Tower; everything you earn in Sendy Universe is XP toward one level that never goes down
+- Send Royale from a car: shoot, and the window drops and your Sendling leans out with the gun, one mitten still on the wheel, ahead, behind, or over the roof for the far side; let go and you're back in your seat. Everyone sees you out there, and can hit you there. In VR, hold your own hand and head out of the window
 <!-- sendy:features:end -->
 
 ## Latest updates

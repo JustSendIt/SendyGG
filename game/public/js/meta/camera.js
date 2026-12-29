@@ -101,6 +101,8 @@ export function createCamera(camera, colliders) {
     nitro: 0, // 0..1, eased: nitro's held wider view
     nitroOn: false,
     view: "third", // "first" looks from the eyes; photo mode stays third so you can see yourself
+    eyes: null, // { x, y, z, roll, nod } your own eyes in a car you shoot from (eyes(): royale/leanout.js), first person
+    steady: false, // and its look stays where you put it: you're out of the window, aiming
     seat: null, // { x, y, z: the eyes, roll, nod: the cabin's swing, mid: the cabin's middle } while you ride sat in a cabin
     deck: null, // { place, x, y, z, face, pitch, roll } while you stand in a ship's glass hall (deck(), royale/cabin.js)
     shoulder: false, // third person over the shoulder (the crosshair's third-person view)
@@ -191,6 +193,14 @@ export function createCamera(camera, colliders) {
       s.focus.set(e.x, e.y, e.z);
       camera.position.set(e.x, e.y, e.z);
       camera.lookAt(e.x - dir.x, e.y - dir.y + (e.nod ?? 0), e.z - dir.z);
+      if (e.roll) camera.rotateZ(e.roll);
+      return;
+    }
+    if (s.view === "first" && s.eyes) {
+      const e = s.eyes;
+      s.focus.set(e.x, e.y, e.z);
+      camera.position.set(e.x, e.y, e.z);
+      camera.lookAt(e.x - dir.x, e.y - dir.y + e.nod, e.z - dir.z);
       if (e.roll) camera.rotateZ(e.roll);
       return;
     }
@@ -293,6 +303,10 @@ export function createCamera(camera, colliders) {
       s.chase ??= { x: 0, y: 0, z: 0, yaw: 0, speed: 0 };
       Object.assign(s.chase, { x: o.x, y: o.y, z: o.z, yaw: o.yaw, speed: o.speed ?? 0 });
     },
+    /** Your eyes in a car in first person: { x, y, z, roll, nod } (rad), every frame; steady: the look doesn't ease back to the road. null: back over your feet. */
+    eyes(o, steady = false) {
+      (s.eyes = o), (s.steady = Boolean(o) && steady);
+    },
     /**
      * "third" (the free camera), "shoulder" (third person over the shoulder) or "first". Photo mode keeps the free
      * orbit so the picture can include you. Returns true in the crosshair's views (aim()).
@@ -385,7 +399,7 @@ export function createCamera(camera, colliders) {
         const r = s.ride.step(dt, {
           camYaw: s.yaw,
           pitch: s.pitch,
-          looked: looked || Boolean(input.lookHeld),
+          looked: looked || s.steady || Boolean(input.lookHeld),
           pitch0: inside() ? RIDE_PITCH.seat : s.view === "first" ? RIDE_PITCH.first : ch ? RIDE_PITCH.car : RIDE_PITCH.shoulder,
           yaw: seat ? seat.face : st.yaw ?? player.yaw,
           vx: seat ? 0 : v?.x ?? 0,

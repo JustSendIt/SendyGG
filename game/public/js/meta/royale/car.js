@@ -2,10 +2,10 @@
 // Royal"): the Send Sky Circuit's Send Driftline, driven on the Circuit's own physics (circuit/physics.js stepCar, its
 // nitro too) but on open ground: the island's height under it is its deck, a building's wall or the sea's edge stops
 // it, and it's held to the speed the match allows a car (meta/royale-match.mjs RIDE.car). E gets in and out; you sit
-// out of sight in it (world.js hides you, entities.js draws others the same way: their anim, CAR_ANIM). Its rider
-// shoots out of the window: over the shoulder or first person, the crosshair works as on foot.
+// out of sight in it (world.js hides you, entities.js draws others the same way: their anim, CAR_ANIM). Its driver
+// shoots out of the window: over the shoulder or first person, the crosshair works as on foot (leanout.js).
 //
-//   const cars = createCars({ meta, map, spots, free, groundAt, wallAt, ui })   spots: [{ id, x, y, z, yaw }] (kept live)
+//   const cars = createCars({ meta, map, spots, free, groundAt, wallAt, ui, lean })   lean: leanout.js; spots: [{ id, x, y, z, yaw }] (kept live)
 //   cars.update(dt, t, reduced)   every frame;   hullAt(i), rideIndex(), getOff(), dispose()   as the other rides' (rides.js)
 import * as THREE from "three";
 import { createCar, placeCar, speeds, steerKeys, stepCar, wearOff } from "../circuit/physics.js";
@@ -22,7 +22,7 @@ import { pin as clamp } from "../../helpers.js";
 export const CAR_TOP = 43;
 const REACH = 3.4, FAR = 420;
 
-export function createCars({ meta, map, spots, free = () => true, groundAt, wallAt = () => false, ui = null }) {
+export function createCars({ meta, map, spots, free = () => true, groundAt, wallAt = () => false, ui = null, lean = null }) {
   const { player, bus, interact, scene } = meta;
   const pos = player.pos, vel = player.vel, s = player.state;
   const group = new THREE.Group();
@@ -35,6 +35,7 @@ export function createCars({ meta, map, spots, free = () => true, groundAt, wall
   const cars = spots.map((m, i) => {
     const paint = Math.floor(hash01(m.id, 3) * PAINTS.length) % PAINTS.length; // (carModel takes its index)
     const root = carModel("driftline", paint);
+    root.userData.color = paint; // (its inside, painted as it is: leanout.js)
     root.rotation.order = "YXZ";
     group.add(root);
     const c = createCar(spec, { x: m.x, y: groundAt(m.x, m.z), z: m.z, yaw: m.yaw });
@@ -72,6 +73,8 @@ export function createCars({ meta, map, spots, free = () => true, groundAt, wall
     s.inCar = true;
     prompt(k);
     place(k);
+    pose(k);
+    lean?.ride(k.root, spec);
     if (!told) ui?.flash?.("🚗 W drive · S brake (reverse at a stop) · A/D steer · Space handbrake · W W (or ⚡) nitro · E gets out");
     told = true;
     bus.emit("rideStart", { p: pos, car: k.i });
@@ -81,6 +84,7 @@ export function createCars({ meta, map, spots, free = () => true, groundAt, wall
     const k = ride;
     if (!k) return;
     ride = null;
+    lean?.off();
     unmountWrap(k.root);
     s.ride = 0;
     s.inCar = false;
@@ -98,6 +102,7 @@ export function createCars({ meta, map, spots, free = () => true, groundAt, wall
   function lostRide() {
     const k = ride;
     ride = null;
+    lean?.off();
     unmountWrap(k.root);
     s.ride = 0;
     s.inCar = false;
@@ -146,11 +151,22 @@ export function createCars({ meta, map, spots, free = () => true, groundAt, wall
     const sp = speeds(c), slide = Math.abs(Math.atan2(sp.v, Math.max(Math.abs(sp.u), 1))) * 57.3;
     s.ride = c.air ? CAR_ANIM.air : c.boost ? CAR_ANIM.nitro : slide > 14 && Math.abs(sp.u) > 8 ? CAR_ANIM.drift : CAR_ANIM.drive;
     place(k);
+    pose(k);
+    lean?.drive(dt, inp, c); // (your eyes, before the camera looks through them)
     return true;
   }
   player.hooks.car = update;
 
   const fwd = new THREE.Vector3();
+  /** A car's model where its body is, on the ground's slope: nose up a rise, leant across a bank. */
+  function pose({ c, root: r }) {
+    r.position.set(c.x, c.y, c.z);
+    fwd.set(Math.sin(c.yaw), 0, Math.cos(c.yaw));
+    const L = spec.look.L / 2, W = spec.look.W / 2;
+    const pitch = Math.atan2(groundAt(c.x + fwd.x * L, c.z + fwd.z * L) - groundAt(c.x - fwd.x * L, c.z - fwd.z * L), 2 * L);
+    const bank = Math.atan2(groundAt(c.x - fwd.z * W, c.z + fwd.x * W) - groundAt(c.x + fwd.z * W, c.z - fwd.x * W), 2 * W);
+    r.rotation.set(c.air ? 0 : -pitch, c.yaw, c.air ? 0 : bank);
+  }
   return {
     hullAt: (i) => cars[i]?.c ?? null,
     rideIndex: () => (ride ? ride.i : -1),
@@ -167,13 +183,7 @@ export function createCars({ meta, map, spots, free = () => true, groundAt, wall
           stepCar(c, Math.min(dt, 0.05), { brake: 0.4 }, T); // (let go of moving: it rolls to a stop)
           hold(c, from);
         }
-        r.position.set(c.x, c.y, c.z);
-        // the ground's slope under it: nose up a rise, leant across a bank
-        fwd.set(Math.sin(c.yaw), 0, Math.cos(c.yaw));
-        const L = spec.look.L / 2, W = spec.look.W / 2;
-        const pitch = Math.atan2(groundAt(c.x + fwd.x * L, c.z + fwd.z * L) - groundAt(c.x - fwd.x * L, c.z - fwd.z * L), 2 * L);
-        const bank = Math.atan2(groundAt(c.x - fwd.z * W, c.z + fwd.x * W) - groundAt(c.x + fwd.z * W, c.z - fwd.x * W), 2 * W);
-        r.rotation.set(c.air ? 0 : -pitch, c.yaw, c.air ? 0 : bank);
+        if (k !== ride) pose(k); // (yours is there already: update)
         if (ud.body) ud.body.rotation.set(reduced ? 0 : c.pitch, 0, reduced ? 0 : -c.roll);
         const sp = speeds(c);
         (ud.wheels ?? []).forEach((w, j) => w && (w.rotation.x += (sp.u / spec.look.rimR[j < 2 ? 0 : 1]) * dt));

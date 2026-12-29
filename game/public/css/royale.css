@@ -142,7 +142,7 @@ body:has(.ry.up) :is(.meta-nitro-gauge, .meta-touch .ry-t, .meta-touch .ry-aimst
 
 /* the island's map */
 .ry-map { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 8px; background: rgba(5, 6, 4, 0.6); pointer-events: auto; }
-.ry-map canvas { width: min(82vmin, 720px); height: min(82vmin, 720px); width: min(82cqmin, 720px); height: min(82cqmin, 720px); border-radius: 16px; border: 2px solid var(--ry-gold); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6); }
+.ry-map canvas { width: min(82vmin, 900px); height: min(82vmin, 900px); width: min(82cqmin, 900px); height: min(82cqmin, 900px); border-radius: 16px; border: 2px solid var(--ry-gold); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6); }
 .ry-map p { margin: 0; font-size: max(var(--text-floor), 0.85rem); opacity: 0.85; }
 @media (max-width: 1060px) { .ry-jet { right: auto; left: 50%; bottom: calc(var(--g-b, 18px) + 146px); transform: translateX(-50%); } } /* (over the slots: the corner is theirs) */
 @media (max-width: 960px) { .ry-items { right: auto; left: 8px; max-width: calc(50% - 284px); } .ry-item { min-width: 0; gap: 5px; padding: 3px 6px; } }

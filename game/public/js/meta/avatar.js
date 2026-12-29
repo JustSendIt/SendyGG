@@ -1043,9 +1043,9 @@ export function createAvatar({ height = 1.8, colors = null, shadows = true } = {
     }
     // on a chairlift: sat back, arms reaching forward to rest on the safety bar; the ski suit's seated legs (ski/gear.js)
     // stand in for a Sendling's own (no knees to bend), so they're out of sight while it rides
-    const lift = m.ski === 4;
-    for (const k of ["Leg_L", "Leg_R"]) if (st.rig[k]) st.rig[k].visible = !lift;
-    if (st.rig.Flame) st.rig.Flame.visible = !lift; // (sat on a chair or a cabin's bench, the jet under you is out: it came through the seat)
+    const lift = m.ski === 4, sat = lift || Boolean(m.window); // (or out of a car's window to the waist: royale/leanpose.js)
+    for (const k of ["Leg_L", "Leg_R"]) if (st.rig[k]) st.rig[k].visible = !sat;
+    if (st.rig.Flame) st.rig.Flame.visible = !sat; // (sat on a chair or a cabin's bench, the jet under you is out: it came through the seat)
     if (lift) liftArms(Boolean(m.cabin));
     if (m.jet) jetLimbs(m);
     else skiLegs(m, dt, t, reduced);

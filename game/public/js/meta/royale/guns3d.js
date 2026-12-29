@@ -92,18 +92,19 @@ export function createGuns3d({ meta, scene }) {
 
   // ---- held: a Sendling's hand (yours and everyone's near) ----
   // In the hand, but aimed where the Sendling faces each frame (whatever the arm's swing): held at the ready.
+  const sides = new WeakMap(); // avatar -> the other hand's slot, while it leans out of a car with it (leanout.js)
   const heldBy = new Map(); // avatar -> { key: "id|rarity", g }
   function hold(avatar, key, slot, wrap) {
     if (!avatar?.hangObject) return;
     if (wrap !== undefined) wraps.set(avatar, wrapKey(wrap));
-    const want = slot && GUNS[slot.id] ? `${slot.id}|${slot.rarity ?? 0}` : "";
+    const want = slot && GUNS[slot.id] ? `${slot.id}|${slot.rarity ?? 0}${sides.has(avatar) ? "|out" : ""}` : "";
     const was = heldBy.get(avatar);
     if ((was?.key ?? "") === want) return void (was && wrapVehicle(was.g, wrapOf(avatar)));
     if (!want) return void (heldBy.delete(avatar), avatar.unhang?.(key), avatar.aimArms?.(0));
     const g = model(slot.id, slot.rarity ?? 0);
     g.scale.setScalar(HAND);
     wrapVehicle(g, wrapOf(avatar));
-    avatar.hangObject(key, "handL", g); // (the screen's right from behind: in sight over the shoulder; avatar.js gunArms)
+    avatar.hangObject(key, sides.get(avatar) ?? "handL", g); // (the screen's right from behind: in sight over the shoulder; avatar.js gunArms)
     heldBy.set(avatar, { key: want, g });
   }
   const qn = new THREE.Quaternion(), qr = new THREE.Quaternion(), qp = new THREE.Quaternion(), XA = new THREE.Vector3(1, 0, 0);
@@ -116,6 +117,11 @@ export function createGuns3d({ meta, scene }) {
       const A = aims.get(avatar) ?? { raise: 0, pitch: 0 };
       h.g.parent.getWorldQuaternion(qn);
       avatar.root.getWorldQuaternion(qr);
+      if (A.world) { // (out of a car's window: along the shot, however its body leans; its arms are leanpose.js's)
+        h.g.quaternion.copy(qn.invert()).multiply(A.world);
+        avatar.aimArms?.(0);
+        continue;
+      }
       // the gun points where the body faces, tipped up or down with the look as it's raised
       h.g.quaternion.copy(qn.invert()).multiply(qr).multiply(qp.setFromAxisAngle(XA, A.pitch * (0.35 + 0.65 * A.raise)));
       avatar.aimArms?.(1, A.raise, A.pitch * (0.35 + 0.65 * A.raise), true);
@@ -240,7 +246,13 @@ export function createGuns3d({ meta, scene }) {
       if (!vm) return null;
       return out.copy(vm.userData.muzzle).applyMatrix4(vm.matrixWorld);
     },
-    tracer(o, end) {
+    /** The muzzle of the gun in a Sendling's hand, in the world, into out. */
+    muzzleOf(avatar, out) {
+      const g = heldBy.get(avatar)?.g;
+      return g?.parent ? (g.updateWorldMatrix(true, false), out.copy(g.userData.muzzle).applyMatrix4(g.matrixWorld)) : null;
+    },
+    /** v (a tracer's and a flash's): the way whoever shot is going (a car's window): it goes along, or they'd drive into it. */
+    tracer(o, end, v = null) {
       const T = tracers[ti++ % tracers.length];
       tmp.set(end.x - o.x, end.y - o.y, end.z - o.z);
       const L = tmp.length();
@@ -250,14 +262,16 @@ export function createGuns3d({ meta, scene }) {
       T.m.scale.set(1, 1, L);
       T.m.visible = true;
       T.life = 0.06 + Math.min(0.08, L / 3000);
+      T.v = v && { x: v.x, y: v.y, z: v.z };
     },
-    flash(p, dir) {
+    flash(p, dir, v = null) {
       const F = flashes[fi++ % flashes.length];
       F.m.position.set(p.x, p.y, p.z);
       F.m.quaternion.setFromUnitVectors(Z, tmp.set(dir.x, dir.y, dir.z).normalize());
       F.m.rotation.z = Math.random() * 6.28;
       F.m.visible = true;
       F.life = 0.045;
+      F.v = v && { x: v.x, y: v.y, z: v.z };
     },
     spark(p, wall) {
       for (let k = 0; k < 3; k++) {
@@ -279,13 +293,23 @@ export function createGuns3d({ meta, scene }) {
     get scoped() {
       return Boolean(scopeEl && !scopeEl.hidden);
     },
-    /** How far a Sendling's gun is raised (0 at the ready … 1 aimed) and the look's pitch (up negative): their arms and the gun follow. */
-    aim(avatar, raise, pitch = 0) {
-      if (avatar) aims.set(avatar, { raise, pitch });
+    /** How far a Sendling's gun is raised (0 at the ready … 1 aimed) and the look's pitch (up negative): their arms and the gun follow. world: the way it points, whatever its body does (a quaternion, or null). */
+    aim(avatar, raise, pitch = 0, world = null) {
+      if (avatar) aims.set(avatar, { raise, pitch, world });
     },
+    /** Which hand its gun is in: "hand" (the window's, leaning out of a car) or null, its usual one. */
+    side(avatar, slot) {
+      if (slot) sides.set(avatar, slot);
+      else sides.delete(avatar);
+    },
+    /** The view model itself, or null. */
+    get viewed() { return vm; },
     update(dt, t, camera, first, pose = null) {
-      for (const T of tracers) if (T.m.visible && (T.life -= dt) <= 0) T.m.visible = false;
-      for (const F of flashes) if (F.m.visible && (F.life -= dt) <= 0) F.m.visible = false;
+      for (const L of [tracers, flashes]) for (const F of L) {
+        if (!F.m.visible) continue;
+        if ((F.life -= dt) <= 0) F.m.visible = false;
+        else if (F.v) (F.m.position.x += F.v.x * dt), (F.m.position.y += F.v.y * dt), (F.m.position.z += F.v.z * dt);
+      }
       for (const S of sparks) if (S.m.visible) { if ((S.life -= dt) <= 0) S.m.visible = false; else S.m.scale.multiplyScalar(0.9), (S.m.position.y += dt * 1.5); }
       for (const B of booms) if (B.m.visible) {
         if ((B.life -= dt) <= 0) { B.m.visible = false; continue; }
@@ -319,7 +343,11 @@ export function createGuns3d({ meta, scene }) {
           0.2 * (1 - e) + (bx + V.swayX) * free + V.sprint * 0.03,
           -0.2 * (1 - e) - V.sight * e + (by + V.swayY) * free + 0.004 * Math.sin(t * 1.7) * (1 - e) - dip * 0.13 - V.sprint * 0.06 - V.draw * 0.22,
           -0.42 * (1 - e) - 0.38 * e + kickK * (0.06 - 0.03 * e),
-        ).applyQuaternion(vmQ.copy(camera.getWorldQuaternion(vmQ)));
+        );
+        // (in a car it's in your outside hand, up from under the sill as you lean out: leanout.js)
+        const C = P.car;
+        if (C) (vmOff.x = -vmOff.x), (vmOff.y -= (1 - C.k) * 0.5), (vmOff.z += (1 - C.k) * 0.16);
+        vmOff.applyQuaternion(vmQ.copy(camera.getWorldQuaternion(vmQ)));
         camera.getWorldPosition(vmPos);
         vm.position.copy(vmPos).add(vmOff);
         const hand = SEE.gun; // (in VR it's in your own hand, and goes where you point it: no bob, no sway)
@@ -328,10 +356,11 @@ export function createGuns3d({ meta, scene }) {
         V.roll += ((dip * 0.55 + V.sprint * 0.35 - V.swayX * 3) - V.roll) * Math.min(1, dt * 10);
         if (hand) (V.roll = 0), ea.set(-kickK * 0.1 + dip * 0.35, 0, 0);
         else ea.set(-kickK * (0.12 - 0.06 * e) + dip * 0.45 + V.sprint * 0.55 + V.draw * 0.7 + V.swayY * 2, V.sprint * 0.45 + V.swayX * 2, V.roll + kickK * (Math.random() - 0.5) * 0.02);
+        if (C && !hand) (ea.x += (1 - C.k) * 1.1), (ea.z -= (1 - C.k) * 0.5);
         vm.quaternion.copy(vmQ).multiply(FLIP).multiply(qa.setFromEuler(ea));
         // a scope aimed: its own view (the model away, the scope's ring and reticle on the screen)
         const scoped = first && V.scoped && V.ads > 0.86 && !hand; // (in VR you look along the gun itself)
-        vm.visible = first && !scoped;
+        vm.visible = first && !scoped && (!C || C.k > 0.02 || Boolean(hand));
         scopeView(scoped);
         cross()?.classList.toggle("ry-ads", first && e > 0.6 && !scoped);
       } else if (scopeEl && !scopeEl.hidden) scopeView(false);

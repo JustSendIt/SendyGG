@@ -230,7 +230,7 @@ export const MODES = [
     drop: ["Pad:R3", "Touch:🫱", "KeyG", "Pad:L3", "Touch:🥊"], // (your hands hold guns here: no toys and no fight stance)
     takes: ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "KeyR", "KeyZ", "KeyX", "KeyF", "KeyQ", "Pad:Y", "Pad:LB", "Pad:LT", "Pad:RT", "Pad:Dpad"],
     bind: [
-      [["Mouse:click", "KeyF", "Pad:RT", "Touch:🔫"], "shoot (held: an automatic keeps firing; aiming down the sights or not)"],
+      [["Mouse:click", "KeyF", "Pad:RT", "Touch:🔫"], "shoot (held: an automatic keeps firing; aiming down the sights or not); in a car you lean out of the window to do it"],
       [["Mouse:right", "Pad:LT"], "aim down the sights (held)"],
       [["KeyQ", "Touch:🎯"], "aim down the sights (on or off)"],
       [["Touch:stick2"], "aim (🔫 aims too: drag it as it fires)"],

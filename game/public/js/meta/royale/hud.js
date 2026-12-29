@@ -155,14 +155,15 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
   for (const e of [top, feed, vit, quick.hp, quick.sh, slotsEl, items, jetEl, rideEl, fireEl, hint, dropEl, using, results, mapEl]) e.hidden = true;
   mapEl.addEventListener("click", () => (mapEl.hidden = true));
 
-  // ---- the island's map: drawn once, the zone and you each time it's open ----
-  const base = document.createElement("canvas");
-  base.width = base.height = 360;
-  let baseDrawn = false;
-  function drawBase() {
-    const g = base.getContext("2d"), img = g.createImageData(360, 360), k = SIZE / 360;
-    for (let j = 0; j < 360; j++) for (let i = 0; i < 360; i++) {
-      const x = i * k, z = j * k, h = map.heightAt(x, z), o = (j * 360 + i) * 4;
+  // ---- the island's map: the land and the names once (at the screen's own dots), the zone and you each time it's open ----
+  const land = document.createElement("canvas"), sheet = document.createElement("canvas");
+  let rough = false, fine = 0, sheetKey = "";
+  /** The land, FINE dots a side: every third row and column at once, the rest a few milliseconds a frame while the big map's open. */
+  const FINE = 1080;
+  function paintLand(g, from, to, step) {
+    const img = g.createImageData(FINE, to - from), k = SIZE / FINE;
+    for (let j = from; j < to; j += step) for (let i = 0; i < FINE; i += step) {
+      const x = i * k, z = j * k, h = map.heightAt(x, z);
       let r, gg, b;
       if (h < 0) [r, gg, b] = [40 + h * 0.2, 90 + h * 0.3, 140];
       else if (map.placeAt?.(x, z)) [r, gg, b] = [228, 222, 210];
@@ -170,25 +171,49 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
       else if (h < 2.2) [r, gg, b] = [222, 205, 160];
       else if (h > 118) [r, gg, b] = [238, 240, 244];
       else { const s = Math.min(1, h / 120); [r, gg, b] = [70 + 70 * s, 130 - 10 * s, 70 + 30 * s]; }
-      img.data[o] = r; img.data[o + 1] = gg; img.data[o + 2] = b; img.data[o + 3] = 255;
+      for (let dj = 0; dj < step && j + dj < to; dj++) for (let di = 0; di < step && i + di < FINE; di++) {
+        const o = ((j + dj - from) * FINE + i + di) * 4;
+        img.data[o] = r; img.data[o + 1] = gg; img.data[o + 2] = b; img.data[o + 3] = 255;
+      }
     }
-    g.putImageData(img, 0, 0);
-    baseDrawn = true;
+    g.putImageData(img, 0, from);
+  }
+  function drawBase(all = true) {
+    if (!rough) (land.width = land.height = FINE), paintLand(land.getContext("2d"), 0, FINE, 3), (rough = true);
+    if (!all || fine >= FINE) return;
+    const g = land.getContext("2d");
+    for (const t0 = performance.now(); fine < FINE && performance.now() - t0 < 4; fine += 2) paintLand(g, fine, Math.min(FINE, fine + 2), 1);
+  }
+  /** Land and names, W css pixels wide at R dots each: the bigger places first, a name that would cover another left out. */
+  function drawSheet(W, R) {
+    sheet.width = sheet.height = Math.round(W * R);
+    const g = sheet.getContext("2d"), s = W / SIZE, put = [], rank = { city: 0, town: 1, landmark: 2, poi: 3, hamlet: 4 };
+    g.imageSmoothingQuality = "high";
+    g.drawImage(land, 0, 0, sheet.width, sheet.height);
+    g.setTransform(R, 0, 0, R, 0, 0);
+    g.textAlign = "center";
+    g.lineJoin = "round";
+    for (const p of [...map.places].sort((a, b) => (rank[a.kind] ?? 3) - (rank[b.kind] ?? 3))) {
+      const px = Math.max(p.kind === "hamlet" ? 11 : 12, Math.round(W / (p.kind === "hamlet" ? 60 : 46)));
+      g.font = `600 ${px}px system-ui, sans-serif`;
+      const w = g.measureText(p.name).width / 2 + 2, x = Math.max(w + 2, Math.min(W - w - 2, p.x * s)), y = p.z * s;
+      if (put.some((q) => Math.abs(q.x - x) < q.w + w && Math.abs(q.y - y) < (q.px + px) * 0.55)) continue;
+      put.push({ x, y, w, px });
+      g.strokeStyle = "rgba(10,8,20,0.7)", (g.lineWidth = 3), g.strokeText(p.name, x, y);
+      g.fillStyle = p.kind === "city" ? "#ffffff" : "#f1ecff";
+      g.fillText(p.name, x, y);
+    }
   }
   const cv = mapEl.querySelector("canvas");
   function drawMap(st) {
-    if (!baseDrawn) drawBase();
-    const g = cv.getContext("2d"), W = cv.width, s = W / SIZE, X = (x) => x * s, Y = (z) => z * s;
-    g.imageSmoothingEnabled = true;
-    g.drawImage(base, 0, 0, W, W);
-    g.textAlign = "center";
-    for (const p of map.places) {
-      g.font = `600 ${Math.round(W / (p.kind === "hamlet" ? 64 : 48))}px system-ui, sans-serif`;
-      g.fillStyle = "rgba(10,8,20,0.75)";
-      g.fillText(p.name, X(p.x) + 1, Y(p.z) + 1);
-      g.fillStyle = p.kind === "city" ? "#ffffff" : "#f1ecff";
-      g.fillText(p.name, X(p.x), Y(p.z));
-    }
+    drawBase();
+    const W = cv.clientWidth || 720, R = Math.min(3, Math.max(1, devicePixelRatio || 1)), dots = Math.round(W * R), key = `${dots}|${fine >= FINE ? 1 : 0}`;
+    if (key !== sheetKey) (sheetKey = key), drawSheet(W, R);
+    if (cv.width !== dots) cv.width = cv.height = dots;
+    const g = cv.getContext("2d"), s = W / SIZE, X = (x) => x * s, Y = (z) => z * s;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(sheet, 0, 0);
+    g.setTransform(R, 0, 0, R, 0, 0);
     if (st.rocket) {
       g.strokeStyle = "rgba(226,182,90,0.9)";
       g.setLineDash([10, 8]);
@@ -237,13 +262,13 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
     labels(g, v) {
       const M = dropMap;
       if (!M) return;
-      if (!baseDrawn) drawBase();
+      drawBase(false);
       const k = v.S / 2 / M.r, X = (x) => v.S / 2 + (x - v.you.x) * k, Y = (z) => v.S / 2 + (z - v.you.z) * k, dot = (x, z, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(X(x), Y(z), r * v.dpr, 0, Math.PI * 2); g.fill(); };
       const sea = Math.min(0, map.heightAt(0, 0)); // (past the picture's edge, the same sea)
       g.fillStyle = `rgb(${40 + sea * 0.2},${90 + sea * 0.3},140)`;
       g.fillRect(0, 0, v.S, v.S);
       g.imageSmoothingEnabled = true;
-      g.drawImage(base, X(0), Y(0), SIZE * k, SIZE * k);
+      g.drawImage(land, X(0), Y(0), SIZE * k, SIZE * k);
       for (const p of map.places) if (p.kind === "city" || p.kind === "town") dot(p.x, p.z, p.kind === "city" ? 4 : 2.6, "rgba(255,255,255,0.9)");
       if (M.route) {
         g.strokeStyle = "rgba(198,240,0,0.95)";

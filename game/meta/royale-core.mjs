@@ -10,6 +10,7 @@
 import { AMMO, GUNS, ITEMS, damageAt, shotGap } from "../public/js/meta/royale/arsenal.js";
 import { HULL } from "../public/js/meta/royale/rules.js";
 import { bodyHit, hullHit } from "../public/js/meta/royale/trace.js";
+import { LEAN, carAt, carDir, dirOf, leanShot, leanSpot, outHit } from "../public/js/meta/royale/lean.js";
 import { coneOf, cool, heatAfter, seedOf, spreadDir as spreadOf } from "../public/js/meta/royale/aim.js";
 
 export const REWIND_MS = 250;
@@ -109,7 +110,14 @@ export function createCore(M, { all, say, W, map, rand, drops, takenIds, bots: b
   function humanShot(p, msg) {
     const o = vec3(msg.o), d = vec3(msg.d);
     if (!o || !d || ![...o, ...d].every(Number.isFinite)) return;
-    if (p.ride) {
+    if (p.ride?.kind === "car") {
+      // (out of its window: said so first, from where that aim leans out to, past nothing of the car's own; lean.js)
+      const L = Math.hypot(d[0], d[1], d[2]), k = Math.min(1, (RIDE.car * RIDE_SLACK) / (Math.hypot(p.vx ?? 0, p.vz ?? 0) || 1)) * RIDE_LAG;
+      if (!p.leans || L < 0.5 || p.reloadAt) return;
+      const aim = { x: d[0] / L, y: d[1] / L, z: d[2] / L };
+      if (!leanShot(p, p.ride.yaw, { x: o[0], y: o[1], z: o[2] }, aim, (a, b) => W.clear(a, b), { x: (p.vx ?? 0) * k, z: (p.vz ?? 0) * k })) return;
+      p.leans = aim;
+    } else if (p.ride) {
       // (a rider's page may be a moment ahead along its way: no further than its ride goes in RIDE_LAG, never up or down
       // more than a step, and never from behind a wall it isn't behind)
       // (ahead along its own way: within RIDE_AIM of the stretch it covers in RIDE_LAG at its speed, held to its ride's top)
@@ -137,11 +145,12 @@ export function createCore(M, { all, say, W, map, rand, drops, takenIds, bots: b
     if (s.mag <= 0) return false;
     if (M.t < p.nextShot - 0.02) return false;
     s.mag--;
+    if (p.ride?.kind === "car") (p.leans = dir), (p.leanTill = M.t + LEAN.least); // (out of the window, and seen there)
     p.safe = 0; // (shooting ends a respawn's safety)
     // (a burst's rounds 0.07 s apart, then the gun's own rest: the page's timing, round for round)
     p.burstLeft = G.burst > 1 ? (p.burstLeft > 0 ? p.burstLeft - 1 : G.burst - 1) : 0;
     p.nextShot = M.t + (G.burst > 1 ? (p.burstLeft > 0 ? 0.07 : shotGap(G) * G.burst) : shotGap(G));
-    const o = from?.o ?? { x: p.x, y: p.y + EYE, z: p.z };
+    const o = from?.o ?? (p.ride?.kind === "car" ? carAt(p, p.ride.yaw, leanSpot(carDir(dir, p.ride.yaw))) : { x: p.x, y: p.y + EYE, z: p.z });
     // the spread: the gun's cone, wider moving and as it heats up, none for the first aimed shot standing still
     // (aim.js, the page's own sum); seeded by the shot's number when the page sent one, so its tracer is this shot
     // (the page's own cone, when it sent one near ours: its clock and speed differ from ours by a hair, and the same
@@ -185,7 +194,8 @@ export function createCore(M, { all, say, W, map, rand, drops, takenIds, bots: b
       const along = dx * d.x + dz * d.z + (b.y + 1 - o.y) * d.y;
       const wide = q.ride ? 3 : 1;
       if (along < -wide || along > far + wide) continue;
-      let h = bodyHit(o, d, far, b);
+      // (in a car they're sat inside it, but for what of them is out of its window)
+      let h = q.ride?.kind !== "car" ? bodyHit(o, d, far, b) : q.leans ? outHit(o, d, far, b, q.ride.yaw, q.leans) : null;
       // (riding: what they ride is as good a mark; its shield takes it)
       const t = q.ride ? hullHit(o, d, far, b, q.ride.yaw, HULL[q.ride.kind]) : null;
       if (t != null && (!h || t < h.t)) h = { t, head: false };
@@ -244,5 +254,11 @@ export function createCore(M, { all, say, W, map, rand, drops, takenIds, bots: b
     if (v && v.sh <= 0) wreck?.(v, by);
     if (q.hp <= 0) die(q, by, how, head);
   }
-  return { pick, take, gunItem, gunScore, dropSlot, dropItems, reload, humanShot, fire, spreadDir, rangeOf, at, firstBody, hitscan, projectiles, blast, strike, hurt, launched };
+  /** A driver's page says where they lean out and aim ([yaw, pitch]), or that they're sat inside: for a moment after a shot they're out all the same. */
+  function lean(p, w) {
+    const ok = p.ride?.kind === "car" && Array.isArray(w) && w.length === 2 && w.every((v) => typeof v === "number" && Number.isFinite(v)) && Math.abs(w[1]) < 1.6 && !p.reloadAt;
+    if (ok) p.leans = dirOf(w);
+    else if (!(p.ride?.kind === "car" && p.leanTill > M.t)) p.leans = null;
+  }
+  return { lean, pick, take, gunItem, gunScore, dropSlot, dropItems, reload, humanShot, fire, spreadDir, rangeOf, at, firstBody, hitscan, projectiles, blast, strike, hurt, launched };
 }

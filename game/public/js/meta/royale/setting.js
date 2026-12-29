@@ -43,7 +43,7 @@ export function createRoyaleLight({ meta, lights, sky, seed, map, low = false })
       if (f) (f.near = 260 + up * (1.6 + 0.9 * orbit.k)), (f.far = 2300 + up * (5 + 6 * k)), f.color.copy(haze).multiplyScalar(1 - 0.55 * k).lerp(edge, orbit.k); // (the haze is the sky's own edge, so the sea ends in it; from space the air's blue line)
       if (f) f.far += (11000 - f.far) * orbit.k;
       E.scene.backgroundIntensity = 1 - 0.55 * k;
-      const near = aboard ? 0.3 : up > 90 ? 1 : 0.25; // (high up nothing is that close, and the far sea and its bed need telling apart; but the ship's own walls are close)
+      const near = aboard ? 0.3 : up > 90 ? 1 : meta.inside ? 0.1 : 0.25; // (sat in a car, its pillar's a hand from your eyes: leanout.js; high up nothing is that close, and the far sea and its bed need telling apart; but the ship's own walls are close)
       if (cam.near !== near) (cam.near = near), cam.updateProjectionMatrix();
       light.update(dt, focus);
     },

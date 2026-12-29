@@ -10,7 +10,7 @@
 // - each is worth a shield while you ride it, and burns once that's spent: nobody rides it again (rules.js VEHICLE; the
 //   fire and the blast: wrecks.js).
 //
-//   const rides = createRides({ meta, map, send, me, can, ui })   send(msg): to the match;  me(): your pid;  can(): you may get
+//   const rides = createRides({ meta, map, send, me, can, ui, lean })   lean: shooting out of a car (leanout.js);  send(msg): to the match;  me(): your pid;  can(): you may get
 //     on one now (not out of the match);  ui.flash(text): a tip;  ui.wreck(veh, mine): one just caught fire (mine: you rode it);
 //     ui.gone(id): it's blown up
 //   rides.update(dt, t, reduced)   every frame, before your move goes (it tells the server what you got on or off)
@@ -49,7 +49,7 @@ export function roundHull(p, h, kind, most, shut = null) {
   return true;
 }
 
-export function createRides({ meta, map, send, me, can = () => true, ui = null }) {
+export function createRides({ meta, map, send, me, can = () => true, ui = null, lean = null }) {
   const SEA = map.SEA_Y;
   const groundAt = (x, z) => map.heightAt(x, z);
   /** A building's wall or a post where a ride would go (the server's own solids: blockedPath, blocked). */
@@ -76,7 +76,7 @@ export function createRides({ meta, map, send, me, can = () => true, ui = null }
         kind === "jetski"
           ? M[make]({ scene: meta.scene, layout: { groundAt, land: true }, player: meta.player, avatar: meta.avatar, bus: meta.bus, interact: meta.interact, ocean: OCEAN, bumps: meta.bumps, stream: meta.stream, spots: list, course: false, free, waterY: SEA })
           : kind === "car"
-            ? M[make]({ meta, map, spots: list, free, groundAt, wallAt, ui })
+            ? M[make]({ meta, map, spots: list, free, groundAt, wallAt, ui, lean })
             : M[make]({ meta, M: ISLAND_M, R: { treeAt: wallAt }, groundAt, ui, spots: list, free, waterY: SEA, edge: false });
       const g = { kind, list, mod };
       groups.push(g);

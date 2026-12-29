@@ -250,6 +250,11 @@
       "id": "sendPowerPlan",
       "name": "Send Power from SendRH.com only: your verified SendRH.com account's number, kept up to date while you play, on the HUD, nameplates, your Send ID and the Send Power Tower; everything you earn in Sendy Universe is XP toward one level that never goes down",
       "where": "loc/power"
+    },
+    {
+      "id": "royaleWindow",
+      "name": "Send Royale from a car: shoot, and the window drops and your Sendling leans out with the gun, one mitten still on the wheel, ahead, behind, or over the roof for the far side; let go and you're back in your seat. Everyone sees you out there, and can hit you there. In VR, hold your own hand and head out of the window",
+      "where": "world"
     }
   ]
 }

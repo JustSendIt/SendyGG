@@ -35,6 +35,8 @@ import { USE_ANIM } from "./held.js";
 import { skateOf } from "./skate/anim.js";
 import { remoteUse } from "./itemuse.js";
 import { wrapVehicle } from "./wrap.js";
+import { createLeanPose, windowOpen } from "./royale/leanpose.js";
+import { LEAN, carDir, dirOf } from "./royale/lean.js";
 import { pieceUrl } from "./combat/weapons.js";
 /** Where a driver's position sits over their car's middle (circuit/cars.js: Send Racing's page has it too). */
 export { CAR_SEAT };
@@ -55,6 +57,35 @@ function airShown(e, show, dt, rate) {
   e.flipA = show?.flip ? (e.flipA ?? 0) + show.flip * rate * dt : (e.flipA ?? 0) * Math.max(0, 1 - dt * 10);
   e.rollA = show?.roll ? (e.rollA ?? 0) + show.roll * rate * dt : (e.rollA ?? 0) * Math.max(0, 1 - dt * 10);
   e.grabK = (e.grabK ?? 0) + ((show?.grab ? 1 : 0) - (e.grabK ?? 0)) * Math.min(1, dt * 9);
+}
+
+/**
+ * Leaning out of a car's window to shoot (Send Royale): e.aimOut is where they aim ([yaw, pitch]: the match's word), or null.
+ * Out and back in the same arc and the same time as on their own screen; their gun (guns3d.js) follows e.lean.gun.
+ */
+const OUT = { d: {}, c: {} };
+function leanOut(e, dt) {
+  const L = (e.lean ??= { k: 0, glass: 0, idle: 0, yaw: e.aimOut[0], pitch: e.aimOut[1], pose: null, gun: null, seen: false });
+  if (e.aimOut) {
+    const d = e.aimOut[0] - L.yaw, f = Math.min(1, dt * 14);
+    (L.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * f), (L.pitch += (e.aimOut[1] - L.pitch) * f);
+  }
+  L.k = Math.max(0, Math.min(1, L.k + (e.aimOut ? dt / LEAN.out : -dt / LEAN.back)));
+  L.idle = L.k > 0 ? 0 : L.idle + dt;
+  L.glass = Math.max(0, Math.min(1, L.glass + (L.idle < LEAN.up ? dt / LEAN.glass : -dt / 0.7)));
+  windowOpen(e.ski, L.glass);
+  if (!L.k && !L.glass) return letGo(e);
+  if (!e.avatar) return;
+  L.pose ??= createLeanPose(e.avatar);
+  L.seen = L.pose.set(e.ski, L.k, carDir(dirOf([L.yaw, L.pitch], OUT.d), e.root.rotation.y, OUT.c));
+  if (L.seen) L.pose.gun((L.gun ??= e.avatar.root.quaternion.clone()));
+  else L.pose.off();
+}
+function letGo(e) {
+  e.lean.pose?.off();
+  if (e.avatar) e.avatar.root.position.set(0, 0, 0), e.avatar.root.rotation.set(0, 0, 0);
+  if (e.ski?.userData.opening) windowOpen(e.ski, 0);
+  e.lean = null;
 }
 
 export function createEntities({ scene, labels, bus }) {
@@ -359,6 +390,7 @@ export function createEntities({ scene, labels, bus }) {
           // lit on nitro
           const kind = anim === 17 || (anim >= 23 && anim <= 30) ? "jet" : anim >= 31 && anim <= 39 ? "sled" : (anim >= 40 && anim <= 49) || anim === 65 ? "bike" : anim >= 50 && anim <= 60 ? "moto" : anim >= 93 && anim <= 103 ? "atv" : anim >= CAR_ANIM.drive && anim <= CAR_ANIM.drift ? "car" : null;
           e.inCar = kind === "car";
+          if (e.lean && !e.inCar) letGo(e);
           if (kind === "car") {
             // driving a Send Sky Circuit car (66 driving, 67 on nitro, 68 in the air, 69 sliding): the car they chose
             // (their card's `car`) under them, sat in it out of sight; its body leaning out of a corner and nodding
@@ -384,6 +416,7 @@ export function createEntities({ scene, labels, bus }) {
             (ud.wheels ?? []).forEach((w, j) => w && (w.rotation.x += (speed / spec.look.rimR[j < 2 ? 0 : 1]) * dt));
             const nitro = anim === CAR_ANIM.nitro;
             if (nitro || e.ski.lit) (burn(e.ski, nitro ? 1 : 0, t, reduced), (e.ski.lit = nitro));
+            if (e.aimOut || e.lean) leanOut(e, dt);
           } else if (kind === "bike" || kind === "moto" || kind === "atv") {
             // on a Send Mountain Bike (40 riding, 41 in the air, 42 a crash, 43 + n BMX trick n, 49 flipping; 65 on
             // nitro, its rocket lit) or a Send Motocross bike (50–59, the same with its own tricks; 60 on nitro): stood on
@@ -465,7 +498,7 @@ export function createEntities({ scene, labels, bus }) {
         }
         if (lvl !== e.lod) {
           e.lod = lvl;
-          e.avatar.root.visible = lvl === 0 && !e.inCar;
+          e.avatar.root.visible = lvl === 0 && (!e.inCar || Boolean(e.lean?.seen));
           if (lvl === 1) e.pose.thrust = e.avatar.thrust;
           else if (e.lodDt) (e.avatar.update(e.lodDt, t, reduced), (e.lodDt = 0)); // catch the hidden model up
         }
@@ -476,7 +509,8 @@ export function createEntities({ scene, labels, bus }) {
           e.lodDt += dt;
           if (e.lodDt >= LOD.tick) (e.avatar.update(e.lodDt, t, reduced), (e.lodDt = 0));
         } else e.avatar.update(dt, t, reduced);
-        if (lvl === 0 && e.avatar.root.visible === Boolean(e.inCar)) e.avatar.root.visible = !e.inCar; // (in and out of a car up close)
+        const sat = Boolean(e.inCar) && !e.lean?.seen;
+        if (lvl === 0 && e.avatar.root.visible === sat) e.avatar.root.visible = !sat; // (in and out of a car up close, or out of its window)
       }
       if (e.mixer && (!e.st || e.st.full)) e.mixer.update(dt); // (a stand-in far off doesn't move its limbs)
       if (e.bubbleUntil && performance.now() > e.bubbleUntil) {

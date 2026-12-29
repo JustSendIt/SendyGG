@@ -5,7 +5,7 @@
  * zone, the computer players (royale-bots.mjs) and the end.
  *
  *   const M = createMatch({ id, seed, mode, catalogue, people: [{ pid, name, party, look }] })
- *   M.input(pid, msg)        a person's page: mv (where it is), jump, glide, shot, pick, open, use, slot, reload, leave
+ *   M.input(pid, msg)        a person's page: mv (where it is; w: out of a car's window, aiming there: lean.js), jump, glide, shot, pick, open, use, slot, reload, leave
  *   M.tick(dt)               a step (1/30 s); M.t is the match's clock (s since the rocket set off)
  *   M.out(pid)               what that person's page is told now: [msg…] (the snapshot at 15 Hz, and every event)
  *   M.over                   null, or { winner, places }
@@ -187,12 +187,13 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
   };
   const takenIds = new Set();
   // the shots, the damage and the loot's pick-ups (royale-core.mjs: the arenas share them)
-  const { pick, take, gunItem, dropSlot, dropItems, reload, humanShot, fire, hurt, projectiles } = createCore(M, { all, say, W, map, rand, drops, takenIds, bots: () => bots, die: (q, by, how, head) => die(q, by, how, head), wreck: (v, by) => wreck(v, by) });
+  const { lean, pick, take, gunItem, dropSlot, dropItems, reload, humanShot, fire, hurt, projectiles } = createCore(M, { all, say, W, map, rand, drops, takenIds, bots: () => bots, die: (q, by, how, head) => die(q, by, how, head), wreck: (v, by) => wreck(v, by) });
 
   /* ---------- moving: the page's word, kept honest ---------- */
   function move(p, msg) {
     const [x, y, z] = vec3(msg.p) ?? [];
     if (![x, y, z].every(Number.isFinite)) return;
+    lean(p, msg.w);
     if (p.state === "rocket") return void (p.dirty = true); // (its page thinks it's off: it hears it's still aboard)
     // just put back (a snap): the moves its page sent before it heard are from where it had got to, not wrong again: let
     // them by unheard, so no second snap pulls it back from where it has gone on from since (the rubber band); the first
@@ -278,7 +279,7 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
   function getOff(p) {
     const v = p.ride;
     if (!v) return;
-    p.ride = null;
+    p.ride = p.leans = null;
     v.by = null;
     p.ceil = Infinity; // (on foot from here: its own hop and fall)
     p.airT = 0;
@@ -645,7 +646,7 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
       if (q.team !== p.team && d > FAR_SEE && q.state !== "rocket") continue;
       if (d > NEAR && q.team !== p.team && Math.round(M.t * ROYALE.sendHz) % 3) continue; // (far off: a third as often)
       const s = q.slots[q.cur];
-      near.push([q.pid, r2(q.x), r2(q.y), r2(q.z), r2(q.yaw), STATE[q.state] ?? 0, r2(q.spd), s ? s.id : 0, q.anim | 0, q.team === p.team ? Math.round(q.hp + q.sh) : -1, q.jet ? 1 : 0]); // (the last: a jetpack on their back)
+      near.push([q.pid, r2(q.x), r2(q.y), r2(q.z), r2(q.yaw), STATE[q.state] ?? 0, r2(q.spd), s ? s.id : 0, q.anim | 0, q.team === p.team ? Math.round(q.hp + q.sh) : -1, q.jet ? 1 : 0, ...(q.leans ? [r2(Math.atan2(q.leans.x, q.leans.z)), r2(Math.asin(Math.max(-1, Math.min(1, q.leans.y))))] : [])]); // (then a jetpack on their back; and out of a car's window, where they aim)
     }
     const msg = { t: "s", c: r2(M.t), n: M.alive(), p: near };
     if (p.dirty || p.alive === false) {

@@ -539,7 +539,7 @@ the world's controls swallow. The car's E (out, the start line's Race and Go, th
 
 | Input | Does |
 | --- | --- |
-| mouse click, F, pad RT, touch 🔫 | shoot (held: an automatic keeps firing; aiming down the sights or not) |
+| mouse click, F, pad RT, touch 🔫 | shoot (held: an automatic keeps firing; aiming down the sights or not); in a car you lean out of the window to do it |
 | mouse right, pad LT | aim down the sights (held) |
 | Q, touch 🎯 | aim down the sights (on or off) |
 | touch stick2 | aim (🔫 aims too: drag it as it fires) |
