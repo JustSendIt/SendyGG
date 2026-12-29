@@ -69,6 +69,15 @@ export function createClub() {
   const ready = (o) => o.isMesh && (o.castShadow = true);
   g.traverse(ready);
   return Object.assign(g, {
+    /**
+     * In VR (hands.js): as long as you need it, m from its butt to its head (the grip stays as it is), the head sat on it
+     * as it lies on the grass at your feet (q, the club's own frame). left: a left-hander's.
+     */
+    fit(m, q, left) {
+      const k = (m - 0.28) / (L - 0.28);
+      (shaft.scale.y = k), (shaft.position.y = 0.28 * (k - 1)), (head.position.y = -m), (ferrule.position.y = L - m);
+      head.quaternion.copy(q), (head.scale.z = left ? -1 : 1);
+    },
     kind(id) {
       if (g.userData.kind === id) return;
       g.userData.kind = id;

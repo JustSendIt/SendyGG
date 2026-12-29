@@ -171,7 +171,8 @@ export function createView() {
       const snap = !homed || now !== kind;
       let want = null;
       // where you stand
-      if (me) at.set(me.x, me.y, me.z);
+      // (floor: the ground you stand on is your own floor, so your eyes are as high over it as they really are)
+      if (me) at.set(me.x, me.floor != null && base.y > 1.15 && base.y < 2.3 ? me.floor + base.y : me.y, me.z);
       else if (w && eyes) at.copy(cam.position);
       else {
         const p = w?.player.pos;

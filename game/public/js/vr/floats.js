@@ -73,6 +73,7 @@ export function createFloats({ rename = () => {} } = {}) {
         if (now - looked > 100) (looked = now), (list = document.querySelectorAll(LIST));
         cam.getWorldPosition(O);
         const unit = (2 * Math.tan((cam.fov * Math.PI) / 360)) / innerHeight; // (m to a pixel, 1 m off)
+        SEE.px = unit * SIZE;
         let n = 0, drawn = 0;
         for (const el of list) {
           if (n >= MOST) break;

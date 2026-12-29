@@ -30,10 +30,10 @@ const h = (tag, attrs = {}, ...kids) => {
 const rel = (n) => (n === 0 ? "E" : n > 0 ? `+${n}` : String(n));
 const holesOf = (n, all = "18 holes") => (n === 9 ? "The front 9" : n < 9 ? `${n} holes` : all);
 
-export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onAim, onAimPin, onShape, onSpin, onQuit, board }) {
+export function createUI({ C, api, state, byHand = () => false, onStart, onSwing, onClub, onCaddy, onAim, onAimPin, onShape, onSpin, onQuit, board }) {
   const root = document.getElementById("ui");
   const el = {};
-  let meter = { ph: "idle", p: 0, power: 0 }, aimTouch = 0, newsT = 0, toastT = 0, modal = null, modalFree = null, read = null, caddyId = "sendy", target = null;
+  let meter = { ph: "idle", p: 0, power: 0 }, took = null, tries = 0, aimTouch = 0, newsT = 0, toastT = 0, modal = null, modalFree = null, read = null, caddyId = "sendy", target = null;
   let wait = ""; // in a party, why it isn't your turn ("" when it is)
   const store = (k, v) => {
     try {
@@ -361,12 +361,13 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
     labelIdle();
     news(SEE.on ? how() : m === "swipe" ? "Swipe: pull down on the course, push up to hit" : m === "easy" ? "Easy: hold SWING, let go to hit" : "Pro: go · power · accuracy", 2.4);
   }
-  /** In VR there's no course to drag on: your arm is the swing, or your trigger is. */
-  const how = () => (mode === "swipe" && VP.arms === "on" ? "Hold the trigger · pull back · swing through" : mode === "easy" ? "Hold the trigger · let go to hit" : "Trigger: go · power · accuracy");
+  /** In VR there's no course to drag on: the club's in your hand, or your arm's pull is the swing, or your trigger is. */
+  const how = () => (byHand() ? "Club behind the ball · hold the trigger · swing" : mode === "swipe" && VP.arms === "on" ? "Hold the trigger · pull back · swing through" : mode === "easy" ? "Hold the trigger · let go to hit" : "Trigger: go · power · accuracy");
   function labelIdle() {
     if (!el.mlabel) return;
     el.mode.textContent = `Swing: ${MODE_NAME[mode]}`;
-    el.meter.classList.toggle("pro", mode === "pro");
+    el.mode.hidden = el.swingBtn.hidden = byHand(); // (the club's in your hand: there's nothing to press)
+    el.meter.classList.toggle("pro", mode === "pro" && !byHand());
     el.mlabel.textContent = wait ? `⏳ ${wait}` : SEE.on ? how() : mode === "swipe" ? (coarse() ? "Pull ↓ on the course · push ↑ to hit" : "Drag ↓ on the course · push ↑ to hit") : mode === "easy" ? "Hold SWING · let go to hit" : "SWING: go · power · accuracy";
     el.swingBtn.textContent = wait ? "WAIT" : "SWING";
   }
@@ -484,10 +485,12 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
       meter.p -= dt / (putting() ? 1.0 : 0.7);
       if (meter.p < -0.15) fire(meter.power, 3.2); // never pressed in the window: a mishit
     }
+    // (took: the swing you just made by hand, beside your caddy's mark for a moment)
+    if (took && (took.t -= dt) <= 0 && !state().flight) (took = null), labelIdle();
     const x = (p) => `${12 + 80 * Math.max(-0.15, Math.min(1.1, p))}%`;
-    const on = meter.ph !== "idle", p = meter.ph === "down" ? meter.power : meter.p;
-    if (on) SEE.hum?.("charge", 0.15 + 0.7 * p, true);
-    el.cur.style.left = x(on ? meter.p : 0);
+    const on = took || meter.ph !== "idle", p = took ? took.p : meter.ph === "down" ? meter.power : meter.p;
+    if (on && !took) SEE.hum?.("charge", 0.15 + 0.7 * p, true);
+    el.cur.style.left = x(took ? took.p : on ? meter.p : 0);
     el.fill.style.width = on ? `${80 * Math.max(0, Math.min(1.1, p))}%` : "0";
     el.fill.classList.toggle("hot", on && p > 1);
     el.mark.hidden = meter.ph !== "down";
@@ -510,7 +513,7 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
   function coach(force = false) {
     // (the swipe swing is new: everyone sees this card once more, whatever they saw before)
     // (and once more in VR, where your arm is the swing)
-    const once = SEE.on ? "send.golf.coached.vr" : "send.golf.coached.swipe";
+    const once = byHand() ? "send.golf.coached.hand" : SEE.on ? "send.golf.coached.vr" : "send.golf.coached.swipe";
     if (!force && store(once)) return;
     if (!force && el.room) return void setTimeout(() => coach(false), 1500); // not over a party's room: once it tees off
     store(once, "1");
@@ -520,7 +523,12 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
       h(
         "div.gf-steps",
         {},
-        ...(SEE.on && !(mode === "swipe" && VP.arms === "on") ? [
+        ...(byHand() ? [
+        step("1", "Aim", `${keyed("A D")}: turn along the course. The dotted arc is the ball's flight and 🎯 is where it lands; the glowing ⛳ is the pin.`),
+        step("2", "Set the club", `The ball is at your feet, the flag on your ${VP.hand === "left" ? "right" : "left"}. Rest the club behind the ball: it fits itself to your height.`),
+        step("3", "Swing", `Hold your ${VP.hand} trigger, draw the club back and swing it through the ball. The faster the club, the further it goes; straight through flies straight.`),
+        h("p.gf-dim", {}, "Without the trigger it's a practice swing. Your caddy picks the club; squeeze a grip and let go to change it. On the green, a gentle stroke rolls it. Rather press? ☰, VR view, Use your arms: Off."),
+        ] : SEE.on && !(mode === "swipe" && VP.arms === "on") ? [
         step("1", "Aim", `${keyed("A D")}: turn along the course. The dotted arc is the ball's flight and 🎯 is where it lands; the glowing ⛳ is the pin.`),
         step("2", "Swing", mode === "easy" ? `Hold your ${VP.hand} trigger and the power climbs: 🎯 moves out with it. Let go to hit.` : `Press your ${VP.hand} trigger to start, and again at the power you want: the caddy's 🧢 mark on the meter is the right distance.`),
         ...(mode === "easy" ? [] : [step("3", "Hit it straight", "Press once more as the meter comes back to its line. Early or late, it hooks or slices.")]),
@@ -809,6 +817,23 @@ export function createUI({ C, api, state, onStart, onSwing, onClub, onCaddy, onA
     },
     get swipeMode() {
       return mode === "swipe";
+    },
+    /** By hand (VR, hands.js): is the ball yours to hit now; it's away; a swing without the trigger, and what it would have done. */
+    get ready() {
+      return Boolean(canSwing());
+    },
+    struck(r) {
+      meter = { ph: "idle", p: 0, power: 0 };
+      took = { p: r.power, t: 2.6 };
+      if (el.mlabel) el.mlabel.textContent = `${Math.round(r.power * 100)}% · ${r.how}`;
+      news(r.how, 1.4);
+    },
+    tried(r) {
+      const goes = (p) => reachOf(p)[putting() ? "total" : "carry"], m = (n) => (putting() ? `${n.toFixed(1)} m` : `${Math.round(n)} m`), want = read && read.club === state().club ? (putting() ? read.dist : read.plays) : null;
+      took = { p: r.power, t: 3.2 };
+      news(`Practice: ${m(goes(r.power))}${want ? `, it needs ${want > goes(1) ? "a full swing" : m(want)}` : ""}`, 2.6);
+      if (el.mlabel) el.mlabel.textContent = `${m(goes(r.power))} · ${r.how}`;
+      if (tries++ < 2) toastNow(`Hold your ${VP.hand} trigger to hit the ball`);
     },
     /** A spot tapped on the course: its distance (the meter's tap mark), or null. */
     setTarget(d) {

@@ -33,6 +33,7 @@ import { cinematic } from "../engine/figure.js";
 import { createRibbon } from "../engine/ribbon.js";
 import { createTurf } from "./turf.js";
 import { HIT, STAND, TOP, swingAt } from "./swing.js";
+import { createClubhead, standOf } from "./hands.js";
 import { createClub, createGolfer } from "./golfer.js";
 import { WIND, createBoard, createGallery, createMarker, createPin, createSpray, golfBall, golfWear } from "./props.js";
 import { flag, hide } from "../onpage.js";
@@ -179,6 +180,14 @@ const glowMat = (map) => ({ map, transparent: true, depthWrite: false, blending:
 const pinHalo = new THREE.Sprite(new THREE.SpriteMaterial(glowMat(glowTexture([[0, "rgba(255,255,255,1)"], [0.22, "rgba(255,255,255,0.6)"], [0.55, "rgba(255,255,255,0.18)"], [1, "rgba(255,255,255,0)"]]))));
 // (the beam: brightest at the flag, gone by the top)
 const pinBeam = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 24, 1, true).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ ...glowMat(glowTexture([[0, "rgba(255,255,255,0)"], [0.55, "rgba(255,255,255,0.25)"], [1, "rgba(255,255,255,0.95)"]], 4, 128, false)), side: THREE.DoubleSide }));
+// (in a headset you stay where you hit it from and watch it go: a dot on the ball that never gets too small to see, the
+// whole of its way behind it, and the 🚀 tag: how far it has come)
+const farBall = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture([[0, "rgba(255,255,255,1)"], [0.4, "rgba(255,255,255,1)"], [0.46, "rgba(16,33,10,0.9)"], [0.54, "rgba(16,33,10,0.9)"], [0.6, "rgba(198,240,0,0.75)"], [1, "rgba(198,240,0,0)"]]), transparent: true, depthWrite: false, fog: false, toneMapped: false, sizeAttenuation: false }));
+const tracer = createRibbon(240, { color: "#c6f000", px: 7, opacity: 0.85 }), fromTee = () => Boolean(SEE.on) && VP.view === "eyes";
+farBall.scale.setScalar(0.028); // (its white middle: two thirds of a degree)
+farBall.renderOrder = 4;
+farBall.visible = tracer.mesh.visible = false;
+scene.add(farBall, tracer.mesh);
 pinHalo.renderOrder = pinBeam.renderOrder = 4;
 pinHalo.visible = pinBeam.visible = false;
 scene.add(pinHalo, pinBeam);
@@ -193,13 +202,13 @@ const arcLine = line({ dash: [1.6, 1.1] });
 const LAND_COLOR = { rough: "#ffb300", deep: "#ffb300", bunker: "#ffb300", water: "#ff5a3c", ob: "#ff5a3c" };
 const LAND_NAME = { tee: "Tee", fairway: "Fairway", first: "First cut", rough: "Rough", deep: "Deep rough", bunker: "Bunker", green: "Green", fringe: "Fringe", water: "Water!", ob: "Out of bounds!" };
 let arcKey = "", arcRes = null;
-function arcFor(power) {
+function arcFor(power, { aim, shape } = S) {
   const w = S.round?.wind ?? { x: 0, z: 0 };
-  const key = [S.ball.x.toFixed(2), S.ball.z.toFixed(2), S.ball.lie, S.aim.toFixed(4), power.toFixed(3), S.club, S.shape, S.spin, w.x, w.z].join(",");
+  const key = [S.ball.x.toFixed(2), S.ball.z.toFixed(2), S.ball.lie, aim.toFixed(4), power.toFixed(3), S.club, shape, S.spin, w.x, w.z].join(",");
   if (key === arcKey) return arcRes;
   arcKey = key;
   try {
-    const r = playShot(C, S.ball, { club: S.club, aim: S.aim, power, acc: 0, shape: S.shape, spin: S.spin }, S.hole.pin, w, () => 0.5);
+    const r = playShot(C, S.ball, { club: S.club, aim, power, acc: 0, shape, spin: S.spin }, S.hole.pin, w, () => 0.5);
     let k = r.path.findIndex((q, i) => i > 3 && q[1] - C.heightAt(q[0], q[2]) < 0.15);
     if (k < 0) k = r.path.length - 1;
     const pts = r.path.slice(0, k + 1);
@@ -293,10 +302,13 @@ async function people(caddyId) {
 
 // --- the round ----------------------------------------------------------------------------------------------------------
 const S = { round: null, token: null, hole: null, ball: null, aim: 0, club: "D", shape: 0, spin: 0, flight: null, busy: false, cam: "address", lastRead: null, picked: false, group: null };
+/** VR by hand (hands.js): from your own eyes, with your arms on, the club's in your hand. */
+const byArm = () => Boolean(SEE.on) && VP.arms === "on" && VP.view === "eyes";
 const ui = createUI({
   C,
   api,
   state: () => S,
+  byHand: byArm,
   onStart: start,
   onSwing: (power, acc) => swingIt(power, acc),
   onClub: (dir) => {
@@ -530,6 +542,48 @@ async function swingIt(power, acc) {
     await resync();
   }
 }
+/**
+ * By hand (VR, hands.js): the ball goes as the club meets it, flown here at once by the same rules; the server plays the
+ * same swing (its wind gusts a little otherwise) and has the last word: over to its path as soon as it's here.
+ */
+async function strikeNow(r) {
+  if (S.busy || !S.round || S.round.state !== 0) return;
+  S.busy = true;
+  (swing.t = -1), (swing.theta = 0);
+  S.target = S.tried = null;
+  ui.setTarget(null);
+  ui.struck(r);
+  const sent = { club: S.club, aim: r.aim, power: r.power, acc: 0, shape: r.shape, spin: S.spin }, here = playShot(C, { ...S.ball }, sent, C.holes[S.round.hole].pin, S.round.wind ?? undefined, () => 0.5);
+  const F = (S.flight = { path: here.path, k: 0, res: null, up: false, down: false, hit: false, power: r.power, from: S.ball.lie });
+  trail.set([]);
+  struck();
+  Zen.gesture("touch");
+  try {
+    const res = await api("shot", { round: S.round.id, token: S.token, swing: sent });
+    Object.assign(F, { was: F.path, path: res.shot.path, over: 0, res });
+  } catch (e) {
+    S.flight = null;
+    if (!e.status || e.status >= 500) return void (await resync());
+    (S.busy = false), (S.cam = "address"), placeAtBall(), ui.toast(e.message);
+  }
+}
+const swung = createClubhead(), HELD = new THREE.Quaternion(), LAID = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+let inHand = null, standing = STAND;
+/** Your club this frame (vr/session.js), once its picture is set: the head where your arm has it, and what it did. */
+function byHand(dt, main) {
+  if (!S.round || !S.ball) return swung.rest();
+  const left = main.side === "left", can = !S.flight && ui.ready, r = swung.step(dt, main, { ball: ballMesh.position, aim: S.aim, club: S.club, can, left });
+  // (its butt is 9 cm behind the middle of your hand; till you've stood to a ball its head sits as if you held it out at one)
+  inHand?.fit(swung.long + 0.09, HELD.copy(LAID).multiply(swung.lie ?? AT_FIRST[left ? 1 : 0]), left);
+  streak.set(S.club === "P" ? [] : swung.sweep());
+  if (r?.near) main.buzz("near");
+  if (!r || !can) return;
+  if (r.hit) strikeNow(r.hit);
+  else if (r.miss) ui.news("Missed it: swing down through the ball", 1.8);
+  else if (r.tried) (S.tried = { ...r.tried, club: S.club, until: performance.now() + 3200 }), ui.tried(r.tried), main.buzz("swing", 0.4 + 0.6 * r.tried.power);
+}
+/** A head laid flat, its face to the flag, on a shaft that points 55° down ahead of you (a right-hander's, a left-hander's). */
+const AT_FIRST = [Math.PI, 0].map((turn) => new THREE.Quaternion().setFromEuler(new THREE.Euler(0.96, turn, 0)));
 /** The link dropped under a shot: what the server has is the word (it took the shot, or it didn't and you swing again). */
 async function resync() {
   const was = S.round;
@@ -824,12 +878,12 @@ scene.add(ring);
 // the grass, curving as the slopes take it, to where it stops (the ring) or into the cup
 const breakLine = line({ dash: [0.14, 0.1], px: 3 });
 let breakKey = "", breakRes = null;
-function breakFor(power) {
-  const key = `${S.ball.x.toFixed(2)},${S.ball.z.toFixed(2)},${S.aim.toFixed(3)},${power.toFixed(3)}`;
+function breakFor(power, { aim } = S) {
+  const key = `${S.ball.x.toFixed(2)},${S.ball.z.toFixed(2)},${aim.toFixed(3)},${power.toFixed(3)}`;
   if (key === breakKey) return breakRes;
   breakKey = key;
   try {
-    breakRes = playShot(C, S.ball, { club: "P", aim: S.aim, power, acc: 0, shape: 0, spin: 0 }, S.hole.pin, { x: 0, z: 0 }, () => 0.5);
+    breakRes = playShot(C, S.ball, { club: "P", aim, power, acc: 0, shape: 0, spin: 0 }, S.hole.pin, { x: 0, z: 0 }, () => 0.5);
     breakLine.set(breakRes.path.map((p) => [p[0], C.heightAt(p[0], p[2]) + 0.03, p[2]]));
   } catch {
     breakRes = null;
@@ -973,11 +1027,16 @@ function tagEl(cls, icon) {
   document.getElementById("ui").prepend(t); // (under the HUD's panels)
   return { t, b, small, arrow, text: "" };
 }
-const pinTag = tagEl("gf-pin-tag", "⛳"), aimTag = tagEl("gf-aim-tag", "🎯");
+const pinTag = tagEl("gf-pin-tag", "⛳"), aimTag = tagEl("gf-aim-tag", "🎯"), farTag = tagEl("gf-far-tag", "🚀");
 let tagBounds = { top: 70, bottom: innerHeight - 160 }, tagBoundsT = 0;
 function placeTag(tag, x, y, z, edge) {
-  // (in VR it hangs right there, over the course: vr/floats.js)
-  if (SEE.on) return (tag.t._at ??= new THREE.Vector3()).set(x, y, z), tag.t.classList.remove("edge"), (tag.t.style.transform = `translate(${innerWidth >> 1}px, ${innerHeight >> 1}px)`), (tag.on = true);
+  // (in VR it hangs right there, over the course: vr/floats.js. Its x and y are for the two tags' sake: how far apart you see them)
+  if (SEE.on) {
+    (tag.t._at ??= new THREE.Vector3()).set(x, y, z), tag.t.classList.remove("edge"), (tag.t.style.transform = `translate(${innerWidth >> 1}px, ${innerHeight >> 1}px)`);
+    const e = (SEE.cam ?? camera).matrixWorld.elements, dx = x - e[12], dz = z - e[14], a = Math.atan2(dx, dz) - S.aim;
+    (tag.x = -Math.atan2(Math.sin(a), Math.cos(a)) / SEE.px), (tag.y = -Math.atan2(y - e[13], Math.hypot(dx, dz)) / SEE.px);
+    return (tag.on = true);
+  }
   tagV.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
   const behind = tagV.z > 0;
   tagV.applyMatrix4(camera.projectionMatrix);
@@ -1019,7 +1078,12 @@ function frameTags(aimAt, now) {
   }
   const playing = Boolean(S.round && S.hole && S.ball && S.round.state === 0);
   const pin = S.hole?.pin, py = pin ? C.heightAt(pin.x, pin.z) + 2.55 : 0;
-  hide(pinTag.t, !(playing && pin && placeTag(pinTag, pin.x, py, pin.z, true)));
+  // (from the tee in a headset: how far your ball has come, over it; the pin says its own again once it's down)
+  const F = S.flight, b = ballMesh.position, gone = playing && F?.hit && fromTee() ? Math.hypot(b.x - F.path[0][0], b.z - F.path[0][2]) : 0;
+  tracer.mesh.visible = farBall.visible = gone > 0;
+  hide(farTag.t, !(gone > 5 && S.club !== "P" && placeTag(farTag, b.x, b.y, b.z, false)));
+  if (!farTag.t.hidden) say(farTag, `${Math.round(gone)} m`);
+  hide(pinTag.t, gone > 0 || !(playing && pin && placeTag(pinTag, pin.x, py, pin.z, true)));
   if (!pinTag.t.hidden) say(pinTag, metres(Math.hypot(pin.x - S.ball.x, pin.z - S.ball.z)));
   // 🎯: off when the ball's in the air, it's someone else's swing to watch, or it sits on the pin (the ⛳ says it)
   const onPin = aimAt && pin && Math.hypot(aimAt.x - pin.x, aimAt.z - pin.z) < Math.max(1.2, aimAt.dist * 0.03);
@@ -1070,7 +1134,12 @@ function splat(p) {
   const lie = C.lieAt(p.x, p.z);
   spray.at(lie === "water" ? "water" : lie === "bunker" ? "sand" : "dust", p.x, C.heightAt(p.x, p.z), p.z, [0, 0], 0.8);
 }
-const ballWas = new THREE.Vector3(), axis = new THREE.Vector3(), dq = new THREE.Quaternion();
+const ballWas = new THREE.Vector3(), ballFrom = new THREE.Vector3(), axis = new THREE.Vector3(), dq = new THREE.Quaternion();
+/** Where the ball is on a flight's path at sample k (15 a second), its middle a little over the ground. */
+function along3(p, k, out) {
+  const i = Math.min(p.length - 1, Math.floor(k)), f = Math.min(1, k - i), a = p[i], b = p[Math.min(p.length - 1, i + 1)];
+  return out.set(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + 0.03, a[2] + (b[2] - a[2]) * f);
+}
 /** The ball turns as it goes: over its radius along the ground, backspin in the air. */
 function rollBall(dt) {
   const p = ballMesh.position, dx = p.x - ballWas.x, dz = p.z - ballWas.z, d = Math.hypot(dx, dz);
@@ -1090,12 +1159,23 @@ async function galleryAt(h) {
   if (galleryFor !== h.n) return g.dispose();
   (gallery = g), scene.add(g.group);
 }
-// in VR (vr/see.js): the golfer's eyes, the ball on your right and the line on your left, the club in your hand
+// in VR (vr/see.js): the golfer's eyes, the club in your hand. By hand you stand over the ball, the flag on your left (a
+// left-hander's on the right); with the pulled swing or the button, a little back from it, turned to the flag
 SEE.page = {
   line: 0.6,
-  me: () => (S.round && S.ball && me?.visible ? { x: me.position.x, y: me.position.y + 1.5, z: me.position.z, yaw: S.aim + Math.PI - 0.6, goes: true, hide: me } : null),
-  swipe: () => Boolean(ui.swipeMode),
-  gear: () => (S.round && S.ball ? { key: `club ${S.club}`, make: () => { const c = createClub(), g = new THREE.Group(); return c.kind(S.club), (c.rotation.x = Math.PI), g.add(c); } } : null),
+  me() {
+    if (!S.round || !S.ball || !me?.visible) return null;
+    if (!byArm()) return { x: me.position.x, y: me.position.y + 1.5, z: me.position.z, yaw: S.aim + Math.PI - 0.6, goes: true, hide: me };
+    const s = VP.hand === "left" ? -1 : 1, x = S.ball.x + Math.cos(S.aim) * standing * s, z = S.ball.z - Math.sin(S.aim) * standing * s, floor = C.heightAt(x, z);
+    return { x, y: floor + 1.5, z, floor, yaw: S.aim + Math.PI - (Math.PI / 2) * s, goes: true, hide: me };
+  },
+  hands: byHand,
+  swipe: () => byArm() || Boolean(ui.swipeMode),
+  gear: () => (S.round && S.ball ? { key: `club ${S.club} ${byArm()}`, make: () => {
+    const c = createClub();
+    c.kind(S.club), (c.rotation.x = Math.PI), (inHand = byArm() ? c : null);
+    return new THREE.Group().add(c);
+  } } : null),
   ground: () => ballMesh.position.y,
 };
 let last = performance.now(), padPrev = [], aimHeldT = 0, stickOn = false, stickRest = 0;
@@ -1107,6 +1187,7 @@ function frame(now) {
   last = now;
   for (const m of mixers) m.update(dt);
   frameSwing(dt);
+  standing += (standOf(S.club) - standing) * Math.min(1, dt * 5);
   me?.userData.av?.update(dt, now / 1000);
   turf.tick(dt), spray.tick(dt), gallery?.tick(dt);
   nature.update(dt, now / 1000, camera);
@@ -1148,20 +1229,29 @@ function frame(now) {
   if (S.flight?.hit) {
     const p = S.flight.path;
     S.flight.k = Math.min(p.length - 1, S.flight.k + dt * 15);
-    const k = Math.floor(S.flight.k), f = S.flight.k - k, a = p[k], b = p[Math.min(p.length - 1, k + 1)];
-    ballMesh.position.set(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + 0.03, a[2] + (b[2] - a[2]) * f);
-    const n = Math.min(TRAIL - 1, k + 1), pts = [];
+    const k = Math.floor(S.flight.k);
+    along3(p, S.flight.k, ballMesh.position);
+    if (S.flight.was) {
+      // (struck by hand: from the page's own flight over to the server's)
+      const w = Math.min(1, (S.flight.over += dt / 0.6));
+      ballMesh.position.lerp(along3(S.flight.was, S.flight.k, ballFrom), 1 - w * w * (3 - 2 * w));
+      if (w >= 1) S.flight.was = null;
+    }
+    const far = fromTee(), n = Math.min(far ? 239 : TRAIL - 1, k + 1), pts = [];
     for (let i = 0; i < n; i++) {
       const q = p[Math.max(0, k - n + 1 + i)];
       pts.push([q[0], q[1] + 0.03, q[2]]);
     }
-    trail.set([...pts, ballMesh.position]);
+    (far ? tracer : trail).set([...pts, ballMesh.position]);
+    // (the dot comes in as the ball itself gets smaller than it)
+    farBall.position.copy(ballMesh.position);
+    farBall.material.opacity = Math.min(1, Math.max(0, Math.hypot(ballMesh.position.x - p[0][0], ballMesh.position.z - p[0][2]) / 8 - 1));
     rollBall(dt);
     // its first landing, heard where it comes down
     const bp = ballMesh.position, above = bp.y - C.heightAt(bp.x, bp.z);
     if (above > 1) S.flight.up = true;
     else if (S.flight.up && !S.flight.down && above < 0.2) (S.flight.down = true), Chip.play("golfLand", { at: golfAt(bp.x, bp.y, bp.z), ref: 8, range: 300 }), splat(bp);
-    if (S.flight.k >= p.length - 1) landed();
+    if (S.flight.k >= p.length - 1 && S.flight.res && !S.flight.was) landed();
   }
   // the caddy walks to where it's going
   if (caddy?.userData.target) {
@@ -1190,13 +1280,14 @@ function frame(now) {
   if (S.ball && !S.flight) {
     const b = ballMesh.position, m = ui.meterNow(), lie = S.ball.lie === "tee" ? "tee" : S.ball.lie, putt = S.club === "P";
     const onGreen = S.ball.lie === "green" || S.ball.lie === "fringe";
-    // how hard: the swing under way, else your tapped spot, else the caddy's word, else a full swing
-    const power = m.phase !== "idle" ? m.power : S.target ? powerFor(S.club, lie, S.target) : S.lastRead && S.lastRead.club === S.club ? powerFor(S.club, lie, putt ? S.lastRead.dist + 0.35 : S.lastRead.plays) : 1;
-    const flown = !putt && !S.busy ? arcFor(power) : null;
+    // how hard: the swing under way (by hand, the practice swing you just took), else your tapped spot, else the caddy's word, else a full swing
+    const took = S.tried && S.tried.club === S.club && performance.now() < S.tried.until ? S.tried : null;
+    const power = took ? took.power : m.phase !== "idle" ? m.power : S.target ? powerFor(S.club, lie, S.target) : S.lastRead && S.lastRead.club === S.club ? powerFor(S.club, lie, putt ? S.lastRead.dist + 0.35 : S.lastRead.plays) : 1;
+    const flown = !putt && !S.busy ? arcFor(power, took ?? S) : null;
     arcLine.mesh.visible = Boolean(flown);
     // a putt: on the green its very roll; off it, the straight line and how far
-    const D = putt ? (m.phase !== "idle" ? reach("P", lie, m.power).total : S.target ?? (S.lastRead ? S.lastRead.dist : null)) : null;
-    const rolled = putt && onGreen && D != null && !S.busy ? breakFor(m.phase !== "idle" ? m.power : powerFor("P", lie, D)) : null;
+    const D = putt ? (took || m.phase !== "idle" ? reach("P", lie, took ? power : m.power).total : S.target ?? (S.lastRead ? S.lastRead.dist : null)) : null;
+    const rolled = putt && onGreen && D != null && !S.busy ? breakFor(took || m.phase !== "idle" ? (took ? power : m.power) : powerFor("P", lie, D), took ?? S) : null;
     breakLine.mesh.visible = Boolean(rolled);
     aimLine.mesh.visible = putt && !rolled;
     if (aimLine.mesh.visible) {
@@ -1278,4 +1369,4 @@ requestAnimationFrame(frame);
   music();
   ui.lobby();
 })();
-expose("sendGolf", { C, S, E, cinema, turf, scene, camera, api, get golfer() { return golfer; }, get gallery() { return gallery; }, swing, start, swingIt, CLUB, ui, get me() { return me; }, get watch() { return watch.phase; } });
+expose("sendGolf", { C, S, E, cinema, turf, scene, camera, api, ball: ballMesh, get golfer() { return golfer; }, get gallery() { return gallery; }, swing, start, swingIt, CLUB, ui, get me() { return me; }, get watch() { return watch.phase; } });

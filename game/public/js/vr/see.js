@@ -10,6 +10,7 @@ export const SEE = {
   // room would stand still for all of them (null on the page: nothing waits)
   rest: null,
   cam: null, // a camera at your head, as wide as a headset sees
+  px: 0.001, // how much of your view a pixel of a tag in the world takes, rad (floats.js)
   eyes: false, // you look from your own Sendling's eyes on a game's page (so it isn't drawn)
   who: -1, // which player of a match those eyes are
   gun: null, // the hand that aims, in the world: { p, q, o, d } (its grip, and its ray)
@@ -27,11 +28,12 @@ export const SEE = {
   //   eyes(on)   its own view from your eyes, asked for and given back
   //   me()       your eyes there: { x, y, z, yaw (three.js's: 0 looks down -z), goes (it carries you: its turns are yours),
   //              turn (changed: you face yaw again, on the same spot),
+  //              floor (how high the ground you stand on is: your eyes are then as high over it as they really are),
   //              fixed (the stick isn't turned by your look), hide (your Sendling, not drawn), who (which player of the match you are) }, or null: seen from outside
   //   gear()     what the hand that plays holds: { key, make() → an Object3D along +y from its grip, roll (rad, about it) }, or null
   //   hands(dt, main, off)  it's played by hand: both of yours each frame, in the world (vr/motion.js), once its own picture is
   //              set; what they do is the page's to say, so no gesture presses a button for them
-  //   swipe()    golf: the swing is the pulled one; line: rad, how far left of ahead the target is
+  //   swipe()    golf: your arm is the swing (by hand, or the pulled one); line: rad, how far left of ahead the target is
   //   ground()   the height the game is played at (0 unless it says)
   page: null,
   // what your hands feel (vr/feel.js; null: you're not in VR). feel(name, opts, page): a sound of the game's own, by its name and

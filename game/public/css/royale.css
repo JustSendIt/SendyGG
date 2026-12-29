@@ -337,6 +337,8 @@ body:has(.ry) .meta-hint { display: none !important; }
 .ar-mid small { font-size: max(var(--text-floor), 0.72rem); color: var(--ry-pearl); }
 .ar-goal { position: absolute; top: calc(max(10px, var(--g-t, 10px)) + 58px); left: 50%; transform: translateX(-50%); margin: 0; padding: 3px 12px; border-radius: 9px; background: rgba(12, 14, 9, 0.62); font-weight: 700; font-size: max(var(--text-floor), 0.9rem); max-width: calc(100% - 24px); overflow-wrap: anywhere; text-align: center; }
 .ry-arena .ry-feed { top: auto; bottom: calc(var(--g-b, 18px) + 120px); left: auto; right: 12px; transform: none; justify-items: end; }
+/* (a narrow window: on the other side, over the hint and the guns, clear of the map) */
+@media (min-width: 901px) and (max-width: 1180px) and (pointer: fine) { .ry-arena .ry-feed { left: 12px; right: auto; bottom: calc(var(--g-b, 18px) + 205px); justify-items: start; } }
 @media (pointer: coarse) { /* (by touch the buttons have the bottom right: the feed goes up under the map, the newest three) */
   .ry-arena .ry-feed { top: calc(2 * var(--g, 8px) + var(--map, 128px) + 6px); bottom: auto; max-width: min(260px, 62%); }
   .ry-arena .ry-feed li:nth-child(n + 4) { display: none; }
