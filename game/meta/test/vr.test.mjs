@@ -573,7 +573,7 @@ test("vr: what you hold to your eye or lean up to isn't cut open, and far roads 
 test("vr: a sign's or a light's color takes the page's curve like all else in a place, what's VR's own never", async () => {
   // (toneMapped: false says no to three.js's own curve, which the page never uses)
   const thing = (o) => ({ isMesh: true, type: "Mesh", material: new THREE.MeshBasicMaterial(o), geometry: { attributes: {} } }), root = (list) => ({ traverse: (fn) => list.forEach(fn) });
-  const sign = thing({ toneMapped: false }), two = thing({ toneMapped: false }), wall = thing(), sheet = thing({ toneMapped: false }), made = [], gl = { makeXRCompatible: async () => {} };
+  const sign = thing({ toneMapped: false }), two = thing({ toneMapped: false }), wall = thing(), sheet = thing({ toneMapped: false }), made = [], gl = { makeXRCompatible: async () => {}, getExtension: () => null };
   two.material = [two.material, new THREE.MeshBasicMaterial({ toneMapped: false })];
   const renderer = { state: {}, properties: { get: () => ({ currentProgram: { isReady: () => true, getUniforms() {} } }) }, domElement: new EventTarget(), getContext: () => gl, getRenderTarget: () => null, setRenderTarget() {}, initTexture() {}, compile: (some) => {
     const out = new Set();
@@ -693,7 +693,7 @@ test("vr: haze is in the light itself, under the curve, in the site's own shader
   assert.equal(finished(out), out);
   // three.js's own mix it in as their very last step: not while they're made for the headset
   let seen = null;
-  const gl = { makeXRCompatible: async () => {} }, m = new THREE.MeshBasicMaterial(), o = { isMesh: true, type: "Mesh", material: m, geometry: { attributes: {} } };
+  const gl = { makeXRCompatible: async () => {}, getExtension: () => null }, m = new THREE.MeshBasicMaterial(), o = { isMesh: true, type: "Mesh", material: m, geometry: { attributes: {} } };
   const renderer = { state: {}, properties: { get: () => ({ currentProgram: { isReady: () => true, getUniforms: () => 0 } }) }, domElement: new EventTarget(), getContext: () => gl, getRenderTarget: () => null, setRenderTarget() {}, initTexture() {}, compile: () => ((seen = { ...C }), new Set([m])) };
   await prepare({ renderer, camera: { far: 100 }, scene: { traverse: (fn) => fn(o) } });
   assert.equal(seen.fog_fragment, "");
@@ -715,7 +715,7 @@ test("vr: a glow is laid over the headset's picture, not added to it, and water 
     wall: new THREE.MeshBasicMaterial(), pane: new THREE.MeshBasicMaterial({ transparent: true, premultipliedAlpha: true }), patched: Object.assign(new THREE.MeshBasicMaterial(add), { onBeforeCompile() {} }),
     other: own({ transparent: true, blending: THREE.CustomBlending }), byhand: own({ ...add, fragmentShader: plain.replace("vec4(1.0)", "linearToOutputTexel(vec4(1.0))") }), both: own({ ...add, premultipliedAlpha: true }),
   };
-  const made = {}, drawn = [], gl = { makeXRCompatible: async () => {} }, setMaterial = (m, cw) => drawn.push([m.blending, m.blendSrc, m.blendDst, m.side, cw]), state = { setMaterial };
+  const made = {}, drawn = [], gl = { makeXRCompatible: async () => {}, getExtension: () => null }, setMaterial = (m, cw) => drawn.push([m.blending, m.blendSrc, m.blendDst, m.side, cw]), state = { setMaterial };
   let chunks = null;
   // (as three.js does it: the name first, then the shader, then the drawing)
   const renderer = { state, properties: { get: () => ({ currentProgram: { isReady: () => true, getUniforms: () => 0 } }) }, domElement: new EventTarget(), getContext: () => gl, getRenderTarget: () => null, setRenderTarget() {}, initTexture() {}, compile: () => {
@@ -901,9 +901,10 @@ test("vr: whatever goes wrong in a frame, the headset still gets a picture, and 
 
 test("vr: a place is waited for as long as its shaders keep coming, so the headset's picture never stands still for one", async () => {
   // a chip that makes one shader at a time, each a while; whatever is asked of one that isn't in stops the whole page
-  const real = performance.now, run = async (each, easy = false) => {
+  const real = performance.now, was = SEE.world, later = globalThis.setTimeout, run = async (each, { easy = false, parts = null, at = 6000 } = {}) => {
     let now = 1000, forced = 0;
     performance.now = () => now;
+    globalThis.setTimeout = (fn, ms, ...a) => (ms > 5000 ? later(fn, ms, ...a).unref() : later(fn, ms, ...a)); // (what nobody waits for any more doesn't keep the test up)
     const mats = Array.from({ length: 60 }, () => new THREE.MeshBasicMaterial()), objects = mats.map((material) => ({ isMesh: true, type: "Mesh", material, geometry: { attributes: {} } })), line = new Map();
     let free = now;
     const properties = { get: (k) => ({ currentProgram: { isReady: () => now >= line.get(k), getUniforms: () => (now < line.get(k) ? forced++ : 0) } }) };
@@ -911,21 +912,67 @@ test("vr: a place is waited for as long as its shaders keep coming, so the heads
       const out = new Set();
       some.traverse((o) => (out.add(o.material), line.set(o.material, (free = Math.max(free, now) + each))));
       return out;
-    } }, gl = { makeXRCompatible: async () => {} };
-    const clock = setInterval(() => ((now += 100), woken()), 0);
+    } }, gl = { makeXRCompatible: async () => {}, getExtension: () => null };
+    const joins = () => (objects.push({ isMesh: true, type: "Mesh", material: new THREE.MeshLambertMaterial(), geometry: { attributes: {} } }), parts.splice(0).forEach((put) => put()));
+    const clock = setInterval(() => ((now += 100), woken(), now > at && parts?.length && joins()), 0), next = { renderer, camera: { far: 100 }, scene: { traverse: (fn) => objects.forEach(fn) } };
+    if (parts) SEE.world = { api: { engine: next, parts: [Promise.resolve(), new Promise((put) => parts.push(put))] } };
     try {
-      await prepare({ renderer, camera: { far: 100 }, scene: { traverse: (fn) => objects.forEach(fn) } }, () => false, { easy });
+      await prepare(next, () => false, { easy });
     } finally {
       clearInterval(clock);
       performance.now = real;
+      globalThis.setTimeout = later;
+      SEE.world = was;
     }
-    return { forced, s: (now - 1000) / 1000 };
+    return { forced, s: (now - 1000) / 1000, all: objects.length, ready: objects.every((o) => line.has(o.material)) };
   };
   const quick = await run(50), slow = await run(700), dead = await run(Infinity);
   assert.equal(quick.forced, 0);
   assert.equal(slow.forced, 0, "42 s of shaders: none of them is forced");
   assert.ok(slow.s >= 42 && slow.s < 60, `${slow.s} s`);
+  // what joins a world late is waited for and made ready with the rest: nobody's let in before it. On the page nothing waits for it
+  const late = await run(20, { parts: [] }), page = await run(1, { easy: true, parts: [], at: Infinity }), never = await run(20, { parts: [], at: Infinity });
+  assert.ok(late.s >= 5 && late.s < 8, `${late.s} s`), assert.deepEqual([late.all, late.ready, late.forced], [61, true, 0]), assert.equal(page.all, 60);
+  assert.ok(never.s >= 20 && never.s < 30, `one that never comes doesn't keep you out for good: ${never.s} s`);
   assert.ok(dead.forced > 0 && dead.s >= 20 && dead.s < 30, `a chip that brings nothing isn't waited for for ever: ${dead.s} s`);
+});
+
+test("vr: a world built while you wait in VR gives the headset its picture between the heavy parts, and on the page nothing waits", async () => {
+  // SEE.rest: one after another however many ask, only in the waiting room, and gone when VR is over
+  const src = read("js/vr/session.js"), due = [], see = { room: true }, s = { session: { visibilityState: "visible" } }, few = async () => { for (let i = 0; i < 8; i++) await null; };
+  const { rest } = runInNewContext(`${src.match(/let resting = .*\nconst rest = .*/)[0]}\n({ rest })`, { SEE: see, S: s, Promise, breather: () => new Promise((ok) => due.push(ok)) });
+  const went = [];
+  rest().then(() => went.push("a")), rest().then(() => went.push("b"));
+  await few();
+  assert.deepEqual([due.length, went], [1, []]);
+  due.shift()(), await few();
+  assert.deepEqual([due.length, went], [1, ["a"]]);
+  due.shift()(), await few();
+  s.session.visibilityState = "hidden";
+  rest().then(() => went.push("taken off")), await few();
+  assert.deepEqual([due.length, went.pop()], [0, "taken off"], "nobody looks: it's built at once");
+  s.session.visibilityState = "visible-blurred";
+  rest(), await few(), assert.equal(due.length, 1), due.shift()(), await few();
+  see.room = false;
+  rest().then(() => went.push("c")), await few();
+  assert.deepEqual([due.length, went], [0, ["a", "b", "c"]], "a place that's on already isn't held up");
+  assert.equal(SEE.rest, null);
+  assert.match(src, /SEE\.on = true;\n  SEE\.rest = rest;\n  SEE\.room = true;/, "from the start: what's built before the headset's first picture rests for it too"), assert.match(src, /headset\.on = false;\n  SEE\.rest = null;/);
+  // the world: its islands and its scenery part by part, and a picture before each of the places that join later
+  const world = read("js/meta/world.js");
+  assert.match(world, /await inSteps\(islandsInSteps\(/), assert.match(world, /await inSteps\(propsInSteps\(/);
+  const late = ["ocean", "skyworld", "ski/index", "circuit/index", "xmas", "beach/index", "surf/index", "finds", "sports/index", "skate/island"];
+  assert.deepEqual(late.filter((f) => !new RegExp(`import\\("\\./${f}\\.js"\\)\\)?\\s*\\.then\\(rested\\)`).test(world)), []);
+  // and nobody's let in before all of those are there: what joins last is made ready with the rest
+  const parts = /api\.parts = \[([^\]]*)\]/.exec(world)[1].match(/\w+(?=Ready)/g);
+  assert.deepEqual([...world.matchAll(/\n {2}api\.(\w+)Ready =/g)].map((m) => m[1]).filter((k) => k !== "land").sort(), [...parts].sort());
+  // whoever builds them at once still gets the same (Send Kits, the Kingdom Realm's sea)
+  for (const [f, all, steps] of [["props", "buildProps", "propsInSteps"], ["islands", "buildIslands", "islandsInSteps"]]) {
+    const s = read(`js/meta/${f}.js`);
+    assert.match(s, new RegExp(`export function\\* ${steps}\\(`));
+    const { build } = runInNewContext(`function* ${steps}(...a) { yield 1; yield 2; return a; }\n${s.slice(s.indexOf(`export function ${all}(`) + 7).split("\n}\n")[0]}\n}\n({ build: ${all} })`, {});
+    assert.deepEqual([...build("land", "map")], ["land", "map"]);
+  }
 });
 
 test("vr: while the headset shows the waiting room, the page's own place draws nothing on the side", () => {

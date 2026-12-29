@@ -228,6 +228,11 @@ export function createRider({ meta, hud = null, park, look = loadLook(), onBanke
   }
   const $ = (sel) => hudEl?.querySelector(sel) ?? barEl?.querySelector(sel);
   let gradeT = 0, shownTotal = -1, shownNames = "";
+  // what the bar shows (written only when it changes: a write lays the page out anew, and this runs in every frame)
+  const bar = (sel) => barEl?.querySelector(sel), scoreEl = bar(".sk-score"), bestEl = bar(".sk-best"), meterEl = bar(".sk-meter"), rocketEl = bar(".sk-rocket"), balEl = bar(".sk-bal"), was = new Map();
+  const show = (el, key, v, put) => was.get(key) !== v && (was.set(key, v), put(el, v));
+  const words = (el, v) => (el.textContent = v), wide = (el, v) => (el.querySelector("i").style.width = v), on = (name) => (el, v) => el.classList.toggle(name, v);
+  const FULL = on("full"), COOL = on("cool"), ON = on("on"), leans = (el, v) => (el.querySelector("b").style.left = v);
   function grade(text, kind) {
     const g = hudEl?.querySelector(".sk-grade");
     if (!g) return;
@@ -259,17 +264,15 @@ export function createRider({ meta, hud = null, park, look = loadLook(), onBanke
       shownTotal = tot;
       hudEl.querySelector(".sk-pts").innerHTML = open ? `${pv.base.toLocaleString("en-US")}<small>× ${pv.mult}</small>` : "";
     }
-    barEl.querySelector(".sk-score").textContent = combo.score.toLocaleString("en-US");
-    barEl.querySelector(".sk-best").textContent = combo.best.toLocaleString("en-US");
-    const m = barEl.querySelector(".sk-meter");
-    m.querySelector("i").style.width = `${Math.round(combo.special * 100)}%`;
-    m.classList.toggle("full", combo.special >= 1);
-    const ps = player.state, rk = barEl.querySelector(".sk-rocket");
-    rk.querySelector("i").style.width = `${Math.round((ps.nitroT > 0 ? ps.nitroT / NITRO.burn : 1 - Math.min(1, (ps.coolT ?? 0) / NITRO.cool)) * 100)}%`;
-    rk.classList.toggle("cool", !(ps.nitroT > 0) && (ps.coolT ?? 0) > 0);
-    const S = board.state, bal = barEl.querySelector(".sk-bal"), on = S.phase === "grind" || Boolean(S.manual);
-    bal.classList.toggle("on", on);
-    if (on) bal.querySelector("b").style.left = `${50 + (S.grind?.bal ?? S.manual?.bal ?? 0) * 48}%`;
+    if (combo.score !== was.get("points")) was.set("points", combo.score), words(scoreEl, combo.score.toLocaleString("en-US"));
+    if (combo.best !== was.get("best")) was.set("best", combo.best), words(bestEl, combo.best.toLocaleString("en-US"));
+    show(meterEl, "special", `${Math.round(combo.special * 100)}%`, wide), show(meterEl, "full", combo.special >= 1, FULL);
+    const ps = player.state;
+    show(rocketEl, "rocket", `${Math.round((ps.nitroT > 0 ? ps.nitroT / NITRO.burn : 1 - Math.min(1, (ps.coolT ?? 0) / NITRO.cool)) * 100)}%`, wide);
+    show(rocketEl, "cool", !(ps.nitroT > 0) && (ps.coolT ?? 0) > 0, COOL);
+    const S = board.state, up = S.phase === "grind" || Boolean(S.manual);
+    show(balEl, "up", up, ON);
+    if (up) show(balEl, "bal", `${(50 + (S.grind?.bal ?? S.manual?.bal ?? 0) * 48).toFixed(1)}%`, leans);
   }
 
   // --- the world's key hint (a keyboard): the board's keys while you ride, shown for a while the first time ---------------

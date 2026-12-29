@@ -30,6 +30,7 @@ import { createColliders } from "./collide.js";
 import { createControls } from "./controls.js";
 import { padOwner } from "./door.js";
 import { createEngine } from "./engine.js";
+import { onPage } from "../onpage.js";
 import { exitReach, pickExit } from "./exitspot.js";
 import { newestSpot, relaidSpot, settleSpot } from "./lastspot.js";
 import { createEntities } from "./entities.js";
@@ -43,7 +44,7 @@ import { CLUB_REGION, MOON_REGION, hudRegion } from "./region.js";
 import { createInteract } from "./interact.js";
 import { createItemUse } from "./itemuse.js";
 import { createStance } from "./stance.js";
-import { buildIslands, LOOKS, patternOf } from "./islands.js";
+import { islandsInSteps, LOOKS, patternOf } from "./islands.js";
 import { starGates } from "./stargate.js";
 import { surfaceOf } from "./surface.js";
 import { buildPalace } from "./palace.js";
@@ -62,7 +63,7 @@ import { createPortalCard } from "./portal-card.js";
 import { createStopCard } from "./stop-card.js";
 import { takes } from "./bindings.js";
 import { backKey, createPortalGuard, destOf, ringTarget } from "./portal-dest.js";
-import { buildProps, glyphAtlas } from "./props.js";
+import { propsInSteps, glyphAtlas } from "./props.js";
 import { buildSky } from "./sky.js";
 import { Chip } from "./sounds.js";
 import { Space } from "../sfx.js";
@@ -149,6 +150,16 @@ async function mount(LAND = null, WORLD = null) {
   const LANDMARKS = classic ?? getManifest().landmarks ?? {};
   const layout = LAND ? LAND.layout : worldLayout(WORLD.layout, json, LOCATIONS, art?.MAP ?? null, REGIONS); // (world-layout.js: as the server builds it)
   if (!LAND) layout.world = WORLD.id;
+  // (in VR the headset gets a picture between one heavy part and the next: the room you wait in never stands still for all of
+  // them. On the page they run on as they always did)
+  const rested = async (m) => (await SEE.rest?.(), m);
+  const inSteps = async (steps) => {
+    for (;;) {
+      const r = steps.next();
+      if (r.done) return r.value;
+      await SEE.rest?.();
+    }
+  };
   await loadStep("Reading the map", 18);
   const colliders = createColliders(layout);
   LAND?.colliders?.(colliders); // its walls, water and drops
@@ -194,9 +205,11 @@ async function mount(LAND = null, WORLD = null) {
   land.name = "land";
   scene.add(land);
   // a land has no islands: only its portals (home to the Universe), as the islands draw theirs
-  const isl = LAND ? (() => { const time = { value: 0 }, rings = starGates(land, (layout.portals ?? []).map((p) => ({ ...p, to: p.id })), { time }); return { rings, regions: {}, pad: null, update(t) { time.value = t; } }; })() : buildIslands(land, layout, colliders);
+  const isl = LAND ? (() => { const time = { value: 0 }, rings = starGates(land, (layout.portals ?? []).map((p) => ({ ...p, to: p.id })), { time }); return { rings, regions: {}, pad: null, update(t) { time.value = t; } }; })() : await inSteps(islandsInSteps(land, layout, colliders));
   // the sports' stadiums on the Flower of Life (sports/arenas-draw.js): a portal on each field to its sport's page
+  await rested();
   if (!LAND && layout.arenas?.length) isl.rings.push(...buildArenas(land, layout, colliders).rings);
+  await rested();
   const places = new Map();
   // every building's neon in one colour of its own, no two neighbours alike, all at one glow (building-neon.js)
   const NEON = buildingNeon(layout.places.values());
@@ -286,7 +299,7 @@ async function mount(LAND = null, WORLD = null) {
       if (g) propAssets[kind] = { geos: bakeForInstancing(g.scene), height: e.height };
     }),
   );
-  const props = LAND ? { cull() {}, update() {} } : buildProps(land, layout, colliders, avoid, propAssets, { plots: tileOf }); // (a land draws its own: its install)
+  const props = LAND ? { cull() {}, update() {} } : await inSteps(propsInSteps(land, layout, colliders, avoid, propAssets, { plots: tileOf })); // (a land draws its own: its install)
   // the Crystal Palace's world: its rings of portals (the Deck's, the gates') cast no shadow (glowing rings on plinths,
   // a dozen of them inside the shadow's box on the Deck: draw calls for nothing you'd miss)
   if (layout.kind === "spiral") land.traverse((o) => o.parent?.name === "warpRing" && (o.castShadow = false));
@@ -442,7 +455,7 @@ async function mount(LAND = null, WORLD = null) {
   const crosshair = () => controls.setCrosshair(P.settings.xhair);
   crosshair();
   addEventListener("meta:crosshair", crosshair);
-  padOwner.owner = () => S.visible && S.running && !Menu.isOpen() && !panelIsOpen() && !document.querySelector(".sheet.open, .dlg.open:not(.dlg-min), .modal");
+  padOwner.owner = () => S.visible && S.running && !Menu.isOpen() && !panelIsOpen() && !onPage(".sheet.open, .dlg.open:not(.dlg-min), .modal");
 
   const hud = createHud3d(layer, {
     layout,
@@ -1378,8 +1391,8 @@ async function mount(LAND = null, WORLD = null) {
     palace?.update(reduced ? 0 : t);
     (rooms ?? api.landWalkIn)?.update(dt, reduced ? 0 : t);
     props.update(reduced ? 0 : t);
-    ambient.update(t, camera, eng.canvas.clientHeight, reduced);
-    fx.update(dt, eng.canvas.clientHeight / (2 * Math.tan((camera.fov * Math.PI) / 360)));
+    ambient.update(t, camera, eng.h, reduced);
+    fx.update(dt, eng.h / (2 * Math.tan((camera.fov * Math.PI) / 360)));
     entities.update(dt, t, reduced, camera); // the camera: far players drawn as one shared stand-in (lod.js)
     auraDark += ((lamplit() ? 0 : darkness()) - auraDark) * Math.min(1, dt * 5);
     auras.begin(camera, auraDark, t, reduced);
@@ -1400,7 +1413,7 @@ async function mount(LAND = null, WORLD = null) {
       } catch {}
     }
     hear.update(dt);
-    labels.update(camera, eng.canvas.clientWidth, eng.canvas.clientHeight);
+    labels.update(camera, eng.w, eng.h);
     hud.drawMap(player, cam.yaw, S.beacon ? beaconAt() : null, t);
     S.hintT = Math.max(0, S.hintT - dt);
     if (S.hintT > 0 !== S.hintOn) hud.hint((S.hintOn = S.hintT > 0));
@@ -1909,6 +1922,7 @@ async function mount(LAND = null, WORLD = null) {
   // --- the sea between the islands (ocean.js: waves, swimming, sea life, the sea NPCs' spots); ?sea=0 leaves it out ---
   api.seaReady = SEA_ON
     ? import("./ocean.js")
+        .then(rested)
         .then((m) => (ocean = api.ocean = m.createOcean({ scene, eng, layout, colliders, player, avatar, bus, controls, camera, cam, layer, labels, interact, entities, bumps })))
         .then((o) =>
           import("./jetski.js")
@@ -1924,6 +1938,7 @@ async function mount(LAND = null, WORLD = null) {
   api.skyReady =
     params.get("sky") !== "0" && LAND?.sky !== false // (a land under the ground or indoors has no sky: its install lights it)
       ? import("./skyworld.js")
+          .then(rested)
           .then((m) => m.installSky({ meta: api, sky, lights: { hemi, key, fill, sunBack, keyOff: KEY_OFF, frame: { dir: L_DIR, right: L_RIGHT, up: L_UP }, fog: airFog }, marks: hud.marks, only: LAND ? "daynight" : null }))
           .then((h) => (skyHook = h))
           .catch((e) => console.error("the sky could not start", e))
@@ -1933,6 +1948,7 @@ async function mount(LAND = null, WORLD = null) {
     !LAND && params.get("ski") !== "0"
       ? api.skyReady
           .then(() => import("./ski/index.js"))
+          .then(rested)
           .then((m) => m.installSki({ meta: api, hud, layer, skyApi: skyHook }))
           .then((h) => (skiHook = h))
           .catch((e) => console.error("the ski resort could not start", e))
@@ -1942,7 +1958,8 @@ async function mount(LAND = null, WORLD = null) {
     !LAND && params.get("circuit") !== "0"
       ? api.skiReady
           .then(() => import("./circuit/index.js"))
-          .then((m) => (circuitHook = api.circuit = m.installCircuit({ meta: api, hud, layer })))
+          .then(rested)
+          .then(async (m) => (await m.warmCars(), (circuitHook = api.circuit = m.installCircuit({ meta: api, hud, layer }))))
           .catch((e) => console.error("the Send Sky Circuit could not start", e))
       : Promise.resolve(null);
   // Christmas (xmas.js): after the mountains (a tree on every ski area's plaza); ?xmas=0 leaves it out
@@ -1950,6 +1967,7 @@ async function mount(LAND = null, WORLD = null) {
     !LAND && params.get("xmas") !== "0"
       ? api.skiReady
           .then(() => import("./xmas.js"))
+          .then(rested)
           .then((m) => m.installXmas({ meta: api }))
           .then((h) => (xmasHook = api.xmas = h))
           .catch((e) => console.error("Christmas could not start", e))
@@ -1959,7 +1977,7 @@ async function mount(LAND = null, WORLD = null) {
   api.beachReady =
     !LAND && params.get("beach") !== "0"
       ? api.skiReady
-          .then((h) => h && import("./beach/index.js").then((m) => (api.beach = m.installBeach({ meta: api, M: h.M }))))
+          .then((h) => h && import("./beach/index.js").then(rested).then((m) => (api.beach = m.installBeach({ meta: api, M: h.M }))))
           .catch((e) => console.error("Sendy Beach could not start", e))
       : Promise.resolve(null);
   // surfing (surf/index.js): the breaks on the mountains' shores, after the sea and the mountains; ?surf=0 leaves it out
@@ -1967,6 +1985,7 @@ async function mount(LAND = null, WORLD = null) {
     !LAND && params.get("surf") !== "0"
       ? Promise.all([api.seaReady, api.skiReady])
           .then(() => import("./surf/index.js"))
+          .then(rested)
           .then((m) => m.installSurf({ meta: api, hud, layer }))
           .then((h) => (surfHook = api.surf = h))
           .catch((e) => console.error("surfing could not start", e))
@@ -1976,6 +1995,7 @@ async function mount(LAND = null, WORLD = null) {
     !LAND && params.get("finds") !== "0"
       ? Promise.all([api.seaReady, api.skiReady])
           .then(() => import("./finds.js"))
+          .then(rested)
           .then((m) => (findsHook = api.finds = m.installFinds({ meta: api })))
           .catch((e) => console.error("map finds could not start", e))
       : Promise.resolve(null);
@@ -1984,6 +2004,7 @@ async function mount(LAND = null, WORLD = null) {
     !LAND && params.get("sports") !== "0"
       ? Promise.all([api.seaReady, api.skiReady])
           .then(() => import("./sports/index.js"))
+          .then(rested)
           .then((m) => m.installSports({ meta: api, hud, layer }))
           .then((h) => (sportsHook = api.sports = h))
           .catch((e) => console.error("Send Sports could not start", e))
@@ -1994,6 +2015,7 @@ async function mount(LAND = null, WORLD = null) {
     !LAND && params.get("skate") !== "0"
       ? Promise.all([api.seaReady, api.skiReady])
           .then(() => import("./skate/island.js"))
+          .then(rested)
           .then((m) => (skateHook = api.skateIsland = m.installSkateIsland({ meta: api, hud })))
           .catch((e) => console.error("Skate Island could not start", e))
       : Promise.resolve(null);
@@ -2003,6 +2025,7 @@ async function mount(LAND = null, WORLD = null) {
   stance = createStance({ meta: api, hud, layer });
   api.stance = stance;
   api.land = LAND?.id ?? null;
+  api.parts = [api.seaReady, api.skyReady, api.skiReady, api.circuitReady, api.xmasReady, api.beachReady, api.surfReady, api.findsReady, api.sportsReady, api.skateReady]; // (nobody's let into it in a headset before these: vr/draw.js)
   SEE.world = { api, cam, player, controls, avatar }; // (in VR your head and hands stand in it: vr/view.js)
   api.landReady = LAND
     ? api.skyReady

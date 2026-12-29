@@ -16,6 +16,7 @@ import { createBoardShop } from "./custom.js";
 import { createSessionPanel } from "./session.js";
 import { createParkCard, createSpots, rideButton } from "./card.js";
 import { arrivalOf } from "../land/skate.js";
+import { flag } from "../../onpage.js";
 
 const ATTACK_SECS = 120;
 const BEST_KEY = "send.skate.best";
@@ -194,10 +195,11 @@ export async function install({ meta, hud, sky, spec, lights }) {
       place3d.update(dt, t, player.pos);
       if (attack) {
         attack.left -= dt;
-        attackEl.classList.add("on");
-        attackEl.innerHTML = `⏱ <b>${Math.max(0, Math.ceil(attack.left))}s</b> · ${attack.total.toLocaleString("en-US")} pts`;
+        flag(attackEl, "on", true);
+        const says = `⏱ <b>${Math.max(0, Math.ceil(attack.left))}s</b> · ${attack.total.toLocaleString("en-US")} pts`;
+        if (says !== attack.says) attackEl.innerHTML = attack.says = says;
         if (attack.left <= 0) endAttack();
-      } else attackEl.classList.remove("on");
+      } else flag(attackEl, "on", false);
       // fell off the world somehow: back to the plaza on your board
       if (player.pos.y < -30) dropIn(arr);
     },

@@ -23,6 +23,7 @@ import { PAL, neon, toy } from "./mats.js";
 import { createClubSound } from "./holomoon-sound.js";
 import { toMoon } from "./moonorbit.js";
 import { BEAT_MS, flashAt, pulseAt, showAt } from "./moonshow.js";
+import { hide } from "../onpage.js";
 
 let Music = null;
 import("../engine/music.js").then((m) => (Music = m.Music)).catch(() => {});
@@ -761,7 +762,7 @@ export function createHoloMoon({ meta, H, now }) {
       toMoon(pose, player.pos, local);
       const was = inside;
       inside = H.inside(local.x, local.y + 0.9, local.z);
-      pills.hidden = !inside;
+      hide(pills, !inside);
       // the sound: full inside, muffled by the door outside, nothing further off
       const ms = now();
       const doorD = Math.hypot(local.x, local.y - floorY, local.z - door.z1);
@@ -780,7 +781,7 @@ export function createHoloMoon({ meta, H, now }) {
       }
       const tagOn = near && !inside && doorD > 25 && doorD < 650;
       doorLabel.force = tagOn;
-      doorTag.hidden = !tagOn;
+      hide(doorTag, !tagOn);
       if (!near) return;
 
       // the show, from the server's clock
@@ -837,7 +838,7 @@ export function createHoloMoon({ meta, H, now }) {
       dropT += dt * (calmNow ? 0.5 : 1);
       confU.uT.value = dropT;
       confU.uK.value = dropK;
-      confU.uPx.value = eng.canvas.clientHeight / (2 * Math.tan((camera.fov * Math.PI) / 360));
+      confU.uPx.value = eng.h / (2 * Math.tan((camera.fov * Math.PI) / 360));
       confetti.visible = dropK > 0.01;
     },
     dispose() {

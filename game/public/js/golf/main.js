@@ -35,6 +35,7 @@ import { createTurf } from "./turf.js";
 import { HIT, STAND, TOP, swingAt } from "./swing.js";
 import { createClub, createGolfer } from "./golfer.js";
 import { WIND, createBoard, createGallery, createMarker, createPin, createSpray, golfBall, golfWear } from "./props.js";
+import { flag, hide } from "../onpage.js";
 
 const Q = (() => {
   try {
@@ -1018,12 +1019,12 @@ function frameTags(aimAt, now) {
   }
   const playing = Boolean(S.round && S.hole && S.ball && S.round.state === 0);
   const pin = S.hole?.pin, py = pin ? C.heightAt(pin.x, pin.z) + 2.55 : 0;
-  pinTag.t.hidden = !(playing && pin && placeTag(pinTag, pin.x, py, pin.z, true));
+  hide(pinTag.t, !(playing && pin && placeTag(pinTag, pin.x, py, pin.z, true)));
   if (!pinTag.t.hidden) say(pinTag, metres(Math.hypot(pin.x - S.ball.x, pin.z - S.ball.z)));
   // 🎯: off when the ball's in the air, it's someone else's swing to watch, or it sits on the pin (the ⛳ says it)
   const onPin = aimAt && pin && Math.hypot(aimAt.x - pin.x, aimAt.z - pin.z) < Math.max(1.2, aimAt.dist * 0.03);
   const showAim = playing && aimAt && !S.flight && !S.busy && watch.phase !== "watch" && !onPin && placeTag(aimTag, aimAt.x, aimAt.y + 0.4, aimAt.z, false);
-  aimTag.t.hidden = !showAim;
+  hide(aimTag.t, !showAim);
   if (showAim) {
     say(aimTag, metres(aimAt.dist), aimAt.lie === "cup" ? "In!" : aimAt.lie && !aimAt.putt ? LAND_NAME[aimAt.lie] ?? "" : "");
     aimTag.t.dataset.lie = aimAt.lie && LAND_COLOR[aimAt.lie] ? (aimAt.lie === "water" || aimAt.lie === "ob" ? "bad" : "warn") : "";
@@ -1032,7 +1033,7 @@ function frameTags(aimAt, now) {
   const both = showAim && aimTag.on && !pinTag.t.hidden && pinTag.on;
   const clash = both && Math.abs(aimTag.x - pinTag.x) < ((aimTag.w || 100) + (pinTag.w || 100)) / 2 + 6 && Math.abs(aimTag.y - pinTag.y) < 40;
   const low = clash ? (aimTag.y >= pinTag.y ? aimTag : pinTag) : null;
-  for (const t of [aimTag, pinTag]) t.t.classList.toggle("under", t === low);
+  for (const t of [aimTag, pinTag]) flag(t.t, "under", t === low);
 }
 /** Your swing: back with your finger (or the meter), then down through the ball the moment the server has the shot, and on into the finish. */
 function frameSwing(dt) {

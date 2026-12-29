@@ -203,7 +203,7 @@ export function createRings({ meta, sky, layer, marks = null }) {
       // (in VR it hangs at the ring itself: vr/floats.js)
       cue._at = { x: ring.p[0], y: ring.p[1], z: ring.p[2] };
       v.set(...ring.p).project(seeing(camera));
-      const W = eng.canvas.clientWidth, H = eng.canvas.clientHeight;
+      const W = eng.w, H = eng.h;
       const behind = v.z > 1;
       let sx = (v.x * 0.5 + 0.5) * W, sy = (-v.y * 0.5 + 0.5) * H;
       if (behind) (sx = W - sx), (sy = H - sy);

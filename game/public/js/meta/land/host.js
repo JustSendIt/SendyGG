@@ -35,7 +35,7 @@ export async function startHost({ meta, hud, layer, A, art, artHooks, cat, map, 
   const toScreen = (x, y, z) => {
     v.set(x, y + groundY(x, z), z).project(seeing(camera));
     if (v.z > 1) return null;
-    return [((v.x + 1) / 2) * eng.canvas.clientWidth, ((1 - v.y) / 2) * eng.canvas.clientHeight];
+    return [((v.x + 1) / 2) * eng.w, ((1 - v.y) / 2) * eng.h];
   };
 
   // --- who you are (the realm hero's on-chain stats still count) and the chain the realm calls go to ---

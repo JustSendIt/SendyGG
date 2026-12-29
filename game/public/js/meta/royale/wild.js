@@ -225,10 +225,14 @@ export function createWild({ group, map, stream, plan, tier = 3, phone = false, 
       (nx = Math.round(x / M) * M), (nz = Math.round(z / M) * M), (row = 0);
     }
     const F = fields[1 - front], a = F.map.image.data, x0 = nx - (N * M) / 2, z0 = nz - (N * M) / 2, end = Math.min(N, row + (wx > 1e8 ? N : 14)); // (all at once the first time)
+    // (most of it lay in the window before, on the same two-meter grid: known already, and copied)
+    const was = fields[front].map.image.data, di = (nx - wx) / M, dj = (nz - wz) / M;
     for (; row < end; row++) for (let i = 0; i < N; i++) {
-      const px = x0 + i * M, pz = z0 + row * M, k = (row * N + i) * 2, h = map.heightAt(px, pz), c = clear(px, pz);
+      const px = x0 + i * M, pz = z0 + row * M, k = (row * N + i) * 2, rim = !i || !row || i === N - 1 || row === N - 1, oi = i + di, oj = row + dj;
+      if (oi > 0 && oj > 0 && oi < N - 1 && oj < N - 1) { const o = (oj * N + oi) * 2; (a[k] = was[o]), (a[k + 1] = rim ? 0 : was[o + 1]); continue; }
+      const h = map.heightAt(px, pz), c = clear(px, pz);
       a[k] = h;
-      if (c < 0.3 || !i || !row || i === N - 1 || row === N - 1 || h < map.SEA_Y + 3.2 || h > 118) { a[k + 1] = 0; continue; }
+      if (c < 0.3 || rim || h < map.SEA_Y + 3.2 || h > 118) { a[k + 1] = 0; continue; }
       const steep = Math.max(Math.abs(map.heightAt(px + 1.5, pz) - h), Math.abs(map.heightAt(px, pz + 1.5) - h)) / 1.5;
       a[k + 1] = smooth(0.3, 3.2, c) * (1 - smooth(0.42, 0.75, steep)) * smooth(map.SEA_Y + 3.2, map.SEA_Y + 6, h) * (1 - smooth(96, 118, h));
     }

@@ -1269,7 +1269,7 @@ ${SHORE_GLSL}`}
       domeU.uBot.value.copy(UW.bot).multiplyScalar(1 - kd2 * 0.7);
       dome.position.copy(camP);
       snowU.uCam.value.copy(camP);
-      snowU.uPx.value = eng.canvas.clientHeight / (2 * Math.tan((camera.fov * Math.PI) / 360));
+      snowU.uPx.value = eng.h / (2 * Math.tan((camera.fov * Math.PI) / 360));
       snow.geometry.setDrawRange(0, TIER[tierNow].snow);
       // light shafts round you, swaying, fading with depth
       const nr = reduced ? Math.min(4, TIER[tierNow].rays) : TIER[tierNow].rays;
@@ -1285,7 +1285,7 @@ ${SHORE_GLSL}`}
         m.rotation.set(Math.sin(t * 0.3 + r.ph) * 0.12, Math.atan2(camP.x - x, camP.z - z), Math.sin(t * 0.23 + r.ph) * 0.12);
       }
     }
-    partU.uPx.value = eng.canvas.clientHeight / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    partU.uPx.value = eng.h / (2 * Math.tan((camera.fov * Math.PI) / 360));
     stepParticles(dt);
     // the sky in the water, now and then (first frame at once)
     envT -= dt;

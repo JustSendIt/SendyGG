@@ -173,6 +173,22 @@ a.gf-btn { display: inline-flex; align-items: center; justify-content: center; t
   .gf-caddy { min-width: 0; overflow-wrap: anywhere; }
   .gf-caddy img { width: 38px; height: 38px; }
 }
+/* between a phone and a wide screen (a tablet, a phone on its side): what's said at the left ends before the tools */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .gf-hole { right: calc(50% + 205px); width: fit-content; }
+}
+@media (min-width: 641px) and (max-width: 900px) {
+  .gf-tools { width: 214px; flex-wrap: wrap; justify-content: center; } /* (two rows of four) */
+  .gf-hole { right: calc(50% + 115px); }
+  .gf-caddy-say { top: calc(max(12px, env(safe-area-inset-top)) + 104px); right: calc(50% + 115px); width: fit-content; }
+  /* the meter in the room beside the club, the shot's buttons under both */
+  .gf-bar { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "club meter swing" "shot shot swing"; gap: 6px 10px; }
+  .gf-left { display: contents; }
+  .gf-clubpick { grid-area: club; }
+  .gf-meter { grid-area: meter; }
+  .gf-shot { grid-area: shot; }
+  .gf-right { grid-area: swing; }
+}
 /* less motion asked for: none of the page's own (the same rule as the main app's, css/game.css; the sport and racing pages load this sheet) */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
@@ -190,6 +206,17 @@ a.gf-btn { display: inline-flex; align-items: center; justify-content: center; t
 .gf-step { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: start; }
 .gf-step > b { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--lime); color: var(--ink); font-family: var(--font-disp, "Luckiest Guy", system-ui, sans-serif); font-size: max(var(--text-floor), 1.2rem); }
 .gf-step strong { font-size: max(var(--text-floor), 1rem); }
+/* a phone on its side: the steps side by side, all in one view */
+@media (min-width: 641px) and (max-height: 500px) {
+  .gf-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 14px; }
+  .gf-step { display: block; }
+  .gf-step > b { float: left; width: 26px; height: 26px; margin: 0 8px 2px 0; font-size: max(var(--text-floor), 0.95rem); }
+  .gf-step p, .gf-steps > p { margin: 0; line-height: 1.3; }
+  .gf-steps > :is(p, button) { grid-column: 1 / -1; }
+  .gf-modal { padding: 5px 12px; }
+  .gf-modal-card { max-height: 100%; padding: 8px 12px; gap: 6px; }
+  body.pm-on .gf-modal-card > .gf-row:first-child { padding-left: 44px; } /* (the ☰ stays over it) */
+}
 /* the 🙈 (or U): the course, the meter, aim and SWING left (js/engine/hideui.js; the 👁 in the corner brings the rest back) */
 html.ui-off :is(.gf-hole, .gf-wind, .gf-dist, .gf-caddy-say, .gf-tools, .gf-left) { display: none !important; }
 /* watching the party's swing (golf/watch.js): whose it is and how far, and ⏭ back to your ball; above the meter */

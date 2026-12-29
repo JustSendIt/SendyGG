@@ -3,6 +3,7 @@
 // (and what they do, with its button named). Drawn from the game's own table of controls (meta/bindings.js), so a new
 // key shows up here by itself. The 🎮 on your wrist's hologram opens it, or the ☰ there while a menu is up.
 import { h } from "../ui.js";
+import { onPage } from "../onpage.js";
 import { LAYOUTS, layoutOf } from "./map.js";
 import { vrChoices } from "./card.js";
 import { VP } from "./prefs.js";
@@ -10,7 +11,7 @@ import { actions, named, namesFor, rowsOf } from "./words.js";
 
 /** Which of bindings.js's modes you're in, from the world itself. */
 export function modeOf({ api, player, controls, cam }) {
-  const st = player.state, s = cam.state, land = api.land ?? null, seen = (q) => Boolean(document.querySelector(q));
+  const st = player.state, s = cam.state, land = api.land ?? null, seen = onPage;
   if (land === "royale" || land === "arenas") return s.deck ? "freefall" : land;
   if (st.inCar || s.chase) return "car";
   if (st.mount === "skate") return "skate";

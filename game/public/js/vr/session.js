@@ -8,7 +8,7 @@ import { createActs, modeOf, pressKey } from "./acts.js";
 import { BACK } from "./buttons.js";
 import { createArms, createSqueeze, createTap } from "./arms.js";
 import { createMotion } from "./motion.js";
-import { createDrawer, fit, isFit, prepare, woken } from "./draw.js";
+import { breather, createDrawer, fit, isFit, prepare, woken } from "./draw.js";
 import { createFloats } from "./floats.js";
 import { headset } from "../meta/perf.js";
 import { frames } from "./frames.js";
@@ -25,6 +25,7 @@ import { createView } from "./view.js";
 import { createVisor } from "./visor.js";
 import { keyWay, opens, phrase, rowsOf, sayRows } from "./words.js";
 import { HANDS, endHow, firstTime } from "../engine/broadcast.js";
+import { firstOf, onPage } from "../onpage.js";
 
 let S = null; // the session going on
 export const live = () => Boolean(S);
@@ -36,6 +37,7 @@ const YHOLD = 0.55; // s: Y held this long is the ☰ (let go sooner, it's the g
 const REACH = 0.055; // m from the wrist's button: a hand is at it
 const TOUCH = 0.035, AWAY = 0.08, STAY = 0.08; // m from a fingertip to it: that's a touch, and that's off it again; and s it stays there to press it
 
+const HOW = ".bc-how, .bc-lineup"; // (a how-to card up)
 const hand = (side) => ({ side, src: null, on: false, p: new THREE.Vector3(), q: new THREE.Quaternion(), aim: { o: new THREE.Vector3(), d: new THREE.Vector3(0, 0, -1), q: new THREE.Quaternion() }, tip: new THREE.Vector3(), held: false, ui: false, reach: 2, pinch: null, x: 0, y: 0, trigger: 0, grip: 0, a: false, b: false, click: false, menu: false });
 
 /**
@@ -109,7 +111,7 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
   S = {
     session,
     ended,
-    drawer: createDrawer(session),
+    drawer: createDrawer(session, (e) => S?.report.oops("lean", e)),
     report: createReport(),
     ref: null, // the space your head and hands are told in; none yet, or your head not found: a plain color
     space: 0,
@@ -193,6 +195,8 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
   session.addEventListener("visibilitychange", () => (s.last = 0)); // (off your head, or behind the headset's own menu: that time is no standstill)
   if (session.supportedFrameRates?.includes?.(72) && standalone()) session.updateTargetFrameRate(72).then(rate, () => {});
   SEE.on = true;
+  SEE.rest = rest;
+  SEE.room = true; // (you begin there: what's being built rests for the headset's very first picture too)
   SEE.cam = S.cam;
   SEE.words = HANDS.words = words;
   S.screen.words = words;
@@ -207,6 +211,10 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
   const at = await space(session);
   if (S === s) stand(s, at);
 }
+
+/** SEE.rest: one after another, however many ask at once, and only while you stand in the waiting room. */
+let resting = Promise.resolve();
+const rest = () => (resting = resting.then(() => (SEE.room && S?.session.visibilityState !== "hidden" ? breather() : null)));
 
 /**
  * What the headset draws now: the page's own 3D, or a place to stand while there's none, or while there's one that isn't
@@ -415,7 +423,7 @@ const ARMS_TIP = { bat: "Swing your arm and you swing.", fight: "Swing your arm 
 const TIP = { guns: "Your hand is the gun: it shoots where you point it.", arena: "Your hand is the gun: it shoots where you point it.", build: "Blocks go where you point, buildings in front of you.", ...Object.fromEntries(["drive", "car", "board", "slope", "swell"].map((k) => [k, "Tip your head to steer, if you like: ☰, Actions, VR view."])) };
 /** The first time you do something new in the world in VR: its controls, once (a game's own page has its own card). */
 function teach(name) {
-  if (S.age < 2 || S.taught === name || S.screen.menu || !SEE.world || document.querySelector(".bc-how, .bc-lineup")) return;
+  if (S.age < 2 || S.taught === name || S.screen.menu || !SEE.world || onPage(HOW)) return;
   S.taught = name;
   firstTime(`world.${name}`, { named: true, title: naming() === "bare" ? "🥽 Your hands" : "🥽 Your controllers", rows: [...sayRows(layoutOf(name, VP), naming()).slice(0, 9), [opens(name, naming()), "Your screen: the map, the score, the Menu"]], note: `${TIP[name] ?? (VP.arms === "on" ? ARMS_TIP[name] ?? "" : "")} Look at your other wrist and touch the ☰ there.`.trim() });
 }
@@ -583,7 +591,7 @@ function act(t, dt, frame) {
   S.screen.update(dt, head, { main, off, side: main.side === "left" ? -1 : 1, wrist: at.at, glance: at.glance, page: S.acts.isOpen || SEE.room || S.play === "menu", slow: aiming || L.arms === "swing", ms: S.age < 2 ? 5 : 2.2 });
   if (main.worn) main.a = false; // (it's the ☰'s press, no jump)
   if (at.press) summon(main);
-  if (!S.knows && !S.told && name !== "menu" && S.age > 6 && !document.querySelector(".bc-how, .bc-lineup")) (S.told = true), toast("Your map, score and Menu are on your other wrist: touch the ☰ there", { ms: 7000 });
+  if (!S.knows && !S.told && name !== "menu" && S.age > 6 && !onPage(HOW)) (S.told = true), toast("Your map, score and Menu are on your other wrist: touch the ☰ there", { ms: 7000 });
   // the pad: your thumbs and fingers, your arms, your lean
   pinchStick(off);
   const add = S.arms.update(dt, [inBody(main), inBody(off)], arms, { hit: L.hit, line: SEE.page?.line ?? 0, charge: SEE.page?.charge?.() ?? 0 });
@@ -635,7 +643,7 @@ function act(t, dt, frame) {
   }
   S.bWas = b;
   // (a how-to card up while the game goes on: any new press puts it away, once you've had a moment to read it)
-  const how = document.querySelector(".bc-how, .bc-lineup"), any = S.pad.buttons.some((b) => b.pressed);
+  const how = firstOf(HOW), any = S.pad.buttons.some((b) => b.pressed);
   S.howT = how ? S.howT + dt : 0;
   if (how && any && !S.anyWas && S.howT > (how.matches(".bc-lineup") ? 0.6 : 2.5)) hush();
   else if (how && S.screen.menu && SEE.world && how.matches(".bc-how")) hush(); // (a menu's come up: the card is never over it)
@@ -795,6 +803,7 @@ function stop() {
   if (!s) return;
   S = null;
   SEE.on = SEE.room = headset.on = false;
+  SEE.rest = null;
   SEE.cam = SEE.gun = SEE.held = SEE.words = HANDS.words = null;
   SEE.eyes = SEE.arms = false;
   SEE.who = -1;

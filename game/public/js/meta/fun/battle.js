@@ -33,6 +33,7 @@ import { crtPass } from "./retro.js";
 import { play } from "./sounds.js";
 import { between as rand } from "../../helpers.js";
 import { keepPixels } from "../../vr/see.js";
+import { sizeOf } from "../../onpage.js";
 
 const ME_HP = 34;
 const MOVES = ["pump", "dump", "hodl"];
@@ -359,7 +360,7 @@ export function openBattle({ enc, species, colors = null, look = null, retro = f
       av.update(dt, clock, reduced);
       sky.material.uniforms.uTime.value = floor.material.uniforms.uTime.value = reduced ? 0 : clock;
       if (crt.enabled) crt.tick(clock);
-      fx.update(dt, canvas.clientHeight / (2 * Math.tan((camera.fov * Math.PI) / 360)));
+      fx.update(dt, sizeOf(canvas).h / (2 * Math.tan((camera.fov * Math.PI) / 360)));
       // the camera: a slow drift, a shake on big hits
       shake.t = Math.max(0, shake.t - dt);
       const sh = shake.t > 0 ? shake.a * (shake.t / 0.35) : 0;
@@ -373,8 +374,8 @@ export function openBattle({ enc, species, colors = null, look = null, retro = f
 
     // --- moments ----------------------------------------------------------------------------------------------
     const at = (v) => {
-      const p = v.clone().project(camera);
-      return { x: (p.x * 0.5 + 0.5) * canvas.clientWidth, y: (-p.y * 0.5 + 0.5) * canvas.clientHeight };
+      const p = v.clone().project(camera), { w, h: tall } = sizeOf(canvas);
+      return { x: (p.x * 0.5 + 0.5) * w, y: (-p.y * 0.5 + 0.5) * tall };
     };
     const foeTop = () => new THREE.Vector3(F.x, 0.35 + foeH * 1.05, F.z);
     const meTop = () => new THREE.Vector3(M.x, 0.35 + 1.75, M.z);

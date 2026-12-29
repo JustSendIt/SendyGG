@@ -5,6 +5,8 @@
 import * as THREE from "three";
 import { FILM } from "../engine/film.js";
 import { SEE, standalone } from "./see.js";
+import { createStill } from "./still.js";
+import { createThin, hears } from "./thin.js";
 
 // Both grades are in every shader, the world's (meta/engine.js) and the cinematic games' (engine/film.js), and which one
 // it is, how light and how strong the color, go in with each picture: a place with a light of its own (the Colosseum, an
@@ -123,6 +125,8 @@ port.port1.onmessage = () => line.shift()?.();
 port.port1.unref?.(); // (a test's process ends)
 const turn = () => new Promise((ok) => (line.push(ok), port.port2.postMessage(0)));
 const nap = () => new Promise((ok) => (naps.add(ok), setTimeout(() => naps.delete(ok) && ok(), 60)));
+/** Until the headset has had one more picture, and all else that's due has had its turn. */
+export const breather = () => nap().then(turn);
 /** A headset frame has come: whatever naps goes on. */
 export const woken = () => {
   for (const ok of naps) ok();
@@ -189,16 +193,65 @@ function dressed(e, target, fn) {
   (r.toneMapping = THREE.CustomToneMapping), (r.toneMappingExposure = toneOf(e)), (r.autoClear = true);
   Object.assign(THREE.Material.prototype, { onBeforeCompile: finishing, customProgramCacheKey: naming });
   r.state.setMaterial = laying(blend);
+  const heard = hears(r.getContext());
   try {
     r.setRenderTarget(target);
     return fn(r);
   } finally {
+    heard();
     r.state.setMaterial = blend;
     Object.assign(THREE.Material.prototype, { onBeforeCompile: PLAINLY, customProgramCacheKey: NAME });
     Object.assign(THREE.ShaderChunk, { tonemapping_pars_fragment: PARS, tonemapping_fragment: CURVE, colorspace_fragment: SHOWN, fog_fragment: HAZE });
     (r.toneMapping = was.tone), (r.toneMappingExposure = was.light), (r.autoClear = was.auto);
     r.setRenderTarget(was.rt);
   }
+}
+/**
+ * What a picture of this engine's scene can do without, and nothing you'd see: what stands still isn't worked out again and
+ * what's out of view isn't gone through (still.js), and of what's heavy only the part in view is drawn (thin.js).
+ */
+const LEAN = new Map(), BALL = new THREE.Sphere();
+function leanOf(e) {
+  if (LEAN.has(e)) return LEAN.get(e);
+  const thin = createThin(e.renderer), lights = new Set(), canvas = e.renderer.domElement;
+  let still = null, bad = 0;
+  // (does it throw a shadow into the box a light looks at? That moves with you, so a little more of it)
+  const lit = (b) => {
+    for (const l of lights) if (l.castShadow && (l.shadow.autoUpdate || l.shadow.needsUpdate) && (!l.shadow.map || l.shadow.getFrustum().intersectsSphere((BALL.center.fromArray(b), (BALL.radius = b[3] + 6), BALL)))) return true;
+    return false;
+  };
+  const lean = {
+    thin,
+    /** A picture made so. Should that ever go wrong, it's drawn whole, there and then (three times wrong: from then on always). */
+    draw(both, paint, oops) {
+      if (bad > 2 || SEE.whole) return paint();
+      try {
+        still ??= createStill((o) => (o.isLight && o.shadow ? lights.add(o) : thin.meet(o)));
+        const eye = thin.look(both);
+        still.before(e.scene, (b, casts) => thin.sees(b) || (casts && lit(b)), eye);
+        thin.before();
+        paint();
+      } catch (err) {
+        bad++, oops(err), lean.back(), paint();
+      } finally {
+        lean.back();
+      }
+      try {
+        thin.rest();
+      } catch (err) {
+        bad++, oops(err);
+      }
+    },
+    /** All as the game has it. */
+    back: () => (still?.after(), thin.after()),
+    stop() {
+      canvas.removeEventListener("webglcontextlost", lean.stop), thin.stop(), still?.stop(), LEAN.delete(e);
+    },
+  };
+  // (what's made here goes with its chip. A place that's over lets go of its chip: so nothing of one is kept)
+  canvas.addEventListener("webglcontextlost", lean.stop);
+  LEAN.set(e, lean);
+  return lean;
 }
 const targetOf = (w, h) => Object.assign(new THREE.WebGLRenderTarget(w, h, { colorSpace: THREE.SRGBColorSpace, depthBuffer: true }), { isXRRenderTarget: true });
 
@@ -229,14 +282,23 @@ export async function prepare(next, gone = () => false, { so = () => {}, easy = 
   // all else, haze and all: so it is here. The mark does nothing there. What's VR's own stays as it is)
   const graded = (o) => ([o.material].flat().forEach((m) => (m.toneMapped = true)), o);
   const all = () => [...own.flatMap((o) => pieces(o, seen)), ...(only ? [] : pieces(next.scene, seen).map(graded))];
-  for (let list; !gone() && performance.now() < end && (list = all()).length; ) for (let i = 0; i < list.length && !gone(); i += few) {
+  // (what's heavy in it is sorted meanwhile, while the chip has the shaders to make: the first picture's as light as any)
+  const thin = only ? null : leanOf(next).thin;
+  // (a world's late parts count too: let in before the race circuit, you'd stand still in front of it while it's put up)
+  const due = new Set((!only && !easy && SEE.world?.api.engine === next && SEE.world.api.parts) || []);
+  for (const p of due) p.then(() => due.delete(p));
+  const more = async () => {
+    for (const n = due.size; n && n === due.size && !gone() && performance.now() < end; ) await nap();
+  };
+  for (let list; !gone() && performance.now() < end && ((list = all()).length || (due.size && (await more(), true))); ) for (let i = 0; i < list.length && !gone(); i += few) {
     const part = list.slice(i, i + few);
+    if (!i && thin) next.scene.traverse(thin.meet);
     // (the scene's own lights count once: the part brings none)
     const some = [...dressed(next, still, () => r.compile({ traverse: (fn) => part.forEach(fn), traverseVisible() {} }, next.camera, next.scene))].filter((k) => !mats.has(k));
     // (a few at a time, each lot in before the next is asked for: a headset's chip makes them one by one, and the place
     // you stand in meanwhile, the page before you, even the headset's own picture would wait behind all of them)
-    while (!gone() && performance.now() < end && some.some((k) => r.properties.get(k).currentProgram?.isReady() === false)) await nap();
-    for (const k of some) mats.add(k), r.properties.get(k).currentProgram?.getUniforms(), await breathe();
+    while (!gone() && performance.now() < end && some.some((k) => r.properties.get(k).currentProgram?.isReady() === false)) await nap(), thin?.work(easy ? 2 : 4);
+    for (const k of some) mats.add(k), r.properties.get(k).currentProgram?.getUniforms(), thin?.read(k), await breathe();
     so((i + part.length) / list.length);
     if (some.length && performance.now() < end) end = Math.min(last, performance.now() + stuck);
     if (easy) await wait(some.length ? 60 : 0);
@@ -248,9 +310,10 @@ export async function prepare(next, gone = () => false, { so = () => {}, easy = 
       if (x?.isTexture && !x.isRenderTargetTexture && !x.isVideoTexture && x.version > 0 && x.image && x.image.complete !== false) r.initTexture(x), await breathe();
     }
   }
+  for (const till = performance.now() + 15000; thin && !gone() && performance.now() < till && thin.work(5); ) await (easy ? wait(40) : turn());
 }
 
-export function createDrawer(session) {
+export function createDrawer(session, oops = () => {}) {
   const both = new THREE.ArrayCamera([]), M = new THREE.Matrix4(), T = {}, eyes = [], CLEAR = new THREE.Color();
   both.matrixWorldAutoUpdate = false;
   let E = null, gl = null, layer = null, rt = null, near = 0.1, far = 4000, plain = false, over = false, adds = [], last = null, soft = 0;
@@ -344,7 +407,7 @@ export function createDrawer(session) {
     },
     /** One frame: the scene from your head. pose: the viewer's (or .last); rig: the room's place in the world; sharp: there's a page to read; close: something may be right at your eyes. */
     draw(pose, rig, sharp = false, close = true) {
-      const r = E.renderer, views = pose.views, scene = E.scene, src = E.camera, extra = made.get(E)?.own === false ? [] : adds, edge = sharp ? 0 : SOFT;
+      const r = E.renderer, lean = leanOf(E), views = pose.views, scene = E.scene, src = E.camera, extra = made.get(E)?.own === false ? [] : adds, edge = sharp ? 0 : SOFT;
       if (standalone() && !plain && edge !== soft && "fixedFoveation" in layer) layer.fixedFoveation = soft = edge;
       while (eyes.length < views.length) eyes.push(Object.assign(new THREE.PerspectiveCamera(), { matrixAutoUpdate: false, matrixWorldAutoUpdate: false, viewport: new THREE.Vector4() }));
       both.cameras.length = 0;
@@ -377,8 +440,7 @@ export function createDrawer(session) {
       try {
         rt.viewport.set(0, 0, layer.framebufferWidth, layer.framebufferHeight);
         r.setRenderTargetFramebuffer(rt, layer.framebuffer);
-        r.info.reset();
-        dressed(E, rt, () => (r.render(scene, both), solid(gl)));
+        lean.draw(both, () => (r.info.reset(), dressed(E, rt, () => (r.render(scene, both), solid(gl)))), oops);
       } finally {
         for (const o of extra) scene.remove(o);
         scene.background = back;
@@ -398,6 +460,7 @@ export function createDrawer(session) {
     stop() {
       over = true;
       made.clear();
+      for (const k of [...LEAN.values()]) k.stop();
       rt?.dispose();
       rt = E = layer = last = null;
     },

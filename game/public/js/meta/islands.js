@@ -252,7 +252,7 @@ function portalMaterial(color) {
  * Builds the land into `root` and registers its colliders.
  * Returns { regions: { r: Group }, rings: [{ x, z, ry, to, color, label }], update(t) }.
  */
-export function buildIslands(root, layout, colliders) {
+export function* islandsInSteps(root, layout, colliders) {
   const regions = {};
   const rings = [];
   // every road of the world, its region's, and the dashes down them (road-surface.js: none where another road crosses)
@@ -337,6 +337,7 @@ export function buildIslands(root, layout, colliders) {
     }
     root.add(grp);
     regions[r] = grp;
+    yield; // (a heavy part done: world.js gives a headset its picture here)
   }
 
   // --- the roads: one surface for the whole world (road-surface.js), never two faces at one height where roads cross,
@@ -344,6 +345,7 @@ export function buildIslands(root, layout, colliders) {
   // glitch out"); a few cm proud of the ground (road-surface.js ROAD_Y: clear of it in the depth buffer as far off as
   // the city is seen, the Ascension Deck's 250 m) ---------------------------------------------------------------------
   const roadShapes = roadSurface(segs, { w: ROAD_W });
+  yield;
   let energy = null;
   if (roadShapes.length) {
     const geos = [];
@@ -485,6 +487,14 @@ export function buildIslands(root, layout, colliders) {
       portalTime.value = t;
     },
   };
+}
+/** All of it at once. */
+export function buildIslands(...a) {
+  const steps = islandsInSteps(...a);
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+  }
 }
 
 /** Portals to a page of their own (the Sendlands, and back): a lilac ring in a pale stone arch each, or a portal's own

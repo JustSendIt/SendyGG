@@ -125,7 +125,7 @@ export function dataPillar(height = 30) {
  * Scatters the scenery over every island. Returns { byRegion: { r: Group }, update(t) }.
  * avoid(x, z, r): true where nothing may stand (places, roads, rings, the pad, bridge landings).
  */
-export function buildProps(root, layout, colliders, avoid, assets = {}, { pillars = true, placed = null, plots = null } = {}) {
+export function* propsInSteps(root, layout, colliders, avoid, assets = {}, { pillars = true, placed = null, plots = null } = {}) {
   const byRegion = {};
   const chunks = [];
   const PLAN = {
@@ -316,7 +316,9 @@ export function buildProps(root, layout, colliders, avoid, assets = {}, { pillar
     root.add(grp);
     byRegion[r] = grp;
     chunkInstances(grp, chunks);
+    yield; // (a heavy part done: world.js gives a headset its picture here)
     flora.region(r, { taken, spots: flowerSpots });
+    yield;
   }
   flora.finish();
   trees.finish();
@@ -359,6 +361,14 @@ export function buildProps(root, layout, colliders, avoid, assets = {}, { pillar
       trees.cull(cam, far);
     },
   };
+}
+/** All of it at once. */
+export function buildProps(...a) {
+  const steps = propsInSteps(...a);
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+  }
 }
 
 /**

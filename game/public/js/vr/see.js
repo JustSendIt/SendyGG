@@ -3,7 +3,11 @@
 // where it likes: what's culled, heard and labeled goes by the head.
 export const SEE = {
   on: false, // a headset has the picture
+  whole: false, // every picture whole, with nothing left out of it (a test's own switch: to lay one beside a lean one, draw.js)
   room: false, // and it's the waiting room's: nobody sees the page's own place yet (nor what its water reflects)
+  // () → once the headset has had one more picture: awaited between the heavy parts of a place being built, or the waiting
+  // room would stand still for all of them (null on the page: nothing waits)
+  rest: null,
   cam: null, // a camera at your head, as wide as a headset sees
   eyes: false, // you look from your own Sendling's eyes on a game's page (so it isn't drawn)
   who: -1, // which player of a match those eyes are

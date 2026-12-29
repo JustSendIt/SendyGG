@@ -12,6 +12,7 @@ import { contours } from "./layout.js";
 import { ARENA, outline as arenaOutline, toWorld as arenaToWorld } from "./sports/arenas.js";
 import { MAP_ZOOM_MAX, MAP_ZOOM_MIN, clampMapZoom, mapSpan, moonDisc, orbitDisc, pinchMapZoom, stepMapZoom, viewRadius, wheelMapZoom, zoomedRadius } from "./mapframe.js";
 import { escHtml as esc } from "../helpers.js";
+import { flag, sizeOf } from "../onpage.js";
 
 const el = (tag, cls, html) => {
   const e = document.createElement(tag);
@@ -392,7 +393,7 @@ export function createHud3d(layer, { layout, onMinimap, onWarpTo, onWalkTo, coar
     if (!zoomDirty && t - mapAt < 0.1) return;
     zoomDirty = false;
     mapAt = t;
-    const W = cvs.clientWidth || 160;
+    const W = sizeOf(cvs).w || 160;
     const dpr = Math.min(2, devicePixelRatio || 1);
     if (cvs.width !== Math.round(W * dpr)) cvs.width = cvs.height = Math.round(W * dpr);
     const g = cvs.getContext("2d");
@@ -543,7 +544,7 @@ export function createHud3d(layer, { layout, onMinimap, onWarpTo, onWalkTo, coar
   }
   /** How far into a press-and-hold (0–1): a bar fills along the prompt's foot. */
   function setHold(k) {
-    prompt.classList.toggle("holding", k > 0);
+    flag(prompt, "holding", k > 0);
     if (k > 0) prompt.style.setProperty("--hold", k.toFixed(3));
   }
 

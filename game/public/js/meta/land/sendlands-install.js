@@ -35,7 +35,7 @@ export async function install({ meta, hud, layer, lights, sky, A, cat, ground })
   const toScreen = (x, y, z) => {
     v.set(x, y, z).project(seeing(camera));
     if (v.z > 1) return null;
-    return [((v.x + 1) / 2) * eng.canvas.clientWidth, ((1 - v.y) / 2) * eng.canvas.clientHeight];
+    return [((v.x + 1) / 2) * eng.w, ((1 - v.y) / 2) * eng.h];
   };
   // where you arrive: your spot in this land (world.js spotOf, P.lands.sendlands), else the Citadel; with no spot
   // here (a first visit on this device) the land's own save on the server may know where you were

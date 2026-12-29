@@ -12,6 +12,7 @@ import "./chips.js"; // (the Sky Circuit's sounds)
 import { CARS, GLOWS, MODS, PAINTS, RIM_COLORS, carById, cleanCar } from "./cars.js";
 import { NPC_LEVELS, NPC_LEVEL_IDS, NPC_MAX } from "./npc.js";
 import { colorInput } from "../../colorpick.js";
+import { sizeOf } from "../../onpage.js";
 
 export const fmt = (ms) => {
   if (ms == null || !Number.isFinite(ms)) return "–";
@@ -340,7 +341,7 @@ function turntable(canvas) {
     const loop = (now) => {
       if (!alive) return;
       raf = requestAnimationFrame(loop);
-      const w = canvas.clientWidth, h = canvas.clientHeight;
+      const { w, h } = sizeOf(canvas);
       if (w && h && (canvas.width !== Math.floor(w * r.getPixelRatio()) || canvas.height !== Math.floor(h * r.getPixelRatio()))) {
         r.setSize(w, h, false);
         camera.aspect = w / h;

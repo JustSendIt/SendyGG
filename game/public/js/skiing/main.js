@@ -64,6 +64,7 @@ import { CODE_EXAMPLE, CODE_LEN, CODE_WORDS, readCode } from "../partycode.js";
 import { airBlend, airLook, airTurns } from "./aircam.js";
 import { expose, hookOf } from "../testhooks.js";
 import { pin as clamp, round2 } from "../helpers.js";
+import { hide, put } from "../onpage.js";
 
 // the score (engine/zen.js): the mountain's own, calm in the lobby, up while you race
 Zen.play(WORD, { intensity: 0.3 });
@@ -1825,31 +1826,31 @@ function hudTop(sNow) {
   if (!v || !top) return;
   const mine = v.racers.find((r) => r.id === S.seat);
   if (!mine) {
-    top.children[0].textContent = "👀";
-    top.children[1].textContent = `${v.racers.filter((r) => r.result).length}/${v.racers.length} home`;
-    top.children[2].textContent = v.phase === "race" ? fmt(Math.max(0, sNow - v.goAt)) : "0:00.00";
+    put(top.children[0], "👀");
+    put(top.children[1], `${v.racers.filter((r) => r.result).length}/${v.racers.length} home`);
+    put(top.children[2], v.phase === "race" ? fmt(Math.max(0, sNow - v.goAt)) : "0:00.00");
     return;
   }
   const goAt = mine.goAt ?? v.goAt, ms = sNow - goAt, missed = me?.missed ?? mine.missed ?? 0;
-  top.children[0].textContent = `P${mine.place}/${v.racers.length}`;
+  put(top.children[0], `P${mine.place}/${v.racers.length}`);
   if (v.event === "park") {
     // a park run: the score so far (this page's own count until the server's word comes), and the clock
     // (a jump: this page's own sum the moment you land, then the server's, which judges it from your moves)
     const score = pts(mine.result?.score ?? (K?.hill ? mine.score || me?.score || 0 : Math.max(me?.score ?? 0, mine.score ?? 0))), far = mine.result?.d ?? me?.jumped?.d;
-    top.children[1].textContent = K?.hill ? (far ? `${far} m · ⭐ ${score}` : `K point ${K.hill.k} m`) : `⭐ ${score}`;
+    put(top.children[1], K?.hill ? (far ? `${far} m · ⭐ ${score}` : `K point ${K.hill.k} m`) : `⭐ ${score}`);
     // (a jump hill: your turn comes after the jumpers in front of you)
     // (curling: whose stone it is, and which of how many)
     const G = v.curl;
-    if (G) return void (top.children[2].textContent = mine.result ? "Game over" : G.by === S.seat ? (G.phase === "aim" ? `Your stone · ${Math.max(0, Math.ceil((G.at + G.aimMs - sNow) / 1000))} s` : "Your stone") : `Stone ${Math.min(G.of, G.n + 1)} of ${G.of}`);
-    top.children[2].textContent = mine.result ? (mine.result.dnf ? "Out" : K?.hill ? "Jumped" : "Run done") : ms > 0 ? fmt(ms) : K?.hill && v.phase === "race" ? `You're up in ${Math.ceil(-ms / 1000)} s` : "0:00.00";
+    if (G) return void (put(top.children[2], mine.result ? "Game over" : G.by === S.seat ? (G.phase === "aim" ? `Your stone · ${Math.max(0, Math.ceil((G.at + G.aimMs - sNow) / 1000))} s` : "Your stone") : `Stone ${Math.min(G.of, G.n + 1)} of ${G.of}`));
+    put(top.children[2], mine.result ? (mine.result.dnf ? "Out" : K?.hill ? "Jumped" : "Run done") : ms > 0 ? fmt(ms) : K?.hill && v.phase === "race" ? `You're up in ${Math.ceil(-ms / 1000)} s` : "0:00.00");
     return;
   }
   // (a biathlon: the targets down of the shots so far, and what the misses have cost)
   // (the cost is the server's count, so a page that came back mid-race shows what was shot before it left)
   const shooting = K?.ranges.length && me ? { hits: Math.max(hitsOf(me.shoot), mine.hits ?? 0), pen: Math.max(me.pen, mine.pen ?? 0) } : null;
   const plus = (missed * RULES.penaltyMs + (shooting?.pen ?? 0)) / 1000;
-  top.children[1].textContent = mine.result ? (mine.result.ms != null ? "Home" : "No time") : v.laps ? `Lap ${Math.max(mine.lap ?? 1, me?.laps && K?.rink ? lapOf(me.laps, K.rink) : 1)}/${v.laps}` : K?.chute ? (me?.ride.s.on ? `${me.ride.s.gs.toFixed(1)} g` : SLEDS[K.sled].name) : shooting ? `🎯 ${shooting.hits} of ${K.ranges.length * RANGE.shots}` : `Gate ${Math.min(v.gates, (me?.next ?? mine.gate) + 1)}/${v.gates}${missed ? ` · ✗${missed}` : ""}`;
-  top.children[2].textContent = mine.result?.ms != null ? fmt(mine.result.ms) : ms > 0 ? `${fmt(ms)}${plus ? ` +${plus} s` : ""}` : K?.gapMs && v.phase === "race" ? `You're up in ${Math.ceil(-ms / 1000)} s` : "0:00.00";
+  put(top.children[1], mine.result ? (mine.result.ms != null ? "Home" : "No time") : v.laps ? `Lap ${Math.max(mine.lap ?? 1, me?.laps && K?.rink ? lapOf(me.laps, K.rink) : 1)}/${v.laps}` : K?.chute ? (me?.ride.s.on ? `${me.ride.s.gs.toFixed(1)} g` : SLEDS[K.sled].name) : shooting ? `🎯 ${shooting.hits} of ${K.ranges.length * RANGE.shots}` : `Gate ${Math.min(v.gates, (me?.next ?? mine.gate) + 1)}/${v.gates}${missed ? ` · ✗${missed}` : ""}`);
+  put(top.children[2], mine.result?.ms != null ? fmt(mine.result.ms) : ms > 0 ? `${fmt(ms)}${plus ? `\n+${plus} s` : ""}` : K?.gapMs && v.phase === "race" ? `You're up in ${Math.ceil(-ms / 1000)} s` : "0:00.00");
 }
 let mapTick = 0;
 function hudRide(speed, sNow) {
@@ -1955,10 +1956,10 @@ function drawMap() {
 let countWas = null;
 function countdown(left) {
   const text = left > 3 ? "" : left > 0 ? String(Math.ceil(left)) : left > -1.2 ? "SEND IT!" : "";
-  el.count.hidden = !text;
+  hide(el.count, !text);
   if (text === countWas) return;
   countWas = text;
-  el.count.textContent = text;
+  put(el.count, text);
   if (text && me) Chip.play(text === "SEND IT!" ? "skrGo" : "skrBeep");
 }
 

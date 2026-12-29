@@ -17,7 +17,8 @@
 //   return { pos: meta.stats().pos };
 // Inside it: sleep(ms); until(fn, ms) (resolves fn()'s first truthy value, or null after ms); shot(name) (saves
 // <--shots dir>/<name>.png); click(selector); press(selector or element) (a real, trusted click: the first press
-// that lets sound start); text(selector); size(width, height) (the page at another size from here on: a phone below
+// that lets sound start); prof(name, ms) (where the page's own work goes for so long: <--shots dir>/<name>.cpuprofile,
+// for tools/prof.mjs); text(selector); size(width, height) (the page at another size from here on: a phone below
 // 700 wide). Phone widths (< 700) are emulated as a phone
 // (mobile viewport, touch); --phone does it at any width (a phone on its side, 844×390). --safe-area emulates a notch
 // phone's insets as env(safe-area-inset-*) reads them, e.g. 47,0,34,0 upright and 0,47,21,47 on its side.
@@ -121,6 +122,16 @@ ws.onmessage = (m) => {
     cdp("Page.captureScreenshot", webp ? { format: "webp", quality: 72, clip: { x: 0, y: 0, width: W, height: H, scale: 480 / W } } : { format: "png" })
       .then((r) => fs.writeFileSync(path.join(SHOTS, webp ? name : name + ".png"), Buffer.from(r.data, "base64")))
       .catch(() => {});
+  } else if (msg.method === "Runtime.bindingCalled" && msg.params.name === "__prof") {
+    // prof(name, ms): the page's own work, function by function
+    const [name, ms] = JSON.parse(msg.params.payload);
+    cdp("Profiler.enable")
+      .then(() => cdp("Profiler.setSamplingInterval", { interval: 200 }))
+      .then(() => cdp("Profiler.start"))
+      .then(() => sleep(ms))
+      .then(() => cdp("Profiler.stop"))
+      .then((r) => (fs.mkdirSync(SHOTS, { recursive: true }), fs.writeFileSync(path.join(SHOTS, name.replace(/[^\w.-]/g, "_") + ".cpuprofile"), JSON.stringify(r.profile))))
+      .catch((e) => errors.push(`prof: ${e.message}`));
   } else if (msg.method === "Runtime.bindingCalled" && msg.params.name === "__press") {
     // press(selector): a real (trusted) mouse click at the element's centre, which counts as the player's first
     // press, so sound can start (a script's el.click() does not)
@@ -160,6 +171,7 @@ if (SAFE.length === 4) {
   await cdp("Emulation.setSafeAreaInsetsOverride", { insets: { top, topMax: top, right, rightMax: right, bottom, bottomMax: bottom, left, leftMax: left } });
 }
 await cdp("Runtime.addBinding", { name: "__shot" });
+await cdp("Runtime.addBinding", { name: "__prof" });
 await cdp("Runtime.addBinding", { name: "__press" });
 await cdp("Runtime.addBinding", { name: "__size" });
 await cdp("Runtime.addBinding", { name: "__still" });
@@ -189,6 +201,7 @@ async function runScript(file) {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const until = async (fn, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { try { const v = await fn(); if (v) return v; } catch {} await sleep(150); } return null; };
     const shot = async (name) => { window.__shot(name); await sleep(1500); };
+    const prof = async (name, ms = 4000) => { window.__prof(JSON.stringify([name, ms])); await sleep(ms + 1200); };
     const click = (sel) => { const e = document.querySelector(sel); if (!e) throw new Error("no " + sel); e.click(); return e; };
     const text = (sel) => document.querySelector(sel)?.innerText ?? null;
     const size = async (w, h) => { window.__size(JSON.stringify([w, h])); await until(() => innerWidth === w && innerHeight === h, 4000); await sleep(350); };

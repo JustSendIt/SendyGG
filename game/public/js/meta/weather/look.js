@@ -6,6 +6,7 @@
 //   const L = createWeatherLook({ meta });  L.update(dt, t, { rain, snow, wind: [x, z], light, hide });
 //   L.strike(from, to) a bolt for a moment;  L.bow(x, y, z, size) a small rainbow
 import * as THREE from "three";
+import { win } from "../../onpage.js";
 
 const COUNT = { 3: 2600, 2: 1500, 1: 650 }; // points in the box at the heaviest rain or snow, by tier (phones and Low: fewer)
 const BOX = 44, H = 30; // m: the box round the camera (wide, tall)
@@ -167,7 +168,7 @@ export function createWeatherLook({ meta }) {
       const tt = t % 3600; // (an hour round: the shader's sums stay small)
       // up over the clouds it isn't falling (they're 52–250 m up): it thins from 150 m over the ground, gone by 300
       const over = Math.max(0, Math.min(1, (camera.position.y - (meta.mountainAt?.(camera.position.x, camera.position.z) ?? 0) - 150) / 150));
-      const px = (window.devicePixelRatio || 1) * Math.min(1, innerHeight / 900);
+      const px = (window.devicePixelRatio || 1) * Math.min(1, win().h / 900);
       for (const [F, k, snowy] of [[rain, rk, false], [snow, sk, true]]) {
         const kk = hide ? 0 : k * tierK * (1 - over);
         F.m.visible = kk > 0.005 && !meta.rooms?.inside; // (none falls indoors)

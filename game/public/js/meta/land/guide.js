@@ -11,6 +11,7 @@
 import * as THREE from "three";
 import { goalOf, wayTo } from "/realm/citadel/path.js";
 import { SEE } from "../../vr/see.js";
+import { hide, sizeOf } from "../../onpage.js";
 
 const ICONS = { talk: "💬", learn: "📖", kill: "⚔️", gather: "🌿", reach: "📍", craft: "🔨", meditate: "🕯️", build: "🛠️", light: "🔥", bank: "🏦", barter: "🛒", work: "🧤" };
 const ARROWS = 9, GAP = 2.7; // the ground's arrows, and the metres between them
@@ -176,9 +177,9 @@ export function createGuide({ meta, ctx, S }) {
       }
       // the marker: on the goal, or at the screen's edge towards it
       const say = to && !busy && !goal?.near && !here();
-      mark.hidden = !say;
+      hide(mark, !say);
       if (!say) return;
-      const w = layer.clientWidth, h = layer.clientHeight, small = w < 700 && !SEE.on;
+      const { w, h } = sizeOf(layer), small = w < 700 && !SEE.on;
       let m;
       V.set(to.x, ground(to.x, to.y) + (to.last ? 3.4 : 6), to.y);
       // (in VR it hangs over the goal itself: vr/floats.js. The light there and the arrows from your feet show the way)

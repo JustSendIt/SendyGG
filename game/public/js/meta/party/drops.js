@@ -14,6 +14,7 @@ import { seeing } from "../../vr/see.js";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { reducedMotion } from "../../engine/loop.js";
+import { flag, put } from "../../onpage.js";
 
 const MAX = 160; // party.mjs MAX_LIVE
 const BODY = 0.9;
@@ -217,10 +218,11 @@ export function createDrops(meta, { onCatch = () => {}, canCatch = () => null, o
     S.nearD = nearD;
   }
 
+  const cueOff = () => flag(cue, "on", false);
   function cueTo(p, d) {
-    if (!p || !eng?.canvas || !window.metaSocial?.link?.open) return void cue.classList.remove("on");
+    if (!p || !eng?.canvas || !window.metaSocial?.link?.open) return cueOff();
     v.copy(p).project(seeing(camera));
-    const W = eng.canvas.clientWidth, H = eng.canvas.clientHeight;
+    const W = eng.w, H = eng.h;
     const behind = v.z > 1;
     let sx = (v.x * 0.5 + 0.5) * W, sy = (-v.y * 0.5 + 0.5) * H;
     if (behind) (sx = W - sx), (sy = H - sy);
@@ -229,15 +231,16 @@ export function createDrops(meta, { onCatch = () => {}, canCatch = () => null, o
     const fl = f ? f.l : 46, ft = f ? f.t : 106, fb = f ? f.b : H - 76;
     const fr = Math.max(fl, (f ? f.r : W - 46) - 56); // (its words sit to the right of the arrow)
     const on = !behind && sx > fl && sx < fr && sy > ft && sy < fb;
-    if (on || d < 6) return void cue.classList.remove("on"); // in view (or right here): the drop says enough
+    if (on || d < 6) return cueOff(); // in view (or right here): the drop says enough
     const cx = (fl + fr) / 2, cy = (ft + fb) / 2;
     let dx = sx - cx, dy = sy - cy;
     if (behind && Math.abs(dx) < 1 && Math.abs(dy) < 1) dy = 1;
     const s = Math.min(Math.max(10, (fr - fl) / 2) / Math.abs(dx || 1e-3), Math.max(10, (fb - ft) / 2) / Math.abs(dy || 1e-3));
     cue.style.transform = `translate(${Math.round(cx + dx * s)}px, ${Math.round(cy + dy * s)}px)`;
     cue.style.setProperty("--a", `${Math.atan2(dy, dx)}rad`);
-    cueTxt.textContent = d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d)} m`;
-    cue.classList.add("on");
+    const says = d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d)} m`;
+    put(cueTxt, says);
+    flag(cue, "on", true);
   }
 
   /** A world point on the page (null when behind the camera). */

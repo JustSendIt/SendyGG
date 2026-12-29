@@ -47,20 +47,21 @@ import { bus } from "./bus.js";
 import { padOwner } from "./door.js";
 import { doubler } from "./doubletap.js";
 import { paintXhair } from "./crosshair.js";
+import { onPage } from "../onpage.js";
 
 const MOVE = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 // a standard-mapping gamepad's buttons as the keys the Konami code knows (A 0, B 1, the D-pad 12-15)
 const PAD_CODE = { 0: "KeyA", 1: "KeyB", 12: "ArrowUp", 13: "ArrowDown", 14: "ArrowLeft", 15: "ArrowRight" };
 const typing = (t) => Boolean(t?.closest?.("input, textarea, select, [contenteditable]"));
-const modalUp = () => Boolean(document.querySelector(".fx-reveal, .modal, .title-screen, .meta-menu.open, .meta-sheet.open, .fs-present, .lp:not([hidden])"));
+const modalUp = () => onPage(".fx-reveal, .modal, .title-screen, .meta-menu.open, .meta-sheet.open, .fs-present, .lp:not([hidden])");
 // a portal's card (portal-card.js): the mouse is yours to pick Go or Stay, in first or third person alike (the owner,
 // 2026-12-08: "When entering a portal from third person or first person show the users cursor so they can pick the next
 // option"); the keys stay the game's, so walking off is still Stay
 // (and a ride's "Where to?", stop-card.js: the mouse is yours to pick a stop)
-const cursorUp = () => modalUp() || Boolean(document.querySelector(".portal-card:not([hidden]), .stop-card:not([hidden])"));
+const cursorUp = () => modalUp() || onPage(".portal-card:not([hidden]), .stop-card:not([hidden])");
 // a conversation on screen (engine/story.js): it takes Space, Enter and E (its pages) but never your legs; a tucked one
 // (the 💬 bubble) takes nothing
-const talking = () => Boolean(document.querySelector(".dlg.open:not(.dlg-min)"));
+const talking = () => onPage(".dlg.open:not(.dlg-min)");
 
 export function createControls({ canvas, layer, active, onAction }) {
   const keys = new Set();

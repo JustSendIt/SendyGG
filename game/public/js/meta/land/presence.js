@@ -340,8 +340,7 @@ export function createPresence({ meta, layer, place = () => "The Sendlands", hp 
           if (o.visible !== show) o.visible = show;
         }
       }
-      const cv = meta.engine.canvas;
-      trails.update(dt, t, meta.camera, cv.clientHeight / (2 * Math.tan((meta.camera.fov * Math.PI) / 360)), reduced);
+      trails.update(dt, t, meta.camera, meta.engine.h / (2 * Math.tan((meta.camera.fov * Math.PI) / 360)), reduced);
     },
     dispose() {
       clearInterval(keep);

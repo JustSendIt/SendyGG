@@ -29,6 +29,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+import { keepShaders } from "../engine/keepshaders.js";
 import { offer } from "../vr/boot.js";
 import { SEE, keepPixels, lightChip } from "../vr/see.js";
 import { LADDER, MAX_PR, createAutoQuality, createPacer, fpsBadge, pixelRatio } from "./perf.js";
@@ -77,7 +78,7 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
   canvas.className = "meta-canvas";
   canvas.setAttribute("aria-hidden", "true");
   host.append(canvas);
-  const renderer = keepPixels(new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", stencil: false }));
+  const renderer = keepShaders(keepPixels(new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", stencil: false })));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap; // soft-filtered in r186 (PCFSoftShadowMap is gone)
@@ -153,7 +154,16 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
   addEventListener("resize", onResize);
   addEventListener("vr:off", onResize); // (and what Auto held back in the headset)
 
+  // (how big it is, is asked only once it may have changed: before it answers, the browser lays the whole page out anew, and
+  // in a frame that has changed anything on it that took longer than the game)
+  let grown = true;
+  const grows = () => (grown = true), watch = globalThis.ResizeObserver && new ResizeObserver(grows);
+  watch?.observe(host);
+  addEventListener("resize", grows);
+  /** In every frame (it asks nothing while nothing has changed). force: also when it's as big as it was. */
   function resize(force = false) {
+    if (!grown && !force) return;
+    grown = !watch;
     const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
     if (!force && w === size.x && h === size.y) return;
     size.set(w, h);
@@ -219,6 +229,13 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
     grade,
     bloom,
     resize,
+    /** The view's size on the page, px, as it was last asked: canvas.clientWidth in a frame makes the browser lay the page out for it. */
+    get w() {
+      return size.x;
+    },
+    get h() {
+      return size.y;
+    },
     render,
     /** First thing in every animation frame (now: its time stamp): false when the frame-rate cap leaves this one out. */
     pace: (now) => pacer.begin(now) || SEE.on, // (a headset sets the pace itself)
@@ -278,7 +295,7 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
       canvas.remove();
       dbg?.remove();
       fpsBox.dispose();
-      removeEventListener("resize", onResize), removeEventListener("vr:off", onResize);
+      removeEventListener("resize", onResize), removeEventListener("vr:off", onResize), removeEventListener("resize", grows), watch?.disconnect();
       if (SEE.engine === api) SEE.engine = null;
     },
   };

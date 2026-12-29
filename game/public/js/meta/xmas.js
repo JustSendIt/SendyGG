@@ -36,6 +36,7 @@ function whenClear(say, tries = 200) {
 }
 import { loadTwins, skyFor } from "./twins.js";
 import { hzOf as N } from "../helpers.js";
+import { win } from "../onpage.js";
 
 Chip.define("presentOpen", (c, o) => {
   [72, 76, 79, 84, 88, 91].forEach((n, i) => Chip.voice(c, o, { type: "triangle", f0: N(n), at: i * 0.07, d: 0.22, g: 0.04 }));
@@ -465,7 +466,7 @@ export async function installXmas({ meta }) {
       if (snow.visible) {
         snow.material.uniforms.uTime.value = t;
         snow.material.uniforms.uCam.value.copy(meta.camera.position);
-        snow.material.uniforms.uScale.value = window.innerHeight * 0.5;
+        snow.material.uniforms.uScale.value = win().h * 0.5;
       }
       // the trees: which are near, far or off (stream.js), the lights' twinkle, the stars' turn
       if (on && firs) firs.update(dt, t, reduced);

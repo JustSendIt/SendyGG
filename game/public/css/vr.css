@@ -7,10 +7,12 @@
 .lp-head .vr-enter { position: static; margin-left: auto; min-height: 44px; padding: 0.4rem 1.2rem; box-shadow: none; }
 body:has(> .title-screen) > .vr-enter { left: calc(env(safe-area-inset-left, 0px) + 76px); top: calc(env(safe-area-inset-top, 0px) + 16px); }
 /* (the world and its lands: under the bar at the top, in the middle, clear of what each land keeps down its left side) */
-body:has(> .hud, > * > .hud) > .vr-enter { left: 50%; top: calc(var(--hud-h, 96px) + 10px); min-height: 44px; transform: translateX(-50%); }
+body:not(.pm-on):has(> .hud, > * > .hud) > .vr-enter { left: 50%; top: calc(var(--hud-h, 96px) + 10px); min-height: 44px; transform: translateX(-50%); }
 body:has(:is(.ski-run, .ski-skip, .cir-lap, .cir-race).on) > .vr-enter { left: calc(env(safe-area-inset-left, 0px) + 12px); top: 42%; transform: none; } /* (a run's own signs are there) */
+body:not(.pm-on):has(.sk-card:not([hidden])) > .vr-enter { top: calc(var(--hud-h, 96px) + 82px); } /* (the skate park: under its buttons) */
 /* (golf: under its tools, clear of the hole and the wind) */
 body:has(.gf-hole:not([hidden])) > .vr-enter { left: 50%; top: calc(env(safe-area-inset-top, 0px) + 66px); transform: translateX(-50%); }
+@media (min-width: 641px) and (max-width: 900px) { body:has(.gf-hole:not([hidden])) > .vr-enter { top: calc(env(safe-area-inset-top, 0px) + 116px); } } /* (two rows of tools) */
 /* (and what golf says goes under it) */
 body:has(> .vr-enter) .gf-toast { top: calc(max(12px, env(safe-area-inset-top)) + 116px); }
 /* (never over an open Menu, a card or somebody talking) */

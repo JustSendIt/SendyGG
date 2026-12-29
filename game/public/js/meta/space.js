@@ -26,6 +26,7 @@ import { createMoonFlags } from "./moonflags.js";
 import { fromMoon, hollowOf, orbitOf, toMoon } from "./moonorbit.js";
 import { Chip } from "./sounds.js";
 import { smooth } from "../helpers.js";
+import { hide, put } from "../onpage.js";
 
 const BODY = 0.9;
 
@@ -592,7 +593,7 @@ export function createSpace({ meta, sky, dn, progress = null }) {
       player.gravityScale = holo?.inside && holo.zeroG ? 0 : this.onMoon() ? doc.moon.gravity : 1;
       // the stars: spin, bob, glow; fly into one to take it
       glowU.uTime.value = reduced ? 0 : t;
-      glowU.uPx.value = eng.canvas.clientHeight / (2 * Math.tan((camera.fov * Math.PI) / 360));
+      glowU.uPx.value = eng.h / (2 * Math.tan((camera.fov * Math.PI) / 360));
       if (parts.length) place(reduced ? 0 : t);
       const reach = doc.stars.reach + 1.2;
       pp.set(player.pos.x, player.pos.y + BODY, player.pos.z);
@@ -610,8 +611,9 @@ export function createSpace({ meta, sky, dn, progress = null }) {
         const d = Math.max(0, player.pos.distanceTo(mc) - R);
         const show = player.pos.y > 30 || player.flying;
         moonLabel.force = show && d > 60;
-        moonTag.textContent = d > 60 ? `🌙 The Send Moon · ${d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d)} m`}` : "";
-        moonTag.hidden = !show || d <= 60;
+        const says = show && d > 60 ? `🌙 The Send Moon · ${d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d)} m`}` : "";
+        if (says) put(moonTag, says);
+        hide(moonTag, !says);
       }
       if (H && !clubHinted && player.pos.distanceTo(mc) < R + 400) {
         clubHinted = true;

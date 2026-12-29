@@ -398,8 +398,7 @@ export function startSocial(meta) {
     npcs.update(dt, t);
     talk.update();
     players.update(dt, document.documentElement.classList.contains("motion-off"));
-    const cv = meta.engine.canvas;
-    trails.update(dt, t, meta.camera, cv.clientHeight / (2 * Math.tan((meta.camera.fov * Math.PI) / 360)), document.documentElement.classList.contains("motion-off"));
+    trails.update(dt, t, meta.camera, meta.engine.h / (2 * Math.tan((meta.camera.fov * Math.PI) / 360)), document.documentElement.classList.contains("motion-off"));
   }
 
   npcs.load().then(() => requestAnimationFrame(frame));

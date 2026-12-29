@@ -18,6 +18,7 @@ import { HEAT, coneOf, cool, heatAdd } from "./aim.js";
 import * as THREE from "three";
 import { haptic } from "./haptics.js";
 import { normalAt } from "./trace.js";
+import { win } from "../../onpage.js";
 
 const KIND = { steel: "metal", red: "metal", blue: "metal", green: "metal", yellow: "metal", rust: "metal", orange: "metal", copper: "metal", gold: "metal", black: "metal", paint: "metal", wood: "wood", planks: "wood", crate: "wood", darkwood: "wood", glass: "glass", crystal: "glass", ice: "glass", sand: "soft", dirt: "soft", grass: "soft", snow: "soft", gravel: "soft", moss: "soft", sandbag: "soft", carpet: "soft", rubber: "soft" };
 const DUST = { stone: "#b9b2a6", soft: "#9c8462", wood: "#8a6440", metal: "#ffd27a", glass: "#e8f4ff" };
@@ -320,7 +321,7 @@ export function createFeel({ meta, scene, snd, mats = null }) {
         let b = "1";
         if (gun) {
           const C = meta.camera, cone = coneOf(gun, { ads, spd: moving, heat: R.heat });
-          const px = (Math.tan(cone) / Math.tan(((C?.fov ?? 60) * Math.PI) / 360)) * (innerHeight / 2) * (C?.zoom ?? 1);
+          const px = (Math.tan(cone) / Math.tan(((C?.fov ?? 60) * Math.PI) / 360)) * (win().h / 2) * (C?.zoom ?? 1);
           ringR ||= Math.max(6, (el.offsetWidth || 24) * 0.4);
           b = Math.max(1, Math.min(4, px / ringR)).toFixed(2);
         }

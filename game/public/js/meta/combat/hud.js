@@ -4,6 +4,7 @@
 // Nothing here allocates per frame; a bar writes its style only when it changed.
 import { SEE, seeing } from "../../vr/see.js";
 import * as THREE from "three";
+import { sizeOf } from "../../onpage.js";
 
 const FLOATS = 28;
 
@@ -59,7 +60,7 @@ export function createCombatHud({ meta, layer }) {
   }
   const V = new THREE.Vector3();
   function updateFloats(dt) {
-    const w = layer.clientWidth, h = layer.clientHeight;
+    const { w, h } = sizeOf(layer);
     for (const f of floats) {
       if (f.age >= f.life) continue;
       f.age += dt;

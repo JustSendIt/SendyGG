@@ -22,6 +22,7 @@
 // - The minimap: the track in its rainbow, the start and the garage (hud3d.js `layers`).
 //
 //   const c = installCircuit({ meta, hud, layer });   c.update(dt, t, reduced) every frame;  window.metaCircuit (tests, on a test server only: testhooks.js)
+import { SEE } from "../../vr/see.js";
 import * as THREE from "three";
 import { TRACK, CIRCUIT, CIRCUIT_REGION, HITS, crossAt } from "./track.js";
 import { CARS, CAR_ANIM, PAINTS, carById, cleanCar } from "./cars.js";
@@ -64,6 +65,21 @@ const keep = (o) => {
   } catch {}
 };
 
+/** A car's setup as `saved` (load()) has it, or its factory one. */
+function setupIn(saved, id) {
+  const c = carById(id) ?? CARS[0], k = saved.cars?.[c.id];
+  return cleanCar({ id: c.id, paint: k?.paint ?? saved.paints?.[c.id], mods: k?.mods });
+}
+/** In VR, before the install: the garage's cars built one at a time, so the waiting room never stands still for all of them. */
+export async function warmCars() {
+  const saved = SEE.rest && load();
+  for (const c of CARS) {
+    if (!SEE.rest) return;
+    const cfg = setupIn(saved, c.id);
+    carModel(c.id, cfg.paint, cfg.mods);
+    await SEE.rest();
+  }
+}
 export function installCircuit({ meta, hud = null, layer }) {
   if (typeof document !== "undefined" && !document.querySelector('link[href="/css/meta-circuit.css"]')) document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/meta-circuit.css" }));
   const T = TRACK, C = CIRCUIT;
@@ -129,10 +145,7 @@ export function installCircuit({ meta, hud = null, layer }) {
   saved.paints ??= {};
   saved.cars ??= {}; // each car's Pit Stop setup here: { paint, mods }
   /** A car's setup (paint and mods) as you last left it at the Pit Stop, or its factory one. */
-  const configOf = (id) => {
-    const c = carById(id) ?? CARS[0], k = saved.cars[c.id];
-    return cleanCar({ id: c.id, paint: k?.paint ?? saved.paints[c.id], mods: k?.mods });
-  };
+  const configOf = (id) => setupIn(saved, id);
   let mine = null; // { spec, paint, car, root, fire, lit, wheelsR, hull, offInteract }
   let driving = false;
   const set = new THREE.Vector3();
@@ -452,7 +465,7 @@ export function installCircuit({ meta, hud = null, layer }) {
     p.root = root;
     offs.push(interact.add({ id: `circuit:car:${p.car.id}`, at: p.world, radius: 4.4, verb: "Drive", label: p.car.name, priority: 1, enabled: () => !driving && !s.frozen, onInteract: () => drive(p.car.id) }));
   }
-  if (sc.garageEntry) (sc.garageEntry = sc.garageEntry.add()), sc.garageEntry.prebuild(); // (streamed once its cars are on their podiums: scene.js; its stand-in, the cars merged, made now, in the install)
+  if (sc.garageEntry) (sc.garageEntry = sc.garageEntry.add()), SEE.rest ? void SEE.rest().then(sc.garageEntry.prebuild) : sc.garageEntry.prebuild(); // (streamed once its cars are on their podiums: scene.js; its stand-in, the cars merged, made now, in the install)
   /** A garage car shows the setup you gave it. */
   function restyleShowroom(id) {
     const p = sc.podiums.find((q) => q.car.id === id);

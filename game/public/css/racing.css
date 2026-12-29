@@ -79,8 +79,22 @@
   .rc-pedal.nitro { min-width: 48px; }
   .rc-speed b { font-size: max(var(--text-floor), 1.4rem); }
   /* the place, lap and clock sit at the right on a phone, clear of the Menu and sound buttons at the left */
-  .rc-top { gap: 8px; padding: 4px 10px; left: auto; right: max(10px, env(safe-area-inset-right)); transform: none; }
+  .rc-top { gap: 6px; padding: 4px 8px; left: auto; right: max(10px, env(safe-area-inset-right)); transform: none; }
+  .rc-lap, .rc-time { font-size: max(var(--text-floor), 0.88rem); }
+  .rc-time { flex: none; white-space: pre-line; text-align: right; line-height: 1.05; } /* (what's added to it: under the clock) */
   .rc-pos { font-size: max(var(--text-floor), 1.2rem); }
   .rc-keys { display: none; }
+}
+/* a tablet, or a phone on its side: the speed between your two thumbs, clear of the pedals */
+@media (pointer: coarse) and (min-width: 641px) {
+  .rc-speed { left: 0; right: 0; width: fit-content; margin-inline: auto; }
+}
+/* a phone on its side: the map up in the corner and the tools down its side, clear of the pedals too */
+@media (pointer: coarse) and (min-width: 641px) and (max-height: 500px) {
+  .rc-map { top: max(10px, env(safe-area-inset-top)); width: 112px; height: 112px; }
+  .rc-tools { top: max(10px, env(safe-area-inset-top)); right: calc(max(10px, env(safe-area-inset-right)) + 120px); }
+  .rc-standings li:not(.near) { display: none; }
+  .rc-speed { min-width: 0; padding: 4px 10px 9px; }
+  .rc-speed b { font-size: max(var(--text-floor), 1.5rem); }
 }
 html.ui-off .rc-hud, html.ui-off .rc-tools, html.ui-off .rc-keys, html.ui-off #ui > .rc-lines { display: none; }

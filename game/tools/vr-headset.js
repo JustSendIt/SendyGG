@@ -64,8 +64,10 @@
       const h = HEADSET[side], d = [x - h.pos[0], y - h.pos[1], z - h.pos[2]];
       (h.yaw = Math.atan2(-d[0], -d[2])), (h.pitch = Math.atan2(d[1], Math.hypot(d[0], d[2])));
     },
+    /** The next picture, both eyes side by side, dot for dot (a canvas). */
+    picture: () => new Promise((ok) => (want = ok)),
     async see(both = false) {
-      const c = await new Promise((ok) => (want = ok)), img = document.createElement("canvas");
+      const c = await HEADSET.picture(), img = document.createElement("canvas");
       img.id = "headset-view";
       const w = both ? c.width : c.width / 2;
       (img.width = w), (img.height = c.height);

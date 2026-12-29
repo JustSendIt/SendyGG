@@ -54,6 +54,7 @@ import { Zen } from "../engine/zen.js";
 import { CODE_EXAMPLE, CODE_LEN, CODE_WORDS, readCode } from "../partycode.js";
 import { expose, hookOf } from "../testhooks.js";
 import { round2 } from "../helpers.js";
+import { flag, hide, put } from "../onpage.js";
 
 // the score (engine/zen.js): Send Racing's driving downtempo from the first press, the heat up while you race
 Zen.play(WORD, { intensity: 0.3 });
@@ -969,6 +970,7 @@ function hud(force = false) {
   if (!el.hud.contains(el.board)) el.hud.replaceChildren(h("div.rc-top.gf-panel", {}, h("div.rc-pos"), h("div.rc-lap"), h("div.rc-time")), el.board, el.map, el.speed);
   drawMap();
 }
+let gaugeWas = "";
 function hudDrive(kmh, c, sNow) {
   const v = S.race;
   if (!v || el.hud.hidden) return;
@@ -976,17 +978,23 @@ function hudDrive(kmh, c, sNow) {
   const goAt = me.goAt ?? v.goAt, ms = sNow - goAt;
   const top = el.hud.querySelector(".rc-top");
   if (top && mine) {
-    top.children[0].textContent = `P${mine.place}/${v.racers.length}`;
-    top.children[1].textContent = mine.result ? "Finished" : `Lap ${Math.min(v.laps, mine.laps + 1)}/${v.laps}`;
-    top.children[2].textContent = `${ms > 0 ? fmt(mine.result?.ms ?? ms) : "0:00.00"}${bestLap ? ` · best ${fmt(bestLap)}` : ""}`;
+    put(top.children[0], `P${mine.place}/${v.racers.length}`);
+    put(top.children[1], mine.result ? "Finished" : `Lap ${Math.min(v.laps, mine.laps + 1)}/${v.laps}`);
+    put(top.children[2], `${ms > 0 ? fmt(mine.result?.ms ?? ms) : "0:00.00"}${bestLap ? ` · best ${fmt(bestLap)}` : ""}`);
   }
   // the nitro gauge as the Universe's: burning (draining), charging (filling), ready (full); a shake for "not yet"
   const g = me.gauge, state = g.nitroT > 0 ? "active" : g.coolT > 0 ? "cool" : "ready", k = state === "active" ? g.nitroT / NITRO.burn : state === "cool" ? 1 - g.coolT / NITRO.cool : 1;
-  el.speed.innerHTML = `<b>${Math.round(kmh)}</b><small>km/h · ${c.gear > 0 ? `gear ${c.gear}` : c.gear < 0 ? "R" : "N"}</small><i style="width:calc((100% - 20px) * ${k.toFixed(2)})"></i>`;
-  el.speed.dataset.nitro = state;
-  el.speed.classList.toggle("no", performance.now() - gaugeNo < 300);
+  if (!el.speed.firstChild) el.speed.append(h("b"), h("small"), h("i"));
+  const [fast, word, fill] = el.speed.children, full = k.toFixed(2);
+  put(fast, `${Math.round(kmh)}`), put(word, `km/h · ${c.gear > 0 ? `gear ${c.gear}` : c.gear < 0 ? "R" : "N"}`);
   const btn = el.screen.querySelector(".rc-pedal.nitro");
-  if (btn) (btn.dataset.state = state), btn.style.setProperty("--k", k.toFixed(2));
+  if (gaugeWas !== `${full}${state}` || (btn && btn.dataset.state !== state)) {
+    gaugeWas = `${full}${state}`;
+    fill.style.width = `calc((100% - 20px) * ${full})`;
+    el.speed.dataset.nitro = state;
+    if (btn) (btn.dataset.state = state), btn.style.setProperty("--k", full);
+  }
+  flag(el.speed, "no", performance.now() - gaugeNo < 300);
   if ((performance.now() | 0) % 4 === 0) drawMap();
 }
 let mapPts = null, mapFor = null;
@@ -1033,7 +1041,7 @@ let countWas = null;
 function countdown(left) {
   const show = left > -1.2 && left < 3.2 && (me || S.race);
   const text = left > 3 ? "" : left > 0 ? String(Math.ceil(left)) : left > -1.2 ? "SEND IT!" : "";
-  el.count.hidden = !show || !text;
+  hide(el.count, !show || !text);
   if (text !== countWas) (countWas = text), (el.count.textContent = text);
 }
 
