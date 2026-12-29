@@ -13,6 +13,8 @@ export function createMotion(side) {
   const h = {
     side, on: false, bare: false, ui: false, trigger: 0, grip: 0, squeeze: false, // squeeze: a finger closed round something
     p: new THREE.Vector3(), q: new THREE.Quaternion(), v: new THREE.Vector3(), w: new THREE.Vector3(), // the grip in the world: place, turn, m/s, rad/s
+    d: new THREE.Vector3(), // m your arm alone took it since the last picture, to the hair (nothing's smoothed)
+    at: null, // where a page has it drawn (a point of the world's: the hold it has), or null: where your hand is
     /** How fast it was really going as it let go (m/s, the world's): a hand opens a moment after its throw is at its best. */
     fling(out = new THREE.Vector3()) {
       const best = past.filter((r) => r.t <= THROW).sort((a, b) => b.v.lengthSq() - a.v.lengthSq()).slice(0, 3);
@@ -30,10 +32,12 @@ export function createMotion(side) {
     step(dt, from, room) {
       h.on = Boolean(from?.on);
       if (!h.on) return this.reset(), h;
+      h.d.set(0, 0, 0);
       if (now.set && dt > 0) {
         const k = 1 - Math.exp(-dt / SOFT);
-        P.copy(from.p).sub(now.p).divideScalar(dt);
-        if (P.length() > LOST) past.length = 0, P.copy(vel.set(0, 0, 0)), turn.set(0, 0, 0), now.q.copy(from.q);
+        h.d.copy(from.p).sub(now.p);
+        P.copy(h.d).divideScalar(dt);
+        if (P.length() > LOST) (past.length = 0), h.d.set(0, 0, 0), P.copy(vel.set(0, 0, 0)), turn.set(0, 0, 0), now.q.copy(from.q);
         for (const r of past) r.t += dt;
         past.push({ t: 0, v: P.clone() });
         while (past.length && past[0].t > KEEP) past.shift();
@@ -48,7 +52,7 @@ export function createMotion(side) {
       now.p.copy(from.p), now.q.copy(from.q), (now.set = true);
       rig.setFromRotationMatrix(room.matrixWorld);
       h.p.copy(from.p).applyMatrix4(room.matrixWorld), h.q.copy(rig).multiply(from.q);
-      h.v.copy(vel).applyQuaternion(rig), h.w.copy(turn).applyQuaternion(rig);
+      h.v.copy(vel).applyQuaternion(rig), h.w.copy(turn).applyQuaternion(rig), h.d.applyQuaternion(rig);
       (h.ui = Boolean(from.ui)), (h.bare = Boolean(from.hand)), (h.trigger = from.trigger), (h.grip = from.squeeze ?? from.grip);
       const held = Math.max(h.trigger, h.grip);
       h.squeeze = held > (h.squeeze ? 0.35 : 0.55);
@@ -56,7 +60,7 @@ export function createMotion(side) {
     },
     reset() {
       (now.set = false), (past.length = 0), (h.squeeze = false);
-      vel.set(0, 0, 0), turn.set(0, 0, 0), h.v.set(0, 0, 0), h.w.set(0, 0, 0);
+      vel.set(0, 0, 0), turn.set(0, 0, 0), h.v.set(0, 0, 0), h.w.set(0, 0, 0), h.d.set(0, 0, 0);
     },
   };
 }

@@ -535,12 +535,14 @@ function wrist(dt, main, off, aiming) {
   if (!main.on) return out;
   // (a bare hand's place is its palm: its fingertips count too)
   const far = main.tip.distanceTo(b), near = b.distanceTo(main.p) < REACH || (main.hand && b.distanceTo(main.aim.o) < REACH * 1.4), to = V.copy(b).sub(main.aim.o), along = to.dot(main.aim.d), miss = to.addScaledVector(main.aim.d, -along).length();
+  // (hung: that hand has a hold of something. A hand on its way past it presses nothing, only one that stays there)
+  const hung = Boolean(off.fix?.on), climbs = hung || Boolean(main.fix?.on);
   // (the hologram stands right over it: a hand that points at that means that)
-  const over = near || ((!aiming || main.hand) && along > 0.05 && along < 1.2 && miss < 0.035 && !s.screen.holo.face.hit(main)), on = over && !(main.game && was);
+  const over = (near && !climbs) || ((!(aiming || climbs) || main.hand) && along > 0.05 && along < 1.2 && miss < 0.035 && !s.screen.holo.face.hit(main)), on = over && !(main.game && was);
   // a touch: once each, and never by a hand that's squeezing something
-  const free = !main.game && Math.max(main.trigger, main.grip, main.hand ? 0 : off.trigger) < 0.4;
+  const free = !main.game && Math.max(main.trigger, main.grip, main.hand || hung ? 0 : off.trigger) < 0.4;
   if (far > AWAY) s.touched = 0;
-  else if (s.touched >= 0) (s.touched = free && far < TOUCH && face > 0.3 && look > 0.8 ? s.touched + dt : 0), s.touched > STAY && ((s.touched = -1), (out.press = true));
+  else if (s.touched >= 0) (s.touched = free && far < TOUCH && face > 0.3 && look > 0.8 ? s.touched + dt : 0), s.touched > (hung ? 4 * STAY : STAY) && ((s.touched = -1), (out.press = true));
   const lit = on || far < TOUCH * 1.6;
   if (lit && !s.wristLit && look > 0.8 && !main.game) feel(main, "over"); // (you're about to touch it: not a hand going past in the game)
   s.wristLit = lit;
@@ -783,14 +785,32 @@ function act(t, dt, frame) {
 /** A sport played by hand (sports/hands.js): both of yours and your head, as the picture they're drawn in has them. */
 function byHand(dt, name, main, off) {
   const M = S.motion;
-  if (!SEE.arms || !SEE.eyes || SEE.world || name === "menu" || !SEE.page?.hands) return M.left.reset(), M.right.reset(), M.head.reset();
+  if (!SEE.arms || !SEE.eyes || SEE.world || name === "menu" || !SEE.page?.hands) {
+    drawnAt(main, null, dt), drawnAt(off, null, dt);
+    return M.left.reset(), M.right.reset(), M.head.reset();
+  }
   const two = [main, off].map((h) => {
     const m = M[h.side].step(dt, h, S.view.rig);
+    m.at = null;
     m.buzz = (name, k = 1) => feel(h, name, k);
     return m;
   });
   const at = M.head.step(dt, { on: true, p: S.head.p, q: S.head.q, trigger: 0, grip: 0 }, S.view.rig);
-  SEE.page.hands(dt, two[0], two[1], at);
+  const by = SEE.page.hands(dt, two[0], two[1], at);
+  // (a climb: your arms have moved you, in this very picture)
+  if (by) S.view.rig.position.add(by), S.view.rig.updateMatrixWorld(true), see();
+  drawnAt(main, two[0].at, dt), drawnAt(off, two[1].at, dt);
+}
+/** A hand that has a hold of something is drawn there (at: where in the world the middle of its mitten is): over to it in a moment, and back to where yours is. */
+const TO = new THREE.Vector3(), MID = new THREE.Vector3(), ROOM = new THREE.Matrix4();
+function drawnAt(h, at, dt) {
+  if (!at && !h.fix) return;
+  const f = (h.fix ??= { on: false, k: 1, from: new THREE.Vector3(), by: new THREE.Vector3() });
+  if (f.on !== Boolean(at)) (f.on = !f.on), (f.k = 0), f.from.copy(f.by);
+  f.k = Math.min(1, f.k + dt / (at ? 0.08 : 0.1));
+  at ? TO.copy(at).applyMatrix4(ROOM.copy(S.view.rig.matrixWorld).invert()).sub(h.p).sub(MID.set(...BACK).applyQuaternion(h.q)) : TO.set(0, 0, 0);
+  f.by.lerpVectors(f.from, TO, f.k * f.k * (3 - 2 * f.k));
+  if (!at && f.k >= 1) h.fix = null;
 }
 
 /** Whether something may be right at your eyes: a gun, your own hands, the rock you climb, what you lean up to. (And a second more.) */

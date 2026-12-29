@@ -31,8 +31,9 @@ export const SEE = {
   //              floor (how high the ground you stand on is: your eyes are then as high over it as they really are),
   //              fixed (the stick isn't turned by your look), hide (your Sendling, not drawn), who (which player of the match you are) }, or null: seen from outside
   //   gear()     what the hand that plays holds: { key, make() → an Object3D along +y from its grip, roll (rad, about it) }, or null
-  //   hands(dt, main, off)  it's played by hand: both of yours each frame, in the world (vr/motion.js), once its own picture is
-  //              set; what they do is the page's to say, so no gesture presses a button for them
+  //   hands(dt, main, off, head)  it's played by hand: both of yours each frame, in the world (vr/motion.js), once its own
+  //              picture is set; what they do is the page's to say, so no gesture presses a button for them. Answers how far they
+  //              moved you (a climb: a THREE.Vector3, in that very picture), or nothing
   //   swipe()    golf: your arm is the swing (by hand, or the pulled one); line: rad, how far left of ahead the target is
   //   ground()   the height the game is played at (0 unless it says)
   page: null,

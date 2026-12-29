@@ -68,7 +68,8 @@ export const LAYOUTS = {
   swell: { ...FACE, RT: "+", RG: 5, LT: "-", LG: 4, rs: "turn", lean: true, say: { RT: "Paddle, then pump", LT: "Stall, or duck under", RG: "Nitro", LG: "Trail a hand on the wave", A: "Stand up, then launch", X: "Use", LS: "Carve" } },
   climb: { ...FACE, RT: 0, RG: null, LT: 4, LG: null, rs: "turn", arms: "pull", say: { grips: "Hold and pull: climb hand over hand", RT: "Leap", A: "Leap", LT: "Feet", B: "Let go", X: "Let go, or chalk up", Y: "Rest" } },
   // (/climbing, where the wall asks for less: climb and leap)
-  wall: { A: 0, B: null, X: null, Y: null, L3: null, R3: null, RT: 0, RG: null, LT: 0, LG: null, rs: "turn", arms: "pull", say: { grips: "Hold and pull: climb hand over hand", RT: "Leap", LT: "Leap", A: "Leap", LS: "Climb, if you'd rather" } },
+  wall: { A: 0, B: null, X: null, Y: null, L3: null, R3: null, RT: 0, RG: null, LT: 0, LG: null, rs: "turn", arms: "pull", say: { grips: "Hold and pull: climb hand over hand", RT: "Leap", LT: "Leap", A: "Leap", LS: "Climb, if you'd rather" },
+    handPads: { RT: null, LT: null }, byHand: { arm: "Squeeze a hold, pull down, reach on. Pull hard and let go to fly", A: "Leap for you", LS: "Climb, if you'd rather" } },
   sport: { ...FACE, RT: 0, RG: 5, LT: 2, LG: 1, rs: "turn", say: { RT: "The main move", LT: "The second move", LG: "The third move", RG: "Run", A: "The main move", X: "The second move", B: "The third move", Y: "Ready" } },
   bat: { ...FACE, RT: 0, RG: 5, LT: 2, LG: 1, rs: "turn", arms: "swing", hit: 0, say: { RT: "Swing (or swing your arm)", LT: "The second move", LG: "The third move", RG: "Run", Y: "Ready" } },
   soccer: { ...FACE, RT: 1, RG: 5, LT: 0, LG: 4, rs: "turn", say: { RT: "Shoot (hold), or tackle", LT: "Pass", RG: "Sprint", LG: "Next player", A: "Pass", B: "Shoot", X: "Lob", Y: "Ball into space", L3: "Zoom", R3: "The next camera" } },

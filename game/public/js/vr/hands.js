@@ -62,13 +62,14 @@ export function createHands() {
     paint(color) {
       skin.color.set(color), skin.emissive.set(color);
     },
-    /** Each frame, a hand's pose in the rig's space: { on, p, q (the grip), aim: { o, d, q } (its ray), trigger, grip, ui }. */
+    /** Each frame, a hand's pose in the rig's space: { on, p, q (the grip), fix (how far from there it's drawn: on a hold it has), aim: { o, d, q } (its ray), trigger, grip, ui }. */
     place(side, h, dt, show = true) {
       const m = pair[side];
       m.g.visible = Boolean(h.on) && show;
       m.beam.visible = false;
       if (!h.on) return;
       m.g.position.copy(h.p), m.g.quaternion.copy(h.q);
+      if (h.fix) m.g.position.add(h.fix.by);
       m.keys.set(h, dt);
       m.squeeze += (Math.max(h.trigger, h.grip) - m.squeeze) * Math.min(1, dt * 18);
       m.tips.position.set(0, -0.004 - m.squeeze * 0.012, -0.036 + m.squeeze * 0.012), m.tips.scale.z = 0.034 - m.squeeze * 0.008;

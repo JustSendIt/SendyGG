@@ -10,11 +10,14 @@
 //   times you at the top (game/meta/climbing.mjs); everyone else as the server last saw them.
 // - Controls: hold the way you want to go (WASD or the arrows, the stick, a pad) and the hands and feet find their own
 //   holds; one button (Space, JUMP, A) leaps; let go of everything and you rest. Drag to look about.
+// - In VR your own hands climb (engine/handholds.js): one that closes on a hold has it, and you go where it pulls you.
 import { SEE, keyed, seeing } from "../vr/see.js";
+import { VP } from "../vr/prefs.js";
 import * as THREE from "three";
 import { KIT_COLORS, LEVEL_NAMES, RULES, WALLS, WALL_IDS, cleanKit, specOf, startAt, wallOf } from "./walls.js";
 import { BODY, FOOTING, byPlace, createClimber, createHazards, jostle } from "./climber.js";
 import { CLIMBER_LEVELS, CLIMBER_LEVEL_IDS, climberInput, createBrain, sideWay } from "./npc.js";
+import { createHandholds } from "../engine/handholds.js";
 import { createEngine } from "../meta/engine.js";
 import { createCinema } from "../engine/cinema.js";
 import { buildWall } from "./scene.js";
@@ -250,7 +253,7 @@ function onMsg(m) {
     }
     case "back":
       // (the server didn't see that climb: you go on from where it last did)
-      if (me && Array.isArray(m.at)) me.c.done = null, (me.up = null), (me.model.stood = null), me.c.put({ a: m.at[0], y: m.at[1], got: [...me.c.got] }), draw();
+      if (me && Array.isArray(m.at)) me.c.done = null, (me.up = null), (me.model.stood = null), me.c.put({ a: m.at[0], y: m.at[1], got: [...me.c.got] }), me.hands.put(me.c.f, wall), draw();
       return toast(m.text, 5000);
     case "over":
       holdCard(null);
@@ -388,6 +391,11 @@ function order(v) {
 function lineUp(v) {
   const s = specOf(v.wall);
   showLineUp({ emoji: s.emoji, title: s.name, sub: `${s.H} meters up · ${LEVEL_NAMES[s.level]} · ${v.climbers.length} on the wall`, sides: [{ name: "On the wall", color: "#c6f000", wrap: true, players: v.climbers.slice(0, 8).map((r) => ({ name: r.name, you: r.id === S.seat, human: !r.npc })), more: 0 }] }, { ms: 2800 });
+  if (byArm()) return void firstTime("climbing.hand", {
+    named: true, title: "🧗 Climb by hand",
+    rows: [["Squeeze", "Close a hand on a hold and it's yours"], ["Pull", "Pull down and up you go. Reach on with the other hand"], ["Fly", "Smooth rock? Pull hard, let go, catch the next hold"], ["Both hands", "Hold on with both and your arms come back"], [keyed("Space"), "Leaps for you. The stick climbs too"]],
+    note: "Follow the chalked line. Pull right on GO for a flying start.",
+  });
   firstTime(coarse && !SEE.on ? "climbing.touch" : "climbing.keys", {
     title: "🧗 How to climb",
     rows: coarse && !SEE.on
@@ -398,7 +406,7 @@ function lineUp(v) {
 }
 function startClimb(r) {
   me = modelFor(r, myLook ?? S.room?.members?.find((m) => m.id === r.id)?.sendling ?? null);
-  Object.assign(me, { c: createClimber(wall, hz, { slot: r.slot }), slot: r.slot, sentAt: 0, was: "on", up: null, auto: null, ys: [], warned: new Set(), hintAt: 0 });
+  Object.assign(me, { c: createClimber(wall, hz, { slot: r.slot }), slot: r.slot, sentAt: 0, was: "on", up: null, auto: null, ys: [], warned: new Set(), hintAt: 0, hands: createHandholds(), byArm: false, idle: 0, tip: null, tips: {} });
   // (back in a race that's been on: from where the server has you)
   if (r.done != null) (me.c.done = r.done), (me.c.best = wall.H), (me.up = { t: 9, from: null });
   else if (raceT > 0.5 && r.at?.[1] > 2) me.c.put({ a: r.at[0], y: r.at[1] });
@@ -505,14 +513,57 @@ function readInput(dt) {
   leapKey = false;
   return inp;
 }
+/** In VR your own arms climb, from your own eyes (Settings → VR view → Use your arms). */
+const byArm = () => Boolean(SEE.on) && VP.arms === "on" && VP.view === "eyes";
+const NO_ARMS = [null, null], ARMS = [{}, {}], EYES = { a: 0, y: 0, w: 0 }, AT = [new THREE.Vector3(), new THREE.Vector3()], MINE = [null, null], MOVED = new THREE.Vector3(), OUT = new THREE.Vector3();
+/** This frame's hands for climber.js, or null: they're on a menu (or you'd rather the stick), and your Sendling hangs on by itself. */
+function handsNow(dt) {
+  const H = me.hands, f = me.c.f;
+  if (!byArm()) return me.byArm && (H.give(f, wall), (me.byArm = false)), null;
+  if (!me.byArm) (me.byArm = true), (me.idle = 0), H.put(f, wall);
+  if ((me.idle += dt) < 0.25) return H;
+  H.give(f, wall);
+  (EYES.a = H.at.a), (EYES.y = H.at.y + H.eyes), (EYES.w = H.at.w);
+  H.step(dt, NO_ARMS, EYES, f, wall);
+  return null;
+}
 // in VR (vr/see.js): your climber's eyes, out from the rock (the wall is ahead: its rock faces +z)
 SEE.page = {
   me() {
-    const o = me && !me.up ? me.model.av?.root : null;
+    const o = me?.model.av?.root;
     if (!o) return null;
     o.getWorldPosition(V3);
-    const y = V3.y + 1.42;
-    return { x: V3.x, y, z: Math.max(V3.z + 0.3, wall.out(V3.x, pin(y, 0, wall.H)) + 0.62), yaw: 0, goes: true, hide: o };
+    let { x, y, z } = V3, floor = null;
+    // (by hand you're where your hands have you: the room you stand in, its floor under your own feet)
+    if (me.byArm) (x = me.hands.at.a), (z = me.hands.at.w), (floor = me.hands.at.y), (y = floor + 1.55);
+    else (y += 1.42), (z = Math.max(z + 0.3, wall.out(x, pin(y, 0, wall.H)) + 0.62));
+    if (me.up) {
+      // (up: over to your place by the bell, a step before the others, and there you stand and look about)
+      const k = pin(me.up.t / 0.9, 0, 1), u = k * k * (3 - 2 * k);
+      (x += (V3.x - x) * u), (z += (Math.max(V3.z, world.zTop - 0.6) - z) * u), (floor = wall.H + (floor == null ? 0 : (floor - wall.H) * (1 - u))), (y = floor + 1.55);
+    }
+    return { x, y, z, ...(floor == null ? {} : { floor }), yaw: 0, goes: true, hide: o };
+  },
+  /** Your own arms: what each hand has a hold of, and how far that takes you. */
+  hands(dt, main, off, head) {
+    if (!me?.byArm || me.up || !S.race || S.race.phase === "over") return null;
+    const H = me.hands, c = me.c, P = [main, off];
+    me.idle = 0;
+    P.forEach((h, i) => Object.assign(ARMS[i], { on: h.on, squeeze: h.squeeze, ui: h.ui, a: h.p.x, y: h.p.y, w: h.p.z, da: h.d.x, dy: h.d.y, dw: h.d.z }));
+    (EYES.a = head.p.x), (EYES.y = head.p.y), (EYES.w = head.p.z);
+    const by = H.step(still() ? 0 : dt, ARMS, EYES, c.f, wall, { can: raceT >= 0, wind: c.wind });
+    P.forEach((h, i) => {
+      const s = H.hands[i], p = s.hold, to = p ?? s.near;
+      // (a hand with a hold is drawn on it, right there where it came to it, wherever yours has got to by now)
+      if (to && to !== MINE[i]) world.face.touch(to, h.p, AT[i], OUT), AT[i].addScaledVector(OUT, 0.04);
+      MINE[i] = to;
+      if (p) h.at = AT[i];
+      // (a hold comes in reach of an open one: a tick)
+      const near = p ? null : s.near;
+      if (near && Math.hypot(near.a - (s.nearA ?? 99), near.y - (s.nearY ?? 99)) > 0.1) h.buzz("near", 0.7);
+      if (p ?? near) (s.nearA = (p ?? near).a), (s.nearY = (p ?? near).y);
+    });
+    return MOVED.set(by.x, by.y, by.w);
   },
 };
 // looking about: a drag anywhere on the wall
@@ -619,7 +670,7 @@ function frame(now) {
   X.wall = wall;
   X.face = world.face;
   // the others first: where they are is what you'd bump into
-  const view = serverNow() - 150;
+  const view = serverNow() - 150, eye = seeing(camera).position;
   let lead = null;
   others2.length = 0;
   for (const [id, o] of others) {
@@ -631,13 +682,13 @@ function frame(now) {
     } else {
       p.a += o.off ?? 0;
       o.f.step(step, p);
-      const d = Math.hypot(o.f.a - camera.position.x, o.f.y - camera.position.y, wall.out(o.f.a, o.f.y) - camera.position.z);
+      const d = Math.hypot(o.f.a - eye.x, o.f.y - eye.y, wall.out(o.f.a, o.f.y) - eye.z);
       o.model.pose(o.f, X, dt, t, reduced, d < 1.6); // (never a face full of someone else)
       world.rope(o.slot, o.model.hips, kitColor(o.kit), o.model.root.visible);
       others2.push(o.f);
     }
     o.label.position.copy(o.model.hips).y += 1.25;
-    const d = camera.position.distanceTo(o.label.position);
+    const d = eye.distanceTo(o.label.position);
     o.label.visible = d > 3.5 && d < 70;
     if (!lead || (r?.place ?? 99) < lead.place) lead = { place: r?.place ?? 99, o };
   }
@@ -646,12 +697,13 @@ function frame(now) {
   if (me) {
     const c = me.c, f = c.f;
     readInput(dt);
+    inp.hands = handsNow(dt);
     const hook = hookOf("sendClimbing");
     if (hook?.auto && c.done == null) climberInput((me.auto ??= createBrain(hook.auto === true ? "hard" : hook.auto, Math.random)), c, hz, dt, inp); // (playtests)
     let evs = [];
     if (step && c.done == null && v.phase !== "over") {
       evs = c.step(step, raceT, inp);
-      if (raceT > 0) jostle(f, wall, others2, { slot: me.slot }, step);
+      if (raceT > 0 && !me.hands.own) jostle(f, wall, others2, { slot: me.slot }, step);
       if (me.ys && raceT >= me.ys.length * STEP) me.ys.push(Math.round(f.y * 10) / 10);
     }
     for (const e of evs) onClimb(e, f, t);
@@ -670,7 +722,9 @@ function frame(now) {
       y = wall.H;
     } else {
       me.model.pose(f, X, dt, t, reduced);
-      world.rope(me.slot, me.model.hips, kitColor(myKit), true);
+      // (from your own eyes it hangs beside you: straight up from your waist it would run through your face)
+      const own = SEE.eyes ? seeing(camera).position : null;
+      world.rope(me.slot, own ? V3.set(own.x + 0.26, own.y - 0.6, own.z - 0.28) : me.model.hips, kitColor(myKit), true, Boolean(own));
       const g = f.phase === "on" && f.target && (f.target.gap || f.blocked > 0.1) ? f.target : null;
       world.landing(g, dt, t);
       world.way(f.a, f.y, f.phase === "on" ? pin(1.3 - f.climbed / 400, 0.55, 1) : 0.3);
@@ -678,6 +732,9 @@ function frame(now) {
       y = f.y;
     }
     world.bags(c.got, t);
+    const arms = inp.hands && !me.up;
+    world.face.close(arms ? eye : null);
+    me.hands.hands.forEach((s, i) => world.hand(i, arms && (s.hold ?? s.near) && MINE[i] ? AT[i] : null, s.hold ? f.grip : null, s.near?.d ?? 0, eye, dt, t));
     hudArms(c, f, t);
     warnings(f);
     snd.air({ up: f.y / wall.H, wind: me.up ? 0 : c.wind, grip: me.up ? 1 : f.grip, move: Math.min(1, Math.hypot(f.va, f.vy) / 2.5), fall: f.phase === "fall" ? -f.vy : 0, wall: wall.id });
@@ -713,6 +770,8 @@ function puffAt(f, k = 1) {
 }
 /** Something happened to you on the wall: its sound, its words, the camera's nudge. */
 function onClimb(e, f, t) {
+  // (by hand: the hold it's just taken)
+  const mine = me.hands.own ? me.hands.hands[me.hands.lead].hold : null;
   switch (e) {
     case "go":
       break;
@@ -721,8 +780,16 @@ function onClimb(e, f, t) {
       pop("Flying start!", "", "big");
       break;
     case "grab":
+      if (mine) return Chip.play("clmGrab"), void world.grab(mine.a, mine.y, 0.8);
       Chip.play(++footN % 2 ? "clmGrab" : "clmFoot");
       if (footN % 2) puffAt(f, 0.8);
+      break;
+    case "foot": // (by hand: your feet find their own)
+      Chip.play("clmFoot");
+      break;
+    case "slip":
+      Chip.play("pkSlip");
+      pop("Your hand slipped!", "", "bad");
       break;
     case "leap":
       Chip.play("clmLeap");
@@ -732,7 +799,7 @@ function onClimb(e, f, t) {
       break;
     case "catch":
       Chip.play("clmCatch");
-      puffAt(f, 2.2), puffAt(f, 1.4);
+      mine ? world.grab(mine.a, mine.y, 2.4) : (puffAt(f, 2.2), puffAt(f, 1.4));
       if (!reduced) cam.shake(0.22);
       buzz(18);
       break;
@@ -742,7 +809,7 @@ function onClimb(e, f, t) {
       break;
     case "tired":
       Chip.play("clmTired");
-      pop("Arms spent!", "", "bad");
+      pop("Arms spent!", mine ? "both hands on" : "", "bad");
       break;
     case "fresh":
       pop("Good to go", "");
@@ -1117,6 +1184,7 @@ function hudClock() {
 }
 /** Nothing to hold overhead: the side the way up goes. */
 const goRound = (f) => { const s = sideWay(wall, f.a, f.y); return s < 0 ? "◀ Nothing to hold here: go left" : s > 0 ? "Nothing to hold here: go right ▶" : "Nothing to hold here: go round it"; };
+const HAND_TIPS = { hold: ["Close a hand on a hold", "then pull"], gap: ["Pull hard, let go", "catch the next"] };
 /** Your arms, your flow, and a word when it would help. */
 function hudArms(c, f, t) {
   if (el.arms.hidden) return;
@@ -1129,7 +1197,14 @@ function hudArms(c, f, t) {
   if (t < me.hintAt) return;
   me.hintAt = t + 0.25;
   const moving = Math.hypot(f.va, f.vy) > 0.3;
-  set(words, raceT < 0 ? (coarse && !SEE.on ? "Tap JUMP on GO for a flying start" : `Press ${keyed("Space")} on GO for a flying start`) : f.tired ? "Arms spent: let go and rest" : gap ? (coarse && !SEE.on ? "JUMP the smooth part" : `${keyed("Space")}: leap the smooth part`) : raceT < 14 && f.y < 2 && !moving ? (coarse ? "Push the stick up to climb" : "Hold W to climb") : f.grip < 0.25 && moving ? "Arms burning: rest a moment" : f.blocked > 0.4 ? goRound(f) : "");
+  if (inp.hands) {
+    // (these words are on your wrist, with your arms; the first times you need one of the two you climb by, it stands before you too)
+    const tip = raceT > 2.5 && raceT < 14 && f.y < 2 && !me.hands.held ? "hold" : gap ? "gap" : null;
+    if (tip && tip !== me.tip && (me.tips[tip] = (me.tips[tip] ?? 0) + 1) <= 2) pop(...HAND_TIPS[tip]);
+    me.tip = tip;
+    return void set(words, raceT < 0 ? (me.hands.held ? "Pull on GO for a flying start" : "Close a hand on a hold") : f.tired ? "Arms spent: hold on with both hands" : f.phase === "hang" ? "The rope's got you: take a hold" : gap ? "Smooth rock: pull hard, let go, catch" : raceT < 14 && f.y < 2 && !moving ? "Close a hand on a hold and pull" : f.grip < 0.25 ? "Arms burning: rest on both hands" : "");
+  }
+  set(words, raceT < 0 ? (coarse && !SEE.on ? "Tap JUMP on GO for a flying start" : `Press ${keyed("Space")} on GO for a flying start`) : f.tired ? "Arms spent: let go and rest" : gap ? (coarse && !SEE.on ? "JUMP the smooth part" : `${keyed("Space")}: leap the smooth part`) : raceT < 14 && f.y < 2 && !moving ? (coarse || SEE.on ? "Push the stick up to climb" : "Hold W to climb") : f.grip < 0.25 && moving ? "Arms burning: rest a moment" : f.blocked > 0.4 ? goRound(f) : "");
 }
 let countWas = null;
 function countdown(left, v) {

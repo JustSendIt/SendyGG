@@ -177,21 +177,54 @@ export function faceMaterial(wall, F, { low = false } = {}) {
 }
 
 // --- the holds ----------------------------------------------------------------------------------------------------------------
-/** The shapes a hold comes in: about a hand across, its back at z = 0, standing out along +z, its grip on top. */
-function holdForms(kind, tier) {
-  const d = tier >= 3 ? 4 : tier === 2 ? 3 : 2, out = [];
-  const from = (seed, f) => {
-    const g = new THREE.IcosahedronGeometry(1, d), P = g.attributes.position, v = new THREE.Vector3(), r = rngOf(seed), ph = [r() * 9, r() * 9, r() * 9];
+/** A ball of even triangles, each corner there once: { V: [x, y, z, …], I: [three corners a face, …] }. */
+const BALLS = new Map();
+function ball(d) {
+  let b = BALLS.get(d);
+  if (b) return b;
+  const P = new THREE.IcosahedronGeometry(1, d).attributes.position, at = new Map(), V = [], I = [];
+  for (let i = 0; i < P.count; i++) {
+    const p = [P.getX(i), P.getY(i), P.getZ(i)], k = p.map((c) => Math.round(c * 4096)).join();
+    if (!at.has(k)) at.set(k, V.length / 3), V.push(...p);
+    I.push(at.get(k));
+  }
+  BALLS.set(d, (b = { V, I }));
+  return b;
+}
+/** A form with its light: round from face to face, but an edge where two of them turn further than `sharp` (a cosine) from one another. */
+function shaded(P, I, sharp = -1) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(P, 3)), g.setIndex(I), g.computeVertexNormals();
+  if (sharp <= -1) return g;
+  const n = I.length / 3, F = new Float32Array(n * 3), S = new Float32Array(n), by = Array.from({ length: P.length / 3 }, () => []), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let f = 0; f < n; f++) {
+    a.fromArray(P, I[f * 3] * 3), b.fromArray(P, I[f * 3 + 1] * 3).sub(a), c.fromArray(P, I[f * 3 + 2] * 3).sub(a), b.cross(c), (S[f] = b.length()), b.normalize().toArray(F, f * 3);
+    for (let k = 0; k < 3; k++) by[I[f * 3 + k]].push(f);
+  }
+  const o = g.toNonIndexed(), N = o.attributes.normal;
+  for (let f = 0; f < n; f++) for (let k = 0; k < 3; k++) {
+    a.set(0, 0, 0), b.fromArray(F, f * 3);
+    for (const q of by[I[f * 3 + k]]) if (c.fromArray(F, q * 3).dot(b) >= sharp) a.addScaledVector(c, S[q]);
+    a.normalize(), N.setXYZ(f * 3 + k, a.x, a.y, a.z);
+  }
+  return o;
+}
+/** The shapes a hold comes in: about a hand across, its back at z = 0, standing out along +z, its grip on top. d: how fine. */
+function holdForms(kind, d) {
+  const out = [];
+  const from = (seed, f, sharp) => {
+    const { V, I } = ball(d), P = new Float32Array(V.length), v = new THREE.Vector3(), r = rngOf(seed), ph = [r() * 9, r() * 9, r() * 9];
     const n = (x, y, z) => Math.sin(x * 3.1 + ph[0]) * Math.cos(y * 2.7 + ph[1]) * 0.5 + Math.sin(z * 4.3 + x * 2.2 + ph[2]) * 0.3 + Math.sin(y * 7.1 + z * 5.3 + ph[0]) * 0.14;
-    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); f(v, n(v.x, v.y, v.z)); P.setXYZ(i, v.x, v.y, Math.max(-0.05, v.z)); }
-    g.deleteAttribute("uv");
-    // (its corners shared, so it's smooth where it's worn)
-    return g.computeVertexNormals(), g;
+    for (let i = 0; i < V.length; i += 3) v.fromArray(V, i), f(v, n(v.x, v.y, v.z)), (v.z = Math.max(-0.05, v.z)), v.toArray(P, i);
+    // (its back is in the wall: nobody sees that)
+    const F = [];
+    for (let i = 0; i < I.length; i += 3) if (Math.max(P[I[i] * 3 + 2], P[I[i + 1] * 3 + 2], P[I[i + 2] * 3 + 2]) > -0.05) F.push(I[i], I[i + 1], I[i + 2]);
+    return shaded(P, F, sharp);
   };
   const cut = (v, y, k) => { if (v.y > y) v.y = y + (v.y - y) * k; };
   if (kind === "tower") {
     // (cast ledges: a square lip with its edge worn round)
-    for (const [w, h, z] of [[0.24, 0.05, 0.15], [0.17, 0.06, 0.17], [0.3, 0.04, 0.12], [0.12, 0.09, 0.15]]) out.push(from(3, (v) => { const p = 7, l = (Math.abs(v.x) ** p + Math.abs(v.y) ** p + Math.abs(v.z) ** p) ** (1 / p); v.set((v.x / l) * w, (v.y / l) * h, (v.z / l) * z); }));
+    for (const [w, h, z] of [[0.24, 0.05, 0.15], [0.17, 0.06, 0.17], [0.3, 0.04, 0.12], [0.12, 0.09, 0.15]]) out.push(from(3, (v) => { const p = 7, l = (Math.abs(v.x) ** p + Math.abs(v.y) ** p + Math.abs(v.z) ** p) ** (1 / p); v.set((v.x / l) * w, (v.y / l) * h, (v.z / l) * z); }, 0.8));
     return out;
   }
   if (kind === "crystal") {
@@ -218,9 +251,36 @@ function holdForms(kind, tier) {
     const r = rngOf(seed * 7), cuts = [[0.05, 1, 0.12, top]]; // (its top first: what a hand takes)
     for (let i = 0; i < 11; i++) { const a = r() * 6.283, u = 0.15 + 0.85 * r(); cuts.push([Math.cos(a) * Math.sqrt(1 - u * u * 0.8), Math.sin(a) * Math.sqrt(1 - u * u * 0.8), u * 0.9, 0.56 + 0.34 * r()]); }
     for (const c of cuts) { const l = Math.hypot(c[0], c[1], c[2]); (c[0] /= l), (c[1] /= l), (c[2] /= l); }
-    out.push(from(seed, (v, n) => { let sum = 1; for (const c of cuts) { const k = (v.x * c[0] + v.y * c[1] + v.z * c[2]) / c[3]; if (k > 0) sum += k ** wear; } const d = sum ** (-1 / wear) * (1 + 0.05 * n); v.set(v.x * d * w * 1.25, v.y * d * h * 1.25, v.z * d * z * 1.25); }));
+    out.push(from(seed, (v, n) => { let sum = 1; for (const c of cuts) { const k = (v.x * c[0] + v.y * c[1] + v.z * c[2]) / c[3]; if (k > 0) sum += k ** wear; } const d = sum ** (-1 / wear) * (1 + 0.05 * n); v.set(v.x * d * w * 1.25, v.y * d * h * 1.25, v.z * d * z * 1.25); }, 0.86));
   }
   return out;
+}
+
+/** A set hold's own stuff: cast resin with its grain, the chalk hands leave on top and the bolt it's set with; ledges and crystals with a light of their own. */
+function holdMaterial(kind, gym) {
+  const m = new THREE.MeshStandardMaterial({ roughness: gym ? 0.5 : kind === "crystal" ? 0.12 : 0.9, envMapIntensity: 0.9, name: "Holds", ...(kind === "tower" ? { metalness: 0.2 } : {}), ...(kind === "crystal" ? { flatShading: true } : {}) });
+  if (kind === "crystal" || kind === "tower") {
+    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * ${kind === "crystal" ? "0.2" : "0.9 * smoothstep(0.25, 0.6, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)))"};`); };
+  } else if (kind === "panel") {
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vAt, vUpN;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvAt = position, vUpN = normal;\n#ifdef USE_INSTANCING\nvAt += instanceMatrix[3].xyz * vec3(0.7, 0.31, 0.0);\n#endif");
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <common>", `#include <common>\nvarying vec3 vAt, vUpN; float hRgh, hMtl, hBump;\n${NOISE}`)
+        .replace("#include <color_fragment>", `#include <color_fragment>
+        {
+          float px = max(length(dFdx(vAt)), length(dFdy(vAt))), near = smoothstep(0.006, 0.0012, px); vec3 n = normalize(vUpN);
+          float g = n31(vAt * 210.0), b = n31(vAt * 46.0 + 5.0), w = n31(vAt * 13.0 + 2.0);
+          diffuseColor.rgb *= 0.9 + 0.12 * w + 0.1 * (g - 0.3) * near;
+          // (white where every hand before yours has been: on top, worn into the grain)
+          float ch = smoothstep(0.05, 0.75, n.y + 0.25 * n.z) * smoothstep(0.34, 0.72, w * 0.55 + b * 0.35 + g * 0.2 * near); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.9), ch * 0.6);
+          hRgh = mix(0.58 + 0.2 * g * near, 0.95, ch), hMtl = 0.0, hBump = (0.0011 * g + 0.0014 * b) * near;
+        }`)
+        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = hRgh;").replace("#include <metalnessmap_fragment>", "float metalnessFactor = hMtl;")
+        .replace("#include <normal_fragment_maps>", "normal = bumped(normal, -vViewPosition, hBump);");
+    };
+  }
+  m.customProgramCacheKey = () => `climbHold3${kind}`;
+  return m;
 }
 
 export function buildFace({ wall, L, tier = 3, low = tier <= 1 }) {
@@ -259,40 +319,52 @@ export function buildFace({ wall, L, tier = 3, low = tier <= 1 }) {
   }
 
   // --- the holds, a story at a time ------------------------------------------------------------------------------------------------
-  const forms = holdForms(F.kind, tier), stories = [], SH = 12, col = new THREE.Color(), white = new THREE.Color("#f4f6f2"), N3 = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Pm = new THREE.Vector3(), B = new THREE.Matrix4(), S = new THREE.Vector3(), Q4 = new THREE.Quaternion(), Z4 = new THREE.Quaternion(), UZ = new THREE.Vector3(0, 0, 1);
-  const hm = new THREE.MeshStandardMaterial({ roughness: L.gym ? 0.5 : F.kind === "ice" ? 0.35 : F.kind === "crystal" ? 0.12 : 0.9, envMapIntensity: 0.9, name: "Holds", ...(F.kind === "tower" ? { metalness: 0.2 } : {}), ...(F.kind === "crystal" ? { flatShading: true } : {}) });
-  if (F.kind === "crystal" || F.kind === "tower") {
-    // (they carry their own light: a crystal's inside, a way's color on a tower)
-    hm.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * ${F.kind === "crystal" ? "0.2" : "0.9 * smoothstep(0.25, 0.6, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)))"};`); };
-    hm.customProgramCacheKey = () => `climbHold2${F.kind}`;
-  }
+  const forms = holdForms(F.kind, tier >= 3 ? 4 : tier === 2 ? 3 : 2), stories = [], SH = 12, NEAR = 2.3, own = !L.gym && F.kind !== "crystal";
+  const N3 = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Pm = new THREE.Vector3(), B = new THREE.Matrix4(), S = new THREE.Vector3(), Q4 = new THREE.Quaternion(), Z4 = new THREE.Quaternion(), UZ = new THREE.Vector3(0, 0, 1), col = new THREE.Color(), white = new THREE.Color("#f4f6f2"), tone = [0, 0];
+  const hm = holdMaterial(F.kind, L.gym);
   /** The face's way out at (a, y). */
   const normalAt = (a, y, v = new THREE.Vector3()) => { const e = 0.22; return v.set(-(wall.out(a + e, y) - wall.out(a - e, y)) / (2 * e), -(wall.out(a, y + e) - wall.out(a, y - e)) / (2 * e), 1).normalize(); };
+  /** A hold as it stands: its place into B (big: a touch over its size), its color into col, or its chalk and its own shade into tone. Answers which form it is. */
+  const seat = (h, big = 1) => {
+    const f = Math.min(forms.length - 1, Math.floor(hash2(Math.round(h.a * 91), Math.round(h.y * 91)) * forms.length)), near = wall.lineAt(h.a, h.y), on = near.d < 0.85;
+    const k = big * ((F.kind === "tower" ? 0.9 : L.gym ? 0.8 : 0.66) + 0.55 * h.q * (on ? 1.15 : 0.85) + (own ? 0.7 : 0.25) * (h.s - 0.45) * (on ? 0.5 : 1));
+    normalAt(h.a, h.y, N3), X.set(1, 0, 0).addScaledVector(N3, -N3.x).normalize(), Y.crossVectors(N3, X), B.makeBasis(X, Y, N3), Q4.setFromRotationMatrix(B).multiply(Z4.setFromAxisAngle(UZ, (h.r - 0.5) * (F.kind === "tower" ? 0 : f === 3 ? 1.4 : L.gym ? 1.1 : 0.5)));
+    B.compose(Pm.set(h.a, h.y, wall.out(h.a, h.y) - 0.015), Q4, S.set(k, k, k));
+    if (own) (tone[0] = on ? 1 - 0.6 * near.d : 0), (tone[1] = 0.86 + 0.3 * h.r);
+    else if (L.gym) col.set(on ? LINE_COLORS[near.line % LINE_COLORS.length] : F.kind === "tower" ? L.holds[Math.floor(h.r * 3)] : h.s < 0.5 ? "#e8ebe4" : "#aeb6ab");
+    else col.set(L.holds[Math.floor(h.r * L.holds.length)]).multiplyScalar(0.86 + 0.24 * h.s).lerp(white, on ? 0.3 * (1 - near.d / 1.1) : 0);
+    return f;
+  };
+  /** Room for n holds of one form, and hold i of them as seat() has it now. */
+  const row = (form, n) => {
+    const im = new THREE.InstancedMesh(own ? form.clone() : form, own ? material : hm, n);
+    if (own) im.geometry.setAttribute("aHold", new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2));
+    (im.receiveShadow = true), (im.matrixAutoUpdate = false), (im.name = "holds"), group.add(im);
+    return im;
+  };
+  const stand = (im, i) => (im.setMatrixAt(i, B), own ? im.geometry.attributes.aHold.setXY(i, tone[0], tone[1]) : im.setColorAt(i, col));
+  /** These holds, a mesh a form. */
+  const plant = (list) => {
+    const by = forms.map(() => []);
+    for (const h of list) by[seat(h)].push(h);
+    return by.flatMap((L2, f) => {
+      if (!L2.length) return [];
+      const im = row(forms[f], L2.length);
+      L2.forEach((h, i) => (seat(h), stand(im, i)));
+      (im.castShadow = tier >= 3), im.computeBoundingSphere();
+      return [im];
+    });
+  };
   for (let y = 0; y < wall.H; y += SH) {
-    const by = forms.map(() => []), story = { y: y + SH / 2, meshes: [] };
+    const set = [], left = [];
     for (const h of wall.holds(y, Math.min(wall.H, y + SH))) {
       // (every one along a way up; elsewhere they come in clusters, as stone breaks and as setters set)
       const near = wall.lineAt(h.a, h.y), x = Math.round(h.a * 91), z = Math.round(h.y * 91);
-      if (near.d > 0.85 && F.kind !== "tower" && hash2(x, z + 5) > (L.gym ? 0.24 : 0.06) + 0.6 * smooth(0.42, 0.72, wall.fbm(h.a * 0.33 + 40, h.y * 0.33))) continue;
-      by[Math.min(forms.length - 1, Math.floor(hash2(x, z) * forms.length))].push(h);
+      (near.d > 0.85 && F.kind !== "tower" && hash2(x, z + 5) > (L.gym ? 0.24 : 0.06) + 0.6 * smooth(0.42, 0.72, wall.fbm(h.a * 0.33 + 40, h.y * 0.33)) ? left : set).push(h);
     }
-    by.forEach((list, f) => {
-      if (!list.length) return;
-      const own = !L.gym && !(F.kind === "crystal"), geo = own ? forms[f].clone() : forms[f], tone = own ? new Float32Array(list.length * 2) : null, im = new THREE.InstancedMesh(geo, own ? material : hm, list.length);
-      list.forEach((h, i) => {
-        normalAt(h.a, h.y, N3), X.set(1, 0, 0).addScaledVector(N3, -N3.x).normalize(), Y.crossVectors(N3, X), B.makeBasis(X, Y, N3), Q4.setFromRotationMatrix(B).multiply(Z4.setFromAxisAngle(UZ, (h.r - 0.5) * (F.kind === "tower" ? 0 : f === 3 ? 1.4 : L.gym ? 1.1 : 0.5)));
-        const near = wall.lineAt(h.a, h.y), on = near.d < 0.85, k = (F.kind === "tower" ? 0.9 : L.gym ? 0.8 : 0.66) + 0.55 * h.q * (on ? 1.15 : 0.85) + (own ? 0.7 : 0.25) * (h.s - 0.45) * (on ? 0.5 : 1);
-        im.setMatrixAt(i, B.compose(Pm.set(h.a, h.y, wall.out(h.a, h.y) - 0.015), Q4, S.set(k, k, k)));
-        if (L.gym) col.set(on ? LINE_COLORS[near.line % LINE_COLORS.length] : F.kind === "tower" ? L.holds[Math.floor(h.r * 3)] : h.s < 0.5 ? "#e8ebe4" : "#aeb6ab"); else col.set(L.holds[Math.floor(h.r * L.holds.length)]).multiplyScalar(0.86 + 0.24 * h.s).lerp(white, on ? 0.3 * (1 - near.d / 1.1) : 0);
-        if (own) (tone[i * 2] = on ? 1 - 0.6 * near.d : 0), (tone[i * 2 + 1] = 0.86 + 0.3 * h.r); else im.setColorAt(i, col);
-      });
-      if (own) geo.setAttribute("aHold", new THREE.InstancedBufferAttribute(tone, 2));
-      (im.castShadow = tier >= 3), (im.receiveShadow = true), (im.matrixAutoUpdate = false), (im.name = "holds"), im.computeBoundingSphere();
-      story.meshes.push(im), group.add(im);
-    });
-    stories.push(story);
+    stories.push({ y: y + SH / 2, meshes: plant(set), left, more: null });
   }
-  let was = -99;
+  let was = -99, fine = null, about = null;
   return {
     group, skin, normalAt, material,
     update(t, y) {
@@ -301,10 +373,57 @@ export function buildFace({ wall, L, tier = 3, low = tier <= 1 }) {
       was = y;
       for (const s of stories) { const on = Math.abs(s.y - y) < (tier >= 3 ? 62 : tier === 2 ? 42 : 28); for (const m of s.meshes) m.visible = on; }
     },
+    /**
+     * Climbed by hand, in VR (eye: where you look from; null: not now). Whatever a hand can take is there to be seen, also
+     * the ones left out for the look of it, and what's at arm's length has all its corners.
+     */
+    close(eye) {
+      if (!eye) {
+        if (about) (about = null), [...fine, ...stories.flatMap((s) => s.more ?? [])].forEach((m) => (m.visible = false));
+        return;
+      }
+      if (about && Math.hypot(eye.x - about.x, eye.y - about.y) < 0.35) return;
+      about = { x: eye.x, y: eye.y };
+      for (const s of stories) {
+        const on = Math.abs(s.y - eye.y) < SH / 2 + 7;
+        if (on) s.more ??= plant(s.left);
+        for (const m of s.more ?? []) m.visible = on;
+      }
+      const MOST = 40;
+      // (a crystal has no more corners than it has)
+      fine ??= (F.kind === "crystal" ? [] : holdForms(F.kind, 9)).map((g) => Object.assign(row(g, MOST), { fine: g }));
+      for (const m of fine) m.count = 0;
+      for (const h of wall.holds(eye.y - NEAR, eye.y + NEAR)) {
+        if (Math.abs(h.a - eye.x) > NEAR) continue;
+        const m = fine[seat(h, 1.012)];
+        if (m?.count < MOST) stand(m, m.count++);
+      }
+      for (const m of fine) {
+        m.visible = m.count > 0;
+        if (!m.visible) continue;
+        m.instanceMatrix.needsUpdate = true, m.computeBoundingSphere();
+        if (own) m.geometry.attributes.aHold.needsUpdate = true; else m.instanceColor.needsUpdate = true;
+      }
+    },
+    /** Where on a hold a hand at p lands: the nearest of its outside into at, the way out of it there into out. */
+    touch(h, p, at, out) {
+      const g = forms[seat(h)], P = g.attributes.position, I = g.index, n = I?.count ?? P.count;
+      TB.copy(B), HP.copy(p).applyMatrix4(IB.copy(TB).invert()), (HP.z = Math.max(HP.z, 0.05));
+      let best = Infinity;
+      for (let i = 0; i < n; i += 3) {
+        const [j, k, l] = I ? [I.getX(i), I.getX(i + 1), I.getX(i + 2)] : [i, i + 1, i + 2];
+        TRI.setFromAttributeAndIndices(P, j, k, l), TRI.closestPointToPoint(HP, NP);
+        const d = NP.distanceToSquared(HP);
+        if (d < best) (best = d), at.copy(NP), TRI.getNormal(out);
+      }
+      return at.applyMatrix4(TB), out.transformDirection(TB), at;
+    },
     dispose() {
       group.removeFromParent(), group.traverse((o) => (o.geometry?.dispose(), o.isInstancedMesh && o.dispose()));
+      for (const m of fine ?? []) m.fine.dispose();
       material.dispose(), hm.dispose(), map.dispose();
     },
   };
 }
+const TB = new THREE.Matrix4(), IB = new THREE.Matrix4(), HP = new THREE.Vector3(), NP = new THREE.Vector3(), TRI = new THREE.Triangle();
 export const inside = (a, half, m = 0.4) => pin(a, -half + m, half - m);

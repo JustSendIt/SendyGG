@@ -1127,7 +1127,7 @@ test("vr: a layout as you have it: a left main hand, arms off, bare hands", () =
   assert.ok(sayRows(layoutOf("climb", { arms: "off" })).some(([k, v]) => k === "Left stick" && v === "Climb"));
   // a sport your own arms play says so from your own eyes; from behind, or with your arms off, it's its buttons
   const byHand = Object.keys(LAYOUTS).filter((name) => LAYOUTS[name].byHand);
-  assert.deepEqual(byHand.sort(), ["bowl", "court", "gridiron", "ice", "net", "pitch", "plate", "racket", "swing"]);
+  assert.deepEqual(byHand.sort(), ["bowl", "court", "gridiron", "ice", "net", "pitch", "plate", "racket", "swing", "wall"]);
   for (const name of byHand) {
     const own = Object.fromEntries(sayRows(layoutOf(name, { arms: "on", view: "eyes" })));
     assert.ok(own["Your arms"] && !own["Right trigger"], name);
@@ -1225,7 +1225,9 @@ test("a place you leave is let go of, and what was painted once is painted again
 
 test("vr: a gun held with both hands never opens anything, and the B that closes a menu is no B in the game", () => {
   const V = read("js/vr/session.js");
-  assert.match(V, /near \|\| \(\(!aiming \|\| main\.hand\) && along/), assert.match(V, /const at = wrist\(dt, main, off, aiming\);/);
+  assert.match(V, /\(near && !climbs\) \|\| \(\(!\(aiming \|\| climbs\) \|\| main\.hand\) && along/), assert.match(V, /const at = wrist\(dt, main, off, aiming\);/);
+  // (nor does a hand that climbs past the other one, on its hold: only one that stays there)
+  assert.match(V, /const hung = Boolean\(off\.fix\?\.on\), climbs = hung \|\| Boolean\(main\.fix\?\.on\);/), assert.match(V, /s\.touched > \(hung \? 4 \* STAY : STAY\)/);
   const took = V.indexOf('if (S.bMenu && name !== "menu") main.b = false;');
   assert.ok(took > 0 && took < V.indexOf("padOf(S.pad, L, main, off, add, t);"), "before the game's pad is filled");
 });

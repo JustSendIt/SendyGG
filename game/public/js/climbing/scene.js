@@ -116,10 +116,16 @@ export function buildWall({ E, light, wall, reduced = false }) {
 
   // --- the ropes: taut from a climber to the top, over whatever the wall swells out between ------------------------------------------------------------
   const ropes = [], hull = [];
-  function rope(k, at, color, on = true) {
+  // (your own, from your own eyes: a real one, as thick as a finger and laid in its two colors, for as far as you'd see that)
+  const LAID = 5, cord = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.0056, 0.0056, 1, 10, 1, true)), keep(new THREE.MeshStandardMaterial({ roughness: 0.85, name: "Rope" }))), UY = new THREE.Vector3(0, 1, 0), laid = new THREE.Vector3();
+  cord.material.map = keep(canvasTex(32, 32, (g) => { (g.fillStyle = "#ffffff"), g.fillRect(0, 0, 32, 32), (g.strokeStyle = "#26352a"), (g.lineWidth = 5); for (const x of [-32, 0, 32]) for (const s of [1, -1]) g.beginPath(), g.moveTo(x + (s < 0 ? 32 : 0), 0), g.lineTo(x + (s < 0 ? 0 : 32), 32), g.stroke(); }));
+  (cord.visible = false), (cord.name = "your rope"), group.add(cord);
+  /** eyes: it's yours, and you see it from where you hang. */
+  function rope(k, at, color, on = true, eyes = false) {
     let r = ropes[k];
     if (!r) { r = ropes[k] = createRibbon(26, { color, px: 2.6, opacity: 0.95 }); group.add(r.mesh), kept.push(r); }
     r.mesh.visible = on;
+    if (eyes || r.cord) cord.visible = r.cord = on && eyes;
     if (!on) return;
     r.color.set(color);
     // (its line is the hull of the rock between: a rope under load touches only what sticks out)
@@ -130,6 +136,12 @@ export function buildWall({ E, light, wall, reduced = false }) {
       const u = i / n, y = y0 + (y1 - y0) * u, a = at.x + (pin(at.x, -half + 1.2, half - 1.2) - at.x) * u, z = i === 0 ? at.z : i === n ? zTop + 0.6 : wall.out(a, y) + 0.05;
       while (hull.length > 1) { const p = hull[hull.length - 2], q = hull[hull.length - 1]; if ((q[2] - p[2]) * (y - p[1]) <= (z - p[2]) * (q[1] - p[1])) hull.pop(); else break; }
       hull.push([a, y, z]);
+    }
+    if (r.cord) {
+      const [p, q] = hull, u = Math.min(1, LAID / Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2])), m = p.map((c, i) => c + (q[i] - c) * u);
+      laid.set(m[0] - p[0], m[1] - p[1], m[2] - p[2]);
+      cord.position.set((p[0] + m[0]) / 2, (p[1] + m[1]) / 2, (p[2] + m[2]) / 2), (cord.scale.y = laid.length()), cord.material.color.set(color), cord.material.map.repeat.set(1, cord.scale.y / 0.036), cord.quaternion.setFromUnitVectors(UY, laid.normalize());
+      hull[0] = m;
     }
     r.set(hull);
   }
@@ -161,6 +173,26 @@ export function buildWall({ E, light, wall, reduced = false }) {
     (landM.opacity = 0.9 * landK.k), land.children[0].scale.setScalar(1 + 0.13 * Math.sin(t * 6)), land.children[1].scale.setScalar(1 - 0.2 * Math.sin(t * 6));
   }
 
+  // --- your own hands, in VR: a ring round the hold each could take; round the one it has, as much of a ring as your arms have left -------
+  const SEG = 60, mitts = [0, 1].map(() => {
+    const geo = keep(new THREE.RingGeometry(0.086, 0.1, SEG, 1, Math.PI / 2)), m = keep(new THREE.MeshBasicMaterial({ color: "#c6f000", transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })), o = new THREE.Mesh(geo, m);
+    (o.visible = false), (o.renderOrder = 8), (o.frustumCulled = false), (o.name = "hand ring"), group.add(o);
+    return { o, m, geo, k: 0 };
+  });
+  /** Hand i's: at, the place on the rock it has or could take, or null; left: it has it, and this much is left in your arms, 0 … 1 (null: it could take it, from d m away); eye: where you look from. */
+  function hand(i, at, left, d, eye, dt, t) {
+    const { o, m, geo } = mitts[i], held = left != null, r = mitts[i];
+    r.k += ((!at ? 0 : held ? (left < 0.5 ? 0.95 : 0.6) : 0.4 + 0.5 * pin(1 - d / 0.3, 0, 1)) - r.k) * Math.min(1, dt * 14);
+    o.visible = r.k > 0.03;
+    if (at) {
+      o.position.copy(at);
+      geo.setDrawRange(0, 6 * Math.max(1, Math.round(SEG * (held ? pin(left, 0, 1) : 1))));
+      m.color.set(!held || left >= 0.5 ? "#c6f000" : left >= 0.25 ? "#ffb300" : "#ff4a3a"), o.scale.setScalar(held ? 1 : 0.8);
+    }
+    if (o.visible) o.lookAt(eye);
+    m.opacity = r.k * (held && left < 0.25 ? 0.7 + 0.3 * Math.sin(t * 13) : 1);
+  }
+
   let rung = 9, spin = 0;
   const v3 = new THREE.Vector3();
   return {
@@ -169,7 +201,7 @@ export function buildWall({ E, light, wall, reduced = false }) {
     /** The bell, by whoever's up. */
     ring() { rung = 0, place.cheer(1); },
     cheer: (k) => place.cheer(k),
-    rope, way: showWay, landing,
+    rope, way: showWay, landing, hand,
     /** Chalk (or snow, or dust) off a hand taking a hold. */
     grab(a, y, k = 1, color = null) {
       const n = face.normalAt(a, y, v3), z = wall.out(a, y);

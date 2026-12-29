@@ -144,6 +144,18 @@ function rockAt(wall, a, y) {
   return Math.min(wall.grab(a, y + FLOW.hands * 0.8), Math.max(0.35, wall.grab(a, y)) * (wall.grab(a, y) > 0 || wall.grab(a, y + FLOW.hands) > 0 ? 1 : 0));
 }
 
+/** The nearest place a body could hang from the rock, from (a, y): { a, y }, or null: none in reach. */
+export function nearRock(wall, a, y) {
+  const k = wall.k(a, y);
+  let best = null, bd = Infinity;
+  for (let dy = -3; dy <= 3; dy += 0.25)
+    for (let da = -5; da <= 5; da += 0.25) {
+      const d = Math.hypot(da, dy * 1.3);
+      if (d < bd && rockAt(wall, a + da / k, y + dy) && y + dy - FLOW.feet >= wall.floor(a + da / k, y + dy)) (bd = d), (best = { a: a + da / k, y: y + dy });
+    }
+  return best;
+}
+
 /** Where a leap from here the way (dx, dy) lands: the furthest good rock within reach, along it or a little aside. */
 export function leapTo(c, dx, dy, wall) {
   const m = Math.hypot(dx, dy) || 1, ux = dx / m, uy = dy / m, k = wall.k(c.a, c.y);
@@ -308,16 +320,9 @@ function one(c, dt, input, wall, ev) {
     // on the rope a moment, then a swing in to the nearest rock
     stepGait(c.gait, dt, c.a, c.y, 0, 0, wall, { free: true });
     if (c.t < FLOW.fall.hang) return;
-    const k = wall.k(c.a, c.y);
-    let best = null, bd = Infinity;
-    for (let dy = -3; dy <= 3; dy += 0.25)
-      for (let da = -5; da <= 5; da += 0.25) {
-        const d = Math.hypot(da, dy * 1.3);
-        if (d < bd && rockAt(wall, c.a + da / k, c.y + dy) && c.y + dy - FLOW.feet >= wall.floor(c.a + da / k, c.y + dy)) (bd = d), (best = [da / k, dy]);
-      }
+    const best = nearRock(wall, c.a, c.y);
     if (!best) return to("off"), void ev.push("floor"); // (nothing in reach: lowered to the ground)
-    c.a += best[0];
-    c.y += best[1];
+    (c.a = best.a), (c.y = best.y);
     c.top = c.y;
     c.gait = createGait(wall, c);
     to("on");
@@ -336,7 +341,8 @@ const placed = (wall, c, l) => {
   const p = placeOf(wall, c.a, c.y, l, 0, 0);
   return { a: p.a, y: p.y, fa: p.a, fy: p.y, k: 1 };
 };
-function mantle(c, lip, ev) {
+/** Over a ledge's edge, by itself from here. */
+export function mantle(c, lip, ev) {
   c.phase = "mantle";
   c.t = 0;
   c.va = c.vy = 0;

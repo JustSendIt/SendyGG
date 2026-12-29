@@ -10,11 +10,11 @@
 //
 //   const c = createClimber(wall, hazards, { slot });   for (const e of c.step(dt, T, { x, y, leap })) …
 //   c.f (climbflow's state), c.done (s) | null
-import { FLOW, createFlow, knock, regrab, stepFlow } from "../engine/climbflow.js";
+import { FLOW, createFlow, knock, mantle, regrab, stepFlow } from "../engine/climbflow.js";
 import { lehmer as rngOf, pin } from "../helpers.js";
 import { RULES, startAt } from "./walls.js";
 
-export const START = { early: 0.35, late: 0.22, flow: 0.55 }; // s either side of the horn that count; the flow it gives you
+export const START = { early: 0.35, late: 0.22, flow: 0.55, pull: 0.9 }; // s either side of the horn that count; the flow it gives you; m/s a pull by hand is one
 export const CHALK = { r: 0.95, grip: 0.55, flow: 0.12 }; // m you take it from; what it gives back
 const FOOT = FLOW.feet + 0.06; // the hips' height with your feet on the mats
 const WARN = 1.15; // s before something comes that you're told
@@ -86,34 +86,47 @@ const CALM = { k: 0, warn: 0, left: 9 };
 export function createClimber(wall, hazards, { slot = 0, a = startAt(slot) } = {}) {
   const f = createFlow(wall, { a, y: FOOT });
   const c = { f, wall, slot, T: -9, done: null, got: new Set(), hits: 0, start: null, chalked: 0, best: 0, groundT: 0, wind: 0, ago: 9, immune: 0 };
-  /** One step to race time T. input: { x, y, leap }. → climbflow's events, and: "start" (a flying one), "go", "chalk", "hit", "bell". */
+  /**
+   * One step to race time T. input: { x, y, leap, hands (engine/handholds.js: your own, in VR; while they have you the rest
+   * is done, and the stick or a leap takes you out of them) }. → climbflow's events, and: "start" (a flying one), "go", "chalk", "hit", "bell".
+   */
   c.step = (dt, T, input) => {
     const ev = [], was = c.T;
     c.T = T;
     if (c.done != null) return ev;
+    if (input.hands) ev.push(...input.hands.take());
     if (T < 0) {
       // on the mats, hands on: a press now is remembered (the horn may be a moment off)
-      if (input.leap) c.start = T;
+      if (input.leap || input.hands?.pull > START.pull) c.start = T;
       f.gait.beat += dt * 0.2;
       return ev;
     }
-    let { x = 0, y = 0, leap = false } = input;
+    let { x = 0, y = 0, leap = false, hands = null } = input;
+    if (hands?.own && (leap || Math.hypot(x, y) > 0.5)) hands.give(f, wall);
+    if (!hands?.own) hands = null;
     if (was < 0) {
       ev.push("go");
       if (c.start != null && c.start > -START.early) (leap = true), (y = 1), (x = 0), fly(ev);
-    } else if (leap && c.start == null && T < START.late && f.y < FOOT + 0.6) fly(ev);
+    } else if ((leap || hands?.pull > START.pull) && c.start == null && T < START.late && f.y < FOOT + 0.6) fly(ev);
     c.immune = Math.max(0, c.immune - dt);
     // the wind: it leans on you as you climb, wears your arms out, and takes a leap with it. Hold still and it goes by.
     const W = hazards.wind(T).k, moving = f.phase === "on" && Math.hypot(x, y) > 0.15;
     c.wind = W;
-    if (W && moving) (f.grip = Math.max(0, f.grip - 0.3 * Math.abs(W) * dt)), (x = pin(x + 0.5 * W, -1, 1));
-    if (W && leap && f.phase === "on") x = pin(x + 0.7 * W, -1, 1);
-    for (const e of stepFlow(f, dt, { x, y, leap }, wall)) ev.push(e);
-    if (W && f.phase === "leap" && f.leap && !f.leap.short && !f.leap.blown) (f.leap.blown = true), (f.grip = Math.max(0, f.grip - 0.1 * Math.abs(W)));
+    if (hands) {
+      // (by hand it's one hand alone that it tears at)
+      if (W && hands.held === 1) f.grip = Math.max(0, f.grip - 0.3 * Math.abs(W) * dt);
+      const lip = f.phase === "on" || f.phase === "leap" ? wall.lip(f.a, f.y + FLOW.hands - 0.5, f.y + FLOW.hands + 0.02) : null;
+      if (lip) hands.done(), mantle(f, lip, ev);
+    } else {
+      if (W && moving) (f.grip = Math.max(0, f.grip - 0.3 * Math.abs(W) * dt)), (x = pin(x + 0.5 * W, -1, 1));
+      if (W && leap && f.phase === "on") x = pin(x + 0.7 * W, -1, 1);
+      for (const e of stepFlow(f, dt, { x, y, leap }, wall)) ev.push(e);
+      if (W && f.phase === "leap" && f.leap && !f.leap.short && !f.leap.blown) (f.leap.blown = true), (f.grip = Math.max(0, f.grip - 0.1 * Math.abs(W)));
+    }
     // something coming down, or out
     if (!c.immune && (f.phase === "on" || f.phase === "leap")) {
       const h = hazards.hits(f.a, f.y, T, dt);
-      if (h && knock(f, h.va, h.vy)) (c.hits++), (c.immune = 1.6), (c.hitBy = h.what), ev.push("hit");
+      if (h && knock(f, h.va, h.vy)) hands?.drop(h.va, h.vy), (c.hits++), (c.immune = 1.6), (c.hitBy = h.what), ev.push("hit");
     }
     for (const b of wall.chalk) if (!c.got.has(b.id) && Math.abs(b.y - f.y) < CHALK.r && Math.hypot(b.a - f.a, b.y - f.y - 0.2) < CHALK.r) c.got.add(b.id), c.chalked++, (f.grip = Math.min(1, f.grip + CHALK.grip)), (f.tired = false), (f.flow = Math.min(1, f.flow + CHALK.flow)), ev.push("chalk");
     if (f.phase === "off") {
