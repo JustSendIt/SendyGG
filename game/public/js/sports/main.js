@@ -635,7 +635,7 @@ function drawCalls() {
     const groups = new Map();
     for (const o of k.options) {
       const num = ++n, on = o.id === k.pick;
-      const b = h(`button.sp-opt${on ? ".on" : ""}`, { type: "button", "data-tip": o.tip ? `Call this play: ${o.name}` : `Choose ${o.name}`, "aria-pressed": String(on), title: o.tip ?? "", ...(mine ? {} : { disabled: "" }), onclick: () => send({ op: "call", kind: k.kind, id: o.id }) }, S.input === "keys" && !SEE.words && num <= 9 ? h("kbd", {}, num) : "", o.name);
+      const b = h(`button.sp-opt${on ? ".on" : ""}`, { type: "button", "data-tip": o.tip ? `Call this play: ${o.name}` : `Choose ${o.name}`, "aria-pressed": String(on), title: o.tip ?? "", ...(mine ? {} : { disabled: "" }), onclick: () => choose(c, k.kind, o.id) }, S.input === "keys" && !SEE.words && num <= 9 ? h("kbd", {}, num) : "", o.name);
       if (!groups.has(o.group ?? "")) groups.set(o.group ?? "", []);
       groups.get(o.group ?? "").push(b);
     }
@@ -656,6 +656,11 @@ function drawCalls() {
     go,
   );
   el.calls.hidden = false;
+}
+/** A pick by hand. On touch, in the middle of play, it also puts the card away: the stick is under it. */
+function choose(c, kind, id) {
+  send({ op: "call", kind, id });
+  if (S.input === "touch" && !c.open) (S.callsOpen = false), (S.callsShut = true), drawCalls();
 }
 /** A pick by number (keys 1–9) or by D-pad: the n-th option across the card, or the next one in a kind. */
 function pickCall(n) {

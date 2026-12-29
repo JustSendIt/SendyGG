@@ -9,7 +9,7 @@
 import { NET } from "../../chain.js";
 import { errorBox } from "../../engine/oops.js";
 import { fmtN } from "../../engine/fmt.js";
-import { btn, h, setDisabled, toast } from "../../ui.js";
+import { btn, clear, h, setDisabled, toast } from "../../ui.js";
 import { isGuest, signUp } from "../../engine/guest.js";
 import { RH } from "../../sendrh/rh.js";
 import { ownerDesksHere } from "../../engine/meta.js";
@@ -318,7 +318,7 @@ async function buildForm(box, info, usdPerEth, done) {
 function drawWallet(box, info, usdPerEth) {
   const head = h("h3.meta-sub", "🪂 My AirDrop wallet");
   if (isGuest() || !info.me) {
-    box.replaceChildren(head, h("p", isGuest() ? "👀 Guests see the drops but can't catch them: sign up free (no wallet) and your catches land in your AirDrop wallet." : "🆔 Catches go to a Send ID's AirDrop wallet: get your Send ID at the ID Office."), isGuest() ? btn("🆔 Sign up free", "Make your free account and Send ID: one screen, no wallet needed", signUp, { kind: "primary" }) : null);
+    clear(box, head, h("p", isGuest() ? "👀 Guests see the drops but can't catch them: sign up free (no wallet) and your catches land in your AirDrop wallet." : "🆔 Catches go to a Send ID's AirDrop wallet: get your Send ID at the ID Office."), isGuest() ? btn("🆔 Sign up free", "Make your free account and Send ID: one screen, no wallet needed", signUp, { kind: "primary" }) : null);
     return;
   }
   const w = info.me.wallet;

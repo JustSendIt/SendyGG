@@ -43,7 +43,7 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
       <div class="ry-amodes" role="group" aria-label="Arena mode">${ARENA_MODE_IDS.map((id) => `<button data-a="${id}" aria-pressed="false" data-tip="${esc(ARENA_MODES[id].name)}">${esc(ARENA_MODES[id].short)}</button>`).join("")}</div>
       <p class="ry-ablurb"></p>
       <div class="ry-aopts"><label class="ry-amap"><span>Map</span><select aria-label="Map"><option value="any">Any map</option>${ARENA_IDS.map((id) => `<option value="${id}">${esc(ARENAS[id].name)}</option>`).join("")}</select></label>
-      <label class="ry-afill" data-tip="Off: just your party, two or more of you"><input type="checkbox" checked> Fill with computer players</label></div>
+      <label class="ry-afill" data-tip="Off: just your party, two or more of you"><input type="checkbox" checked> Fill with NPCs</label></div>
     </div>
     <div class="ry-party"><button class="ry-mk" type="button" data-tip="Get a code your friends can join">Make a party</button><form class="ry-join"><input name="code" maxlength="8" placeholder="Code" aria-label="Party code" autocomplete="off"><button type="submit" data-tip="Join a friend's party">Join</button></form></div>
     <p class="ry-pcode" hidden></p>

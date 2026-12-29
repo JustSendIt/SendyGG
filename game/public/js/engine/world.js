@@ -13,7 +13,7 @@
 import { C, onTx } from "../chain.js";
 import { CAST, G } from "../game.js";
 import { SFX } from "../sfx.js";
-import { h } from "../ui.js";
+import { clear, h } from "../ui.js";
 import { LOCATIONS, REGIONS, moduleOf, stateOf } from "./locations.js";
 import { Loop, reducedMotion } from "./loop.js";
 import { badgeOf, moduleMastery } from "./meta.js";
@@ -168,7 +168,8 @@ export async function mountWorld(root, { onOpen }) {
     const st = stateOf(id);
     const m = moduleOf(id) ? moduleMastery(id) : null;
     const badge = badgeOf(id);
-    tip.replaceChildren(
+    clear(
+      tip,
       h("b.display", L.name),
       h("span.world-tip-region", REGIONS[L.region]?.name ?? ""),
       h("p", L.blurb),

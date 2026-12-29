@@ -157,10 +157,34 @@ li.ready .co-tick { color: var(--co-lime); }
 /* a phone: the panel a sheet along the bottom, over the touch kit only while it's open */
 /* a phone: the open panel is a sheet across the bottom, over the touch buttons and the health bar, which showed through it
    as ghosts; they step out until it's folded (▾) and come back with it */
-@media (max-width: 700px) { .meta-layer:has(> .co-panel:not(.folded)) > :is(.meta-tbtn, .meta-stick, .cb-vitals, .meta-hint) { visibility: hidden; } }
+@media (max-width: 700px) { .meta-layer:has(> .co-panel:not(.folded)) :is(.meta-tbtn, .meta-stick, .cb-vitals, .meta-hint) { visibility: hidden; } }
 @media (max-width: 700px) {
   .co-panel { left: var(--g-l, 10px); right: var(--g-r, 10px); width: auto; bottom: var(--g-b, 10px); max-height: min(60cqh, calc(100cqh - var(--top-off, 0px) - 2 * var(--g, 10px))); }
   .co-panel.folded { right: auto; width: min(220px, calc(100cqw - 2 * var(--g, 10px))); bottom: calc(var(--g-b, 10px) + 60px); } /* (over the health bar) */
   .co-panel.folded .co-head p:not(:has(.co-clock)), .co-panel.folded .co-head h2 small { display: none; }
   .co-banner { top: 22%; }
 }
+/* ("Colosseum" is wider than a phone's small map: its name may use the whole of it) */
+@media (max-width: 760px) { .meta-layer:has(> .co-panel) .meta-minimap-name { max-width: 100%; padding-inline: 0.2rem; } }
+/* a phone on its side (its browser's bar, the top bar and the next step leave about 220px): the open panel is a sheet as
+   wide as the screen, its one action beside the tabs or the title, so every choice under them is in view. The stick, the
+   buttons, the bars and the help pair step out until it's folded (▾), as on a phone held upright */
+@media (max-height: 500px) and (min-width: 560px) {
+  .meta-layer:has(> .co-panel:not(.folded):not([data-view="live"])) :is(.meta-tbtn, .meta-stick, .cb-vitals, .meta-hint, .co-hud, .meta-chat-pill, .meta-nitro-gauge) { visibility: hidden; }
+  body:has(.co-panel:not(.folded):not([data-view="live"])) .sg-root:not(.open) .sg-dock { display: none; }
+  .co-panel:not(.folded):not([data-view="live"]) { left: var(--g-l, 10px); right: var(--g-r, 10px); bottom: var(--g-b, 10px); width: auto; max-height: calc(100cqh - var(--top-off, 0px) - var(--g, 10px) - var(--g-b, 10px)); grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; }
+  .co-panel:not(.folded):not([data-view="live"]) > .co-head { grid-area: 1 / 1; position: static; padding-right: 0.5rem; }
+  .co-panel:not(.folded):not([data-view="live"]) > .co-foot { grid-area: 1 / 2; border: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding: 0.3rem 3.6rem 0.3rem 0.3rem; }
+  .co-panel:not(.folded):not([data-view="live"]) > .co-body { grid-area: 2 / 1 / auto / -1; }
+  .co-panel:not(.folded):not([data-view="live"]) > .co-head > .co-x { top: 0.5rem; right: 0.5rem; }
+  .co-panel:not(.folded):not([data-view="live"]) > .co-head:last-child, .co-panel:not(.folded):not([data-view="live"]) > .co-head:not(:has(~ .co-foot)) { grid-column: 1 / -1; padding-right: 3.6rem; }
+}
+/* …and folded, as in a fight: a pill in the top row, between your corner and the map. The land's buttons are icons there
+   (their names are their tips), and the help pair stands beside them; on a small phone it waits in the Menu */
+@media (pointer: coarse) and (max-height: 500px) and (min-width: 560px) {
+  .co-panel:is(.folded, [data-view="live"]) { left: auto; right: calc(var(--g-r, 8px) + var(--right-w, 72px) + var(--g, 8px)); top: calc(var(--g, 8px) + var(--top-off, 0px)); bottom: auto; width: min(300px, calc(100cqw - 330px)); }
+  .co-panel[data-view="live"]:not(.folded) { max-height: calc(100cqh - var(--top-off, 0px) - 2 * var(--g, 8px) - var(--g-b, 8px) - var(--t-jump, 60px)); }
+  .co-hud .cit-hud-btn b { display: none; }
+  body:has(.co-hud) .sg-root:not(.moved) .sg-dock { left: calc(226px + env(safe-area-inset-left, 0px)); top: calc(var(--hud-h, 62px) + 8px); }
+}
+@media (pointer: coarse) and (max-height: 500px) and (min-width: 560px) and (max-width: 760px) { body:has(.co-hud) .sg-root:not(.open) .sg-dock { display: none; } }

@@ -2,7 +2,7 @@
 // opens a small panel with the site's numbers (GET /api/stats, game/gate/stats.mjs): people's page views (Cloudflare's, without our own checks or crawlers)
 // (all time and the past 24 hours), guest accounts, signed-up accounts and SendRH.com-verified ones, and one
 // line chart of them by day, each line in its own colour and on its own scale (so every line's rise shows).
-import { h } from "../ui.js";
+import { clear, h } from "../ui.js";
 
 const EVERY_MS = 30_000;
 const SERIES = [
@@ -100,7 +100,8 @@ function draw(at = null) {
   const shown = SERIES.filter((x) => !x.cf || s?.views != null);
   const row = at == null ? null : hist[at];
   const value = (x) => (row ? row[x.key] : s?.[x.now]);
-  pop.replaceChildren(
+  clear(
+    pop,
     h("div.online-head", h("b", "🚀 ", fmt(s?.online)), h("span", " in the world now"), h("button.online-x", { type: "button", "data-tip": "Close (Esc)", "aria-label": "Close", onclick: close }, "✕")),
     h(
       "ul.online-rows",

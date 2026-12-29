@@ -112,6 +112,24 @@
   .sp-shotclock { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 290px); }
   .sp-calls { left: var(--g); right: var(--g); width: auto; top: calc(max(10px, env(safe-area-inset-top)) + 132px); max-height: 48vh; }
 }
+/* a phone: the call card is a sheet along the bottom, in the place of the stick and the buttons, which come back with the
+   snap, the tip or the first pitch. A row for each formation, without its name; what the card's title says isn't said
+   under the score as well. Held sideways, the go button stands beside the title and each label beside its choices */
+@media (pointer: coarse) and (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+  .sp-calls { left: calc(var(--g) + env(safe-area-inset-left, 0px)); right: calc(var(--g) + env(safe-area-inset-right, 0px)); top: auto; bottom: max(8px, env(safe-area-inset-bottom)); width: auto; max-height: calc(100dvh - 120px); padding: 0.45rem 0.7rem 0.6rem; gap: 0.4rem; }
+  .sp-calls .sp-gname, .sp-kind:only-of-type > h3 { display: none; }
+  .sp-calls .sp-opt { padding: 0.3rem 0.55rem; }
+  body:has(.sp-calls:not([hidden])) :is(.sp-touch, .sp-call) { visibility: hidden; }
+}
+@media (pointer: coarse) and (max-height: 500px) {
+  .sp-calls { grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 0.35rem 0.6rem; }
+  .sp-calls-head { display: contents; }
+  .sp-calls-head > .gf-btn { grid-area: 1 / 4; }
+  .sp-calls > .sp-go, .sp-calls > p { grid-area: 1 / 3; width: auto; margin: 0; }
+  .sp-kind { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.9rem; }
+  .sp-kind > h3, .sp-kind > .sp-group, .sp-kind > .sp-tipline { margin: 0; }
+  .sp-kind > .sp-tipline { flex: 1 1 100%; }
+}
 @media (prefers-reduced-motion: reduce) { .sp-pop { transition: none; } }
 
 /* --- the ready room (js/sports/lineup.js): the party's Sendlings --- */
@@ -188,5 +206,15 @@ body:has(.sp-cardbox:not([hidden])) .sp-board .bc-chips { display: none; } /* (w
   .sp-card .tot, .sp-card .bx i { letter-spacing: -0.04em; }
   /* more than two bowlers: in play, only the one who's up (the pins stay in view; all of them on the overhead screen) */
   .sp-cardbox .sp-card:has(> .sp-card-row:nth-child(4)) > .sp-card-row:not(.head):not(.up) { display: none; }
+}
+/* the pins stand at two fifths of the height: where all the bowlers' rows would reach down to them, the card shows only the
+   one who's up, as on television (every row is on the overhead screen, and on the card at the end) */
+@media (max-height: 1190px) { .sp-cardbox .sp-card:has(> .sp-card-row:nth-child(8)) > .sp-card-row:not(.head):not(.up) { display: none; } } /* (seven or eight of them) */
+@media (max-height: 950px) { .sp-cardbox .sp-card:has(> .sp-card-row:nth-child(6)) > .sp-card-row:not(.head):not(.up) { display: none; } } /* (five or six) */
+@media (max-height: 710px) { .sp-cardbox .sp-card:has(> .sp-card-row:nth-child(4)) > .sp-card-row:not(.head):not(.up) { display: none; } } /* (three or four) */
+@media (max-height: 500px) { /* (a phone on its side) */
+  .sp-card { padding: 4px; gap: 1px; }
+  .sp-cardbox .sp-card:has(> .sp-card-row:nth-child(3)) > .sp-card-row:not(.head):not(.up) { display: none; }
+  .sp-pop:not(.bowl) { top: 84px; } /* (under the score, not on it) */
 }
 @media (prefers-reduced-motion: reduce) { .sp-gauge.over .sp-gauge-fill, .sp-shotclock.urgent { animation: none; } }

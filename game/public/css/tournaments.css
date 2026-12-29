@@ -126,4 +126,5 @@ body:has(#tournaments):has(#ui) .sg-root:not(.moved) .sg-dock { left: calc(26px 
   .st-side { min-height: 96px; }
   body:has(#tournaments):has(#ui) .sg-root:not(.moved) .sg-dock { left: calc(26px + env(safe-area-inset-left, 0px)); right: auto; top: auto; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); flex-direction: row; }
 }
+@media (max-height: 400px) and (orientation: landscape) { .st-head > .gf-title + .gf-dim { display: none; } .st-panel { padding-top: 8px; } } /* (with the browser's bar there: every choice in view) */
 @media (prefers-reduced-motion: reduce) { .st-side:hover, .st-side:active { transform: none; } }

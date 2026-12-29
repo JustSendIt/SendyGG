@@ -20,7 +20,7 @@
 //
 // Every move is a real transaction through the game's path (sendlings/chain.js): relayed for a signed-in Send ID,
 // else the wallet's; a staked adoption is always the wallet's (it moves SEND).
-import { h, setDisabled } from "../../ui.js";
+import { clear, h, setDisabled } from "../../ui.js";
 import { errorBox } from "../../engine/oops.js";
 import { G, me } from "../../game.js";
 import { LOCATIONS } from "../../engine/locations.js";
@@ -204,7 +204,8 @@ export function openSendlingSheet({ focus = null, slot = null } = {}) {
     const [s, pl] = await Promise.all([statsOf(v.id), playOf(v.id)]);
     const kit = await import("../../screens/kit.js");
     const now = await kit.now().catch(() => Date.now() / 1000);
-    sum.replaceChildren(
+    clear(
+      sum,
       h("div.sl-namerow", h("b.sl-name", v.name), h("span.sl-lv", `Lv ${int(v.level)}`), s ? h("small.dim", { "data-tip": "Its rarity (rolled 1 to 10 in its Toy Box): it sets its base Shine" }, `rarity ★${s.baseLevel}`) : null),
       h(
         "div.sl-facts",
@@ -277,7 +278,8 @@ export function openSendlingSheet({ focus = null, slot = null } = {}) {
       if (!c) return pickBar.replaceChildren(h("small.dim", "Tap one to see it turning above, then adopt it."));
       const stake = big(c.minFuel);
       const pack = L?.tintPacks?.[n(c.tint)]?.name ?? `Tint ${n(c.tint)}`;
-      pickBar.replaceChildren(
+      clear(
+        pickBar,
         h(
           "button.btn.btn-primary.sl-big",
           {

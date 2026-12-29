@@ -163,7 +163,11 @@ function drawGuide(body) {
   const list = h("div#guide-list.guide-list", { role: "tabpanel", tabindex: "-1" });
   const progress = h("div.guide-progress");
   const partBar = h("div.guide-parts", { role: "tablist", "aria-label": "Parts of the guide" });
-  body.append(partBar, h("div.guide", h("aside.guide-side", progress, nav), list));
+  // on a phone the parts and their sections are two lists to pick from, side by side, so nothing needs a swipe sideways
+  const goTo = (id) => document.getElementById(`guide-${id}`)?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+  const pickPart = h("select.guide-pick", { "aria-label": "Part of the guide", "data-tip": "Pick a part of the guide", onchange: () => showPart(pickPart.value) });
+  const pickSection = h("select.guide-pick", { "aria-label": "In this part", "data-tip": "Go to a section of this part", onchange: () => goTo(pickSection.value) });
+  body.append(h("div.guide-picks", pickPart, pickSection), partBar, h("div.guide", h("aside.guide-side", progress, nav), list));
   const drawProgress = () => {
     const n = GUIDE.filter((s) => a.seen[s.id]).length;
     const q = GUIDE.filter((s) => a.quiz[s.id] === true).length;
@@ -174,8 +178,8 @@ function drawGuide(body) {
     );
     for (const b of nav.querySelectorAll("button")) b.classList.toggle("seen", Boolean(a.seen[b.dataset.id]));
   };
-  // the sections, grouped under their part (the group names hide on narrow screens, where the nav is one row)
-  const navItem = (s) => h("button.guide-nav-item", { type: "button", "data-id": s.id, "data-part": s.part ?? "start", "data-tip": s.line, onclick: () => document.getElementById(`guide-${s.id}`)?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" }) }, h("span", { "aria-hidden": "true" }, s.icon), h("span", s.title));
+  // the sections, grouped under their part
+  const navItem = (s) => h("button.guide-nav-item", { type: "button", "data-id": s.id, "data-part": s.part ?? "start", "data-tip": s.line, onclick: () => goTo(s.id) }, h("span", { "aria-hidden": "true" }, s.icon), h("span", s.title));
   clear(
     nav,
     Object.entries(PARTS).flatMap(([part, name]) => {
@@ -204,6 +208,7 @@ function drawGuide(body) {
   let part = parts.some(([p]) => p === a.part) ? a.part : parts[0][0];
   const partTabs = parts.map(([p, name]) => h("button.guide-part", { type: "button", role: "tab", id: `guide-part-${p}`, "aria-controls": "guide-list", "data-part": p, "data-tip": `This part of the guide: ${name}`, onclick: () => showPart(p) }, name));
   partBar.append(...partTabs);
+  clear(pickPart, parts.map(([p, name]) => h("option", { value: p }, name)));
   function showPart(p, { focus = false, keep = false } = {}) {
     if (!parts.some(([id]) => id === p)) return;
     part = p;
@@ -217,6 +222,8 @@ function drawGuide(body) {
     list.setAttribute("aria-labelledby", `guide-part-${p}`);
     for (const el of list.children) el.hidden = el.dataset.part !== p;
     for (const el of nav.children) el.hidden = el.dataset.part !== p || el.classList.contains("guide-nav-part"); // (the tab names the part)
+    pickPart.value = p;
+    clear(pickSection, [...nav.querySelectorAll("button")].filter((b) => b.dataset.part === p).map((b) => h("option", { value: b.dataset.id }, b.lastChild.textContent)));
     if (!keep) list.scrollTop = 0;
   }
   partBar.addEventListener("keydown", (e) => {
@@ -241,6 +248,7 @@ function drawGuide(body) {
         if (!e.isIntersecting || (e.intersectionRatio < 0.35 && e.intersectionRect.height < 0.5 * (e.rootBounds?.height || innerHeight))) continue;
         const id = e.target.dataset.id;
         for (const b of nav.querySelectorAll("button")) b.classList.toggle("here", b.dataset.id === id);
+        if ([...pickSection.options].some((o) => o.value === id)) pickSection.value = id;
         did("guide", id);
         if (!a.seen[id]) {
           a.seen[id] = Date.now();
@@ -413,7 +421,8 @@ function whatsNewBox() {
     if (!news.length) return el.remove();
     const s = newsSummary(news);
     const day = (e) => h("details.guide-news-day", h("summary", h("b", dayLabel(e.date)), h("span.mute", ` · ${e.items.length} change${e.items.length === 1 ? "" : "s"}`)), h("ul.guide-news-list", e.items.map((t) => h("li", inline(t)))));
-    el.append(
+    clear(
+      el,
       h("div.guide-news-head", h("span", { "aria-hidden": "true" }, "🆕"), h("h2.guide-news-title", "What's new")),
       h("p.guide-news-sum", summaryText(s)),
       s.headlines.length ? h("p.guide-news-new", h("b", "New lately: "), s.headlines.join(" · ")) : null,

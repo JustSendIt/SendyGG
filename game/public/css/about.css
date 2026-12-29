@@ -82,8 +82,6 @@ body[data-view="about"] main { padding-top: max(1rem, calc(env(safe-area-inset-t
   .guide { grid-template-columns: 1fr; }
   .guide-side { position: static; max-height: none; }
   .guide-progress { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; } /* (Read and Quiz side by side: less to scroll past) */
-  .guide-nav { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; padding-bottom: 4px; }
-  .guide-nav-part { display: none; }
   .guide-grid { grid-template-columns: 1fr; }
 }
 
@@ -166,10 +164,18 @@ html.motion-off .about-tour-btn { animation: none; }
 
 /* ===== the Guide on one view (about.js showPart) =====
    The page stays still. The guide's parts are tabs across the top; the open part's sections are listed beside it (the
-   contents) and scroll inside their own panel. A phone lists the part's sections as one row above the panel. */
-.guide-parts { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: thin; padding: 2px 2px 4px; }
+   contents) and scroll inside their own panel. */
+.guide-parts { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 2px 2px 4px; }
 .guide-part { flex: none; min-height: 44px; padding: 0.35rem 0.95rem; border-radius: var(--r-pill); border: 2px solid var(--ctl-2-edge); background: transparent; color: var(--text); font-weight: 800; white-space: nowrap; cursor: pointer; font-size: max(var(--text-floor), 0.92rem); }
 .guide-part:hover { border-color: var(--text); }
+/* a phone: the part and the section are two lists to pick from, side by side (the tabs and the row of sections would each run
+   off the side); anywhere wider the tabs take a second line when they need one */
+.guide-picks { display: none; }
+.guide-pick { width: 100%; min-width: 0; min-height: 44px; padding: 0.3rem 0.7rem; border-radius: var(--r-pill); border: 2px solid var(--ctl-2-edge); background: var(--ink-2); color: var(--text); font: inherit; font-weight: 800; font-size: max(16px, var(--text-floor)); text-overflow: ellipsis; cursor: pointer; }
+@media (max-width: 900px), (max-height: 519px) {
+  .guide-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  .guide-parts, .guide-nav { display: none; }
+}
 .guide-part[aria-selected="true"] { background: var(--ctl-2-fill); color: var(--ctl-ink); border-color: var(--ctl-2-fill); }
 .guide-list > [hidden], .guide-nav > [hidden] { display: none; }
 @media (min-height: 520px) {

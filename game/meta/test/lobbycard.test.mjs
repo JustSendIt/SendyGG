@@ -288,3 +288,42 @@ test("party rooms: what you ride has a tab of its own, and phones leave out what
   for (const f of ["js/racing/main.js", "js/skiing/main.js", "js/surfing/main.js", "js/climbing/main.js", "js/golf/ui.js"]) assert.match(read(f), /"aria-label": "Back to the Universe" \}, brief\("←", " Back to the Universe"\)/, f);
   assert.match(read("css/golf.css"), /@media \(max-width: 900px\) and \(max-height: 860px\), \(max-height: 480px\) \{ \.gf-aside \{ display: none; \} \}/);
 });
+
+test("phones with their browser's bars (390 × 664, 844 × 340): Send Royale's, the Colosseum's and tournaments' choices are all in view", () => {
+  // the last block of these exact sizes in a stylesheet, as one string
+  const block = (css, head) => { const i = css.indexOf(`@media ${head} {`); assert.ok(i >= 0, head); let n = 0, j = css.indexOf("{", i); for (const from = j; ; j++) if ((n += css[j] === "{" ? 1 : css[j] === "}" ? -1 : 0) === 0) return css.slice(from, j + 1); };
+  const ry = read("css/royale.css"), side = block(ry, "(max-height: 500px) and (min-width: 560px)");
+  assert.match(block(ry, "(max-width: 760px) and (max-height: 760px)"), /\.ry-card \{ max-height: calc\(100% - var\(--ry-cb\) - 8px\)/, "upright: the card may take the map's place");
+  for (const [part, area] of [["kind", "2 / 1"], ["party", "2 / 2"], ["modes", "3 / 1"], ["play", "3 / 2"]]) assert.ok(side.includes(`.ry-card .ry-${part} { grid-area: ${area};`), `sideways: ${part} has a place of its own`);
+  const co = block(read("css/colosseum.css"), "(max-height: 500px) and (min-width: 560px)");
+  assert.match(co, /> \.co-foot \{ grid-area: 1 \/ 2;/, "the main action beside the tabs");
+  assert.match(co, /> \.co-body \{ grid-area: 2 \/ 1 \/ auto \/ -1; \}/, "the choices under them, as wide as the panel");
+  assert.match(read("css/tournaments.css"), /@media \(max-height: 400px\) and \(orientation: landscape\) \{ \.st-head > \.gf-title \+ \.gf-dim \{ display: none; \}/);
+});
+
+test("phones: the play picker (football, basketball, baseball) is a sheet in the place of the stick, and a pick in play puts it away", () => {
+  const css = read("css/sports.css"), at = css.indexOf("@media (pointer: coarse) and (max-width: 640px), (pointer: coarse) and (max-height: 500px) {"), sheet = css.slice(at, css.indexOf("\n}", at));
+  assert.ok(at > css.indexOf("max-height: 48vh"), "after the older small-window rule, so it wins");
+  assert.match(sheet, /\.sp-calls \{[^}]*top: auto; bottom: max\(8px, env\(safe-area-inset-bottom\)\)/);
+  assert.match(sheet, /body:has\(\.sp-calls:not\(\[hidden\]\)\) :is\(\.sp-touch, \.sp-call\) \{ visibility: hidden; \}/, "one Snap, and the down said once");
+  assert.match(read("js/sports/main.js"), /if \(S\.input === "touch" && !c\.open\) \(S\.callsOpen = false\), \(S\.callsShut = true\), drawCalls\(\);/);
+});
+
+test("the About page: on a phone the guide's parts and sections are two lists to pick from, nothing to swipe sideways", () => {
+  const css = read("css/about.css"), js = read("js/engine/about.js");
+  assert.doesNotMatch(css, /\.guide-(parts|nav)[^}]*overflow-x: auto/);
+  assert.match(css, /@media \(max-width: 900px\), \(max-height: 519px\) \{\s*\.guide-picks \{ display: grid;[^}]*\}\s*\.guide-parts, \.guide-nav \{ display: none; \}/);
+  assert.match(js, /pickPart\.value = p;\s*clear\(pickSection, /, "a part brings its own sections");
+  assert.match(read("js/engine/about-tour.js"), /sel: "\.guide-nav, \.guide-picks"/, "Sendy's tour points at whichever is there");
+});
+
+test("bowling: whatever the window and however many bowlers, the score card never reaches down to the pins", () => {
+  // `@media (max-height: H) { … .sp-card:has(> .sp-card-row:nth-child(K)) …`: up to that height, K rows and more (the head is one) show only who's up
+  const rules = [...read("css/sports.css").matchAll(/@media \(max-height: (\d+)px\) \{([^@]*?)nth-child\((\d+)\)/g)].map((m) => ({ upTo: Number(m[1]), rows: Number(m[3]) }));
+  assert.ok(rules.length >= 4, "a rule for each size of party");
+  for (const high of [500, 640, 700, 720, 768, 800, 900, 950, 1024, 1080, 1200, 1440])
+    for (let bowlers = 1; bowlers <= 8; bowlers++) {
+      const rows = rules.some((r) => high <= r.upTo && bowlers + 1 >= r.rows) ? 1 : bowlers;
+      assert.ok(84 + rows * 45 <= 0.385 * high, `${bowlers} bowlers in a window ${high} px high: ${rows} rows reach ${84 + rows * 45} px, the pins stand at ${Math.round(0.385 * high)}`);
+    }
+});

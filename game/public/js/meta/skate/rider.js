@@ -65,6 +65,7 @@ html.sk-riding:has(.sk-touch:not([hidden])) .meta-layer>.meta-prompt{position:fi
   html.sk-riding:has(.sk-touch:not([hidden])) .meta-layer>.meta-prompt{right:144px;max-width:calc(100vw - 340px);bottom:calc(env(safe-area-inset-bottom,0px) + 76px)}
   html:has(.sk-touch:not([hidden])) .sk-bar{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
 }
+@media (max-height:380px){.sk-touch{gap:4px 8px;bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}}
 .sk-touch button.on{background:#9ee81f;color:#1f1238}
 .sk-hud[hidden],.sk-bar[hidden],.sk-touch[hidden]{display:none}
 .sk-bar .sk-rocket{height:6px;border-radius:4px;background:rgba(31,18,56,.7);border:1px solid rgba(244,246,240,.3);overflow:hidden;margin-top:6px}
