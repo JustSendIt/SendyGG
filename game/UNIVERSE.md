@@ -295,14 +295,23 @@ its own manifest part (`manifest.chars.json`, `manifest.world.json`), and
     - **Going in.** Where the browser says a headset is here (Meta Quest and Pico browsers, or a computer with one plugged
       in) an Enter VR button shows; Settings → VR view and a game page's Menu have it too. Going from page to page VR
       carries on by itself where the browser allows it. Without a headset none of it loads but `boot.js`.
-    - **What you see.** Your Sendling's own eyes, or behind it. The page's HUD and menus hang on a round screen in front of
-      you (`screen.js`, `paint.js` draw the page's own elements), and a hand points and presses; text fields open a
-      keyboard.
+    - **What you see.** Your Sendling's own eyes, or behind it, and nothing that moves along with your look. What the page
+      shows is drawn from its own elements (`paint.js`) and goes where it belongs (`pieces.js` has the tables, by class name):
+      - **On your wrist:** everything round a screen's edges is a hologram (`holo.js`) over your other hand, open only while
+        you want it: look at your wrist and touch the ☰, or point at it and pull, or use the controller's menu button, or
+        hold Y. Before you open it, a glance at that wrist shows how it stands (the score, your health, the map).
+      - **In the world:** names, prompts, distances and hit numbers hang where they belong (`floats.js`; whoever makes one
+        gives it `el._at`).
+      - **Before you, for a moment:** a sign, a card that asks something, a message you didn't see on your wrist
+        (`bits.js`). It stands where you looked as it came, and stays there.
+      - **All of the page:** a menu, or a page with no 3D, on a wide round sheet that stands still (`screen.js`).
+      A new piece of HUD lands on the hologram by itself; if you have to see it the moment it comes, add it to `pieces.js`.
+      A hand points and presses, or touches (`pointer.js`); text fields open a keyboard.
     - **Controllers.** Quest 3S (Touch Plus) first, and any `xr-standard` controller: Quest 2, 3 and Pro, Pico, Index, WMR,
       Vive wands, and bare hands. `map.js LAYOUTS` lays both hands out on the gamepad the games already read, one
       layout for what you're doing; `words.js` puts the right button's name on every hint. The first time you do
       something new a card shows its buttons.
-    - **Everything else** a keyboard does is on the Actions card (`acts.js`): hold Y, or press the ☰ on your other wrist.
+    - **Everything else** a keyboard does is on the Actions card (`acts.js`): the 🎮 on your wrist's hologram.
       `meta/test/vr.test.mjs` fails when an action of any mode has no way in.
     - **Your arms:** swing to hit, pull with the grips to climb, draw back and swing through for golf. A gun is in your
       hand and shoots where you point it: no aim help and no auto fire.
@@ -317,9 +326,10 @@ its own manifest part (`manifest.chars.json`, `manifest.world.json`), and
       with a word. In a Quest's browser a page drawn in steps must keep its pixels between them (`see.js keepPixels`).
     - **How it went:** the page sends a few short notes a visit (`report.js` → `POST /api/vr-report`, `gate/vr-report.mjs`):
       which headset, how soon, how smooth, what broke, never who. `grep "vr "` in the server's log reads them.
-    - **The page in VR is the page:** the sheet comes a step nearer with a menu up, opens straight ahead, and copies the
-      page's own canvases right after its frame. Ask Sendy and Support show on menus and as you walk.
-    - **Checks without a headset:** `game/tools/vr-headset.js` pretends to be one for `tools/playtest.mjs`.
+    - **The page in VR is the page:** the page's own canvases (the map, your Sendling) are copied right after its frame. Ask
+      Sendy and Support show on menus and as you walk.
+    - **Checks without a headset:** `game/tools/vr-headset.js` pretends to be one for `tools/playtest.mjs`; `HEADSET.felt`
+      lists every buzz a hand was given.
 - **The sea.** Water fills the space between the islands (`ocean.js`, `swim.js`, `sealife.js`, `waves.js`;
   `?sea=0` leaves it out).
   - **The water:** its rest level is y −2.2, just under the islands' neon lip. Six Gerstner waves (a calm

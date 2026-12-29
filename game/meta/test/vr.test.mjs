@@ -16,11 +16,16 @@ import { frames, installFrames } from "../../public/js/vr/frames.js";
 import { LAYOUTS, MODE_LAYOUT, PAGE_LAYOUT, createTurn, emptyPad, layoutOf, padOf, pressed, raw } from "../../public/js/vr/map.js";
 import { fresh, shadows, split, spoken, stops, sum, turned } from "../../public/js/vr/paint.js";
 import { CHOICES, DEFAULTS, clean } from "../../public/js/vr/prefs.js";
+import { bounds } from "../../public/js/vr/paint.js";
+import * as PIECES from "../../public/js/vr/pieces.js";
 import { createReport, device } from "../../public/js/vr/report.js";
+import { AWAY, LONG, createStand } from "../../public/js/vr/stand.js";
 import { createQuiet } from "../../public/js/vr/quiet.js";
 import { createView, lowered } from "../../public/js/vr/view.js";
+import { createVisor } from "../../public/js/vr/visor.js";
 import { PAGE_KEYS, actions, keyWay, named, namesFor, opens, phrase, rowsOf, sayRows, wayIn } from "../../public/js/vr/words.js";
 
+const { LOW, PINNED, clusters, covered, fold, steady } = PIECES;
 const PUBLIC = new URL("../../public/", import.meta.url);
 const read = (f) => fs.readFileSync(new URL(f, PUBLIC), "utf8");
 const btn = (value = 0) => ({ value, pressed: value > 0.05, touched: value > 0 });
@@ -159,7 +164,8 @@ test("vr: a message that spells a key in a sentence names your controllers' butt
   is("fly", "🚀 Rocket mode: Space up · S or ↓ dives · double-tap Space to land", "🚀 Rocket mode: A up · Left stick dives · double-tap A to land");
   is("foot", "walk out onto the prow and press E to BASE jump", "walk out onto the prow and press your right trigger to BASE jump");
   is("climb", "W A S D climb · Space leap · E let go", "Both grips climb · Right trigger leap · X let go");
-  is("swim", "🔦 It's dark down here: press L for your dive light", "🔦 It's dark down here: press the ☰ on your wrist for your dive light");
+  is("swim", "🔦 It's dark down here: press L for your dive light", "🔦 It's dark down here: press 🎮 Actions on your wrist for your dive light");
+  is("foot", "Any key or a click skips", "Any button skips"), is("field", "Any key skips", "Any button skips");
   // words that only look like keys stay: a name, a letter in one, the start of a sentence
   for (const t of ["Keep climbing: the air thins. Space, its stars and the Send Moon are up there.", "Send X Games", "A pod of dolphins swims up", "I double-checked.", "@E sent you 5 $SEND", "Welcome to space!"]) is("foot", t, t);
   for (const [name, L] of Object.entries(LAYOUTS)) for (const hand of ["right", "left"]) assert.equal(opens(name, hand), L.say.Y && ["board", "climb"].includes(name) ? "☰" : `☰ or hold ${namesFor(hand).Y}`);
@@ -621,10 +627,10 @@ test("vr: no text box takes the cursor by itself in VR (a headset's keyboard wou
   undo.reverse().forEach((u) => u());
   say.focus();
   assert.equal(document.activeElement, say, "out of VR it's the page's own again");
-  const sheet = read("js/vr/screen.js");
-  assert.match(sheet, /if \(box && ok && !box\.closest\("\.vr-keys"\)\) pick\(box\);/);
-  assert.match(sheet, /const to = answerOf\(\(\) => fire\(el, "click", p\)\)/);
-  assert.match(sheet, /layout\(\), stillTyping\(\);/);
+  const hands = read("js/vr/pointer.js");
+  assert.match(hands, /if \(box && ok && !box\.closest\("\.vr-keys"\)\) pick\(box\);/);
+  assert.match(hands, /const to = answerOf\(\(\) => fire\(el, "click", p\)\)/);
+  assert.match(read("js/vr/screen.js"), /layout\(\), stillTyping\(\);/);
   // (a new box is a new start for a headset's keyboard, its first key writes over what's there: the world search keeps the one it has)
   const hub = read("js/kit/hub.js"), list = hub.slice(hub.indexOf("async function drawList"), hub.indexOf("async function drawCommunities"));
   assert.doesNotMatch(list, /el\("input"\)/);
@@ -653,7 +659,7 @@ test("vr: nothing is touched in VR, but a page that's still loading is told what
   delete box.SendyLoading;
   assert.equal(touch.matches, false);
   // (what a world makes for thumbs is no part of the picture in VR)
-  for (const kind of ["meta-touch", "sp-pad", "sf-stickpad", "cl-stickpad", "rc-touch", "pk-touch", "sk-touch"]) for (const f of ["js/vr/screen.js", "css/vr.css"]) assert.match(read(f), new RegExp(`\\.${kind}\\b`), `${kind} in ${f}`);
+  for (const kind of ["meta-touch", "sp-pad", "sf-stickpad", "cl-stickpad", "rc-touch", "pk-touch", "sk-touch"]) for (const f of ["js/vr/pieces.js", "css/vr.css"]) assert.match(read(f), new RegExp(`\\.${kind}\\b`), `${kind} in ${f}`);
   // (and a sport VR came along to names a controller's buttons from the first moment, not a finger's)
   assert.match(read("js/sports/main.js"), /input: coarse && !SEE\.on \? "touch" : "keys"/);
 });
@@ -770,7 +776,7 @@ test("vr: the page's sheet is drawn whole, however much of the page moves: what 
   const src = read("js/vr/screen.js"), from = src.indexOf("  function work(ms) {"), code = src.slice(from, src.indexOf("\n  }\n", from) + 4);
   let now = 0, n = 0;
   const tiles = Array.from({ length: 12 }, (_, i) => ({ i, sum: -1, at: 0, m: {}, map: {}, last: 0, worst: 0 }));
-  const box = { performance: { now: () => now }, layout() {}, painter: { news: 0, scan: function* () { now += 8, yield* [0, 1, 2], n++; return []; } }, seen: 0, scan: null, dirty: true, until: 0, ops: [], done: -1e9, queue: [], owed: 0, tiles, rename() {}, document: {}, sum: (_, x) => n, k: 1, paint: () => (now += 2) };
+  const box = { performance: { now: () => now }, layout() {}, painter: { news: 0, scan: function* () { now += 8, yield* [0, 1, 2], n++; return []; } }, seen: 0, scan: null, dirty: true, until: 0, ops: [], done: -1e9, queue: [], owed: 0, tiles, rename() {}, document: {}, RULES: {}, sum: (_, x) => n, k: 1, paint: () => (now += 2) };
   const work = runInNewContext(`${code}\nwork`, box);
   // (a page that never stands still, 2 ms of it a frame: every frame it's all new)
   for (let f = 0; f < 2000; f++) {
@@ -1134,9 +1140,8 @@ test("vr: each land has its own controls and its own card, and building on a far
   const A = read("js/vr/acts.js");
   assert.match(A, /land === "sendlands" \? land : !\/\^realm\/\.test\(land\) \? "land" : seen\("\.realm-building"\) \? "farm-build"/);
   assert.match(read("js/meta/land/realm-farm.js"), /classList\.toggle\("realm-building"/, "the class it asks for is one the farm sets");
-  // whoever talks to you in the Sendlands is a menu, and the marker over your next step goes by your own head
-  assert.match(read("js/vr/screen.js"), /n >= 3 \|\| Boolean\(document\.querySelector\("\.cit-dialog"\)\)/);
-  assert.match(read("js/meta/land/guide.js"), /view = seeing\(camera\);[\s\S]*?applyMatrix4\(view\.matrixWorldInverse\)[\s\S]*?view\.fov[^\n]*view\.aspect/);
+  // whoever talks to you in the Sendlands is a menu (the marker over your next step hangs in the land itself: below)
+  assert.ok(LOW.includes(".cit-dialog")), assert.match(read("js/vr/screen.js"), /MENU = any\(LOW\)/), assert.match(read("js/vr/screen.js"), /n >= 3 \|\| \[\.\.\.document\.querySelectorAll\(MENU\)\]\.some\(visible\)/);
 });
 
 test("vr: an arm's swing goes where you look, the trigger's where the hand points, and no layout promises a lock-on", () => {
@@ -1157,9 +1162,9 @@ test("a place you leave is let go of, and what was painted once is painted again
   assert.match(read("js/sports/main.js"), /"webglcontextrestored", gloss/), assert.match(read("js/meta/xmastree.js"), /webglcontextrestored/);
 });
 
-test("vr: a gun held with both hands never opens the card, and the B that closes a menu is no B in the game", () => {
+test("vr: a gun held with both hands never opens anything, and the B that closes a menu is no B in the game", () => {
   const V = read("js/vr/session.js");
-  assert.match(V, /near \|\| \(\(!aiming \|\| main\.hand\) && along/), assert.match(V, /wrist\(main, off, aiming\);/);
+  assert.match(V, /near \|\| \(\(!aiming \|\| main\.hand\) && along/), assert.match(V, /const at = wrist\(dt, main, off, aiming\);/);
   const took = V.indexOf('if (S.bMenu && name !== "menu") main.b = false;');
   assert.ok(took > 0 && took < V.indexOf("padOf(S.pad, L, main, off, add, t);"), "before the game's pad is filled");
 });
@@ -1398,4 +1403,145 @@ test("vr: the buttons on your mittens are where a Quest 3S's controllers have th
   } finally {
     globalThis.document = was;
   }
+});
+
+// --- what the page shows, in a world that's all around you ----------------------------------------------------------------
+const headAt = (p = [0, 1.6, 0], yaw = 0, pitch = 0) => ({ p: new THREE.Vector3(...p), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, 0, "YXZ")), yaw, pitch });
+
+test("vr: what hangs before you never moves along with your look: it stays where it came up till you've turned away for a while", () => {
+  const sheet = new THREE.Group(), spot = createStand(sheet), was = new THREE.Vector3(), dt = 1 / 72;
+  assert.ok(spot.due(dt, headAt()), "not up yet");
+  spot.place(headAt([0, 1.6, 0], 0.3, -0.2), { tip: -0.14, down: 0.1 });
+  was.copy(sheet.position);
+  const turn = sheet.quaternion.clone();
+  // your head turns, nods and leans, as a head does
+  for (let i = 0; i < 720; i++) {
+    const h = headAt([Math.sin(i / 40) * 0.25, 1.6 + Math.sin(i / 25) * 0.1, Math.cos(i / 60) * 0.2], 0.3 + Math.sin(i / 30) * 1.1, Math.sin(i / 50) * 0.7);
+    assert.ok(!spot.due(dt, h), `frame ${i}: it's put somewhere else`);
+    assert.ok(sheet.position.equals(was) && sheet.quaternion.equals(turn));
+  }
+  // you look behind you: a glance is none of its business, but when you stay it comes round
+  let n = 0;
+  while (!spot.due(dt, headAt([0, 1.6, 0], 0.3 + AWAY + 0.4)) && n < 999) n++;
+  assert.ok(Math.abs(n * dt - LONG) < 0.05, `after ${(n * dt).toFixed(2)} s`);
+  assert.ok(!spot.due(dt, headAt([0, 1.6, 0], 0.3)), "you've looked back: it's still there");
+  spot.again();
+  assert.ok(spot.due(dt, headAt([0, 1.6, 0], 0.3)), "Recenter");
+});
+
+test("vr: your stick turns the world about you, and what stands in it turns along: in the world it hasn't moved", (t) => {
+  const was = { ...SEE }, cam = new THREE.PerspectiveCamera(), scene = new THREE.Scene();
+  t.after(() => Object.assign(SEE, was));
+  Object.assign(SEE, { engine: { camera: cam, scene }, world: null, page: { me: () => ({ x: 5, y: 1.4, z: -3, yaw: 0.4 }) } });
+  const view = createView(), head = headAt([0.1, 1.6, 0.05], 0.2, -0.1), sheet = new THREE.Group(), spot = createStand(sheet);
+  for (let i = 0; i < 9; i++) view.after(1 / 72, head, true, () => {});
+  view.rig.updateMatrixWorld(true), view.rig.add(sheet);
+  spot.place(head, { near: 0.3, down: 0.1 }), sheet.position.z -= 2;
+  sheet.updateMatrixWorld(true);
+  const at = sheet.getWorldPosition(new THREE.Vector3()), turn = sheet.getWorldQuaternion(new THREE.Quaternion());
+  for (const [by, tip] of [[0.05, 0], [0.4, 0.1], [-1.2, 0], [0, 0.5], [2, -0.3]]) {
+    const m = view.turn(by, tip, head);
+    assert.ok(m?.isMatrix4, "it says how the room turned");
+    spot.turn(m), view.after(1 / 72, head, true, () => {}), view.rig.updateMatrixWorld(true);
+    assert.ok(sheet.getWorldPosition(new THREE.Vector3()).distanceTo(at) < 0.02, `moved ${sheet.getWorldPosition(new THREE.Vector3()).distanceTo(at).toFixed(3)} m`);
+    assert.ok(sheet.getWorldQuaternion(new THREE.Quaternion()).angleTo(turn) < 0.02);
+  }
+});
+
+test("vr: every name of the page's that decides where something goes in VR is one the game uses, and in one place only", () => {
+  const walk = (d) => fs.readdirSync(new URL(d, PUBLIC), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (/^(vr|vendor|three)$/.test(e.name) ? [] : walk(`${d}${e.name}/`)) : /\.(js|css)$/.test(e.name) ? [`${d}${e.name}`] : []));
+  const all = [...["js/", "css/", "realm/"].flatMap(walk), "js/vr/keys.js", "js/vr/boot.js"].map(read).join("\n");
+  const { NOT_HERE, VEILS, SIGNS, STAYS, BRIEF, TOLD, WATCH, AT_HAND } = PIECES, lists = { NOT_HERE, VEILS, PINNED, SIGNS, STAYS, BRIEF: Object.keys(BRIEF), TOLD, WATCH: WATCH.flat(), AT_HAND, LOW };
+  for (const [list, names] of Object.entries(lists)) for (const n of names) for (const [, c] of n.matchAll(/\.([a-z][\w-]*)/g)) assert.match(all, new RegExp(`(?<![\\w-])${c}(?![\\w-])`), `${list}: nothing has the class ${c}`);
+  const once = new Map();
+  for (const [list, names] of Object.entries(lists)) for (const n of new Set(names)) assert.ok(!once.has(n), `${n} is in ${once.get(n)} and in ${list}`), once.set(n, list);
+});
+
+test("vr: whoever makes a mark that's pinned to something says where in the world that is", () => {
+  const by = { ".meta-labels": "js/meta/labels.js", ".sp-plates": "js/meta/labels.js", ".cb-float": "js/meta/combat/hud.js", ".fun-float": "js/meta/fun/world.js", ".gf-tag": "js/golf/main.js", ".sp-shot": "js/sports/main.js", ".ry-name": "js/meta/royale/sight.js", ".sky-cue": "js/meta/rings.js", ".cit-way": "js/meta/land/guide.js", ".meta-prompt": "js/meta/hud3d.js" };
+  for (const n of PINNED) {
+    const file = by[n.match(/^\.[a-z-]+/)[0]];
+    assert.ok(file, `${n}: where is it made?`);
+    assert.match(read(file), /\b_at\b/, `${file} says nowhere where ${n} hangs`);
+  }
+});
+
+test("vr: a screen's pieces fold into a panel you can hold: none lost, none over another, the empty middle gone", () => {
+  // the world's own screen, 1280 × 800: bars at the top, a map, pills down the right side, the chat, the dock
+  const boxes = [[16, 8, 224, 64], [248, 16, 232, 48], [488, 0, 784, 128], [8, 144, 392, 144], [1064, 144, 208, 208], [1136, 352, 136, 152], [976, 640, 296, 160], [8, 736, 392, 56]].map(([x, y, w, h]) => ({ x, y, w, h }));
+  const over = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  for (const wide of [560, 720, 960]) {
+    const f = fold(boxes, { wide }), put = boxes.map((b, i) => ({ ...b, ...f.at[i] }));
+    assert.equal(put.length, boxes.length);
+    for (const [i, p] of put.entries()) {
+      assert.ok(p.x >= 0 && p.y >= 0 && p.x + p.w <= f.w + 0.1 && p.y + p.h <= f.h + 0.1, `piece ${i} hangs over the edge`);
+      for (const q of put.slice(i + 1)) assert.ok(!over(p, q), `two pieces at one place (${wide})`);
+    }
+    assert.ok(f.h < 620, `${f.w} × ${f.h}: the hole in the middle is still there`);
+  }
+  assert.deepEqual(fold([]), { w: 0, h: 0, at: [] });
+  // the map stays to the right of the chat
+  const f = fold(boxes, { wide: 800 });
+  assert.ok(f.at[4].x > f.at[7].x + 200);
+});
+
+test("vr: what a screen shows at its edges is at the rim of your view: red where you were struck from, and it fades; violet off the safe ground", () => {
+  const v = createVisor(), u = v.mesh.material.uniforms, rim = { hurt: 0, from: null, out: false, cold: false, hit: 0 }, step = (n) => { for (let i = 0; i < n; i++) v.update(1 / 72, 0, "off", 0, rim); };
+  step(1), assert.equal(v.mesh.visible, false, "nothing's wrong: nothing's there");
+  Object.assign(rim, { hurt: 1, from: Math.PI / 2 }), step(1);
+  assert.ok(v.mesh.visible && v.stats.rim > 0.7 && u.uFrom.value.x > 0.99 && u.uFrom.value.z > 0.9, "from the right");
+  assert.ok(u.uHue.value.r > 0.9 && u.uHue.value.g < 0.3);
+  step(72), assert.equal(v.stats.rim, 0), assert.equal(v.mesh.visible, false, "a second on it's gone");
+  (rim.out = true), step(144), assert.ok(v.stats.rim > 0.4 && u.uHue.value.b > 0.9 && u.uHue.value.r < 0.7);
+  (rim.out = false), step(200), assert.equal(v.mesh.visible, false);
+  assert.equal(v.stats.dark, 0);
+  // (whoever says it, says it whether VR is on or not: the page's own veils are not shown in VR)
+  for (const [f, w] of [["js/meta/royale/hud.js", /SEE\.rim, \{ hurt: 1, from: ang \}/], ["js/meta/royale/hud.js", /SEE\.rim\.out = v\b/], ["js/meta/combat/hud.js", /SEE\.rim, \{ hurt:/], ["js/meta/combat/hud.js", /SEE\.rim\.cold = on/]]) assert.match(read(f), w);
+});
+
+test("vr: two cards at one place: the one that came last is read, the other makes way, and a word in passing hides no card", () => {
+  const how = { box: { x: 440, y: 160, w: 400, h: 420 }, asks: true, n: 1 }, kits = { box: { x: 380, y: 420, w: 520, h: 180 }, asks: true, n: 2 }, back = { box: { x: 590, y: 390, w: 100, h: 34 }, asks: true, n: 3 }, goal = { box: { x: 500, y: 200, w: 280, h: 90 }, asks: false, n: 4 };
+  assert.deepEqual([...covered([how, kits])], [how]), assert.deepEqual([...covered([kits, how])], [how]);
+  assert.equal(covered([kits, back]).size, 0, "a title just over a card");
+  assert.equal(covered([how, goal]).size, 0), assert.deepEqual([...covered([{ ...goal, n: 0 }, how])].map((c) => c.n), [0]);
+  assert.equal(covered([how]).size + covered([]).size, 0);
+});
+
+test("vr: what touches on a page is one piece, whatever order it's read in, and a clock that ticks moves nothing", () => {
+  const a = { x: 0, y: 0, w: 100, h: 20 }, b = { x: 90, y: 25, w: 40, h: 20 }, c = { x: 300, y: 0, w: 50, h: 50 }, link = { x: 125, y: 10, w: 180, h: 5 };
+  assert.deepEqual(clusters([a, c, b]).map((k) => k.of).sort((p, q) => p[0] - q[0]), [[0, 2], [1]]);
+  for (const list of [[a, b, c, link], [link, c, b, a], [c, a, link, b]]) assert.equal(clusters(list).length, 1), assert.deepEqual([clusters(list)[0].x, clusters(list)[0].w], [0, 350]);
+  assert.deepEqual(steady({ x: 3, y: 9, w: 40, h: 10 }), { x: 0, y: 8, w: 48, h: 16 });
+  assert.deepEqual(steady({ x: 3.4, y: 9.2, w: 41, h: 10 }), steady({ x: 3, y: 9, w: 40, h: 10 }));
+  // (what's drawn may be more than an element's own box, and no more than what holds it lets through)
+  assert.deepEqual(bounds([{ x: 10, y: 10, w: 50, h: 10 }, { x: 40, y: 0, w: 200, h: 50, clip: { x: 0, y: 5, w: 100, h: 20 } }]), { x: 10, y: 5, w: 90, h: 20 });
+  assert.equal(bounds([]), null);
+});
+
+test("vr: the ☰ on your wrist opens at a look and a touch, never as a hand passes by, holds something or shoots", () => {
+  const V = read("js/vr/session.js"), from = V.indexOf("function wrist(dt, main, off, aiming) {"), code = V.slice(from, V.indexOf("\n}\n", from) + 2), sizes = V.match(/const REACH = [^;]+;|const TOUCH = [^;]+;/g).join("\n");
+  const run = ({ tip = () => [0, 1.2, -0.4], look = [0, 1.2, -0.4], facing = 0.9, trigger = 0, grip = 0, aiming = false, aim = [[0.3, 1, 0], [0, 0, 1]], game = false, frames: n = 72, hit = null }) => {
+    const badge = new THREE.Vector3(0, 1.2, -0.4), p = new THREE.Vector3(0, 1.6, 0), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(p, new THREE.Vector3(...look), new THREE.Vector3(0, 1, 0)));
+    const S = { hands: { wrist: () => badge, facing: () => facing, lit() {} }, head: { p, q }, wristWas: false, touched: 0, age: 9, knows: true, screen: { holo: { face: { hit: () => hit } } } };
+    const wrist = runInNewContext(`${sizes}\n${code}\nwrist`, { S, Math, Boolean, V: new THREE.Vector3(), W: new THREE.Vector3(), pressed });
+    const main = { side: "right", on: true, hand: false, tip: new THREE.Vector3(), p: new THREE.Vector3(9, 9, 9), a: false, trigger, grip, game, aim: { o: new THREE.Vector3(...aim[0]), d: new THREE.Vector3(...aim[1]).normalize() } };
+    let count = 0, glance = false;
+    for (let i = 0; i < n; i++) {
+      main.tip.set(...tip(i / 72));
+      if (typeof trigger === "function") main.trigger = trigger(i / 72);
+      const out = wrist(1 / 72, main, { side: "left", on: true, trigger: 0 }, aiming);
+      (count += out.press ? 1 : 0), (glance = out.glance);
+    }
+    return { count, glance };
+  };
+  const by = (t) => [0.3 - t * 3, 1.2, -0.4]; // (it passes at 3 m/s)
+  assert.deepEqual(run({}), { count: 1, glance: true }, "touched, and once however long it stays");
+  assert.equal(run({ aiming: true }).count, 1, "with a gun in that hand too");
+  assert.equal(run({ tip: by }).count, 0, "a hand going past");
+  assert.equal(run({ look: [2, 1.6, -0.5] }).count, 0, "you don't look there");
+  assert.equal(run({ facing: -0.2 }).count, 0, "it's turned away from you");
+  assert.equal(run({ grip: 1 }).count, 0, "a hand that holds something"), assert.equal(run({ game: true, trigger: 1 }).count, 0, "a hand that shoots");
+  // pointed at from further off, a pull opens it; not under a gun, and not through the panel that stands over it
+  const aim = [[0.4, 1.2, 0], [-0.4, 0, -0.4]], away = () => [0.4, 1.2, 0], pull = (t) => (t > 0.3 ? 1 : 0);
+  assert.equal(run({ tip: away, aim, trigger: pull }).count, 1), assert.equal(run({ tip: away, aim, trigger: pull, aiming: true }).count, 0), assert.equal(run({ tip: away, aim, trigger: pull, hit: {} }).count, 0);
 });

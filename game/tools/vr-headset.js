@@ -46,6 +46,7 @@
     head: { pos: [0, 1.6, 0], yaw: 0, pitch: 0, roll: 0 },
     left: hand(-1),
     right: hand(1),
+    felt: [], // every buzz a hand was given: { side, k, ms, at }
     session: null,
     frames: 0,
     ms: 0,
@@ -175,7 +176,7 @@
   }
   window.XRWebGLLayer = Layer;
 
-  const pad = (h) => ({ id: "", index: -1, connected: true, mapping: "xr-standard", axes: [0, 0, 0, 0], buttons: Array.from({ length: 13 }, () => ({ pressed: false, touched: false, value: 0 })), hapticActuators: [{ pulse: (k, ms) => ((h.buzz = Math.max(h.buzz, k)), (h.buzzes = (h.buzzes ?? 0) + 1), Promise.resolve(true, ms)) }] });
+  const pad = (h) => ({ id: "", index: -1, connected: true, mapping: "xr-standard", axes: [0, 0, 0, 0], buttons: Array.from({ length: 13 }, () => ({ pressed: false, touched: false, value: 0 })), hapticActuators: [{ pulse: (k, ms) => ((h.buzz = Math.max(h.buzz, k)), (h.buzzes = (h.buzzes ?? 0) + 1), HEADSET.felt.push({ side: h === HEADSET.left ? "left" : "right", k, ms, at: performance.now() }) > 6000 && HEADSET.felt.shift(), Promise.resolve(true)) }] });
   const source = (side) => ({ handedness: side, targetRayMode: "tracked-pointer", get profiles() { return HEADSET.bare ? ["oculus-hand", "generic-hand", "generic-hand-select"] : ["meta-quest-touch-plus", "generic-trigger-squeeze-thumbstick"]; }, get hand() { return HEADSET.bare ? {} : undefined; }, targetRaySpace: { side }, gripSpace: { side, grip: true }, gamepad: pad(HEADSET[side]) });
 
   class Session extends EventTarget {

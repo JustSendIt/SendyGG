@@ -79,7 +79,7 @@ const KEYS = /(?<![\p{L}\p{N}@#$'’.-])(W A S D|WASD|A\/D|Z\/X|W W|Shift\+Space
 const ASKS = /(^|[^\p{L}\p{N}\s.]\s*|\b(?:press|hold|tap|double-tap|and|then|or)\s)$/iu;
 /**
  * A hint's sentence with your controllers' buttons for its keys. say: keyWay for what you're doing now. A part of a list
- * ("… · …") whose key has no button here is left out, and so is a bracket's; a lone "press L" is the ☰: its card has every key.
+ * ("… · …") whose key has no button here is left out, and so is a bracket's; a lone "press L" is the Actions card, which has every key.
  */
 export function phrase(text, say) {
   const swap = (part) => {
@@ -88,13 +88,13 @@ export function phrase(text, say) {
       const before = part.slice(0, at), ask = before.match(ASKS);
       if (!ask) return key;
       const ways = key.split("+").map(say);
-      if (!ways.every(Boolean)) return (lost = true), / $/.test(ask[0]) && /\p{L}/u.test(ask[0]) ? "the ☰ on your wrist" : key;
+      if (!ways.every(Boolean)) return (lost = true), / $/.test(ask[0]) && /\p{L}/u.test(ask[0]) ? "🎮 Actions on your wrist" : key;
       const way = ways.join(" + "), long = way.length > 2, verb = /(press|hold|tap) $/i.test(ask[0]);
       return long && /[\p{L}\p{N},(]\s*$/u.test(before) ? (verb && !/^Both/.test(way) ? "your " : "") + way.toLowerCase() : way;
     });
     return { out, lost };
   };
-  const parts = text.split(" · ").map((part) => {
+  const parts = text.replace(/\bAny key( or a click)?\b/, "Any button").split(" · ").map((part) => {
     // a bracket first: the touch button's ("(or ⚡)") goes, and one whose key has no button
     const bare = part.replace(/ or [↑↓←→]/g, "").replace(/ \(([^()]*)\)/g, (all, inside) => (/^or [^\p{L}\p{N}]+$/u.test(inside) || swap(inside).lost ? "" : all));
     return swap(bare);
@@ -103,7 +103,7 @@ export function phrase(text, say) {
   return kept.map((p) => p.out).join(" · ");
 }
 
-/** What opens the Actions card: the ☰ on your other wrist, or its top button held (where a layout has no hold of its own on it). */
+/** What opens the hologram on your wrist: the ☰ there, or that hand's top button held (where a layout has no hold of its own on it). */
 export const opens = (layout, hand = "right", menu = "☰") => (HELD.has(layout) || hand === "bare" ? menu : `${menu} or hold ${namesFor(hand).Y}`);
 
 /** A layout's controls as rows for a card: [["Right trigger", "Use what's in front of you"], …]. */

@@ -74,6 +74,7 @@ export async function attachFun(world, { retroOn = false } = {}) {
     const el = document.createElement("span");
     el.className = `fun-float${kind ? ` fun-float-${kind}` : ""}`;
     el.textContent = text;
+    el._at = { x, y, z }; // (right there, in VR: vr/floats.js)
     el.style.left = `${pt.x - r.left}px`;
     el.style.top = `${pt.y - r.top}px`;
     layer.append(el);

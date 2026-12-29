@@ -6,7 +6,7 @@
 //   sight.update({ state, pos, vel, stowed, camera, dt, t, still })   state: "rocket" | "fall" | "glide" | null
 //   sight.below                    the place under you, or null
 //   sight.map                      { r, reach, x, z, route } for the minimap (hud.js dropMap), or null: you're down
-import { seeing } from "../../vr/see.js";
+import { SEE, seeing } from "../../vr/see.js";
 import * as THREE from "three";
 import { DROP, reachFrom } from "./rules.js";
 
@@ -77,7 +77,8 @@ export function createDropSight({ scene, map, plan, root }) {
     const e = el("b", `ry-name ry-name-${p.kind}`);
     e.append(el("i", ""), document.createTextNode(p.name));
     box.append(e);
-    return { p, e, y: top(p.x, p.z) + 8, w: 0, h: 0, x: 0, sy: 0, on: false, in: null, near: false, score: 0 };
+    e._at = { x: p.x, y: top(p.x, p.z) + 8, z: p.z }; // (right there, in VR: vr/floats.js)
+    return { p, e, y: e._at.y, w: 0, h: 0, x: 0, sy: 0, on: false, in: null, near: false, score: 0 };
   });
   const v = new THREE.Vector3(), rects = [];
   let pickT = 0, rectT = 0, lastState = null, sx = 0, sz = 0, below = null, W = 0, Hh = 0;
@@ -86,6 +87,7 @@ export function createDropSight({ scene, map, plan, root }) {
   function rectsNow() {
     const r0 = box.getBoundingClientRect(); // (a page scaled or inset: everything in the box's own pixels)
     W = r0.width, Hh = r0.height, rects.length = 0;
+    if (SEE.on) return; // (nothing of the page is in the way there)
     for (const e of document.querySelectorAll(".ry-top, .ry-drop, .ry-feed li, .meta-minimap-wrap, .meta-touch button, .meta-stick, .ry-vitals, .ry-slots, .meta-menu-btn")) {
       const r = e.getBoundingClientRect();
       if (r.width > 1 && r.height > 1) rects.push([r.left - r0.left - 4, r.top - r0.top - 4, r.right - r0.left + 4, r.bottom - r0.top + 4]);

@@ -185,12 +185,14 @@ function shape(e) {
 }
 
 /**
- * A painter of a page or a part of it. skip(el): left out, with all it holds. clear(el): only what it holds is drawn, not its own box. scan(root) is a generator that yields
- * between elements (run it on until your time is up); its value is the list of what to draw, in order, each
- * { x, y, w, h, sig, draw(ctx) }: replay it on any canvas with paint().
+ * A painter of a page or a part of it. scan(root, rules) is a generator that yields between elements (run it on until your
+ * time is up); its value is the list of what to draw, in order, each { x, y, w, h, sig, draw(ctx) } (pad: how much of its
+ * box is only its shadow's room): replay it on any canvas with paint(). rules: skip(el): left out, with all it holds;
+ * clear(el): only what it holds is drawn, not its own box; solid: the root is as good as there, however far it has faded in.
  */
 const PICTURE = /^(IMG|VIDEO|CANVAS)$/;
-export function createPainter({ skip = () => false, clear = () => false } = {}) {
+const never = () => false;
+export function createPainter() {
   const art = new Map(); // the page's own canvases → { c: a copy, n: how many times it's been taken, t: when, every: ms }
   const layer = (z = 0) => ({ z, neg: [], flow: [], zero: [], pos: [] });
   const flat = (L, out) => {
@@ -202,10 +204,11 @@ export function createPainter({ skip = () => false, clear = () => false } = {}) 
   };
 
   function* walk(el, L, ctx, S) {
-    if (skip(el)) return;
+    const { rules } = S;
+    if (rules.skip(el)) return;
     const cs = getComputedStyle(el);
     if (cs.display === "none") return;
-    const op = S.a * num(cs.opacity === "" ? "1" : cs.opacity);
+    const op = S.a * (el === rules.solid ? 1 : num(cs.opacity === "" ? "1" : cs.opacity));
     if (op < 0.02) return;
     // (a card that turns over: only the side that faces you)
     const face = (S.face ?? 1) * turned(cs.transform);
@@ -235,7 +238,7 @@ export function createPainter({ skip = () => false, clear = () => false } = {}) 
       if (o.art) (o.base = o.sig), (o.sig = fresh(o));
       mine.flow.push(o);
     };
-    const S2 = { a: op, clip, filter: S.filter, face };
+    const S2 = { a: op, clip, filter: S.filter, face, rules };
     if (cs.filter !== "none" && !/blur|url/.test(cs.filter)) S2.filter = S.filter === "none" ? cs.filter : `${S.filter} ${cs.filter}`;
     const masked = cs.maskImage && cs.maskImage !== "none" && b.width * b.height > W * H * 0.4; // (a wide veil with a hole: left out)
     if (seen && !masked && !off && b.width > 0.5 && b.height > 0.5) {
@@ -254,8 +257,8 @@ export function createPainter({ skip = () => false, clear = () => false } = {}) 
         if (PICTURE.test(tag)) own(el, tag, cs, { left: x, top: y, width: w, height: h }, 1, (o) => put({ ...o, x: b.left, y: b.top, w: b.width, h: b.height, sig: `${o.sig}r${rot.toFixed(2)}`, draw: (c) => (c.translate(cx, cy), c.rotate(rot), o.draw(c)) }));
         if (!el.childElementCount) return;
       } else {
-        const box = clear(el) || (cs.maskImage && cs.maskImage !== "none") ? null : boxOf(cs, b.width, b.height, k);
-        if (box) put({ x: b.left - box.pad, y: b.top - box.pad, w: b.width + box.pad * 2, h: b.height + box.pad * 2, sig: box.sig, draw: (c) => box.draw(c, b.left, b.top, b.width, b.height) });
+        const box = rules.clear(el) || (cs.maskImage && cs.maskImage !== "none") ? null : boxOf(cs, b.width, b.height, k);
+        if (box) put({ x: b.left - box.pad, y: b.top - box.pad, w: b.width + box.pad * 2, h: b.height + box.pad * 2, pad: box.pad, sig: box.sig, draw: (c) => box.draw(c, b.left, b.top, b.width, b.height) });
       }
       S2.filter !== S.filter && (S = { ...S, filter: S2.filter });
       own(el, tag, cs, b, k, put);
@@ -291,7 +294,7 @@ export function createPainter({ skip = () => false, clear = () => false } = {}) 
     const s = (CASE[cs.textTransform] ?? String)(t.s), x = b.left + t.x, y = b.top + t.y, color = cs.webkitTextFillColor || cs.color;
     const sh = shadows(cs.textShadow), line = num(cs.webkitTextStrokeWidth) * k, space = cs.letterSpacing === "normal" ? "0px" : `${num(cs.letterSpacing) * k}px`, lineColor = line > 0 ? cs.webkitTextStrokeColor : "", first = /^stroke/.test(cs.paintOrder ?? "");
     const deco = /line-through|underline/.exec(cs.textDecorationLine ?? "")?.[0];
-    put({ x: x - 6, y: y - 4, w: t.w + 12, h: t.h + 8, sig: `t${s}|${font}|${color}|${cs.textShadow}|${line}${deco ?? ""}`, draw: (c) => {
+    put({ x: x - 6, y: y - 4, w: t.w + 12, h: t.h + 8, pad: 4, sig: `t${s}|${font}|${color}|${cs.textShadow}|${line}${deco ?? ""}`, draw: (c) => {
       (c.font = font), (c.letterSpacing = space), (c.textBaseline = "alphabetic"), (c.textAlign = "left");
       const m = c.measureText(s), up = m.fontBoundingBoxAscent, all = up + m.fontBoundingBoxDescent, at = y + (t.h - all) / 2 + up;
       for (const q of sh.slice(0, 2)) (c.shadowColor = q.c), (c.shadowBlur = q.blur * PX.k), (c.shadowOffsetX = q.x * PX.k), (c.shadowOffsetY = q.y * PX.k), (c.fillStyle = color), c.fillText(s, x, at);
@@ -530,19 +533,29 @@ export function createPainter({ skip = () => false, clear = () => false } = {}) 
     get news() {
       return news;
     },
-    *scan(root) {
+    *scan(root, { skip = never, clear = never, solid = false } = {}) {
       const top = layer();
-      yield* walk(root, top, top, { a: 1, clip: null, filter: "none" });
+      yield* walk(root, top, top, { a: 1, clip: null, filter: "none", rules: { skip, clear, solid: solid ? root : null } });
       return flat(top, []);
     },
     /** All of it at once (a small thing: a name tag). */
-    now(root) {
-      const g = this.scan(root);
+    now(root, rules) {
+      const g = this.scan(root, rules);
       let r = g.next();
       while (!r.done) r = g.next();
       return r.value;
     },
   };
+}
+
+/** Everything scan() found, in one box: { x, y, w, h }, no further than each piece is cut off; null: nothing. */
+export function bounds(ops) {
+  let x = Infinity, y = Infinity, r = -Infinity, d = -Infinity;
+  for (const o of ops) {
+    const c = o.clip ?? { x: -1e9, y: -1e9, w: 2e9, h: 2e9 };
+    (x = Math.min(x, Math.max(o.x, c.x))), (y = Math.min(y, Math.max(o.y, c.y))), (r = Math.max(r, Math.min(o.x + o.w, c.x + c.w))), (d = Math.max(d, Math.min(o.y + o.h, c.y + c.h)));
+  }
+  return r > x && d > y ? { x, y, w: r - x, h: d - y } : null;
 }
 
 const PX = { k: 1 }; // (canvas pixels a page pixel takes: a canvas's shadows don't follow its transform)

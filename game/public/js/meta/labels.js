@@ -8,7 +8,7 @@
 // inside: true (speech): it's read whole, so it stays within the screen's sides and off labels.beside()'s boxes (the map
 // and the chips under it), and rises over labels.above()'s (Ask Sendy); its tail (--tail) still points at whoever talks.
 //   tag.remove();  tag.el.textContent = "…";
-import { seeing } from "../vr/see.js";
+import { SEE, seeing } from "../vr/see.js";
 import * as THREE from "three";
 
 // labels that can show (on screen, in range, not hidden) rank first, so hidden bubbles and far signs never take a slot
@@ -28,6 +28,10 @@ export function insideOf({ x, y, half, h, w, boxes = [], gap = 8 }) {
 
 export function createLabels(layer, { max = 16 } = {}) {
   const items = new Set();
+  // (in VR a label hangs in the world itself, right where it belongs: el._at, vr/floats.js. Nothing is placed on the page)
+  let inVr = false;
+  const loose = (it) => ((it.el._at = new THREE.Vector3()), (it.el.style.transform = "translate3d(0px, 0px, 0)"), (it.el.style.opacity = "1"), it.tail && it.el.style.setProperty("--tail", `${(it.tail = 0)}px`));
+  const fixed = (it) => ((it.el._at = null), (it.sx = it.sy = NaN), (it.op = -1));
   const v = new THREE.Vector3();
   const order = [];
   // parts of the screen a label keeps out of (the map, a card): their boxes, read about once a second
@@ -86,6 +90,7 @@ export function createLabels(layer, { max = 16 } = {}) {
       layer.append(el);
       const it = { anchor, el, y, near, far, priority, inside, sx: NaN, sy: NaN, shown: false, op: -1, d: 0, force: false };
       items.add(it);
+      if (inVr) loose(it);
       return {
         el,
         item: it,
@@ -104,6 +109,7 @@ export function createLabels(layer, { max = 16 } = {}) {
     },
     update(camera, w, h) {
       camera = seeing(camera);
+      if (inVr !== SEE.on) (inVr = SEE.on), items.forEach(inVr ? loose : fixed);
       order.length = 0;
       for (const it of items) {
         if (it.anchor.isObject3D) {
@@ -116,7 +122,8 @@ export function createLabels(layer, { max = 16 } = {}) {
           it.anchor.getWorldPosition(v);
         } else v.copy(it.anchor);
         v.y += it.y;
-        it.d = it.el._far = camera.position.distanceTo(v); // (_far: in VR it's drawn that far off: vr/floats.js)
+        it.d = camera.position.distanceTo(v);
+        if (inVr) it.el._at.copy(v);
         v.project(camera);
         it.on = !it.el.hidden && v.z < 1 && v.z > -1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 && it.d < it.far && it.d >= it.near;
         it.px = (v.x * 0.5 + 0.5) * w;
@@ -124,26 +131,27 @@ export function createLabels(layer, { max = 16 } = {}) {
         order.push(it);
       }
       order.sort(byRank);
-      if (keep) readKeep();
+      if (keep && !inVr) readKeep();
       for (let i = 0; i < order.length; i++) {
         const it = order[i];
         let show = it.on && (i < max || it.force);
-        if (show && keep) { const x = clear(it, w); x === null ? (show = false) : (it.px = x); }
-        if (show && it.inside) it.px = within(it, w);
+        if (show && keep && !inVr) { const x = clear(it, w); x === null ? (show = false) : (it.px = x); }
+        if (show && it.inside && !inVr) it.px = within(it, w);
         if (show !== it.shown) {
           it.el.style.visibility = show ? "visible" : "hidden";
           it.shown = show;
         }
         if (!show) continue;
         const x = Math.round(it.px), y = Math.round(it.py);
-        if (x !== it.sx || y !== it.sy) {
+        if (!inVr && (x !== it.sx || y !== it.sy)) {
           it.el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -100%)`;
           it.sx = x;
           it.sy = y;
         }
         // fade out toward the far edge
         const op = Math.round(Math.min(1, (it.far - it.d) / (it.far * 0.25)) * 20) / 20;
-        if (op !== it.op) {
+        if (inVr) it.el._op = op;
+        else if (op !== it.op) {
           it.el.style.opacity = String(op);
           it.op = op;
         }

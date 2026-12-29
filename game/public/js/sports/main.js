@@ -462,8 +462,11 @@ function shotFrame(now) {
   const live = Boolean(me && G.down && !S.over && s.gg?.[String(S.you)] !== undefined), said = G.said && now - G.saidAt < 900;
   if (!me || (!live && !said)) return void (e.hidden || ((e.hidden = true), (G.said = "")));
   const p = shotAt.set(me.x, 1.1, me.z).project(seeing(camera));
-  e.hidden = p.z > 1;
-  e.style.transform = `translate3d(${Math.round(((p.x + 1) / 2) * innerWidth)}px, ${Math.round(((1 - p.y) / 2) * innerHeight)}px, 0) translate(-50%, -50%)`;
+  // (in VR it hangs right there, or beside your hand while you look from their own eyes: vr/pieces.js)
+  const mine = SEE.eyes && SEE.on;
+  (e._at = { x: me.x, y: 1.1, z: me.z }), e.classList.toggle("in-hand", mine);
+  e.hidden = p.z > 1 && !mine;
+  e.style.transform = SEE.on ? "translate(40px, 40px)" : `translate3d(${Math.round(((p.x + 1) / 2) * innerWidth)}px, ${Math.round(((1 - p.y) / 2) * innerHeight)}px, 0) translate(-50%, -50%)`;
   if (live) {
     const x = s.a[S.idx * 5], z = s.a[S.idx * 5 + 1], goal = R.field(S.live.size ?? Math.ceil(S.live.roster.length / 2)).goalZ * (mySide() === 0 ? 1 : -1) * (s.d ?? 1);
     const [mid, half] = R.sweetSpot(Math.hypot(x, goal - z)), v = R.gaugeOf((now - G.down) / 1000), { band, fill, tip } = e.arcs;

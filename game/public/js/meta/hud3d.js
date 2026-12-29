@@ -517,6 +517,11 @@ export function createHud3d(layer, { layout, onMinimap, onWarpTo, onWalkTo, coar
   const prompt = el("div", "meta-prompt");
   prompt.setAttribute("aria-live", "polite");
   layer.append(prompt);
+  // (in VR it hangs at the thing itself: vr/floats.js)
+  prompt._at = () => {
+    const at = typeof promptIt?.at === "function" ? promptIt.at() : promptIt?.at;
+    return at && { x: at.x, y: (at.y ?? SEE.world?.player.pos.y ?? 0) + 1.25, z: at.z };
+  };
   let promptIt = null, promptVerb = null, promptHold = null, promptAlt = null, promptHtml = "", promptKey = "E";
   // it: what E does; alt: on a ride, what F does there (interact.js's second slot), or null
   function setPrompt(it, alt = null) {

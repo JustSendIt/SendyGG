@@ -46,7 +46,7 @@ export function createHands() {
     return { g, mitt, held, tips, thumb, beam, keys, squeeze: 0 };
   };
   const pair = { left: make(-1), right: make(1) };
-  const watch = badge(), B = new THREE.Vector3();
+  const watch = badge(), B = new THREE.Vector3(), BN = new THREE.Vector3(0, 0, 1).applyEuler(new THREE.Euler(-1.2, 0, 0)), N = new THREE.Vector3();
   watch.renderOrder = 9210;
   const mark = new THREE.Group();
   const inkA = new THREE.MeshBasicMaterial({ color: "#c6f000", transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false }), inkB = new THREE.MeshBasicMaterial({ color: "#10210a", transparent: true, opacity: 0.55, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
@@ -54,7 +54,7 @@ export function createHands() {
   (under.renderOrder = 8990), (over.renderOrder = pip.renderOrder = 8991);
   mark.add(under, over, pip);
   mark.visible = false;
-  const F = new THREE.Vector3();
+  const F = new THREE.Vector3(), struck = { at: -1e9, head: false };
   return {
     root,
     mark,
@@ -72,16 +72,21 @@ export function createHands() {
       m.keys.set(h, dt);
       m.squeeze += (Math.max(h.trigger, h.grip) - m.squeeze) * Math.min(1, dt * 18);
       m.tips.position.set(0, -0.004 - m.squeeze * 0.012, -0.036 + m.squeeze * 0.012), m.tips.scale.z = 0.034 - m.squeeze * 0.008;
-      if (h.ui && h.aim) (m.beam.visible = true), m.beam.position.copy(h.aim.o), m.beam.quaternion.copy(h.aim.q), (m.beam.scale.z = h.reach ?? 2);
+      if (h.ui && h.aim && !h.touch) (m.beam.visible = true), m.beam.position.copy(h.aim.o), m.beam.quaternion.copy(h.aim.q), (m.beam.scale.z = h.reach ?? 2);
     },
     /** Where your aim lands (a point in the world), as big from any distance; null: nothing's aimed. */
     aimAt(point, eye) {
       mark.visible = Boolean(point);
       if (!point) return;
       mark.position.copy(point);
-      const d = F.copy(point).sub(eye).length();
-      mark.scale.setScalar(Math.max(0.012, d * 0.0085));
+      const d = F.copy(point).sub(eye).length(), hit = Math.max(0, 1 - (performance.now() - struck.at) / 190);
+      mark.scale.setScalar(Math.max(0.012, d * 0.0085) * (1 + 0.7 * hit));
+      inkA.color.set(hit ? (struck.head ? "#ffd24a" : "#ffffff") : "#c6f000");
       mark.lookAt(eye);
+    },
+    /** Your shot struck somebody (head: right there): the mark says so for a moment. */
+    struck(head) {
+      Object.assign(struck, { at: performance.now(), head });
     },
     /** The ☰ on a hand's wrist, on its cuff and tipped to you (clear of the buttons on its back): where it is in the rig's space, or null. */
     wrist(side, on) {
@@ -90,8 +95,11 @@ export function createHands() {
       watch.visible = on && m.g.visible;
       return watch.visible ? B.copy(watch.position).applyQuaternion(m.g.quaternion).add(m.g.position) : null;
     },
-    lit(on) {
-      watch.scale.setScalar(on ? 1.3 : 1);
+    /** Whether the ☰ faces an eye there: 1, straight at it, … -1, away. Right after wrist(). */
+    facing: (side, eye) => N.copy(BN).applyQuaternion(pair[side].g.quaternion).dot(F.copy(eye).sub(B).normalize()),
+    /** on: a hand's at it; k: how much it asks to be noticed, 0 … 1. */
+    lit(on, k = 0) {
+      watch.scale.setScalar(on ? 1.3 : 1 + 0.35 * k);
     },
     /** Something in a hand (what your Sendling holds); null: only the mitten. */
     hold(side, obj) {

@@ -975,6 +975,8 @@ function tagEl(cls, icon) {
 const pinTag = tagEl("gf-pin-tag", "⛳"), aimTag = tagEl("gf-aim-tag", "🎯");
 let tagBounds = { top: 70, bottom: innerHeight - 160 }, tagBoundsT = 0;
 function placeTag(tag, x, y, z, edge) {
+  // (in VR it hangs right there, over the course: vr/floats.js)
+  if (SEE.on) return (tag.t._at ??= new THREE.Vector3()).set(x, y, z), tag.t.classList.remove("edge"), (tag.t.style.transform = `translate(${innerWidth >> 1}px, ${innerHeight >> 1}px)`), (tag.on = true);
   tagV.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
   const behind = tagV.z > 0;
   tagV.applyMatrix4(camera.projectionMatrix);

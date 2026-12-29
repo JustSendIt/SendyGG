@@ -1,10 +1,11 @@
 // Being in VR: the headset's clock runs the page (frames.js), your controllers are the gamepad every game reads (map.js,
-// arms.js), your head and hands stand in the game's own world (view.js, hands.js), the page's HUD and menus hang in front
-// of you (screen.js), and the scene is drawn for both eyes (draw.js). One frame, in order: where your head and hands are,
+// arms.js), your head and hands stand in the game's own world (view.js, hands.js), the page's menus hang before you and the
+// rest of its screen is a hologram on your wrist (screen.js), and the scene is drawn for both eyes (draw.js). One frame, in order: where your head and hands are,
 // what you point at, the pad, then the game's own frame, then where that leaves you, then the picture.
 import * as THREE from "three";
 import { toast } from "../ui.js";
 import { createActs, modeOf, pressKey } from "./acts.js";
+import { BACK } from "./buttons.js";
 import { createArms, createSqueeze, createTap } from "./arms.js";
 import { createMotion } from "./motion.js";
 import { createDrawer, fit, isFit, prepare, woken } from "./draw.js";
@@ -29,12 +30,13 @@ let S = null; // the session going on
 export const live = () => Boolean(S);
 export const leave = () => S?.session.end().catch(() => {});
 /** What it's doing (tests, and the playtest's own headset). */
-export const state = () => S?.view && { layout: S.layout, mode: S.mode, kind: S.view.kind, yaw: S.view.yaw, look: S.view.look(S.head), pad: S.pad, screen: S.screen.stats, where: S.screen.where, visor: S.visor.stats, frames: S.n, drawn: S.drawn, floats: S.floats.count, engine: S.drawer.engine === S.lobby ? "lobby" : S.drawer.engine ? "game" : null, rig: S.view.rig.position.toArray(), acts: S.acts.isOpen };
+export const state = () => S?.view && { layout: S.layout, mode: S.mode, kind: S.view.kind, yaw: S.view.yaw, look: S.view.look(S.head), pad: S.pad, screen: S.screen.stats, where: S.screen.where, visor: S.visor.stats, frames: S.n, drawn: S.drawn, floats: S.floats.count, pinned: S.floats.list, engine: S.drawer.engine === S.lobby ? "lobby" : S.drawer.engine ? "game" : null, rig: S.view.rig.position.toArray(), acts: S.acts.isOpen };
 
-const YHOLD = 0.55; // s: Y held this long opens the Actions card (let go sooner, it's the game's own Y)
-const REACH = 0.055; // m from the wrist's button: touching it
+const YHOLD = 0.55; // s: Y held this long is the ☰ (let go sooner, it's the game's own Y)
+const REACH = 0.055; // m from the wrist's button: a hand is at it
+const TOUCH = 0.035, AWAY = 0.08, STAY = 0.08; // m from a fingertip to it: that's a touch, and that's off it again; and s it stays there to press it
 
-const hand = (side) => ({ side, src: null, on: false, p: new THREE.Vector3(), q: new THREE.Quaternion(), aim: { o: new THREE.Vector3(), d: new THREE.Vector3(0, 0, -1), q: new THREE.Quaternion() }, held: false, ui: false, reach: 2, pinch: null, x: 0, y: 0, trigger: 0, grip: 0, a: false, b: false, click: false, menu: false });
+const hand = (side) => ({ side, src: null, on: false, p: new THREE.Vector3(), q: new THREE.Quaternion(), aim: { o: new THREE.Vector3(), d: new THREE.Vector3(0, 0, -1), q: new THREE.Quaternion() }, tip: new THREE.Vector3(), held: false, ui: false, reach: 2, pinch: null, x: 0, y: 0, trigger: 0, grip: 0, a: false, b: false, click: false, menu: false });
 
 /**
  * The first thing a headset shows is made before you ask for it: a small room (lobby.js), its shaders in, drawn by the
@@ -87,7 +89,7 @@ async function space(session, from = 0, to = SPACES.length) {
 }
 function stand(s, { i, r }) {
   (s.ref = r), (s.space = i), (s.blind = s.sure = 0), (s.settled = false);
-  r.addEventListener?.("reset", () => S === s && s.view.recenter()); // (the headset's own Recenter)
+  r.addEventListener?.("reset", () => S === s && middle()); // (the headset's own Recenter)
 }
 
 /**
@@ -137,11 +139,11 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
   s.report.at("surface");
   Object.assign(s, {
     view: createView(),
-    screen: createScreen(),
+    screen: createScreen({ feel }),
     quiet: createQuiet({ quiet: () => frames.quiet }),
     hands: createHands(),
     visor: createVisor(),
-    floats: createFloats(),
+    floats: createFloats({ rename: (el) => S?.screen.rename(el) }),
     arms: createArms(),
     squeeze: createSqueeze(),
     motion: { left: createMotion("left"), right: createMotion("right"), head: createMotion("head") },
@@ -166,11 +168,17 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
     bWas: false,
     bMenu: false, // (this press of B began in a menu)
     bCard: false, // (or on the Actions card)
+    knows: knows(), // (you've opened what's on your wrist before)
+    told: false,
+    touched: 0, // (s a fingertip has been on the ☰; -1: it has pressed it, and is still there)
     look: 0, // (s left in which an arm's swing goes where you look)
     keyWas: {}, // (the buttons that are keys of their own, as they were)
     anyWas: false,
   });
-  S.acts = createActs({ leave, recenter: () => S?.view.recenter(), turnAround: () => S && (S.view.about(), S.visor.blink(1)) });
+  S.acts = createActs({ leave, recenter: middle, turnAround: () => S && (S.view.about(), S.visor.blink(1)) });
+  // (what its own buttons open takes its place)
+  const put = (fn) => () => S && (S.screen.holo.toggle(false), fn());
+  S.screen.holo.does = { menu: put(() => S.acts.menu()), actions: put(() => S.acts.toggle(S.mode, S.play, naming())), recenter: middle, close: put(() => {}) };
   S.view.rig.add(S.screen.root, S.hands.root, S.visor.mesh);
   S.drawer.wears([S.view.rig, S.hands.mark, S.floats.root]);
   S.pad.vibrationActuator = { type: "dual-rumble", playEffect: (_, o = {}) => (rumble(o), Promise.resolve("complete")), reset: () => Promise.resolve("complete") };
@@ -315,8 +323,10 @@ function take() {
   own(MediaQueryList.prototype, "matches", { get() { return document.readyState === "complete" && !globalThis.SendyLoading?.isOpen && /pointer:\s*coarse/.test(this.media) ? false : get.call(this); } });
   const st = SEE.world?.controls.state;
   if (st?.touch) (st.touch = false), S.undo.push(() => (st.touch = true));
-  S.undo.push(onPref(() => S && (S.view.recenter(), S.arms.reset())));
+  S.undo.push(onPref(() => S && (middle(), S.arms.reset())));
 }
+/** You, as you are now, in the middle, and what stands before you with you. */
+const middle = () => S && (S.view.recenter(), S.screen.recenter());
 
 /**
  * A trigger pulled or let go, by the headset's own word. A controller may join with its trigger already pulled (picked up
@@ -336,6 +346,11 @@ const pulse = (h, k, ms = 26) => {
     else gp?.vibrationActuator?.playEffect?.("dual-rumble", { duration: ms, strongMagnitude: k, weakMagnitude: k });
   } catch {}
 };
+/** What a hand feels of the page: how strong, and for how many ms. (null: the one with the wrist) */
+const FEEL = { over: [0.12, 14], press: [0.5, 22], tap: [0.2, 14], no: [0.3, 60], slide: [0.08, 8], told: [0.28, 45], open: [0.55, 34], close: [0.35, 20] };
+function feel(h, name) {
+  if (S && FEEL[name]) pulse(h ?? (VP.hand === "left" ? S.right : S.left), ...FEEL[name]);
+}
 /** A game's rumble: a light one in the hand that did it, a heavy one in both. */
 function rumble({ duration = 40, strongMagnitude = 0, weakMagnitude = 0 }) {
   if (!S) return;
@@ -347,6 +362,7 @@ function rumble({ duration = 40, strongMagnitude = 0, weakMagnitude = 0 }) {
 const WAS = new THREE.Vector3(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), W = new THREE.Vector3(), EU = new THREE.Euler(0, 0, 0, "YXZ"), GUN = { p: new THREE.Vector3(), q: new THREE.Quaternion(), o: new THREE.Vector3(), d: new THREE.Vector3() };
 const facing = (q, out) => (EU.setFromQuaternion(q), (out.yaw = EU.y), (out.pitch = EU.x), out);
 
+const TIP_AT = new THREE.Vector3(BACK[0], BACK[1] - 0.004, BACK[2] - 0.07);
 function readHands(frame) {
   if (!S.ref) return void (S.left.on = S.right.on = false); // (no space to be told in yet)
   const seen = { left: null, right: null };
@@ -364,6 +380,12 @@ function readHands(frame) {
     if (!h.on) continue;
     const g = (grip ?? ray).transform, r = (ray ?? grip).transform;
     h.p.copy(g.position), h.q.copy(g.orientation);
+    // (a mitten's is its own round front; a bare hand's, that finger's)
+    let tip = null;
+    try {
+      tip = src.hand?.get?.("index-finger-tip"), (tip = tip && frame.getJointPose?.(tip, S.ref));
+    } catch {}
+    tip ? h.tip.copy(tip.transform.position) : h.tip.copy(TIP_AT).applyQuaternion(h.q).add(h.p);
     h.aim.o.copy(r.position), h.aim.q.copy(r.orientation), h.aim.d.set(0, 0, -1).applyQuaternion(h.aim.q);
   }
 }
@@ -386,16 +408,16 @@ function words(label) {
   const key = `${S.mode}|${S.play}`;
   if (S.rows.key !== key) S.rows = { key, list: rowsOf(S.mode, page()) };
   const hand = naming(), way = keyWay(label, S.rows.list, layoutOf(S.play, VP) ?? LAYOUTS.foot, { hand, mode: S.mode ?? page() });
-  return way ?? (hand === "bare" ? "☰" : null); // (with no button at all, the card on your wrist has it)
+  return way ?? (hand === "bare" ? "☰" : null); // (with no button at all, what's on your wrist has it)
 }
 // (said only while your arms are on)
 const ARMS_TIP = { bat: "Swing your arm and you swing.", fight: "Swing your arm to strike.", land: "Swing your arm to strike.", realm: "Swing your arm to strike.", climb: "Hold a grip, pull, and reach on with the other hand." };
-const TIP = { guns: "Your hand is the gun: it shoots where you point it.", arena: "Your hand is the gun: it shoots where you point it.", build: "Blocks go where you point, buildings in front of you.", ...Object.fromEntries(["drive", "car", "board", "slope", "swell"].map((k) => [k, "Tip your head to steer, if you like: ☰, VR view."])) };
+const TIP = { guns: "Your hand is the gun: it shoots where you point it.", arena: "Your hand is the gun: it shoots where you point it.", build: "Blocks go where you point, buildings in front of you.", ...Object.fromEntries(["drive", "car", "board", "slope", "swell"].map((k) => [k, "Tip your head to steer, if you like: ☰, Actions, VR view."])) };
 /** The first time you do something new in the world in VR: its controls, once (a game's own page has its own card). */
 function teach(name) {
-  if (S.age < 2 || S.taught === name || S.screen.menu || !SEE.world || document.querySelector(".bc-how, .bc-lu")) return;
+  if (S.age < 2 || S.taught === name || S.screen.menu || !SEE.world || document.querySelector(".bc-how, .bc-lineup")) return;
   S.taught = name;
-  firstTime(`world.${name}`, { named: true, title: naming() === "bare" ? "🥽 Your hands" : "🥽 Your controllers", rows: [...sayRows(layoutOf(name, VP), naming()).slice(0, 9), [opens(name, naming()), "Everything else"]], note: `${TIP[name] ?? (VP.arms === "on" ? ARMS_TIP[name] ?? "" : "")} ${LAYOUTS[name]?.aims && naming() !== "bare" ? "Touch the ☰ on your other wrist." : "The ☰ is on your other wrist."}`.trim() });
+  firstTime(`world.${name}`, { named: true, title: naming() === "bare" ? "🥽 Your hands" : "🥽 Your controllers", rows: [...sayRows(layoutOf(name, VP), naming()).slice(0, 9), [opens(name, naming()), "Your screen: the map, the score, the Menu"]], note: `${TIP[name] ?? (VP.arms === "on" ? ARMS_TIP[name] ?? "" : "")} Look at your other wrist and touch the ☰ there.`.trim() });
 }
 
 /** Any key at all puts a how-to card away. */
@@ -419,20 +441,45 @@ function inBody(h) {
 }
 
 /**
- * The ☰ on the other hand's wrist: touched, or pointed at (main.worn), and pressed. A trigger held in the game goes by it.
- * aiming: a gun held with both hands points right at that wrist, so then a controller has to touch it.
+ * The ☰ on the other hand's wrist: looked at and touched with a fingertip; or pointed at (main.worn), or at hand, and
+ * pressed. A trigger held in the game goes by it, and so does a hand that squeezes something. aiming: a gun held with both
+ * hands points right over that wrist, so then only a touch counts. → { at: where it is, or null,
+ * glance: you're looking at it, press }.
  */
-function wrist(main, off, aiming) {
-  const b = S.hands.wrist(off.side, off.on), was = S.wristWas, now = (S.wristWas = pressed(main.trigger, was) || main.a);
+function wrist(dt, main, off, aiming) {
+  const s = S, b = s.hands.wrist(off.side, off.on), was = s.wristWas, now = (s.wristWas = pressed(main.trigger, was) || main.a);
   main.worn = off.worn = false;
-  if (!b || !main.on) return false;
+  if (!b) return (s.touched = 0), { at: null, glance: false, press: false };
+  const eye = s.head.p, look = V.set(0, 0, -1).applyQuaternion(s.head.q).dot(W.copy(b).sub(eye).normalize()), face = s.hands.facing(off.side, eye), out = { at: b, glance: face > 0.45 && look > 0.85 && b.distanceTo(eye) < 0.85, press: false };
+  if (!main.on) return out;
   // (a bare hand's place is its palm: its fingertips count too)
-  const near = b.distanceTo(main.p) < REACH || (main.hand && b.distanceTo(main.aim.o) < REACH * 1.4), to = V.copy(b).sub(main.aim.o), along = to.dot(main.aim.d), miss = to.addScaledVector(main.aim.d, -along).length();
-  const over = near || ((!aiming || main.hand) && along > 0.05 && along < 1.2 && miss < 0.035), on = over && !(main.game && was);
-  S.hands.lit(on);
-  if (!on) return false;
-  (main.worn = true), (main.reach = Math.max(0.05, along));
-  return now && !was;
+  const far = main.tip.distanceTo(b), near = b.distanceTo(main.p) < REACH || (main.hand && b.distanceTo(main.aim.o) < REACH * 1.4), to = V.copy(b).sub(main.aim.o), along = to.dot(main.aim.d), miss = to.addScaledVector(main.aim.d, -along).length();
+  // (the hologram stands right over it: a hand that points at that means that)
+  const over = near || ((!aiming || main.hand) && along > 0.05 && along < 1.2 && miss < 0.035 && !s.screen.holo.face.hit(main)), on = over && !(main.game && was);
+  // a touch: once each, and never by a hand that's squeezing something
+  const free = !main.game && Math.max(main.trigger, main.grip, main.hand ? 0 : off.trigger) < 0.4;
+  if (far > AWAY) s.touched = 0;
+  else if (s.touched >= 0) (s.touched = free && far < TOUCH && face > 0.3 && look > 0.8 ? s.touched + dt : 0), s.touched > STAY && ((s.touched = -1), (out.press = true));
+  s.hands.lit(on || far < TOUCH * 1.6, s.knows ? 0 : Math.max(0, Math.sin(s.age * 4)));
+  if (on) (main.worn = true), (main.reach = Math.max(0.05, along)), (out.press ||= now && !was);
+  return out;
+}
+/** The ☰ pressed: in play it's the hologram, open or away; on a menu, or where there's nothing to play, the Actions card. */
+function summon(h) {
+  const s = S, card = s.acts.isOpen || s.screen.menu || s.play === "menu";
+  const open = card ? (s.acts.toggle(s.mode, s.play, naming()), s.acts.isOpen) : s.screen.holo.toggle();
+  feel(h, open ? "open" : "close");
+  if (open && !card && !s.knows) (s.knows = true), knows(true);
+}
+/** Whether you've ever opened it: till then its ☰ asks for it, and you're told once a visit. */
+const KNOWS = "send.vr.wrist";
+function knows(on) {
+  try {
+    if (on) localStorage.setItem(KNOWS, "1");
+    return Boolean(localStorage.getItem(KNOWS));
+  } catch {
+    return true;
+  }
 }
 
 /**
@@ -490,7 +537,7 @@ function tick(t, frame) {
       if (from && s.drawer.prepared(E, dark)) {
         unseen(s.view.hides);
         try {
-          s.drawer.draw(from, s.view.rig, s.screen.menu || s.acts.isOpen, closeBy(dt));
+          s.drawer.draw(from, s.view.rig, s.screen.menu || s.screen.reads, closeBy(dt));
         } finally {
           for (const o of HID) o.layers.mask = o._was;
         }
@@ -532,10 +579,11 @@ function act(t, dt, frame) {
   if (name !== "menu") teach(name);
   // what you point at: the page in front of you, the wrist's button
   S.screen.canvas = SEE.engine?.canvas ?? null;
-  const open = wrist(main, off, aiming);
-  S.screen.update(dt, head, [main, off], { aiming, slow: L.arms === "swing", ms: S.age < 2 ? 5 : 2.2, pulse });
+  const at = wrist(dt, main, off, aiming);
+  S.screen.update(dt, head, { main, off, side: main.side === "left" ? -1 : 1, wrist: at.at, glance: at.glance, page: S.acts.isOpen || SEE.room || S.play === "menu", slow: aiming || L.arms === "swing", ms: S.age < 2 ? 5 : 2.2 });
   if (main.worn) main.a = false; // (it's the ☰'s press, no jump)
-  if (open) pulse(main, 0.6), S.acts.toggle(S.mode, S.play, naming());
+  if (at.press) summon(main);
+  if (!S.knows && !S.told && name !== "menu" && S.age > 6 && !document.querySelector(".bc-how, .bc-lineup")) (S.told = true), toast("Your map, score and Menu are on your other wrist: touch the ☰ there", { ms: 7000 });
   // the pad: your thumbs and fingers, your arms, your lean
   pinchStick(off);
   const add = S.arms.update(dt, [inBody(main), inBody(off)], arms, { hit: L.hit, line: SEE.page?.line ?? 0, charge: SEE.page?.charge?.() ?? 0 });
@@ -556,7 +604,7 @@ function act(t, dt, frame) {
     const tip = -EU.setFromQuaternion(head.q).z, k = Math.max(0, Math.abs(tip) - 0.09) / 0.35;
     add.x = Math.max(-1, Math.min(1, add.x + Math.sign(tip) * Math.min(1, k)));
   }
-  // (one controller alone has no wrist to point at: its own top button, held, opens the card)
+  // (one controller alone has no wrist to touch: its own top button, held, is the ☰)
   // (and the B that closed a menu is no B in the game: not before it's let go and pressed again)
   const b = main.b;
   S.bMenu = b && (S.bMenu || name === "menu"), S.bCard = b && (S.bCard || S.acts.isOpen);
@@ -564,13 +612,13 @@ function act(t, dt, frame) {
   const lone = main.on && !main.hand && !off.on, top = lone ? main : off, y = top.b;
   if (lone && name === "menu") S.yHeld = S.yTap = 0; // (there it's the way back)
   else if (lone || !HELD.has(MODE_LAYOUT[S.mode])) { // (else Y is held there: the grab, the rest)
-    // Y held opens the Actions card; a tap is the game's own Y, given as you let go
-    if (y) (S.yHeld += dt), S.yHeld > YHOLD && S.yHeld - dt <= YHOLD && (pulse(top, 0.6), S.acts.toggle(S.mode, S.play, naming()));
+    // Y held is the ☰; a tap is the game's own Y, given as you let go
+    if (y) (S.yHeld += dt), S.yHeld > YHOLD && S.yHeld - dt <= YHOLD && summon(top);
     else if (S.yHeld > 0) (S.yTap = S.yHeld < YHOLD ? 0.09 : 0), (S.yHeld = 0);
     S.yTap = Math.max(0, S.yTap - dt);
     top.b = S.yTap > 0;
   }
-  if ((main.menu || off.menu) && !S.menuWas) S.acts.toggle(S.mode, S.play, naming());
+  if ((main.menu || off.menu) && !S.menuWas) summon(off.menu ? off : main);
   S.menuWas = main.menu || off.menu;
   padOf(S.pad, L, main, off, add, t);
   // (a layout's button that is a key, not one of the pad's)
@@ -587,9 +635,9 @@ function act(t, dt, frame) {
   }
   S.bWas = b;
   // (a how-to card up while the game goes on: any new press puts it away, once you've had a moment to read it)
-  const how = document.querySelector(".bc-how, .bc-lu"), any = S.pad.buttons.some((b) => b.pressed);
+  const how = document.querySelector(".bc-how, .bc-lineup"), any = S.pad.buttons.some((b) => b.pressed);
   S.howT = how ? S.howT + dt : 0;
-  if (how && any && !S.anyWas && S.howT > (how.matches(".bc-lu") ? 0.6 : 2.5)) hush();
+  if (how && any && !S.anyWas && S.howT > (how.matches(".bc-lineup") ? 0.6 : 2.5)) hush();
   else if (how && S.screen.menu && SEE.world && how.matches(".bc-how")) hush(); // (a menu's come up: the card is never over it)
   S.anyWas = any;
   // (the stick walks the way you look; on wheels, snow, a wave or a wall it steers, wherever your head is)
@@ -600,11 +648,11 @@ function act(t, dt, frame) {
   }
   // the turn
   if ((L.rs === "turn" || L.turn) && off.on) {
-    // (in a menu too, unless it's scrolling a list, and only round there; golf's swing by stick has the up and down)
-    const smooth = VP.turn === "smooth", menu = name === "menu", busy = menu && S.screen.scrolls;
-    const flat = menu || VP.tilt === "off" || (L.rs === "look" && SEE.page?.swipe?.());
+    // (in a menu too, only round there; never while it scrolls a list; golf's swing by stick has the up and down)
+    const smooth = VP.turn === "smooth", busy = S.screen.scrolls;
+    const flat = busy || name === "menu" || VP.tilt === "off" || (L.rs === "look" && SEE.page?.swipe?.());
     const by = S.turn(busy ? 0 : main.x, main.y, dt, smooth), tip = S.tip(flat ? 0 : VP.tilt === "flip" ? -main.y : main.y, main.x, dt, smooth);
-    if (by || tip) view.turn(by, tip, head), smooth || S.visor.blink(0.7);
+    if (by || tip) S.screen.turned(view.turn(by, tip, head)), smooth || S.visor.blink(0.7); // (what stands before you stays where it is in the world)
   }
   // your aim, for a world's crosshair
   view.rig.updateMatrixWorld(true);
@@ -638,7 +686,8 @@ function act(t, dt, frame) {
   } else S.hands.aimAt(null);
   wear(world ? w : null, eyes ? name : "", main);
   S.floats.update();
-  S.visor.update(S.gap, view.kind === "ride" || view.kind === "you" ? view.rush : view.rush * 0.6, VP.tunnel);
+  S.visor.update(S.gap, view.kind === "ride" || view.kind === "you" ? view.rush : view.rush * 0.6, VP.tunnel, 0, SEE.rim);
+  if (SEE.rim.hit) S.hands.struck(SEE.rim.hit > 1), (SEE.rim.hit = 0);
   return E;
 }
 

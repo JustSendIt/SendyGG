@@ -395,7 +395,7 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
       put("zone", text, (v) => (top.querySelector(".ry-zone").textContent = v));
     },
     outside(on2) {
-      put("outside", Boolean(on2), (v) => outside.classList.toggle("on", v));
+      put("outside", Boolean(on2), (v) => (outside.classList.toggle("on", v), (SEE.rim.out = v)));
     },
     hint(html) {
       put("hint", html ?? "", (v) => ((hint.hidden = !v), (hint.innerHTML = v)));
@@ -422,11 +422,13 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
     hit(head) {
       hitX.className = `ry-hitx on${head ? " head" : ""}`;
       hitT = 0.18;
+      SEE.rim.hit = head ? 2 : 1;
     },
     /** A hurt: from `ang` (rad, 0 straight ahead, clockwise), or null (the zone). */
     hurt(ang) {
       hurtT = 0.45;
       hurtEl.classList.add("on");
+      Object.assign(SEE.rim, { hurt: 1, from: ang });
       if (ang == null) return;
       arrow.style.transform = `translate(-50%, -50%) rotate(${ang}rad) translateY(-120px)`;
       arrow.classList.add("on");
@@ -464,6 +466,7 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
       if (arrowT > 0 && (arrowT -= dt) <= 0) arrow.classList.remove("on");
     },
     dispose() {
+      SEE.rim.out = false;
       offMini?.();
       root.remove();
     },

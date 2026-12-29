@@ -8,7 +8,7 @@
 // is told so, once.
 //
 //   const rings = createRings({ meta, sky, layer, marks });  rings.onMsg(m);  rings.update(dt, t, reduced)
-import { seeing } from "../vr/see.js";
+import { SEE, seeing } from "../vr/see.js";
 import * as THREE from "three";
 import { gainXP } from "../state.js";
 import { toast } from "../ui.js";
@@ -200,6 +200,8 @@ export function createRings({ meta, sky, layer, marks = null }) {
         if (cue.classList.contains("on")) cue.classList.remove("on");
         return;
       }
+      // (in VR it hangs at the ring itself: vr/floats.js)
+      cue._at = { x: ring.p[0], y: ring.p[1], z: ring.p[2] };
       v.set(...ring.p).project(seeing(camera));
       const W = eng.canvas.clientWidth, H = eng.canvas.clientHeight;
       const behind = v.z > 1;
@@ -209,7 +211,8 @@ export function createRings({ meta, sky, layer, marks = null }) {
       // chat and the minimap's columns and of the buttons at the bottom
       const f = layer.cueFrame;
       const fl = f ? f.l : 56, ft = f ? f.t : 70, fr = f ? f.r : W - 56, fb = f ? f.b : H - (W < 700 ? 330 : 160);
-      const on = !behind && sx > fl && sx < fr && sy > ft && sy < fb;
+      const on = SEE.on || (!behind && sx > fl && sx < fr && sy > ft && sy < fb);
+      if (SEE.on) (sx = W / 2), (sy = H / 2);
       let ax = 0;
       if (!on) {
         const cx = (fl + fr) / 2, cy = (ft + fb) / 2;

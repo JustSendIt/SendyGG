@@ -10,6 +10,11 @@ export const SEE = {
   gun: null, // the hand that aims, in the world: { p, q, o, d } (its grip, and its ray)
   arms: false, // your arms play (Settings: Use your arms, from your own eyes)
   held: null, // the gun drawn in it (meta/royale/guns3d.js)
+  // what a screen shows at its edges when something happens to you: here it's at the rim of your view, and on the mark of your
+  // aim (visor.js, hands.js). A game says it whether VR is on or not. hurt: struck, 0 … 1 (it fades by itself); from: from
+  // where, rad clockwise from ahead (null: all round); out: off the safe ground; cold: slowed; hit: your shot struck
+  // somebody (2: their head)
+  rim: { hurt: 0, from: null, out: false, cold: false, hit: 0 },
   words: null, // a key as it's written ("E", "Space") → your controllers' own button for it now, or null (vr/words.js)
   engine: null, // the engine that drew last (meta/engine.js); .film: its light is the cinematic one (engine/cinema.js)
   world: null, // the world on this page (meta/world.js): { api, cam, player, controls, avatar }

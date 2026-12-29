@@ -37,7 +37,7 @@ export function vrSettings() {
   const off = vr.change(() => (say.isConnected ? paint() : off()));
   const list = h("div.vr-ctls"), more = h("small.dim"), pick = h("select", { "aria-label": "Controls for", "data-tip": "What your controllers do in each game", onchange: () => tell() }, ...SHOW.map(([v, t]) => h("option", { value: v }, t)));
   // (golf by arm is a game of its own: with your arms off it's the button swing)
-  const tell = () => (list.replaceChildren(controls(layoutOf(pick.value === "swing" && VP.arms === "off" ? "golf" : pick.value, VP))), (more.textContent = `In VR, ${opens(pick.value, VP.hand, "press the ☰ on your wrist")} for everything else.`));
+  const tell = () => (list.replaceChildren(controls(layoutOf(pick.value === "swing" && VP.arms === "off" ? "golf" : pick.value, VP))), (more.textContent = `Look at your other wrist and ${opens(pick.value, VP.hand, "touch the ☰")}: your map, score, chat and Menu open there.`));
   // (two short halves, so neither needs a scroll: your choices, and what your controllers do)
   const halves = [["Your view", "How you see, turn and swing in VR", vrChoices()], ["Your controllers", "What every button does, game by game", h("div.vr-half", h("label.field", pick), list, more)]];
   const tabs = halves.map(([name, tip], i) => h("button", { type: "button", role: "tab", "data-tip": tip, onclick: () => show(i) }, name));

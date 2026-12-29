@@ -223,6 +223,7 @@ export async function attachQuirks(world, fun = null, { plan: own = null } = {})
     const el = document.createElement("span");
     el.className = `fun-float quirk-float${kind ? ` fun-float-${kind} quirk-float-${kind}` : ""}`;
     el.textContent = text;
+    el._at = { x, y, z }; // (right there, in VR: vr/floats.js)
     el.style.left = `${pt.x - r.left}px`;
     el.style.top = `${pt.y - r.top}px`;
     layer.append(el);

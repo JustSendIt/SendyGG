@@ -1,7 +1,7 @@
 // The Actions card in VR: everything a keyboard does in what you're doing right now, as buttons to point at. A
 // controller has a dozen buttons and some modes have thirty things to do, so what the controllers don't reach is here
 // (and what they do, with its button named). Drawn from the game's own table of controls (meta/bindings.js), so a new
-// key shows up here by itself. Open it with the ☰ on your other wrist, or hold that hand's top button (words.js opens).
+// key shows up here by itself. The 🎮 on your wrist's hologram opens it, or the ☰ there while a menu is up.
 import { h } from "../ui.js";
 import { LAYOUTS, layoutOf } from "./map.js";
 import { vrChoices } from "./card.js";
@@ -74,6 +74,8 @@ export function createActs({ leave, recenter, turnAround }) {
       return Boolean(card);
     },
     close,
+    /** The page's own Menu. */
+    menu,
     /** hand: whose names the buttons go by ("bare": your own hands, which have only a pinch). */
     toggle: (mode, layout, hand = VP.hand) => (card ? close() : open(mode, layout, hand)),
   };

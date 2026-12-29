@@ -2,7 +2,7 @@
 // bottom of the middle band (a posture line under them while it holds something), the numbers that pop off what you
 // hit, the lock-on ring over your target, the charge ring at your feet, slow time's blue edge and a hurt's red one.
 // Nothing here allocates per frame; a bar writes its style only when it changed.
-import { seeing } from "../../vr/see.js";
+import { SEE, seeing } from "../../vr/see.js";
 import * as THREE from "three";
 
 const FLOATS = 28;
@@ -67,7 +67,8 @@ export function createCombatHud({ meta, layer }) {
         f.el.hidden = true;
         continue;
       }
-      V.set(f.x, f.y + f.age * 1.1, f.z).project(seeing(camera));
+      (f.el._at ??= new THREE.Vector3()).set(f.x, f.y + f.age * 1.1, f.z); // (right there, in VR: vr/floats.js)
+      V.copy(f.el._at).project(seeing(camera));
       if (V.z > 1 || Math.abs(V.x) > 1.2 || Math.abs(V.y) > 1.2) {
         f.el.style.opacity = "0";
         continue;
@@ -121,11 +122,12 @@ export function createCombatHud({ meta, layer }) {
       charge.material.color.set(lv >= 1 ? "#ffe14a" : "#f4f6f0").multiplyScalar(1.8);
     },
     slow(on) {
-      if (edge.hidden === on) edge.hidden = !on;
+      if (edge.hidden === on) (edge.hidden = !on), (SEE.rim.cold = on);
     },
     hurt(frac) {
       hurtT = Math.min(0.85, Math.max(0.25, 0.25 + frac * 1.6));
       hurt.style.opacity = String(hurtT);
+      Object.assign(SEE.rim, { hurt: Math.max(SEE.rim.hurt, hurtT), from: null });
     },
     update(dt) {
       updateFloats(dt);
@@ -141,6 +143,7 @@ export function createCombatHud({ meta, layer }) {
     },
     els: { root, edge, hurt },
     dispose() {
+      SEE.rim.cold = false;
       root.remove();
       edge.remove();
       hurt.remove();

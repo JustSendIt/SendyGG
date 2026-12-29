@@ -36,6 +36,7 @@ export function createView() {
   const at = new THREE.Vector3(), was = new THREE.Vector3(), F = new THREE.Vector3(), low = {};
   const tilt = new THREE.Quaternion(); // what the stick's up and down has done to the room, on top of its yaw
   const Q = new THREE.Quaternion(), wasQ = new THREE.Quaternion(), K = new THREE.Quaternion(), H = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, "YXZ"), U = new THREE.Vector3(), X = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  const WAS = new THREE.Quaternion(), B = new THREE.Vector3(), STAY = new THREE.Matrix4();
   let level = true, idle = 0;
   const flat = () => (tilt.identity(), (level = true));
   /** The room as it's turned now. */
@@ -102,18 +103,21 @@ export function createView() {
     /**
      * The right stick's look, from where your head has it now: by to the left and tip up, rad. Always round your view's own
      * up and across, so right is right and up is up wherever you look, straight up and upside down too. What lean a turn
-     * would leave is taken out as it goes, and what your head left in it while the room was tilted, bit by bit.
+     * would leave is taken out as it goes, and what your head left in it while the room was tilted, bit by bit. → what keeps
+     * a thing that stands in the room where it is in the world: a matrix for it, in the room's own space.
      */
     turn(by, tip, head) {
       idle = 0;
       const p = head.p, all = Math.abs(by) + Math.abs(tip);
+      turned(WAS), B.set(base.x, base.y, base.z);
+      const kept = () => (turned(Q).invert().multiply(WAS), STAY.makeRotationFromQuaternion(Q).setPosition(F.set(base.x, base.y, base.z).sub(B.applyQuaternion(Q))));
       // (about your own head: the middle comes under it as you turn)
       if (base.set) {
         const k = 1 - Math.exp(-all * (tip || !level ? 5 : 1.5));
         (base.x += (p.x - base.x) * k), (base.z += (p.z - base.z) * k);
         if (tip || !level) base.y += (p.y - base.y) * k;
       }
-      if (level && !tip) return void (yaw = wrap(yaw + by));
+      if (level && !tip) return (yaw = wrap(yaw + by)), kept();
       const v = turned(Q).multiply(headQ(head, H)), n = Math.ceil(all / 0.03);
       for (let i = 0; i < n; i++) {
         const had = lean(v), keep = had.out < 0.12 ? 1 : Math.exp((-all / n) * 2.5);
@@ -126,6 +130,7 @@ export function createView() {
       yaw = wrap(Math.atan2(-X.z, X.x) - head.yaw + base.yaw);
       tilt.setFromAxisAngle(UP, base.yaw - yaw).multiply(v).multiply(headQ(head, H).invert()).normalize();
       level = false;
+      return kept();
     },
     /**
      * Before the game's frame: your look, given to the world as its camera's own. head: { p, yaw, pitch } in the rig's
