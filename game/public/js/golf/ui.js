@@ -5,6 +5,7 @@
 // missing it mishits), the scorecard, the hole's map, the board. Keyboard, gamepad (main.js) and touch.
 import { SEE, keyed } from "../vr/see.js";
 import { crisp, paintPatches } from "../crisp.js";
+import { hide } from "../onpage.js";
 import { VP, onPref } from "../vr/prefs.js";
 import { SPANS } from "../results/rank.js";
 import { PARTY_LINE } from "../party/stakes.js";
@@ -494,14 +495,14 @@ export function createUI({ C, api, state, byHand = () => false, onStart, onSwing
     el.cur.style.left = x(took ? took.p : on ? meter.p : 0);
     el.fill.style.width = on ? `${80 * Math.max(0, Math.min(1.1, p))}%` : "0";
     el.fill.classList.toggle("hot", on && p > 1);
-    el.mark.hidden = meter.ph !== "down";
+    hide(el.mark, meter.ph !== "down");
     if (meter.ph === "down") el.mark.style.left = x(meter.power);
     // the caddy's mark (the power for how the shot plays), and a tapped target's
     const S = state(), lie = S.ball?.lie === "tee" ? "tee" : S.ball?.lie ?? "fairway";
     const want = read && read.club === S.club ? (S.club === "P" ? read.dist + 0.35 : read.plays) : null;
-    el.notch.hidden = want == null;
+    hide(el.notch, want == null);
     if (want != null) el.notch.style.left = x(powerFor(S.club, lie, want));
-    el.tnotch.hidden = !target;
+    hide(el.tnotch, !target);
     if (target) el.tnotch.style.left = x(powerFor(S.club, lie, target));
     if (meter.ph === "hold" || meter.ph === "back") {
       const d = reachOf(meter.p);

@@ -12,6 +12,7 @@
 //   holds; one button (Space, JUMP, A) leaps; let go of everything and you rest. Drag to look about.
 // - In VR your own hands climb (engine/handholds.js): one that closes on a hold has it, and you go where it pulls you.
 import { SEE, keyed, seeing } from "../vr/see.js";
+import { hide, mark } from "../onpage.js";
 import { VP } from "../vr/prefs.js";
 import * as THREE from "three";
 import { KIT_COLORS, LEVEL_NAMES, RULES, WALLS, WALL_IDS, cleanKit, specOf, startAt, wallOf } from "./walls.js";
@@ -1192,7 +1193,7 @@ function hudArms(c, f, t) {
   const [words, bars] = el.arms.children, [, grip, flow] = bars.children;
   grip.firstChild.style.transform = `scaleX(${pin(f.grip, 0, 1).toFixed(3)})`;
   flow.firstChild.style.transform = `scaleX(${pin(f.flow, 0, 1).toFixed(3)})`;
-  el.arms.dataset.low = f.tired ? "2" : f.grip < 0.25 ? "1" : "0";
+  mark(el.arms, "low", f.tired ? "2" : f.grip < 0.25 ? "1" : "0");
   const gap = f.phase === "on" && f.target && (f.target.gap || f.blocked > 0.1) && !f.tired;
   el.jump?.classList.toggle("lit", Boolean(gap));
   if (t < me.hintAt) return;
@@ -1210,7 +1211,7 @@ function hudArms(c, f, t) {
 let countWas = null;
 function countdown(left, v) {
   const text = left > 3 || v.phase === "over" || (left <= 0 && raceT > 1.2) ? "" : left > 0 ? String(Math.ceil(left)) : "SEND IT!";
-  el.count.hidden = !text;
+  hide(el.count, !text);
   if (text === countWas) return;
   countWas = text;
   el.count.textContent = text;

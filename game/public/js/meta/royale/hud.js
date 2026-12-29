@@ -3,6 +3,7 @@
 // hit markers, where a hurt came from, the drop's hint, the island's map (M: the zone now and next, the
 // rocket's line, you and your team), and the results. Thin gilt rules and pearl panels: a touch of the Crystal Palace.
 // Nothing here allocates per frame; each part writes only when what it shows changed.
+import { hide } from "../../onpage.js";
 import { SEE } from "../../vr/see.js";
 import { VP } from "../../vr/prefs.js";
 import { AMMO, GUNS, ITEMS, RARITY, RARITY_COLOR } from "./arsenal.js";
@@ -439,7 +440,7 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
       });
     },
     using(label, frac) {
-      using.hidden = !label;
+      hide(using, !label);
       if (!label) return;
       put("usingL", label, (v) => (using.querySelector("b").textContent = v));
       using.querySelector(".ry-bar > span").style.transform = `scaleX(${Math.max(0, Math.min(1, frac))})`;
@@ -479,7 +480,7 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
       return !mapEl.hidden;
     },
     map(open, st) {
-      mapEl.hidden = !open;
+      hide(mapEl, !open);
       if (open) drawMap(st);
     },
     mini(st) {

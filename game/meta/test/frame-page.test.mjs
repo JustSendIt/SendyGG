@@ -48,9 +48,13 @@ test("a frame's page: an answer is kept until something changes, and a change in
 });
 
 test("a frame's page: the same thing is never written twice", async () => {
-  const P = page(), { flag, hide, put } = await import("../../public/js/onpage.js"), e = P.el("score");
+  const P = page(), { flag, hide, mark, put } = await import("../../public/js/onpage.js"), e = P.el("score");
   for (let i = 0; i < 9; i++) put(e, "3"), hide(e, false), flag(e, "on", true);
   assert.equal(e.writes, 2, "its words once and its class once: it was never hidden");
+  let marks = 0;
+  const arms = { dataset: new Proxy({}, { set: (t, k, v) => (marks++, (t[k] = v), true) }) };
+  for (const v of ["0", "0", "0", "1", "1", "0"]) mark(arms, "low", v);
+  assert.deepEqual([arms.dataset.low, marks], ["0", 3], "a mark on it, each time it's another one");
   put(e, "4"), hide(e, true), flag(e, "on", false);
   assert.deepEqual([e.textContent, e.hidden, e.classList.contains("on")], ["4", true, false]);
 });

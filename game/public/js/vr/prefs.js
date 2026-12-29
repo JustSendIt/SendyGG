@@ -35,15 +35,17 @@ const read = () => {
 };
 
 /**
- * Whether this browser is to draw both your eyes at once (pair.js; it takes a surface of the headset's "layers"). Off, but
- * where it's told to: localStorage "send.vr.two" = "on". A Quest 3 that had drawn so ended every later visit in the moment it
- * began, on every page, until its browser was closed (the owner's, 2026-12-29).
+ * How this browser is to draw both your eyes at once (pair.js): "kept", on two sheets of ours that go out on the plain surface
+ * every headset's browser has; "layers", on the headset's own two sheets; "off", one eye after the other. It's the first, but
+ * where it's told something else: localStorage "send.vr.two" ("on" is "layers"). A Quest 3 that had drawn on its own two sheets
+ * ended every later visit in the moment it began, on every page, until its browser was closed (the owner's, 2026-12-29).
  */
 export const bothEyes = () => {
   try {
-    return localStorage.getItem("send.vr.two") === "on";
+    const told = localStorage.getItem("send.vr.two");
+    return told === "on" || told === "layers" ? "layers" : told === "off" ? "off" : "kept";
   } catch {
-    return false;
+    return "off"; // (where nothing's kept it can't be on trial either)
   }
 };
 

@@ -36,7 +36,7 @@ import { HIT, STAND, TOP, swingAt } from "./swing.js";
 import { createClubhead, standOf } from "./hands.js";
 import { createClub, createGolfer } from "./golfer.js";
 import { WIND, createBoard, createGallery, createMarker, createPin, createSpray, golfBall, golfWear } from "./props.js";
-import { flag, hide } from "../onpage.js";
+import { flag, hide, mark } from "../onpage.js";
 
 const Q = (() => {
   try {
@@ -1032,7 +1032,7 @@ let tagBounds = { top: 70, bottom: innerHeight - 160 }, tagBoundsT = 0;
 function placeTag(tag, x, y, z, edge) {
   // (in VR it hangs right there, over the course: vr/floats.js. Its x and y are for the two tags' sake: how far apart you see them)
   if (SEE.on) {
-    (tag.t._at ??= new THREE.Vector3()).set(x, y, z), tag.t.classList.remove("edge"), (tag.t.style.transform = `translate(${innerWidth >> 1}px, ${innerHeight >> 1}px)`);
+    (tag.t._at ??= new THREE.Vector3()).set(x, y, z), flag(tag.t, "edge", false), (tag.t.style.transform = `translate(${innerWidth >> 1}px, ${innerHeight >> 1}px)`);
     const e = (SEE.cam ?? camera).matrixWorld.elements, dx = x - e[12], dz = z - e[14], a = Math.atan2(dx, dz) - S.aim;
     (tag.x = -Math.atan2(Math.sin(a), Math.cos(a)) / SEE.px), (tag.y = -Math.atan2(y - e[13], Math.hypot(dx, dz)) / SEE.px);
     return (tag.on = true);
@@ -1091,7 +1091,7 @@ function frameTags(aimAt, now) {
   hide(aimTag.t, !showAim);
   if (showAim) {
     say(aimTag, metres(aimAt.dist), aimAt.lie === "cup" ? "In!" : aimAt.lie && !aimAt.putt ? LAND_NAME[aimAt.lie] ?? "" : "");
-    aimTag.t.dataset.lie = aimAt.lie && LAND_COLOR[aimAt.lie] ? (aimAt.lie === "water" || aimAt.lie === "ob" ? "bad" : "warn") : "";
+    mark(aimTag.t, "lie", aimAt.lie && LAND_COLOR[aimAt.lie] ? (aimAt.lie === "water" || aimAt.lie === "ob" ? "bad" : "warn") : "");
   }
   // the two tags never sit on each other: where they would, the nearer one (lower on the screen) hangs under its spot
   const both = showAim && aimTag.on && !pinTag.t.hidden && pinTag.on;

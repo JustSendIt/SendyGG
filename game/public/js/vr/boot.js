@@ -7,7 +7,7 @@ import { installFrames } from "./frames.js";
 import { VP, bothEyes, onPref } from "./prefs.js";
 
 const MODE = "immersive-vr", WAS = "send.vr.on";
-const ask = () => ({ optionalFeatures: ["local-floor", "bounded-floor", "hand-tracking", ...(bothEyes() ? ["layers"] : [])] }); // (layers: both eyes drawn at once, pair.js)
+const ask = () => ({ optionalFeatures: ["local-floor", "bounded-floor", "hand-tracking", ...(bothEyes() === "layers" ? ["layers"] : [])] }); // (layers: a surface of two sheets, pair.js)
 const heard = new Set();
 let here = false, wanted = false, btn = null, watch = 0, load = null, mod = null, starting = false, tried = false, broke = false;
 let fails = 0; // starts in a row that never came to a picture

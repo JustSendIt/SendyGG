@@ -74,7 +74,7 @@ test("vr: what stands still isn't worked out again, and nothing in view is missi
   const still = createStill();
   try {
     const late = new Map(); // a thing → the picture it began to be elsewhere in than its place says
-    let shown = 0, drawn = 0, works = 0, quiet = 0, worst = 0, went = -1;
+    let shown = 0, drawn = 0, works = 0, quiet = 0, worst = 0, went = -1, street = 0;
     const { updateMatrix } = THREE.Object3D.prototype;
     THREE.Object3D.prototype.updateMatrix = function () {
       return works++, updateMatrix.call(this);
@@ -104,6 +104,7 @@ test("vr: what stands still isn't worked out again, and nothing in view is missi
         works = 0;
         still.before(scene, (b) => F.intersectsSphere(B.set(V.fromArray(b), b[3])), eye.position);
         if (n > 260 && n <= 300) quiet += works;
+        if (still.of(crowd)?.asleep?.filter(Boolean).length > 60) street++;
         // as three.js goes through it
         const seen = new Set();
         const go = (o) => {
@@ -139,6 +140,8 @@ test("vr: what stands still isn't worked out again, and nothing in view is missi
     }
     assert.ok(shown > 50000 && worst > 0, `${shown} things in view, the latest ${worst} pictures late`);
     assert.ok(quiet / 40 < 60, `${quiet / 40} places worked out a picture, of ${all.length}`);
+    // (its first eighty go by till it counts as still, and so do eighty each time the whole field goes)
+    assert.ok(street > 400, `most of a crowd that stands still is left alone in ${street} of 900 pictures`);
   } finally {
     still.stop();
   }
@@ -158,7 +161,7 @@ test("vr: what joins a place at rest is there in the very next picture, and what
     };
     // (each time it was wrong to call it at rest, it takes longer to)
     const settled = (at) => {
-      for (let i = 0; i < 9000 && !(i && still.of(town).rests); i++) draw(at);
+      for (let i = 0; i < 9000 && !(i > 16 && still.of(town).rests); i++) draw(at);
       assert.equal(still.of(town).rests, true);
     };
     settled();
@@ -168,7 +171,7 @@ test("vr: what joins a place at rest is there in the very next picture, and what
     // so is one that's shown again (out where nothing else of its place is), and a house that's moved
     const lamp = new THREE.Mesh(box), eyes = look(300, 1.7, 60);
     lamp.position.set(300, 1, 0), (lamp.visible = false), house.add(lamp);
-    settled(eyes), assert.equal(draw(eyes).length, 1), (lamp.visible = true), assert.ok(draw(eyes).includes(lamp)), house.remove(lamp);
+    settled(eyes), assert.equal(draw(eyes).length, 1), (lamp.visible = true), assert.ok(draw(eyes).includes(lamp)), assert.ok(still.of(town).rests, "nothing in it moved: it rests on"), house.remove(lamp);
     settled(eyes), assert.equal(draw(eyes).length, 1), (town.position.x = 300), assert.ok(draw(eyes).includes(house.children[0])), assert.equal(house.children[0].matrixWorld.elements[12], 300), (town.position.x = 0);
     settled();
     // (one put there by hand, and as many as before, is seen at the next look)
@@ -183,12 +186,101 @@ test("vr: what joins a place at rest is there in the very next picture, and what
     assert.deepEqual(draw(look(0, 1.7, 60, Math.PI)), [scene]);
     const [first] = house.children, close = look(0, 1.7, 6);
     for (let i = 0; i < 3; i++) (first.position.y = i + 1), draw(close), assert.equal(first.matrixWorld.elements[13], i + 1);
+    // a street of houses that have never stirred: only their balls are asked about. What joins one of them is there at once
+    const row = new THREE.Group(), away = look(0, 1.7, 0, Math.PI), here = look(0, 1.7, 0), naps = () => still.of(row)?.asleep?.filter(Boolean).length ?? 0;
+    const rest = (at, k = 80) => {
+      for (let i = 0; i < 3000 && naps() < k; i++) draw(at);
+      assert.ok(naps() >= k, `${naps()} of ${row.children.length} left alone`);
+    };
+    for (let i = 0; i < 90; i++) row.add(new THREE.Mesh(box).add(new THREE.Group())), row.children[i].position.set((i % 10) * 9, 0, -100 - Math.floor(i / 10) * 9);
+    scene.add(row), rest(away), assert.ok(!draw(away).some((o) => o.parent === row));
+    const [one] = row.children, two = row.children[50], came = new THREE.Mesh(box);
+    came.position.set(0, 5, 0), one.children[0].add(came), assert.ok(draw(here).includes(came));
+    // one that goes elsewhere is there soon after, and from then on it's looked at for every picture
+    rest(away), two.position.set(0, 0, 50);
+    let late = 0;
+    while (!draw(away).includes(two)) assert.ok(++late < 16);
+    assert.equal(two.matrixWorld.elements[14], 50), assert.equal(still.of(two).woke, 1), rest(away), assert.equal(still.of(row).asleep[50], 0);
+    // you come to one: never late
+    const [, , near] = row.children, next = look(18, 1.7, -96);
+    rest(away), (near.position.y = 3), draw(next), assert.equal(near.matrixWorld.elements[13], 3);
+    // the whole of it goes, one is taken away, one comes to it, it's off and on again, or gone and back elsewhere: at once
+    for (const change of [() => (row.position.x = 5), () => row.remove(row.children[70]), () => row.add(new THREE.Mesh(box)), () => ((row.visible = false), draw(here), (row.visible = true)), () => (scene.remove(row), draw(here), (row.children[60].position.y = 2), (row.position.z = 4), scene.add(row))]) {
+      rest(here), change();
+      const seen = draw(here), F = sidesOf(here);
+      let some = 0;
+      for (const o of row.children) {
+        const at = M.compose(o.position, o.quaternion, o.scale).premultiply(new THREE.Matrix4().compose(row.position, row.quaternion, row.scale));
+        if (F.intersectsSphere(B.copy(box.boundingSphere).applyMatrix4(at))) some++, assert.ok(seen.includes(o) && off(o.matrixWorld, at) < 1e-9);
+      }
+      assert.ok(some > 20);
+    }
+    // a forest that's switched off: a tree of it is there in the very picture it's on in, where it is by then; and it's not awake for that
+    const forest = new THREE.Group(), tree = (i) => forest.children[i], dark = () => still.of(forest).asleep.filter((k, i) => k && still.of(forest).dark[i]).length;
+    for (let i = 0; i < 70; i++) forest.add(new THREE.Mesh(box).add(new THREE.Mesh(box))), tree(i).position.set(i - 35, 0, -50), (tree(i).visible = false);
+    scene.add(forest);
+    for (let i = 0; i < 200; i++) draw(here);
+    assert.equal(dark(), 70), assert.ok(!draw(here).some((o) => o.parent === forest)), (tree(3).visible = tree(4).visible = true), (tree(4).position.y = 2);
+    const lit = draw(here);
+    for (const i of [3, 4]) assert.ok(lit.includes(tree(i)) && lit.includes(tree(i).children[0])), assert.equal(tree(i).children[0].matrixWorld.elements[13], i === 4 ? 2 : 0);
+    assert.deepEqual([still.of(tree(3)).rests, still.of(tree(3)).woke, still.of(tree(4)).rests, still.of(tree(4)).woke], [true, 0, false, 1]);
+    for (let i = 0; i < 40; i++) draw(here);
+    assert.deepEqual([dark(), draw(here).filter((o) => o.parent === forest).length], [68, 2]), (tree(3).visible = false), assert.ok(!draw(here).includes(tree(3)));
+    for (let i = 0; i < 20; i++) draw(here);
+    assert.equal(dark(), 69), scene.remove(forest);
+    // a boat that has lain still for long counts as standing still; off it goes again as a whole, and none of it is worked out anew
+    const boat = new THREE.Group(), out = look(0, 1.7, 0);
+    for (let i = 0; i < 5; i++) boat.add(new THREE.Mesh(box));
+    scene.add(boat);
+    for (let i = 0; i < 400; i++) boat.position.set(0, 0, -20 - i / 50), draw(out);
+    assert.equal(still.of(boat).goes, true);
+    for (let i = 0; i < 400; i++) draw(out);
+    assert.equal(still.of(boat).goes, false), assert.equal(still.of(boat).rests, true);
+    for (let i = 0; i < 20; i++) boat.position.x = i / 9, assert.ok(draw(out).includes(boat.children[4])), assert.ok(i < 9 || Math.abs(boat.children[4].matrixWorld.elements[12] - i / 9) < 1e-9);
+    assert.equal(still.of(boat).goes, true), assert.equal(still.of(boat).woke, 0);
     // two games' scenes in one visit: three.js has its own way back when the last of them is over
     other.stop(), assert.notEqual(THREE.Object3D.prototype.add, ADD);
   } finally {
     still.stop();
   }
   assert.equal(THREE.Object3D.prototype.add, ADD), assert.deepEqual(met, []);
+});
+
+test("vr: what's switched off on somebody who's never still sleeps on as they walk, and on it's there at once, where they are by then", () => {
+  const scene = new THREE.Scene(), body = new THREE.Group(), box = new THREE.BoxGeometry(2, 2, 2), eye = look(0, 1.7, 60), still = createStill();
+  // (boots they aren't wearing: seventy pieces, two of them on)
+  const boot = (i) => body.children[i], x = (i) => boot(i).children[0].matrixWorld.elements[12], sleeps = (i) => still.of(boot(i)).host?.asleep[i] > 0;
+  box.computeBoundingSphere(), scene.add(body);
+  for (let i = 0; i < 70; i++) body.add(new THREE.Mesh(box).add(new THREE.Mesh(box))), boot(i).position.set(0, i % 9, 0), (boot(i).visible = i < 2);
+  const walk = () => {
+    const seen = [], go = (o) => o.visible && (seen.push(o), o.children.forEach(go)), F = sidesOf(eye);
+    (body.position.x += 0.01), still.before(scene, (b) => F.intersectsSphere(B.set(V.fromArray(b), b[3])), eye.position), go(scene), still.after();
+    return seen;
+  };
+  const is = (seen, i, why) => assert.ok(seen.includes(boot(i)) && seen.includes(boot(i).children[0]) && Math.abs(x(i) - body.position.x - boot(i).position.x) < 1e-9, why);
+  try {
+    let behind = 0, resting = 0;
+    for (let i = 0; i < 700; i++) is(walk(), 1, "what's on goes along"), i >= 300 && ((behind = Math.max(behind, body.position.x - x(5))), (resting += sleeps(5)));
+    assert.ok(behind < 0.01 * 16.5 && resting > 390, `${behind} m behind while it's off, and left alone in ${resting} of 400 pictures`);
+    // on and off again and again, and elsewhere on the body each time
+    for (let k = 1; k < 9; k++) {
+      (boot(5).visible = true), (boot(5).position.x = k / 4), is(walk(), 5, `the ${k}th time`), is(walk(), 5), (boot(5).visible = false);
+      for (let i = 0; i < 25; i++) assert.ok(!walk().includes(boot(5)));
+    }
+    // it only stirs while it's off; something in it is on by itself; one of the others goes, and one comes
+    for (let i = 0; i < 700; i++) walk();
+    (boot(6).children[0].position.y = 3), (boot(7).children[0].visible = false), body.remove(boot(69));
+    walk(), (boot(6).visible = boot(7).visible = true), is(walk(), 6), assert.equal(boot(6).children[0].matrixWorld.elements[13], (6 % 9) + 3), assert.ok(!walk().includes(boot(7).children[0]));
+    (boot(7).children[0].visible = true), is(walk(), 7), (boot(6).visible = boot(7).visible = false);
+    for (let i = 0; i < 700; i++) walk();
+    const more = new THREE.Mesh(box);
+    boot(8).add(more), walk(), (boot(8).visible = true), assert.ok(walk().includes(more) && Math.abs(more.matrixWorld.elements[12] - body.position.x) < 1e-9);
+    // they stand still in the end: all as it is, on or off
+    for (let i = 0; i < 40; i++) (body.position.x -= 0.01), walk();
+    for (const i of [1, 5, 20, 68]) assert.ok(Math.abs(x(i) - body.position.x - boot(i).position.x) < 1e-9, `${i}`);
+  } finally {
+    still.stop();
+  }
 });
 
 /** A vertex shader as three.js makes it for a thing of that kind. */
@@ -475,7 +567,7 @@ test("vr: a lean picture that goes wrong is drawn whole in the very same frame, 
     for (let k = 0; k < 6; k++) house.add(new THREE.Mesh(box)), (house.children[k].position.y = k);
   }
   let fail = 0, asked = 0;
-  const gl = { COLOR: 6144, colorMask() {}, clearBufferfv() {}, shaderSource() {}, getExtension: () => null };
+  const gl = { COLOR: 6144, colorMask() {}, clearBufferfv() {}, shaderSource() {}, getExtension: () => null, fenceSync: () => ({}), deleteSync() {}, getSyncParameter() {} };
   const renderer = {
     getContext: () => gl, domElement: new EventTarget(), state: { setMaterial() {} }, info: { reset() {}, update() {}, render: {} }, properties: { get: () => ({}) },
     getRenderTarget: () => null, setRenderTarget() {}, setRenderTargetFramebuffer() {}, renderBufferDirect() {}, shadowMap: { enabled: true, autoUpdate: true, needsUpdate: false },
@@ -520,7 +612,7 @@ test("vr: the sun's shadows are made anew in every so-manieth picture, and never
   const tree = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial());
   (tree.castShadow = true), tree.position.set(0, 0, 9), scene.add(tree), sun.position.set(0, 9, 12), sun.target.position.set(0, 0, 6);
   let fail = 0;
-  const apart = [], shadowMap = { enabled: true, autoUpdate: true, needsUpdate: false }, gl = { colorMask() {}, clearBufferfv() {}, shaderSource() {}, getExtension: () => null };
+  const apart = [], shadowMap = { enabled: true, autoUpdate: true, needsUpdate: false }, gl = { colorMask() {}, clearBufferfv() {}, shaderSource() {}, getExtension: () => null, fenceSync: () => ({}), deleteSync() {}, getSyncParameter() {} };
   const renderer = {
     getContext: () => gl, domElement: new EventTarget(), state: { setMaterial() {} }, info: { reset() {}, update() {}, render: {} }, properties: { get: () => ({}) }, shadowMap,
     getRenderTarget: () => null, setRenderTarget() {}, setRenderTargetFramebuffer() {}, renderBufferDirect() {},

@@ -66,6 +66,10 @@ export function leanOf(e) {
     },
     /** All as the game has it. */
     back: () => (still?.after(), thin.after()),
+    /** What stands still (for the tests). */
+    get still() {
+      return still;
+    },
     stop() {
       canvas.removeEventListener("webglcontextlost", lean.stop), thin.stop(), still?.stop(), LEAN.delete(e);
     },

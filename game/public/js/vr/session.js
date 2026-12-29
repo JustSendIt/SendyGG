@@ -10,10 +10,10 @@ import { createAsks } from "./asks.js";
 import { BACK } from "./buttons.js";
 import { createArms, createSqueeze, createTap } from "./arms.js";
 import { createMotion } from "./motion.js";
-import { breather, createDrawer, fit, isFit, prepare, woken } from "./draw.js";
+import { breather, createDrawer, fit, isFit, placeOf, prepare, woken } from "./draw.js";
 import { PAGE, SOUND, createFeel } from "./feel.js";
 import { createFloats } from "./floats.js";
-import { FULL, createGovernor, held } from "./govern.js";
+import { FULL, createGovernor, held, ways } from "./govern.js";
 import { headset } from "../meta/perf.js";
 import { frames } from "./frames.js";
 import { createHands } from "./hands.js";
@@ -166,7 +166,7 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
   s.report.at("surface");
   Object.assign(s, {
     view: createView(),
-    screen: createScreen({ feel }),
+    screen: createScreen({ feel, begins: () => S?.quiet?.wake() }),
     quiet: createQuiet({ quiet: () => frames.quiet }),
     hands: createHands(),
     visor: createVisor(),
@@ -295,8 +295,7 @@ function steer(E) {
   if ((s.best = s.steered.get(E) ?? null)) s.best.g.pause();
   else {
     const alone = standalone(), chip = chipOf(E.renderer.getContext()), all = s.session.supportedFrameRates;
-    // (a race started from the world is another place, on the same page)
-    const place = page() + (SEE.world && SEE.world.api.engine !== E ? "+" : ""), had = held.get(chip, place);
+    const place = placeOf(E), had = held.get(chip, place);
     const rates = alone && s.session.updateTargetFrameRate && all?.includes?.(72) ? [72, 90, 120].filter((r) => all.includes(r)) : [];
     const g = createGovernor({ most: () => s.drawer.most, rates, from: had ?? { less: alone ? 1 : 0 } });
     s.steered.set(E, (s.best = { E, chip, place, g, level: had?.level ?? (alone ? LEVELS - 1 : LEVELS), top: had?.top ?? null, was: s.head.q.clone(), at: 0, over: 0 }));
@@ -320,13 +319,26 @@ function sharp() {
   const B = S?.best;
   return B && S.drawer.engine === B.E && !B.E.pinned ? B.g.sharp : 1;
 }
-/** A picture of a place came, `ms` after the last, `own` of them the page's: the next may be another. */
-function govern(E, ms, own) {
+/** How many of the pictures asked for came, the way they're drawn now: kept from the first half a minute there on. */
+function tally(s, B, ms, budget) {
+  const way = s.drawer.two ? "two" : "one";
+  if (B.way !== way || ms > 400) (B.way = way), (B.took = B.due = 0), (B.pics = -200); // (a place fills in at first: that says nothing)
+  if (++B.pics <= 0) return;
+  (B.took += ms), (B.due += budget);
+  if (B.took > 25000 && B.pics % 600 === 0) ways.note(B.chip, B.place, way, { full: B.due / B.took, sharp: B.g.sharp, less: B.g.less }, Date.now());
+  if (B.took > 120000) (B.took /= 2), (B.due /= 2); // (what it's like by now counts more than how it began)
+}
+/** ms there are for a picture: as many a second as the headset shows. */
+const budgetOf = (E) => 1000 / (headset.hz || 1000 / Math.max(4, E.pacer?.rate.period ?? 1000 / 72));
+/** A picture of a place came, `ms` after the last, `own` of them the page's: the next may be another. chip: whether the chip was still at the last one then (null: nobody asked). */
+function govern(E, ms, own, chip) {
   const s = S, B = s.best;
   if (B?.E !== E || E.pinned) return;
-  const { g } = B, calm = B.was.angleTo(s.head.q) < (0.6 * ms) / 1000, budget = 1000 / (headset.hz || 1000 / Math.max(4, E.pacer?.rate.period ?? 1000 / 72)), { less, rate } = g;
+  const { g } = B, calm = B.was.angleTo(s.head.q) < (0.6 * ms) / 1000, budget = budgetOf(E), { less, rate } = g;
   B.was.copy(s.head.q);
-  if (g.frame(ms, own, budget, calm)) {
+  tally(s, B, ms, budget);
+  if (g.frame(ms, own, budget, calm, chip)) {
+    s.report.step(g.sharp, g.less, g.seen.avg, g.seen.own);
     if (g.less !== less) put(B);
     if (g.rate !== rate) pace(s);
   }
@@ -646,7 +658,7 @@ function tick(t, frame) {
   s.age += dt;
   if (!s.n++) s.report.at("frame");
   s.report.came();
-  const began = performance.now();
+  const began = performance.now(), away = s.done ? began - s.done : 0, chip = s.drawer.clock.next();
   woken();
   let pose = null, E = null;
   try {
@@ -703,9 +715,10 @@ function tick(t, frame) {
     s.report.frame(gap, E === s.lobby); // (the time it really took: a game's own step is never more than 0.05 s)
     if (E !== s.lobby) {
       const own = performance.now() - began;
-      s.report.cost(own, E, { sharp: s.drawer.sharp, less: s.best?.g.less ?? 0, hz: headset.hz, gpu: s.drawer.clock.ms }), govern(E, gap * 1000, own);
+      s.report.cost(own, E, { sharp: s.drawer.sharp, less: s.best?.g.less ?? 0, hz: headset.hz, gpu: s.drawer.clock.ms, away, late: gap * 1000 > 1.5 * budgetOf(E), behind: s.drawer.clock.behind, way: s.drawer.way }), govern(E, gap * 1000, own, chip);
     }
   }
+  s.done = performance.now();
   if (s.onto) change(s.onto), (s.onto = null);
 }
 

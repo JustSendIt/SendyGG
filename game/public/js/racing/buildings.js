@@ -31,7 +31,7 @@ function facade(style, night) {
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>
       varying vec4 vF; varying vec2 vQ; varying vec3 vG, vNw; uniform sampler2D uA, uAn; uniform vec4 uK, uC; uniform vec3 uWin, cF, cSur, cLow; uniform float uSur;
-      float fGlass, fH, fFar; vec3 fGlow;\n${NOISE}
+      float fGlass, fH, fFar, fSeed; vec3 fGlow;\n${NOISE}
       float cut(float d, float w) { return smoothstep(w, -w, d); }
       #ifdef GLASS
       vec3 hueOf(float h) { return clamp(abs(fract(h + vec3(0.0, 0.33, 0.67)) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }
@@ -80,30 +80,31 @@ function facade(style, night) {
         return c;
       }`)
       .replace("#include <color_fragment>", `
+      fSeed = floor(vF.z * 1024.0 + 0.5) / 1024.0; // (handed across a wall it's off by a hair from dot to dot, and a room's dice would fall another way in each)
       vec3 wall = vColor.rgb, N0 = normalize(vNw); vec2 m = vQ * vF.xy; fGlass = 0.0; fH = 0.0; fGlow = vec3(0.0);
       float px = max(fwidth(m.x), fwidth(m.y)); fFar = smoothstep(0.12, 0.75, px); float soft = px * 0.7 + 0.004;
-      float g1 = n21(m * 0.35 + vF.z * 31.0), g2 = n21(m * 1.9 + vF.z * 7.0);
+      float g1 = n21(m * 0.35 + fSeed * 31.0), g2 = n21(m * 1.9 + fSeed * 7.0);
       vec3 base = wall * mix(vec3(1.0), grain(uA, m * uK.x, 0.0), uK.y * (1.0 - fFar * 0.6)) * (0.9 + 0.2 * g1);
       // rain's streaks under the ledges, grime at the foot
-      base *= 1.0 - 0.16 * smoothstep(0.45, 0.9, n21(vec2(m.x * 2.6, m.y * 0.12) + vF.z * 9.0)) - 0.24 * smoothstep(1.4, 0.0, m.y + g2 * 0.6);
+      base *= 1.0 - 0.16 * smoothstep(0.45, 0.9, n21(vec2(m.x * 2.6, m.y * 0.12) + fSeed * 9.0)) - 0.24 * smoothstep(1.4, 0.0, m.y + g2 * 0.6);
       if (abs(N0.y) < 0.5 && vF.y > 0.5) {
         float gf = vF.w, bays = max(1.0, floor(vF.x / uC.x + 0.3)), bw = vF.x / bays, fl = max(1.0, floor((vF.y - gf) / uC.y + 0.3)), fh = (vF.y - gf) / fl; bool low = m.y < gf;
-        vec2 id = vec2(floor(m.x / bw), low ? -1.0 : floor((m.y - gf) / fh)) + vF.z * 97.0, c = vec2(mod(m.x, bw) - bw * 0.5, low ? m.y : mod(m.y - gf, fh));
+        vec2 id = vec2(floor(m.x / bw), low ? -1.0 : floor((m.y - gf) / fh)) + fSeed * 97.0, c = vec2(mod(m.x, bw) - bw * 0.5, low ? m.y : mod(m.y - gf, fh));
         vec3 W = vec3(min(uWin.x, bw - 0.3) * 0.5, uWin.z, min(uWin.z + uWin.y, fh - 0.22)); float bx = uC.z, by = uC.w, frame = 0.055, deep = uK.z;
         #ifdef STONE
           if (low) W = vec3(bw * 0.5 - 0.32, 0.5, gf - 0.95), by = 2.0, bx = 3.0, deep = 0.4;
-          else if (id.y - vF.z * 97.0 > fl - 1.5) W.z -= 0.45;
+          else if (id.y - fSeed * 97.0 > fl - 1.5) W.z -= 0.45;
         #elif defined(CANAL)
           if (low) W = vec3(min(0.62, bw * 0.4), 0.9, gf - 0.55);
-          bool door = low && mod(id.x - floor(vF.z * 97.0), 3.0) > 1.5; if (door) W = vec3(0.55, 0.32, gf - 0.55);
+          bool door = low && mod(id.x - floor(fSeed * 97.0), 3.0) > 1.5; if (door) W = vec3(0.55, 0.32, gf - 0.55);
         #elif defined(GLASS)
           // (five bays to a shop)
-          float shopN = floor(m.x / (bw * 5.0)), shopW = bw * 5.0, shopId = shopN + floor(vF.z * 97.0), kind = floor(h21(vec2(shopId, 3.0)) * 5.0), shopX = mod(m.x, shopW) - shopW * 0.5;
+          float shopN = floor(m.x / (bw * 5.0)), shopW = bw * 5.0, shopId = shopN + floor(fSeed * 97.0), kind = floor(h21(vec2(shopId, 3.0)) * 5.0), shopX = mod(m.x, shopW) - shopW * 0.5;
           if (low) W = vec3(bw * 0.5 - 0.03, 0.42, gf - 1.15);
         #elif defined(WHITE)
-          float hd = h21(id + 3.0); bool door = id.y - vF.z * 97.0 < 0.5 && hd > 0.72; if (door) W = vec3(0.5, 0.05, 2.15); else if (hd < 0.22) W = vec3(0.0, 9.0, 9.0);
+          float hd = h21(id + 3.0); bool door = id.y - fSeed * 97.0 < 0.5 && hd > 0.72; if (door) W = vec3(0.5, 0.05, 2.15); else if (hd < 0.22) W = vec3(0.0, 9.0, 9.0);
         #elif defined(CHALET)
-          bool door = low && mod(id.x - floor(vF.z * 97.0), 4.0) > 2.5; if (door) W = vec3(0.5, 0.05, 2.1);
+          bool door = low && mod(id.x - floor(fSeed * 97.0), 4.0) > 2.5; if (door) W = vec3(0.5, 0.05, 2.1);
           if (low) base = cLow * mix(vec3(1.0), base / max(wall, vec3(0.05)), 0.25);
         #endif
         #if defined(WHITE) || defined(CHALET) || defined(CANAL)
@@ -115,7 +116,7 @@ function facade(style, night) {
           // big blocks at street level, a course at every floor
           vec2 bl = low ? vec2(m.x / 0.95 + 0.5 * mod(floor(m.y / 0.48), 2.0), m.y / 0.48) : vec2(m.x / 1.25 + 0.5 * mod(floor(m.y / 0.42), 2.0), m.y / 0.42), be = abs(fract(bl) - 0.5); vec2 bws = fwidth(bl);
           float jn = max(smoothstep(0.482 - bws.x, 0.5, be.x), smoothstep(0.466 - bws.y, 0.5, be.y)) * (1.0 - smoothstep(0.2, 0.7, max(bws.x, bws.y)));
-          base *= (0.94 + 0.12 * h21(floor(bl) + vF.z)) * (1.0 - jn * (low ? 0.45 : 0.16)); fH -= jn * (low ? 0.03 : 0.006);
+          base *= (0.94 + 0.12 * h21(floor(bl) + fSeed)) * (1.0 - jn * (low ? 0.45 : 0.16)); fH -= jn * (low ? 0.03 : 0.006);
         #endif
         // the stone or timber round the opening
         float sur = uSur * cut(d - 0.17, soft) * (1.0 - cut(d, soft)); base = mix(base, cSur * (0.88 + 0.2 * g2), sur); fH += sur * 0.035;
@@ -145,7 +146,7 @@ function facade(style, night) {
               if (low) {
                 float lit = mix(0.22, 1.0, uK.w);
                 if (kind > 3.5) { // its shutter down, painted on
-                  float sl = abs(fract(c2.y * 7.0) - 0.5); vec2 q = vec2(shopX, c2.y); float tag = smoothstep(0.1, 0.04, abs(length(q - vec2(0.6, 1.9)) - 0.9)) + smoothstep(0.1, 0.04, abs(q.y - 1.7 - 0.7 * sin(q.x * 2.4 + vF.z * 9.0))) * step(abs(q.x), 3.0);
+                  float sl = abs(fract(c2.y * 7.0) - 0.5); vec2 q = vec2(shopX, c2.y); float tag = smoothstep(0.1, 0.04, abs(length(q - vec2(0.6, 1.9)) - 0.9)) + smoothstep(0.1, 0.04, abs(q.y - 1.7 - 0.7 * sin(q.x * 2.4 + fSeed * 9.0))) * step(abs(q.x), 3.0);
                   room = vec3(0.16, 0.17, 0.19) * (0.55 + 0.9 * sl); room = mix(room, mix(vec3(0.62, 0.95, 0.1), vec3(0.1, 0.75, 0.9), h21(vec2(shopId, 8.0))) * (0.4 + 0.5 * sl), clamp(tag, 0.0, 1.0) * 0.85); fGlow = room * 0.10 * open; inner = room; bar = 0.0; fGlass = 0.0;
                 } else { room = shopAt(vec2(shopX + c2.x - c.x, c2.y), v, shopW * 0.99, gf - 0.9, shopId, kind); fGlow = room * 0.85 * lit * (1.0 - bar) * open; }
               }
@@ -175,7 +176,7 @@ function facade(style, night) {
         #if defined(WHITE) || defined(CHALET)
           // shutters thrown open
           if (!door && W.x > 0.1) { float sx = abs(c.x) - W.x - 0.06, sw = W.x * 0.82; float s = cut(max(max(-sx, sx - sw), max(W.y - c.y - 0.02, c.y - W.z - 0.02)), soft) * step(0.25, h21(id + 11.0)); float lv = abs(fract(c.y * 9.0) - 0.5);
-            vec3 sc = mix(vec3(0.07, 0.25, 0.44), vec3(0.09, 0.3, 0.2), step(0.62, h21(vec2(vF.z, 3.0))));
+            vec3 sc = mix(vec3(0.07, 0.25, 0.44), vec3(0.09, 0.3, 0.2), step(0.62, h21(vec2(fSeed, 3.0))));
             #ifdef CHALET
               sc = vec3(0.08, 0.27, 0.13);
             #endif
@@ -192,7 +193,7 @@ function facade(style, night) {
         else normal = normalize(normal + (viewMatrix * vec4((n21(vG.xy * 0.8 + vG.z) - 0.5) * 0.03, (n21(vG.zy * 0.8) - 0.5) * 0.03, 0.0, 0.0)).xyz); }`)
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += fGlow;");
   };
-  m.customProgramCacheKey = () => `raceFacade1${style}`;
+  m.customProgramCacheKey = () => `raceFacade2${style}`;
   return m;
 }
 
@@ -219,7 +220,7 @@ export function createBuildings(night, rnd) {
   const wallsOf = (style) => walls.get(style) ?? walls.set(style, { A: acc(), F: [] }).get(style);
   /** A box of walls in a style: { x, y, z, w, d, h, yaw } (yaw: the way its w runs), sunk `sink` m into the ground. */
   function shell(b, style, tint, sink = 1.5) {
-    const { A, F } = wallsOf(style), c = Math.cos(b.yaw), s = Math.sin(b.yaw), hw = b.w / 2, hd = b.d / 2, seed = rnd(), gf = STYLES[style].gf && b.h > STYLES[style].gf + 2 ? STYLES[style].gf : 0;
+    const { A, F } = wallsOf(style), c = Math.cos(b.yaw), s = Math.sin(b.yaw), hw = b.w / 2, hd = b.d / 2, seed = Math.floor(rnd() * 1024) / 1024, gf = STYLES[style].gf && b.h > STYLES[style].gf + 2 ? STYLES[style].gf : 0;
     // (b.yaw is the road's heading: the box's long side runs along it)
     const P = (a, o, y) => [b.x + s * a + c * o, b.y + y, b.z + c * a - s * o];
     for (const [p, q, l] of [[[-hw, hd], [-hw, -hd], b.d], [[-hw, -hd], [hw, -hd], b.w], [[hw, -hd], [hw, hd], b.d], [[hw, hd], [-hw, hd], b.w]]) {

@@ -48,7 +48,7 @@ export function createGovernor({ most = () => 1, rates = [], from = {}, floor = 
   const last = FULL.length - 1, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   let sharp = clamp(from.sharp ?? USUAL, deep, SHARP.length - 1), less = clamp(from.less ?? 0, 0, last), rate = 0, half = clamp(from.half ?? 0, 0, halves());
   let acc = 0, clock = 0, wait = 3, bad = 0, good = 0, tried = null, drop = null, blamed = 0, blame = 60, steady = 0, ebb = null, rest = null;
-  const own = [], gaps = [], late = { n: 0 }, need = new Map(); // "sharp:5" → s of good pictures before that's tried
+  const own = [], gaps = [], late = { n: 0 }, chip = { asked: 0, still: 0 }, need = new Map(); // "sharp:5" → s of good pictures before that's tried
   const seen = { avg: 0, late: 0, own: 0 };
   const needOf = (k) => need.get(k) ?? HOLD;
 
@@ -64,7 +64,9 @@ export function createGovernor({ most = () => 1, rates = [], from = {}, floor = 
     const n = own.length, avg = acc / n, share = late.n / n, busy = own.sort((a, b) => a - b)[Math.floor(n * 0.75)];
     const s = acc / 1000, usually = screen ? gaps.sort((a, b) => a - b)[n >> 1] : avg;
     gaps.length = 0;
-    (seen.avg = avg), (seen.late = share), (seen.own = busy), (acc = late.n = own.length = 0);
+    // (the chip was through with the last picture whenever the next one began, and it's late all the same: a smaller one is no use)
+    const idle = chip.asked >= 4 && chip.still < chip.asked * 0.25;
+    (seen.avg = avg), (seen.late = share), (seen.own = busy), (acc = late.n = own.length = chip.asked = chip.still = 0);
     if (sharp > sees()) return (sharp = top), moved();
     if (half > halves()) return (half = halves()), moved();
     if (wait > 0) return wait--, false; // (what a step brings with it, new sheets, a place that fills in, isn't judged)
@@ -88,7 +90,7 @@ export function createGovernor({ most = () => 1, rates = [], from = {}, floor = 
       ebb ??= { avg, busy, less }, (less = Math.min(last, less + 1));
       return moved(was);
     }
-    const small = clock < blamed, page = busy > budget * 0.78 || small, much = far ? 2 : 1;
+    const small = clock < blamed, page = busy > budget * 0.78 || small || idle, much = far ? 2 : 1;
     const leave = (most) => (ebb ??= { avg, busy, less }, (less = Math.min(most, less + much)), moved(was));
     // (an even 60 a second looks better than 70 to 110 by turns, and leaves the time for all of it)
     const halve = () => (half++, (less = 0), (sharp = Math.min(USUAL, top)), (drop = ebb = null), (blamed = 0), moved(was));
@@ -154,18 +156,20 @@ export function createGovernor({ most = () => 1, rates = [], from = {}, floor = 
     /** The last stretch that was judged: { avg: ms a picture, late: the share that came late, own: the page's ms }. */
     seen,
     /**
-     * A picture: ms since the one before, the page's own ms in it, ms there are for one (what the headset shows a second), and
-     * whether you look about calmly. → whether .sharp, .less or .rate has changed.
+     * A picture: ms since the one before, the page's own ms in it, ms there are for one (what the headset shows a second),
+     * whether you look about calmly, and whether the chip was still at the one before when it began (null: not known).
+     * → whether .sharp, .less or .rate has changed.
      */
-    frame(ms, page, budget, calm = true) {
-      if (!(ms > 0) || ms > 400) return (acc = late.n = own.length = gaps.length = 0), (wait = Math.max(wait, 1)), false; // (it stood still: a place being put up, the headset put down)
+    frame(ms, page, budget, calm = true, still = null) {
+      if (!(ms > 0) || ms > 400) return (acc = late.n = own.length = gaps.length = chip.asked = chip.still = 0), (wait = Math.max(wait, 1)), false; // (it stood still: a place being put up, the headset put down)
       (acc += ms), (clock += ms / 1000), own.push(page), gaps.push(ms);
+      if (still !== null) chip.asked++, still && chip.still++;
       if (ms > budget * (1 + 0.5 / (half + 1))) late.n++; // (by half a beat of the screen's or more)
       return acc >= WINDOW && own.length >= FEW && judge(budget, calm);
     },
     /** Something else is there to see: what's been seen so far says nothing of it. */
     pause(n = 3) {
-      (acc = late.n = own.length = gaps.length = 0), (wait = Math.max(wait, n)), (tried = drop = ebb = rest = null), (bad = good = steady = 0);
+      (acc = late.n = own.length = gaps.length = chip.asked = chip.still = 0), (wait = Math.max(wait, n)), (tried = drop = ebb = rest = null), (bad = good = steady = 0);
     },
   };
 }
@@ -180,9 +184,9 @@ const store = () => {
     return null;
   }
 };
-const all = () => {
+const all = (key = KEY) => {
   try {
-    const o = JSON.parse(store()?.getItem(KEY));
+    const o = JSON.parse(store()?.getItem(key));
     return o && typeof o === "object" && !Array.isArray(o) ? o : {};
   } catch {
     return {};
@@ -202,6 +206,31 @@ export const held = {
     for (const old of Object.keys(o).slice(0, -40)) delete o[old];
     try {
       store()?.setItem(KEY, JSON.stringify(o));
+    } catch {}
+  },
+};
+
+/**
+ * Which way of drawing is the better one in a place, by what each of them has held there: "two", both eyes in one send, takes
+ * the page and the browser half the work, but gives the chip more of it (what a headset saves at the edges of your view isn't
+ * to be had then); "one" is one eye after the other. Which of them a headset waits for nobody can say beforehand: so the
+ * other one is tried where the first doesn't hold all there is, and the better one stays, for two weeks.
+ */
+const WAYS = "send.vr.ways", LASTS = 14 * 864e5;
+const worth = ({ full, sharp, less }) => full - 0.3 * Math.max(0, 1 - sharp) - 0.03 * less;
+export const ways = {
+  pick(chip, place, now = Date.now()) {
+    const o = all(WAYS)[`${chip}|${place}`], known = (w) => (o?.[w]?.full > 0 && Math.abs(now - o[w].t) < LASTS ? o[w] : null), two = known("two"), one = known("one");
+    if (!two || (two.full > 0.96 && two.sharp >= 1 && two.less <= 2)) return "two";
+    return !one || worth(one) > worth(two) + 0.02 ? "one" : "two";
+  },
+  /** What a way held there: full: of the pictures a headset asks for, the share that came (0 … 1). */
+  note(chip, place, way, { full, sharp, less }, now = Date.now()) {
+    const o = all(WAYS), k = `${chip}|${place}`, was = o[k];
+    delete o[k], (o[k] = { ...was, [way]: { full: +Math.min(1, full).toFixed(3), sharp, less, t: now } });
+    for (const old of Object.keys(o).slice(0, -40)) delete o[old];
+    try {
+      store()?.setItem(WAYS, JSON.stringify(o));
     } catch {}
   },
 };

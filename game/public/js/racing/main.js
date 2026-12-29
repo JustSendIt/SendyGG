@@ -1022,7 +1022,7 @@ function hud(force = false) {
   if (!el.hud.contains(el.board)) el.hud.replaceChildren(h("div.rc-top.gf-panel", {}, h("div.rc-pos"), h("div.rc-lap"), h("div.rc-time")), el.board, el.map, el.speed);
   drawMap();
 }
-let gaugeWas = "";
+let gaugeWas = "", clockAt = 0;
 function hudDrive(kmh, c, sNow) {
   const v = S.race;
   if (!v || el.hud.hidden) return;
@@ -1032,7 +1032,9 @@ function hudDrive(kmh, c, sNow) {
   if (top && mine) {
     put(top.children[0], `P${mine.place}/${v.racers.length}`);
     put(top.children[1], mine.result ? "Finished" : `Lap ${Math.min(v.laps, mine.laps + 1)}/${v.laps}`);
-    put(top.children[2], `${ms > 0 ? fmt(mine.result?.ms ?? ms) : "0:00.00"}${bestLap ? ` · best ${fmt(bestLap)}` : ""}`);
+    // (over your wrist in VR it's drawn anew each time it says something else: ten times a second is plenty there)
+    const now = performance.now();
+    if (!SEE.on || mine.result || !(ms > 0) || now - clockAt > 95) (clockAt = now), put(top.children[2], `${ms > 0 ? fmt(mine.result?.ms ?? ms) : "0:00.00"}${bestLap ? ` · best ${fmt(bestLap)}` : ""}`);
   }
   // the nitro gauge as the Universe's: burning (draining), charging (filling), ready (full); a shake for "not yet"
   const g = me.gauge, state = g.nitroT > 0 ? "active" : g.coolT > 0 ? "cool" : "ready", k = state === "active" ? g.nitroT / NITRO.burn : state === "cool" ? 1 - g.coolT / NITRO.cool : 1;

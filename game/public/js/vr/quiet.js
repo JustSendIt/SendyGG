@@ -4,9 +4,10 @@
 // shown in VR (screen.js), so VR moves it along itself: only while the browser is quiet (frames.quiet), and once it
 // draws again everything is the browser's own.
 const RATE = 1000 / 30; // ms between two steps of what moves
+const NET = 250; // ms from one look at what's moving to the next, while nothing says there's more of it
 
 export function createQuiet({ quiet, doc = document, win = window }) {
-  let began = new WeakMap(), sized = new Set(), seen = new Set(), last = -1e9, n = 0;
+  let began = new WeakMap(), sized = new Set(), seen = new Set(), last = -1e9, n = 0, going = [], looked = -1e9, woke = true;
 
   /** It's over: what waits for the end hears of it, as it would from the browser. */
   function end(a) {
@@ -24,14 +25,18 @@ export function createQuiet({ quiet, doc = document, win = window }) {
   };
 
   return {
+    /** The page is another than it was: something may have begun to move on it. */
+    wake: () => (woke = true),
     /** Each headset frame. True: something moved that ends (the screen reads the page again). */
     step(now) {
-      if (!quiet()) return n && ((began = new WeakMap()), (n = 0)), false;
+      if (!quiet()) return n && ((began = new WeakMap()), (n = 0), (going = []), (woke = true)), false;
       if (now - last < RATE) return false;
       last = now;
       n++;
       let moved = false;
-      for (const a of doc.getAnimations()) {
+      // (to say which there are the browser works out how all of the page looks: that's a good part of a picture's time)
+      if (woke || now - looked > NET) (going = doc.getAnimations()), (looked = now), (woke = false);
+      for (const a of going) {
         const rate = a.playbackRate, t0 = a.currentTime;
         if (a.playState !== "running" || !(rate > 0) || !a.effect || (t0 !== null && typeof t0 !== "number")) continue; // (nor one that runs with a scroll)
         if (!began.has(a)) began.set(a, now - (t0 ?? 0) / rate);
@@ -41,7 +46,7 @@ export function createQuiet({ quiet, doc = document, win = window }) {
           continue;
         }
         moved = true;
-        t < over ? (a.currentTime = t) : end(a);
+        t < over ? (a.currentTime = t) : (end(a), (woke = true));
       }
       if (n % 4 === 0) {
         for (const o of sized) o.look();

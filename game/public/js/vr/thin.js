@@ -254,6 +254,7 @@ export function createThin(r) {
   const known = new WeakMap(), again = new WeakMap(), stays = new WeakMap(), wait = [], unread = new Set(), lots = new Set(), places = new Set(), byThing = new WeakMap(), byShape = new WeakMap(), all = new Set();
   const has = Object.fromEntries(Object.keys(HOW).map((k) => [k, new WeakMap()]));
   const V = new Float64Array(24), W = new Float64Array(24), Y = new Float64Array(24), eye = new THREE.Vector3(), turn = new Float64Array(14), AT = new Int32Array(4096), aim = new Float64Array(16);
+  const used = []; // (those that gave way to what's left of them in this picture)
   let job = null, rested = 0, pic = 0, main = null, light = 0, farthest = 4000, own = null, asks = null, pick = new Uint32Array(4096);
 
   /** Something of the scene's: is it worth it? (Looked into bit by bit: work().) */
@@ -487,13 +488,30 @@ export function createThin(r) {
 
   // ---- a picture -------------------------------------------------------------------------------------------------------
 
+  /** What's left of a heavy thing takes its place for this picture. (Only of one three.js has come to: with most of a world out of your view that's a few of them.) */
+  function ready(e) {
+    if (!fits(e)) return false;
+    const { o, s } = e;
+    (e.in = pic), used.push(e);
+    if (!o.isInstancedMesh) return (s.shape.boundingSphere = ballOf({ geometry: s.geo })), (o.geometry = s.shape), true;
+    if (current(e)) e.calm++;
+    else measure(e), (e.calm = 0);
+    const w = e.ball;
+    if ((e.seen = touches(V, w[0], w[1], w[2], w[3] * 1.2))) choose(e);
+    ballOf(o); // (three.js's own for the whole of it, for its order: worked out while all of them are there)
+    (e.culled = o.frustumCulled), (o.frustumCulled = true);
+    if (e.seen) o.geometry = e.eyes.shape;
+    return true;
+  }
   /** three.js asks each mesh whether it's in view; then, for the shadows, whether it's in the light's box. */
   function inView(frustum) {
     main ??= frustum;
-    const e = this.isInstancedMesh ? byThing.get(this) : null;
-    if (e && e.in === pic) return frustum === main ? e.seen && e.eyes.n > 0 : casts(e, frustum);
+    const e = byThing.get(this);
+    if (e && this.isInstancedMesh && (e.in === pic || ready(e))) return frustum === main ? e.seen && e.eyes.n > 0 : casts(e, frustum);
     B.copy(ballOf(this)).applyMatrix4(this.matrixWorld);
-    return frustum.intersectsSphere(B) && (frustum !== main || !(B.radius < dotOf(this.material) * B.center.distanceTo(eye)) || !still(this.material));
+    if (!frustum.intersectsSphere(B) || (frustum === main && B.radius < dotOf(this.material) * B.center.distanceTo(eye) && still(this.material))) return false;
+    if (e && !this.isInstancedMesh && e.in !== pic) ready(e);
+    return true;
   }
   /** Whether a material's points stay where they are (one that grows with the distance is never too small). */
   function still(m) {
@@ -588,22 +606,14 @@ export function createThin(r) {
     },
     /** Whether a ball [x, y, z, r] is in it. */
     sees: (b) => touches(V, b[0], b[1], b[2], b[3]),
-    /** Then, with everything in its place: what's left of each heavy thing takes the thing's. */
+    /** Then, with everything in its place: three.js is told of what's left of each heavy thing as it comes to it (ready). */
     before() {
-      for (const e of lots) if (fits(e)) (e.s.shape.boundingSphere = ballOf({ geometry: e.s.geo })), (e.o.geometry = e.s.shape), (e.in = pic);
-      for (const e of places) {
-        if (!fits(e)) continue;
-        const { o } = e;
-        let top = o;
+      // (of one that's always drawn it never asks whether it's in view: those now)
+      for (const list of [lots, places]) for (const e of list) {
+        let top = e.o;
+        if (top.frustumCulled) continue;
         while (top.visible && top.parent) top = top.parent;
-        if (!top.visible || !top.isScene) continue; // (off, or taken out)
-        if (current(e)) e.calm++;
-        else measure(e), (e.calm = 0);
-        const w = e.ball;
-        if ((e.seen = touches(V, w[0], w[1], w[2], w[3] * 1.2))) choose(e);
-        ballOf(o); // (three.js's own for the whole of it, for its order: worked out while all of them are there)
-        (e.culled = o.frustumCulled), (e.in = pic), (o.frustumCulled = true);
-        if (e.seen) o.geometry = e.eyes.shape;
+        if (top.visible && top.isScene) ready(e); // (not one that's off, or taken out)
       }
       (own = r.renderBufferDirect), (r.renderBufferDirect = draws);
       (asks = THREE.Mesh.prototype.intersectsFrustum), (THREE.Mesh.prototype.intersectsFrustum = inView);
@@ -613,7 +623,8 @@ export function createThin(r) {
       if (own) r.renderBufferDirect = own;
       if (asks) THREE.Mesh.prototype.intersectsFrustum = asks;
       own = asks = null;
-      lots.forEach(back), places.forEach(back);
+      for (const e of used) back(e);
+      used.length = 0;
     },
     /**
      * Between two pictures: a little of what has joined since, and now and then what has gone is let go of. (The longer a

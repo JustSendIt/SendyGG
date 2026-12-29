@@ -1,7 +1,10 @@
 // What stands still. For every picture three.js works out anew where each of a world's ten thousand things is, and whether
 // it's in your view, though all but a few hundred never move: more than a headset's processor has time for. Here the tree
 // goes in parts. A part nothing moves in keeps what was worked out and is looked over once in a few pictures; one that moves
-// as a whole (a boat) has only its own place worked out; and while a part is out of your view three.js never sees it.
+// as a whole (a boat) has only its own place worked out; and while a part is out of your view three.js never sees it. Of one
+// that stands still for good (a tree, a wall) not even that is asked for every picture: only whether the ball it's in is in
+// view, and those balls lie side by side in one row, for a processor that waits longer for its memory than it takes to think.
+// Of one that's switched off (the forest you're too far from) it's only asked whether it's on again.
 // Whatever else moves is worked out in every picture, as ever.
 import * as THREE from "three";
 
@@ -10,7 +13,11 @@ const ROUND = 8; // pictures from one look into a part to the next (half that wh
 const CALM = 10; // looks without a change before it counts as standing still (twice as many each time that was wrong)
 const NEAR = 8, SOON = 30, FAR = 90; // m from your eyes: looked into for every picture … twice as often … half as often
 const BIG = 40; // m, half as wide: a field, not a thing at hand
+const FEW = 8; // parts side by side: no row of balls for so few
+const OFTEN = 4; // times one was wrongly taken to stand still, and it's looked at for every picture from then on
+const SAT = 240; // pictures one that goes as a whole has to stay where it is before it counts as standing still
 const ROW = 23; // what's kept of each thing, as numbers
+const MOVED = 2; // (of one that's off: what it's in has gone somewhere since)
 
 const { updateMatrixWorld: PLAIN, add: ADD } = THREE.Object3D.prototype;
 // (whoever wants to hear that something joins something. Three.js's own way to add stays what it is when nobody does)
@@ -70,16 +77,17 @@ function other(at, m) {
 export function createStill(fresh = () => {}) {
   const all = new WeakMap(), asked = new WeakSet(), swaps = [], S = new THREE.Sphere(), M = new THREE.Matrix4(), MID = new THREE.Vector2(0.5, 0.5);
   let n = 0, turn = 0, sees = null, eye = null, looks = 0, itself = true;
+  const BALL = new Float64Array(4);
 
   // (what joins a part at rest is in it from the next picture on, not from its next look)
   const joined = (o) => {
-    for (let p; o; o = o.parent) if ((p = all.get(o))?.seen === n) return void (p.more = Boolean(p.list));
+    for (let p; o; o = o.parent) if ((p = all.get(o)) && (p.seen === n || sleeps(p))) return void ((p.more = Boolean(p.list)), sleeps(p) && wake(p));
   };
   ears.add(joined), (THREE.Object3D.prototype.add = adding);
 
   const part = (o) => {
     let p = all.get(o);
-    if (!p) all.set(o, (p = { o, at: turn++, every: ROUND, seen: -1, from: null, rests: false, goes: false, stale: false, near: true, calm: 0, woke: 0, stirs: 0, never: false, more: false, ball: new Float64Array(4), own: new Float64Array(4), world: new Float64Array(16), casts: false, always: false, told: false, list: null, up: null, slot: null, on: null, off: null, was: null, kids: null, kept: null })), take(p);
+    if (!p) all.set(o, (p = { o, at: turn++, every: ROUND, seen: -1, from: null, rests: false, goes: false, stale: false, near: true, roams: false, sat: 0, had: null, asleep: null, dark: null, balls: null, casting: null, host: null, bed: 0, calm: 0, woke: 0, stirs: 0, never: false, more: false, ball: new Float64Array(4), own: new Float64Array(4), world: new Float64Array(16), casts: false, always: false, told: false, list: null, up: null, slot: null, on: null, off: null, was: null, kids: null, kept: null })), take(p);
     return p;
   };
   /** Everything in a part, in the tree's order, and how it is now. */
@@ -184,17 +192,34 @@ export function createStill(fresh = () => {}) {
     return false;
   };
 
-  /** One part, for this picture. Whether three.js is to see it. */
-  function look(p, moved, on) {
-    const { o } = p, due = (n + p.at) % p.every === 0;
+  /** Something in one at rest was switched on or off, and that's all: its ball is another one then, and it rests on. */
+  function relit(p) {
+    const { list, up, on, off, goes } = p;
+    off.length = 0;
+    for (let k = 0; k < list.length; k++) {
+      const lit = k ? on[up[k]] : true, o = list[k];
+      on[k] = lit && o.visible;
+      if (lit && !o.visible) off.push(o);
+    }
+    if (stirred(p) !== -1) return false;
+    p.o.updateMatrixWorld(true), (p.rests = false), settle(p, goes);
+    return p.rests;
+  }
+
+  /** One part, for this picture. Whether three.js is to see it. must: it's looked into now, whenever its turn is. */
+  function look(p, moved, on, must = false) {
+    const { o } = p, due = must || (n + p.at) % p.every === 0;
     if (p.rests) {
       close(p);
       let k = p.more ? -2 : due || p.near ? stirred(p) : lit(p.off) ? -2 : !p.goes && went(o, p.was) ? 0 : -1;
+      if (k === -2 && !p.more && !moved && relit(p)) k = -1;
+      if (k === 0 && p.roams && !p.goes) p.goes = true;
       if (p.goes) {
         if (k === 0) k = -1;
         if (!moved && k === -1) {
           put(o);
-          if (other(p.world, o.matrixWorld.elements)) (p.stale = true), round(p);
+          if (other(p.world, o.matrixWorld.elements)) (p.stale = true), (p.sat = 0), round(p);
+          else if (++p.sat > SAT && !p.stale) (p.goes = false), (p.roams = true), (p.sat = 0), tell(o, p.was, 0);
           const to = on && o.visible && (p.always || (p.ball[3] >= 0 && sees(p.ball, p.casts)));
           // (what's in it goes along when it's drawn, when it's near, when something else is drawn by it, and once in a few
           // pictures for whoever asks)
@@ -225,21 +250,90 @@ export function createStill(fresh = () => {}) {
     }
     return on && o.visible;
   }
+  // ---- those that have never stirred: a row of balls -------------------------------------------------------------------
+  /** Whether a part is left alone for now, but for its ball. */
+  const sleeps = (k) => k.host !== null && k.host.kids[k.bed] === k && k.host.asleep[k.bed] > 0;
+  /** It's looked at again, as one that was there in the last picture. */
+  function wake(k) {
+    (k.host.asleep[k.bed] = 0), (k.seen = k.host.seen), (k.from = k.host.o);
+  }
+  /** All of a part's, one by one again. here: they were there in the last picture. gone: they went along with it (what's off may sleep on, and is put where it is by then as it wakes: MOVED). */
+  function rouse(p, here, gone = false) {
+    for (let i = 0; i < p.had.length; i++) {
+      if (!p.asleep[i]) continue;
+      if (gone && p.dark[i]) {
+        p.dark[i] = MOVED;
+        continue;
+      }
+      p.asleep[i] = 0;
+      if (here && p.dark[i] !== MOVED) (p.kids[i].seen = n - 1), (p.kids[i].from = p.o);
+    }
+  }
+  /** What's in a part now: the same things as in the last picture? */
+  function alike(p, list) {
+    const { had } = p;
+    if (had?.length === list.length) {
+      let i = 0;
+      while (i < had.length && had[i] === list[i]) i++;
+      if (i === had.length) return;
+    }
+    if (had) rouse(p, true);
+    p.had = list.slice();
+    if (!p.asleep || p.asleep.length < list.length) (p.asleep = new Uint8Array(list.length * 2)), (p.dark = new Uint8Array(list.length * 2)), (p.casting = new Uint8Array(list.length * 2)), (p.balls = new Float32Array(list.length * 8));
+  }
+
   /** What's too big for one part: its own place as three.js works it out, then all that's in it. */
   function branch(p, on) {
-    const { o, world, kids, kept } = p, list = o.children;
+    const { o, world, kids, kept } = p, list = o.children, row = list.length > FEW;
     put(o);
-    const moved = other(world, o.matrixWorld.elements);
+    const moved = other(world, o.matrixWorld.elements), { x: ex, y: ey, z: ez } = eye;
     on = on && o.visible;
+    if (row) alike(p, list);
+    else if (p.had) rouse(p, true), (p.had = null);
+    if (row && moved) rouse(p, true, true);
+    const { asleep, dark, balls, casting } = p;
     let m = 0;
     for (let i = 0; i < list.length; i++) {
-      const c = list[i];
-      let k = kids[i];
-      if (k?.o !== c) k = kids[i] = part(c);
+      const c = list[i], nap = row ? asleep[i] : 0;
+      let k, due = false, placed = false;
+      if (nap) {
+        // (nap: 4, 8 or 16 pictures from one look at it to the next)
+        due = ((n + i) & (nap - 1)) === 0;
+        if (dark[i]) {
+          if (!due && !c.visible) continue;
+          if (dark[i] === MOVED) {
+            c.updateMatrixWorld(true), (placed = true); // (off as it is, somebody may ask where it is)
+            if (!c.visible && stirred(kids[i]) === -1) {
+              dark[i] = 1;
+              continue;
+            }
+          }
+        } else if (!due) {
+          const x = balls[i * 4], y = balls[i * 4 + 1], z = balls[i * 4 + 2], r = balls[i * 4 + 3];
+          if (r >= BIG || (x - ex) ** 2 + (y - ey) ** 2 + (z - ez) ** 2 > (r + NEAR) ** 2) {
+            if (on && r >= 0) {
+              (BALL[0] = x), (BALL[1] = y), (BALL[2] = z), (BALL[3] = r);
+              if (sees(BALL, casting[i] === 1)) kept[m++] = c;
+            }
+            continue;
+          }
+        }
+        (k = kids[i]), (asleep[i] = 0), (k.seen = n - 1), (k.from = o);
+      } else {
+        k = kids[i];
+        if (k?.o !== c) k = kids[i] = part(c);
+      }
       const back = k.seen !== n - 1 || k.from !== o; // (it wasn't here in the last picture: wherever it is now)
       if (back && k.seen >= 0) for (const x of k.list ?? [c]) known(x);
+      if (back && k.had) rouse(k, false);
       (k.seen = n), (k.from = o);
-      if (k.kids ? branch(k, on) : look(k, moved || back, on)) kept[m++] = c;
+      if (k.kids ? branch(k, on) : look(k, (moved && !placed) || back, on, due)) kept[m++] = c;
+      if (row && k.rests && !k.goes && k.woke < OFTEN && !k.told && !k.more && (k.off.length ? k.off[0] === c : !k.near && !k.always)) {
+        const b = k.ball;
+        (k.host = p), (k.bed = i), (asleep[i] = k.every), (dark[i] = k.off.length ? 1 : 0), (casting[i] = k.casts ? 1 : 0);
+        // (rounded up: a little more than it is, never less)
+        (balls[i * 4] = b[0]), (balls[i * 4 + 1] = b[1]), (balls[i * 4 + 2] = b[2]), (balls[i * 4 + 3] = b[3] < 0 ? -1 : b[3] + 0.01);
+      }
     }
     kids.length = list.length;
     kept.length = m;

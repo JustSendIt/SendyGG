@@ -43,6 +43,7 @@ import { lockOf, mountCard } from "../engine/lobbycard.js";
 import { CODE_EXAMPLE, CODE_LEN, CODE_WORDS, readCode } from "../partycode.js";
 import { expose, hookOf } from "../testhooks.js";
 import { reducedMotion as calm } from "../helpers.js";
+import { hide, put as write } from "../onpage.js";
 
 const SPORT = sportOfPage(location.pathname.split("/")[1] ?? "") ?? "soccer";
 // the score (engine/zen.js): the stadium's mood (the bowling lanes their own) from the first press; the crowd is the
@@ -422,8 +423,7 @@ el.board.setAttribute("role", "group");
 function callChip(s) {
   const mine = mySide(), on = s.o === mine, tg = s.tg?.[String(S.you)], g = glyphs();
   const t = s.ph === "play" && on && tg !== undefined && s.held >= 0 && s.h?.[String(S.you)] === s.held && !byHand() ? `🎯 ${S.live.roster[tg]?.name ?? "Receiver"} · ${g.B}: next receiver · ${g.A}: throw` : s.ph === "play" && s.call ? `${on ? "🏈" : "🛡️"} ${on ? s.call : s.dc || "Defense"}` : "";
-  el.call.textContent = t;
-  el.call.hidden = !t;
+  write(el.call, t), hide(el.call, !t);
 }
 const mySide = () => S.room?.members.find((p) => p.id === S.you)?.side ?? 0;
 /** Basketball: your throw-in, a loose ball, whether you have it, and who a tap of A passes to. */
@@ -434,8 +434,7 @@ function hoopsChip(s) {
     : by === S.idx ? "🏀 Your ball: you throw it in"
     : s.ph === "play" && s.o < 0 && !s.fly ? `🏀 Loose ball: run to it, ${g.A} grabs it`
     : mine ? `🏀 You have it${tg !== undefined ? ` · tap ${g.A}: pass to ${S.live.roster[tg]?.name ?? "your mate"}` : ""} · hold ${g.A}: shoot` : "";
-  el.call.textContent = t;
-  el.call.hidden = !t;
+  write(el.call, t), hide(el.call, !t);
 }
 
 const RESTART = { throw: "throw-in", corner: "corner", goalkick: "goal kick", free: "free kick", offside: "free kick", penalty: "penalty", kickoff: "kick-off" };
@@ -443,8 +442,7 @@ const RESTART = { throw: "throw-in", corner: "corner", goalkick: "goal kick", fr
 function soccerChip(s) {
   const g = glyphs(), [by, held, left, kind] = s.rs ?? [-1], what = RESTART[kind] ?? "ball";
   const t = s.ph !== "dead" || by !== S.idx || S.idx < 0 ? "" : !held ? `⚽ Your ${what}` : kind === "penalty" ? `⚽ Your penalty: pick a corner, hold ${g.A}, let go in the green · ${left}` : `⚽ Your ${what}: aim, then ${g.B} to pass · ${left}`;
-  if (el.call.textContent !== t) el.call.textContent = t;
-  el.call.hidden = !t;
+  write(el.call, t), hide(el.call, !t);
 }
 
 // --- soccer's shot meter: an arc round your player, filling while you hold the shot; let go in its green for a clean strike --
@@ -533,7 +531,7 @@ function gaugeFrame(now) {
     G.saidAt = now;
     G.shown = 0;
     el.gauge.querySelector(".sp-gauge-cap").textContent = G.said;
-  } else if (!G.down && now - G.saidAt > 900) el.gauge.hidden = true;
+  } else if (!G.down && now - G.saidAt > 900) hide(el.gauge, true);
 }
 
 // --- bowling: the power meter, the scorecard (on the screen, on your lane's overhead screen, in the results) ------------
@@ -557,7 +555,7 @@ function powerFrame(now) {
     cap.textContent = G.said;
     el.gauge.classList.remove("over");
     el.gauge.hidden = false;
-  } else if (!G.down) el.gauge.hidden = true;
+  } else if (!G.down) hide(el.gauge, true);
 }
 /** The shot clock's pill while it's your ball: the seconds left, urgent in the last CLOCK_URGENT; gone when there's none. */
 const CLOCK_URGENT = 5;
@@ -1011,7 +1009,7 @@ const find = cam ? { ball: h("div.sp-find.ball", { hidden: "" }, h("b", {}, "⚽
 if (find) plates.append(find.ball, find.you);
 const spot = new THREE.Vector3();
 function findFrame(me) {
-  const live = S.live && !S.over && !intro && !view?.replaying(FIELD), touchy = S.input === "touch";
+  const live = S.live && !S.over && !intro && !SEE.on && !view?.replaying(FIELD), touchy = S.input === "touch"; // (in VR you look round yourself)
   const m = { top: 78, right: 34, bottom: touchy ? 226 : 84, left: 34 };
   const put = (e, at) => {
     const to = at ? edgeAt(at.project(seeing(camera)), innerWidth, innerHeight, m) : null;

@@ -91,13 +91,14 @@ export function createArenaHud({ H, hud, map, mode }) {
     match(onIt) {
       for (const e of [score, goal, boardBtn]) e.hidden = !onIt;
       if (!onIt) for (const e of [banner, back, kits, board]) e.hidden = true;
+      last.back = last.kitsShow = last.boardShow = undefined;
     },
     /** The score: teams ({ mine, theirs }) or alone ({ me, top, topName }); the clock (s) and the round. */
     score(s) {
       put("mine", s.mine ?? s.me, (v) => (score.querySelector(".ar-mine").textContent = v ?? ""));
       put("theirs", s.theirs ?? s.top, (v) => (score.querySelector(".ar-theirs").textContent = v ?? ""));
       put("mode", M.short, (v) => (score.querySelector(".ar-mode").textContent = v));
-      put("clock", s.clock, (v) => (score.querySelector(".ar-clock").textContent = mmss(v)));
+      put("clock", mmss(s.clock), (v) => (score.querySelector(".ar-clock").textContent = v));
       put("round", s.round ?? "", (v) => (score.querySelector(".ar-round").textContent = v));
       put("alone", s.me != null, (v) => score.classList.toggle("alone", v)); // (everyone alone: you, and the leader)
       put("topName", s.topName ?? "", (v) => (score.querySelector(".ar-theirs").title = v ? `Leader: ${v}` : ""));
@@ -121,7 +122,7 @@ export function createArenaHud({ H, hud, map, mode }) {
     },
     /** The scoreboard: rows [{ name, team: "mine"|"theirs"|null, kills, deaths, score, obj, you, bot, alive }]. */
     board(open, rows = [], head = "") {
-      board.hidden = !open;
+      put("boardShow", Boolean(open), (v) => (board.hidden = !v));
       if (!open) return;
       const key = JSON.stringify([rows, head]);
       put("board", key, () => {

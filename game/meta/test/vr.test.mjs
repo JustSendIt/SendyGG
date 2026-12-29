@@ -20,6 +20,7 @@ import { CHOICES, DEFAULTS, bothEyes, clean } from "../../public/js/vr/prefs.js"
 import { bounds } from "../../public/js/vr/paint.js";
 import * as PIECES from "../../public/js/vr/pieces.js";
 import { createReport, device } from "../../public/js/vr/report.js";
+import { vrLine } from "../../gate/vr-report.mjs";
 import { STUCK } from "../../public/js/vr/idle.js";
 import { AWAY, LONG, createStand } from "../../public/js/vr/stand.js";
 import { createQuiet } from "../../public/js/vr/quiet.js";
@@ -499,7 +500,7 @@ test("vr: a headset's frame never goes by empty: it draws where you were while t
     const gone = new Set(), ready = new Set(), room = { renderer: "small", own: true, dispose() {} }, log = [], SEE = { engine: null }, V = { hides: null, kind: "", after: () => log.push("placed"), stand: () => log.push("stood") };
     let had = null, next = null, engine = null, last = null, judged = 0;
     const steered = new Set([room]), D = {
-      get engine() { return engine; }, get last() { return last; }, sharp: 1, clock: { ms: 0 },
+      get engine() { return engine; }, get last() { return last; }, sharp: 1, clock: { ms: 0, behind: 0, next: () => null },
       ready: () => Boolean(engine) && had === engine.renderer && !gone.has(engine.renderer), shows: (E) => next === E.renderer, far: () => 0,
       prepared: (E) => (assert.ok(steered.has(E), "how much is in it is settled before its shaders are made"), ready.has(E)),
       use(E) { next !== E.renderer && (next = E.renderer); engine = E; },
@@ -507,7 +508,7 @@ test("vr: a headset's frame never goes by empty: it draws where you were while t
     };
     room.name = "room", ready.add(room), D.use(room), (had = next);
     S = { drawer: D, lobby: room, ref: {}, last: 0, age: 0, sure: 1, n: 0, drawn: 0, wait: 0, onto: null, head: { p: { copy() {} }, q: { copy() {} } }, view: V, screen: {}, acts: {}, visor: {}, feel: { update() {} }, report: { at() {}, came() {}, frame() {}, cost() {}, surface() {}, oops: (w) => log.push(`oops ${w}`) }, session: { visibilityState: "visible", requestAnimationFrame: () => ++asked, cancelAnimationFrame() {} } };
-    const box = { S, SEE, empty: () => false, worn() {}, VP: {}, SPACES: ["a", "b", "c"], TALL: 1.6, performance: { now: () => now }, woken() {}, facing() {}, unseen() {}, HID: [], isFit: () => true, room: () => (S.lobby ??= room), steer: (E) => (steered.add(E), (S.best = { E, g: { less: 0 } })), govern: (E, ms) => (assert.ok(ms >= 0), assert.equal(E, engine), judged++), headset: { hz: 72 }, toast() {}, leave() {}, chipOf: () => "", calm() {}, console, setTimeout: () => 0, frames: { run() {} }, SOON: 300, SETTLE: 0.7, closeBy: () => false,
+    const box = { S, SEE, empty: () => false, worn() {}, VP: {}, SPACES: ["a", "b", "c"], TALL: 1.6, performance: { now: () => now }, woken() {}, facing() {}, unseen() {}, HID: [], isFit: () => true, room: () => (S.lobby ??= room), steer: (E) => (steered.add(E), (S.best = { E, g: { less: 0 } })), govern: (E, ms) => (assert.ok(ms >= 0), assert.equal(E, engine), judged++), headset: { hz: 72 }, budgetOf: () => 13.9, toast() {}, leave() {}, chipOf: () => "", calm() {}, console, setTimeout: () => 0, frames: { run() {} }, SOON: 300, SETTLE: 0.7, closeBy: () => false,
       act: (t, dt) => { if (bad(S.n)) throw new Error("a game's own fault"); return box.placed(dt, S.head, true); } };
     runInNewContext([...["picture", "change", "dark", "tick", "placed", "inLobby"].map(part), src.match(/const ask = .*/)[0]].join("\n").replace("S.lobby.update(", "(() => {})("), box);
     const out = [];
@@ -784,7 +785,7 @@ test("vr: a plain backdrop takes the page's own curve, to the letter: haze in fr
   // only while the headset's picture is drawn, and never a waiting room's
   const src = read("js/vr/draw.js");
   assert.match(src, /if \(back\?\.isColor && E\.grade\) scene\.background = curved\(back, toneOf\(E\), BACK\);/);
-  assert.match(src, /finally \{\n        clock\.end\(\);\n        for \(const o of extra\) scene\.remove\(o\);\n        scene\.background = back;\n      \}/);
+  assert.match(src, /finally \{\n        clock\.end\(\), clock\.sent\(gl\);\n        for \(const o of extra\) scene\.remove\(o\);\n        scene\.background = back;\n      \}/);
 });
 
 test("vr: the page's sheet is drawn whole, however much of the page moves: what waited longest comes first", () => {
@@ -813,6 +814,23 @@ test("vr: the page's sheet is drawn whole, however much of the page moves: what 
     if (pressed && box.done !== read) shown = now;
   }
   assert.ok(shown && shown - pressed < 60, `a press was seen after ${shown - pressed} ms`);
+});
+
+test("vr: what a game writes on the page again and again, the same as it was, has the headset look for nothing", () => {
+  const src = read("js/vr/screen.js"), from = src.indexOf("  const watch = new MutationObserver((list) => {"), code = src.slice(from, src.indexOf("\n  });\n", from) + 6);
+  let begun = 0, stirred = 0, heard = null;
+  const box = { MutationObserver: class { constructor(fn) { heard = fn; } }, bits: { add() {}, touch() {} }, holo: { stir: () => stirred++ }, begins: () => begun++, performance: { now: () => 0 }, dirty: false, until: 0 };
+  runInNewContext(code, box);
+  const el = (o = {}) => ({ nodeType: 1, closest: () => null, getAttribute: (k) => o[k] ?? null }), says = (m) => ((begun = stirred = 0), heard([m]), [begun, stirred]);
+  assert.deepEqual(says({ type: "attributes", attributeName: "hidden", oldValue: "", target: el({ hidden: "" }) }), [0, 0], "hidden as it was");
+  assert.deepEqual(says({ type: "attributes", attributeName: "class", oldValue: "on", target: el({ class: "on" }) }), [0, 0]);
+  assert.deepEqual(says({ type: "attributes", attributeName: "hidden", oldValue: "", target: el() }), [1, 1], "now it's there: it may fade in");
+  assert.deepEqual(says({ type: "attributes", attributeName: "style", oldValue: "", target: el({ style: "width: 3px" }) }), [0, 1], "a bar that grows is drawn, and nothing begins with it");
+  assert.deepEqual(says({ type: "childList", addedNodes: [{ nodeType: 3 }], target: el() }), [0, 1], "nor with a word");
+  assert.deepEqual(says({ type: "childList", addedNodes: [el()], target: el() }), [1, 1]);
+  assert.match(src, /watch\.observe\(document\.documentElement, \{[^}]*attributeOldValue: true/);
+  // the arena's clock is written once a second, not once a picture
+  assert.match(read("js/meta/royale/arena-hud.js"), /put\("clock", mmss\(s\.clock\)/);
 });
 
 test("vr: nobody starts in the dark: the place stands still while the headset settles, and no blink lies over it", (t) => {
@@ -1059,7 +1077,9 @@ test("vr: how a visit went is told in a few short notes, and never who", () => {
     R.surface("", "Adreno 740", { framebufferWidth: 3360, framebufferHeight: 1760 });
     R.at("surface"), R.at("surface");
     const E = { tier: 2, renderer: { info: { render: { calls: 350, triangles: 6e6 } } } };
-    for (let i = 0; i < 1200; i++) (t += 14), R.frame(0.014, false), R.cost(i % 2 ? 30 : 32, E, { sharp: 0.8999, less: 3, hz: 72, gpu: 11.6 });
+    for (let i = 0; i < 1200; i++) (t += 14), R.frame(0.014, false), R.cost(i % 2 ? 30 : 32, E, { sharp: 0.8999, less: 3, hz: 72, gpu: 11.6, away: 6, late: i % 4 === 0, behind: 0.254 });
+    for (let i = 0; i < 12; i++) R.step(1 - i / 100, i % 6, 19.44, 9.4);
+    for (let i = 0; i < 72; i++) R.frame(1 / 72, true);
     for (let i = 0; i < 9; i++) R.oops("dark", new Error("nothing drawn"));
     R.end(), R.end();
   } finally {
@@ -1070,6 +1090,12 @@ test("vr: how a visit went is told in a few short notes, and never who", () => {
   assert.equal(sent[0].at.surface, 40);
   assert.deepEqual(["work", "draws", "tris", "less", "tier", "sharp", "hz", "gpu"].map((k) => sent[1][k]), [31, 350, 6000, 3, 2, 90, 72, 12], "what a picture costs: the page's own ms, and what the chip gets; and the best that held");
   assert.deepEqual([sent[0].chip, sent[0].size], ["Adreno 740", "3360×1760"], "the first note may be the only one");
+  // what a slow one waited for, how it was drawn step by step, and how an almost empty room went
+  const last = sent.at(-1), line = vrLine(last);
+  assert.deepEqual([last.away, last.inTime, last.behind, last.roomFps, last.trail.split(" > ").length], [6, 75, 25, 72, 9]);
+  assert.match(line, /72 a second asked\), 75 % in time, 6 ms between two, the chip still at the last in 25 %; steps: 97\/3 19\.4 9 > .* > 89\/5 19\.4 9; the waiting room's longest 14 ms, 72 a second/);
+  assert.ok(JSON.stringify(last).length < 2000), assert.doesNotMatch(vrLine({ ...last, trail: "100/1 19.4 9; [2026] forged" }), /forged|steps/);
+  assert.match(vrLine({ ...last, way: "both" }), /; both eyes at once; steps: /), assert.match(vrLine({ ...last, way: "lost" }), /; one eye after the other: the page went away with it on; /), assert.doesNotMatch(vrLine({ ...last, way: "constructor" }), /eye|function/);
   for (const o of sent) assert.deepEqual(Object.keys(o).filter((k) => /id|name|user|wallet|address/i.test(k)), []);
   assert.equal(device("Mozilla/5.0 (X11; Linux x86_64; Quest 3S) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/38.0.0 Chrome/138.0 VR Safari/537.36"), "Quest 3S, OculusBrowser 38.0.0");
   assert.equal(isFit(null), false);
@@ -1095,9 +1121,15 @@ test("vr: while the browser is quiet, the page's fades go on and end, and what w
   assert.ok([fade, css, fast].every((a) => a.playState === "finished") && held.currentTime === null);
   assert.ok(glow.currentTime > 250);
   assert.equal(to(500), false, "only what ends makes the screen read the page again");
+  // which there are is a dear question: asked as something may have begun, and else four times a second
+  let asked = 0;
+  const get = q.wake, late = make({ end: 60 }), later = make({ end: 60 });
+  all.push(late), get(), to(540), assert.ok(late.currentTime !== null || late.playState === "finished", "at once, when the page says so");
+  to(1000), Object.defineProperty(all, "filter", { value: (fn) => (asked++, Array.prototype.filter.call(all, fn)) });
+  to(2000), assert.ok(asked >= 3 && asked <= 5, `${asked}`), all.push(later), to(2400), assert.equal(later.playState, "finished", "and nothing's forgotten");
   quiet = false;
   const at = glow.currentTime;
-  to(700);
+  to(2700);
   assert.equal(glow.currentTime, at, "a browser that draws moves its own");
 });
 
@@ -1345,7 +1377,7 @@ function vrPage({ was = "1", code = 0, refuse = false, fails = false, dies = 0, 
   const mod = { live: () => live.on, warm() {}, begin: async (_, { carried, ended }) => { if (fails) throw new Error("no picture"); if (dies-- > 0) return void ended(true, false); (live.ended = ended), did.push(carried ? "in, carried" : "in"), (live.on = true); } };
   const el = () => ({ dataset: {}, set onclick(_) {}, addEventListener(k, fn) { this[k] = fn; }, remove() {}, append() {} }), made = [];
   const box = {
-    VP: { offer: "on" }, onPref() {}, bothEyes: () => two, installFrames: () => did.push("frames"), URL, Boolean, Promise, Error, Math, Set, Array, console: { warn() {} }, setTimeout: later, setInterval: () => 1, clearInterval() {}, performance: { now: () => now }, matchMedia: () => ({ matches: false }),
+    VP: { offer: "on" }, onPref() {}, bothEyes: () => (two ? "layers" : "kept"), installFrames: () => did.push("frames"), URL, Boolean, Promise, Error, Math, Set, Array, console: { warn() {} }, setTimeout: later, setInterval: () => 1, clearInterval() {}, performance: { now: () => now }, matchMedia: () => ({ matches: false }),
     sessionStorage: { getItem: (k) => keep[k] ?? null, setItem: (k, v) => (keep[k] = v), removeItem: (k) => delete keep[k] }, location: { reload: () => did.push("reload") },
     document: { querySelector: () => null, createElement: () => (made.push(el()), made.at(-1)), head: el(), body: el() },
     navigator: { userAgent: "Quest 3 OculusBrowser/144", xr: { isSessionSupported: async () => true, addEventListener: (k, fn) => k === "sessiongranted" && (box.granted = fn), requestSession: async () => { did.push(`asked at ${now}`); if (refuse) throw new Error("not from a press"); return session; } } },
@@ -1449,15 +1481,15 @@ test("vr: VR that ended by itself says why and offers the way back in; after a l
   assert.deepEqual([said.length, r.did.includes("reload")], [3, false]);
 });
 
-test("vr: both eyes at once is asked of a headset only where this browser is told to: a Quest that drew so took no later visit", async () => {
+test("vr: a headset is asked for two sheets of its own only where this browser is told to: a Quest that had drawn on those took no later visit", async () => {
   const src = read("js/vr/boot.js"), asked = (two) => runInNewContext(`${/const ask = [^\n]*/.exec(src)[0].replace("const ask =", "ask =")}\nask().optionalFeatures`, { bothEyes: () => two });
-  assert.deepEqual([...asked(false)], ["local-floor", "bounded-floor", "hand-tracking"]);
-  assert.deepEqual([...asked(true)], ["local-floor", "bounded-floor", "hand-tracking", "layers"]);
-  assert.match(src, /requestSession\(MODE, ask\(\)\)/), assert.match(read("js/vr/pair.js"), /may: \(\) => bothEyes\(\) && /);
+  for (const k of ["kept", "off"]) assert.deepEqual([...asked(k)], ["local-floor", "bounded-floor", "hand-tracking"]);
+  assert.deepEqual([...asked("layers")], ["local-floor", "bounded-floor", "hand-tracking", "layers"]);
+  assert.match(src, /requestSession\(MODE, ask\(\)\)/), assert.match(read("js/vr/pair.js"), /if \(bothEyes\(\) === "off"\) return "off";/);
   const was = Object.getOwnPropertyDescriptor(globalThis, "localStorage"), put = (value) => Object.defineProperty(globalThis, "localStorage", { configurable: true, writable: true, value });
   try {
-    put(null), assert.equal(bothEyes(), false, "nor where nothing is kept"), put({ getItem: () => null }), assert.equal(bothEyes(), false);
-    put({ getItem: (k) => (k === "send.vr.two" ? "on" : null) }), assert.equal(bothEyes(), true);
+    put(null), assert.equal(bothEyes(), "off", "where nothing is kept it can't be on trial either"), put({ getItem: () => null }), assert.equal(bothEyes(), "kept", "on sheets of ours");
+    for (const [told, is] of [["on", "layers"], ["layers", "layers"], ["off", "off"], ["?", "kept"]]) put({ getItem: (k) => (k === "send.vr.two" ? told : null) }), assert.equal(bothEyes(), is);
   } finally {
     was ? Object.defineProperty(globalThis, "localStorage", was) : delete globalThis.localStorage;
   }

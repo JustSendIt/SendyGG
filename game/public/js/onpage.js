@@ -2,7 +2,7 @@
 // how big or where something is; and a search goes through all of it. Neither may happen in every frame for nothing: that
 // cost more than moving everyone. So whoever runs in a frame (a game's HUD, the controls, the headset) writes and asks here:
 //
-//   put(el, text) hide(el, yes) flag(el, "on", yes)   written only if it isn't so already
+//   put(el, text) hide(el, yes) flag(el, "on", yes) mark(el, "low", "1")   written only if it isn't so already
 //   onPage(".modal, .dlg.open")                       whether anything fits the selector; firstOf(…): the first that does
 //   sizeOf(el) win()                                  how big an element, or the window, is: { w, h }, px
 //
@@ -12,6 +12,7 @@
 export const put = (el, text) => el.textContent !== text && void (el.textContent = text);
 export const hide = (el, yes) => el.hidden !== yes && void (el.hidden = yes);
 export const flag = (el, name, yes) => el.classList.contains(name) !== yes && void el.classList.toggle(name, yes);
+export const mark = (el, name, says) => el.dataset[name] !== says && void (el.dataset[name] = says);
 
 export const SEEN = ["class", "hidden", "open"];
 const kept = new Map(), isEl = (n) => n.nodeType === 1;

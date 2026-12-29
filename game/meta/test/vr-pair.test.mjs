@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { TWO_SHEETS, createSheets, onTrial, pairOf, paired, tryPair } from "../../public/js/vr/pair.js";
+import { TWO_SHEETS, createSheets, keptSheets, onTrial, pairOf, paired, tryPair } from "../../public/js/vr/pair.js";
 import { createDrawer, prepare } from "../../public/js/vr/draw.js";
 import { SEE } from "../../public/js/vr/see.js";
 
@@ -41,7 +41,7 @@ test("vr: what's drawn on two sheets has a name of its own, and the same colors"
 
 // a chip that draws on two sheets, as far as anybody asks it: every constant is its own name
 function chip({ has = true, draws = true, links = true } = {}) {
-  const it = { sheet: 0, trials: 0, laid: [], status: "FRAMEBUFFER_COMPLETE", lost: false, error: 0 };
+  const it = { sheet: 0, trials: 0, laid: [], out: [], did: [], status: "FRAMEBUFFER_COMPLETE", lost: false, error: 0 };
   const own = {
     getExtension: (name) => (name === "OCULUS_multiview" && has ? { MAX_VIEWS_OVR: "MAX_VIEWS_OVR", framebufferTextureMultisampleMultiviewOVR: (to, at, sheet, level, samples, first, n) => it.laid.push([at, sheet, samples, first, n]) } : /timer/.test(name) ? { TIME_ELAPSED_EXT: 1, GPU_DISJOINT_EXT: 2 } : null),
     beginQuery: () => (it.timed = (it.timed ?? 0) + 1),
@@ -50,10 +50,18 @@ function chip({ has = true, draws = true, links = true } = {}) {
     getProgramParameter: (p) => links || !p.game,
     checkFramebufferStatus: () => it.status,
     getSyncParameter: () => "SIGNALED",
-    createProgram: () => (it.trials++, {}),
+    createProgram: () => ({}),
+    // (where it's told to lay a sheet: its place on the surface, which one, how much of a sheet a dot there is)
+    viewport: (...v) => (it.port = v),
+    uniform3f: (at, x, y, i) => (it.from = [x, y, i]),
+    uniform2f: (at, x, y) => (it.dots = [x, y]),
+    drawArrays: () => it.from && (it.out.push({ port: it.port, from: it.from, dots: it.dots }), it.did.push("out"), (it.from = null)),
+    clearBufferfv: () => it.did.push("solid"),
+    clearColor: (...v) => (it.color = v),
+    clear: () => it.did.push("clear"),
     framebufferTextureLayer: (to, at, sheet, level, i) => (it.sheet = i),
     // the left sheet all green, the right one in its right half
-    readPixels: (x, y, w, h, f, t, px) => (it.sheet === it.blind || it.barred ? (px.fill(0), it.barred && (it.error = 1282)) : draws) && px.set([...Array(w)].flatMap((_, i) => (it.sheet === 0 || i >= w / 2 ? [0, 255, 0, 255] : [0, 0, 0, 255]))),
+    readPixels: (x, y, w, h, f, t, px) => w === 16 && h === 1 ? (it.trials++, draws && px.set([...Array(16)].flatMap((_, i) => (i < 8 || i >= 12 ? [0, 255, 0, 255] : [0, 0, 0, 255])))) : (it.sheet === it.blind || it.barred ? (px.fill(0), it.barred && (it.error = 1282)) : draws) && px.set([...Array(w)].flatMap((_, i) => (it.sheet === 0 || i >= w / 2 ? [0, 255, 0, 255] : [0, 0, 0, 255]))),
     isContextLost: () => it.lost,
     getError: () => ((it.was = it.error), (it.error = 0), it.was),
     makeXRCompatible: async () => {},
@@ -61,9 +69,9 @@ function chip({ has = true, draws = true, links = true } = {}) {
   for (const k of ["createShader", "createTexture", "createFramebuffer", "createVertexArray", "fenceSync", "getUniformLocation"]) own[k] = () => ({});
   return Object.assign(it, { gl: new Proxy(own, { get: (o, k) => (k in o || typeof k === "symbol" ? o[k] : /^[A-Z_0-9]+$/.test(k) ? k : () => {}) }) });
 }
-/** A headset with two-sheet surfaces for the length of a test. swap: its sheets are the other way round. */
-function headset({ swap = false } = {}) {
-  const was = [globalThis.XRWebGLBinding, globalThis.XRWebGLLayer, globalThis.localStorage], it = { made: [], plain: 0, refuses: false, kept: new Map([["send.vr.two", "on"]]), turn: 0 }; // (told to try it: prefs.js bothEyes())
+/** A headset with two-sheet surfaces for the length of a test. swap: its sheets are the other way round; told: what this browser was told (prefs.js bothEyes(); null: nothing). */
+function headset({ swap = false, told = "on" } = {}) {
+  const was = [globalThis.XRWebGLBinding, globalThis.XRWebGLLayer, globalThis.localStorage], it = { made: [], plain: 0, refuses: false, kept: new Map(told ? [["send.vr.two", told]] : []), turn: 0 };
   Object.defineProperty(globalThis, "localStorage", { configurable: true, writable: true, value: { getItem: (k) => it.kept.get(k) ?? null, setItem: (k, v) => it.kept.set(k, String(v)) } });
   const session = (it.session = {
     renderState: { baseLayer: null, layers: [] }, next: null,
@@ -90,10 +98,12 @@ function headset({ swap = false } = {}) {
     framebufferWidth = 200;
     framebufferHeight = 110;
     framebuffer = {};
-    constructor() {
-      it.plain++;
+    fixedFoveation = 0;
+    constructor(session, gl, o) {
+      it.plain++, (it.asked = o), (it.surface = this);
     }
-    getViewport = (v) => ({ x: v.eye === "left" ? 0 : 100, y: 0, width: 100, height: 110 });
+    // (as a real one: a part of it is used where that was asked for)
+    getViewport = (v) => ({ x: v.eye === "left" ? 0 : 100, y: 0, width: Math.round(100 * (v.part ?? 1)), height: Math.round(110 * (v.part ?? 1)) });
   };
   it.stop = () => {
     [globalThis.XRWebGLBinding, globalThis.XRWebGLLayer] = was;
@@ -139,21 +149,26 @@ test("vr: only a chip that has shown it can draws on two sheets", async () => {
     // (a chip that let go of everything is a new one)
     r.domElement.dispatchEvent(new Event("webglcontextlost"));
     assert.equal(pairOf(good.gl), null), assert.ok(await tryPair(r)), assert.equal(good.trials, 2);
+    // (sheets of ours need no more than the chip; the headset's own, its browser's word for them)
     delete globalThis.XRWebGLBinding;
     assert.equal(await tryPair(renderer(chip())), null, "a browser with no such surface");
+    H.kept.delete("send.vr.two");
+    const ours = await tryPair(renderer(chip()));
+    assert.ok(ours.ext && !ours.layers && ours.it.program);
+    assert.equal(await tryPair(renderer(chip({ draws: false }))), null, "and nothing's drawn");
   } finally {
     globalThis.XRWebGLBinding = was;
     H.stop();
   }
 });
 
-for (const swap of [false, true]) test(`vr: both eyes at once see what each would see alone${swap ? ", on sheets the other way round" : ""}`, async () => {
-  const H = headset({ swap }), c = chip(), E = place(c), said = [], d = createDrawer(H.session, (e) => said.push(e.message)), rig = new THREE.Object3D(), P = new THREE.Vector4(), Q = new THREE.Vector4();
+for (const [swap, told] of [[false, "on"], [true, "on"], [false, null]]) test(`vr: both eyes at once see what each would see alone${swap ? ", on sheets the other way round" : told ? "" : ", on sheets of ours"}`, async () => {
+  const H = headset({ swap, told }), c = chip(), E = place(c), said = [], d = createDrawer(H.session, (e) => said.push(e.message)), rig = new THREE.Object3D(), P = new THREE.Vector4(), Q = new THREE.Vector4();
   try {
     await sure(d, E);
     d.use(E);
     assert.ok(d.two && !d.ready(), "the headset shows it from its next frame on"), H.session.frame(), assert.ok(d.ready());
-    assert.equal(H.made[0].asked.textureType, "texture-array"), assert.equal(H.plain, 0);
+    told ? (assert.equal(H.made[0].asked.textureType, "texture-array"), assert.equal(H.plain, 0)) : assert.deepEqual([H.made.length, H.plain], [0, 1]);
     for (let k = 0; k < 5; k++) {
       H.turn = k, c.laid.length = 0;
       // (somewhere far from the middle of the world, turned and tipped: where rounding shows first)
@@ -161,7 +176,7 @@ for (const swap of [false, true]) test(`vr: both eyes at once see what each woul
       const pose = look(k);
       d.draw(pose, rig);
       const one = E.seen.at(-1);
-      assert.ok(one.both, "sent once"), assert.deepEqual(c.laid.map((l) => l[1]), [`color ${k}`, `depth ${k}`], "on this picture's own sheets");
+      assert.ok(one.both, "sent once"), told ? assert.deepEqual(c.laid.map((l) => l[1]), [`color ${k}`, `depth ${k}`], "on this picture's own sheets") : assert.equal(c.laid.length, k ? 0 : 2, "always the same two");
       for (const [i, eye] of one.eyes.entries()) for (const [x, y, z] of [[0, 0, -2], [1.5, -0.5, -4], [-6, 3, -30], [40, 10, -300]]) {
         const at = new THREE.Vector3(x, y, z).applyMatrix4(new THREE.Matrix4().fromArray(pose.transform.matrix)).applyMatrix4(rig.matrixWorld);
         P.set(at.x, at.y, at.z, 1).applyMatrix4(eye.from).applyMatrix4(eye.p), Q.set(at.x, at.y, at.z, 1).applyMatrix4(one.from).applyMatrix4(one.to[swap ? 1 - i : i]);
@@ -177,7 +192,7 @@ for (const swap of [false, true]) test(`vr: both eyes at once see what each woul
     // your head's lost: there's no sheet to be had, and the last picture stands
     const n = E.seen.length;
     d.draw(d.last, rig), d.light();
-    assert.equal(E.seen.length, n), assert.deepEqual(said, []);
+    assert.equal(E.seen.length, told ? n : n + 1), assert.deepEqual(said, []); // (on a plain surface it's drawn once more, as ever)
   } finally {
     d.stop(), H.stop();
   }
@@ -201,9 +216,46 @@ test("vr: the waiting room is always drawn the plain way, and the two surfaces a
   }
 });
 
+test("vr: sheets of ours go out on a headset's plain surface, each eye's in its own half, at any size, and that surface is never made anew", async () => {
+  const H = headset({ told: null }), c = chip(), E = place(c), rig = new THREE.Object3D(), said = [];
+  let want = 1;
+  const d = createDrawer(H.session, (e) => said.push(e.message), { sharp: () => want }), eyes = (part) => {
+    const p = look(1);
+    for (const v of p.views) part && ((v.part = 1), (v.requestViewportScale = (k) => (v.part = k)));
+    return p;
+  };
+  try {
+    await sure(d, E), d.use(E), assert.ok(d.two && !d.ready()), H.session.frame(), assert.ok(d.ready() && d.shows(E));
+    assert.deepEqual([H.asked.antialias, H.asked.depth, H.asked.framebufferScaleFactor], [false, false, 1], "the edges are smoothed on the sheets, and that surface has nothing more to do");
+    c.did.length = 0, c.out.length = 0, d.draw(eyes(true), rig);
+    assert.deepEqual(c.out, [{ port: [0, 0, 100, 110], from: [0, 0, 0], dots: [1 / 100, 1 / 110] }, { port: [100, 0, 100, 110], from: [100, 0, 1], dots: [1 / 100, 1 / 110] }], "dot by dot");
+    assert.deepEqual(c.did, ["out", "out"], "each dot goes out solid: nothing's left to fill in after");
+    // smaller, where the browser can use less of its surface: drawn as small as that, and laid there dot by dot
+    (want = 0.7), c.out.length = 0, d.draw(eyes(true), rig);
+    assert.deepEqual(c.out.map((o) => [o.port, o.dots]), [[[0, 0, 70, 77], [1 / 100, 1 / 110]], [[100, 0, 70, 77], [1 / 100, 1 / 110]]]), assert.equal(d.sharp, 0.7);
+    // and where it can't: a smaller picture on the sheets, spread over all of it
+    c.out.length = 0, d.draw(eyes(false), rig);
+    assert.deepEqual(c.out.map((o) => [o.port, o.dots.map((v) => +v.toFixed(6))]), [[[0, 0, 100, 110], [0.007, +(77 / 110 / 110).toFixed(6)]], [[100, 0, 100, 110], [0.007, +(77 / 110 / 110).toFixed(6)]]]), assert.equal(d.sharp, 0.7);
+    // your head's lost: from where it last was, to where that picture went
+    c.out.length = 0, d.draw(d.last, rig), assert.equal(c.out.length, 2);
+    // plain color, both eyes, just as it's asked for
+    c.did.length = 0, d.light("#1d6b43"), assert.deepEqual(c.did, ["clear"]), assert.deepEqual(c.color.map((v) => Math.round(v * 255)), [0x1d, 0x6b, 0x43, 255]);
+    for (let i = 0; i < 40; i++) (want = [0.6, 1, 0.8][i % 3]), d.draw(eyes(true), rig);
+    assert.deepEqual([H.plain, H.made.length, said.length], [1, 0, 0], "one surface for all of it"), assert.equal(H.surface.fixedFoveation, 0);
+    // a headset whose two halves aren't alike has its plain picture back
+    for (let i = 0; i < 40 && d.two; i++) {
+      const p = eyes(true);
+      p.views[1].requestViewportScale = () => (p.views[1].part = 0.5), d.draw(p, rig);
+    }
+    assert.ok(!d.two && /aren't alike/.test(said[0])), assert.deepEqual([H.plain, H.asked.antialias], [2, true]);
+  } finally {
+    d.stop(), H.stop();
+  }
+});
+
 test("vr: whatever goes wrong with both eyes at once, the headset has its old picture back", async () => {
-  const rig = new THREE.Object3D(), go = async (wrong, n) => {
-    const H = headset(), c = chip(), E = place(c), said = [], d = createDrawer(H.session, (e) => said.push(e.message));
+  const rig = new THREE.Object3D(), go = async (wrong, n, told = "on") => {
+    const H = headset({ told }), c = chip(), E = place(c), said = [], d = createDrawer(H.session, (e) => said.push(e.message));
     try {
       await sure(d, E), d.use(E), H.session.frame(), assert.ok(d.two);
       let i = 0;
@@ -223,7 +275,9 @@ test("vr: whatever goes wrong with both eyes at once, the headset has its old pi
   assert.match(await go((H, c, i) => i === 3 && (E3(c)), 3), /both eyes at once: gl/);
   assert.match(await go((H) => (H.refuses = true), 31), /no such sheet/);
   assert.match(await go((H, c, i) => i === 100 && E3(c), 514), /both eyes at once: gl/, "something that came in later, and is refused in every picture");
-  for (const eye of [0, 1]) assert.match(await go((H, c) => (c.blind = eye), 3), /only one eye has a picture/);
+  for (const eye of [0, 1]) for (const told of ["on", null]) assert.match(await go((H, c) => (c.blind = eye), 3, told), /only one eye has a picture/);
+  assert.match(await go((H, c) => (c.status = "FRAMEBUFFER_INCOMPLETE_VIEW_TARGETS_OVR".length), 1, null), /both eyes at once: surface/);
+  assert.match(await go((H, c, i) => i === 100 && E4(c), 514, null), /both eyes at once: gl/, "something that came in later, on sheets of ours");
 });
 
 test("vr: a headset that lets nobody look at its sheets is believed, and one picture that went wrong is no reason to go back", async () => {
@@ -256,6 +310,11 @@ test("vr: no timer runs while both eyes are drawn at once: a chip refuses the pi
   }
 });
 
+/** (the same as below, where nothing's laid any more: as the picture goes out) */
+const E4 = (c) => {
+  const put = c.out.push.bind(c.out);
+  c.out.push = (...a) => ((c.error = 1282), put(...a));
+};
 /** (an error in the middle of that picture, not one that was there before) */
 const E3 = (c) => {
   const lay = c.laid.push.bind(c.laid);
@@ -313,8 +372,19 @@ test("vr: out of VR within half a minute, twice running, and that headset gets o
     H.kept.delete("send.vr.both");
     for (let i = 0; i < 6; i++) onTrial.start(true);
     assert.ok(onTrial.may());
-    // a browser that isn't told to try it doesn't, nor one that keeps nothing
-    H.kept.clear(), assert.ok(!onTrial.may());
+    // the page goes away with it on, and never says goodbye: a day without it, and a week the second time
+    const gone = (at) => H.kept.set("send.vr.both", JSON.stringify({ ...JSON.parse(H.kept.get("send.vr.both")), on: "another page", at }));
+    H.kept.clear(), onTrial.start(false, 0), assert.equal(onTrial.doubt(), "", "it's this page's own"), gone(day());
+    assert.equal(onTrial.doubt(), "lost"), (Date.now = () => day() + 1.1 * 864e5), assert.equal(onTrial.doubt(), "");
+    onTrial.start(false, 0), gone(Date.now()), assert.equal(onTrial.doubt(), "lost"), (Date.now = () => day() + 3 * 864e5), assert.equal(onTrial.doubt(), "lost"), (Date.now = () => day() + 9 * 864e5), assert.equal(onTrial.doubt(), "");
+    (Date.now = day), H.kept.clear();
+    // said goodbye, or five minutes of it: whatever comes then has nothing to do with it
+    for (const well of [() => onTrial.over(), (p) => (p(299000), assert.ok(JSON.parse(H.kept.get("send.vr.both")).on), p(300001))]) {
+      const p = onTrial.start(true, 0);
+      well(p), assert.equal(JSON.parse(H.kept.get("send.vr.both")).on, undefined), assert.equal(onTrial.doubt(), "");
+    }
+    // a browser that's told not to doesn't, nor one that keeps nothing
+    H.kept.clear(), assert.ok(onTrial.may()), H.kept.set("send.vr.two", "off"), assert.ok(!onTrial.may());
     globalThis.localStorage = null, onTrial.start(), assert.ok(!onTrial.may());
   } finally {
     Date.now = day;

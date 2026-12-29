@@ -106,6 +106,8 @@
   port.port1.onmessage = () => line.shift()?.();
   globalThis.XRView ??= class { requestViewportScale() {} };
 
+  // (its own clock: a test that lets the page's stand still still gets pictures, all of the same moment)
+  const clock = performance.now.bind(performance), stopped = () => Object.hasOwn(performance, "now");
   // a slow headset: timers on the second, shaders one by one
   const later = window.setTimeout.bind(window), each = window.setInterval.bind(window);
   const lazy = () => HEADSET.slow && hushed;
@@ -293,20 +295,20 @@
     #parts = [1, 1];
     /** The next frame, at the headset's own beat: the first one by which the page is back and the chip's done with the last. */
     beat(gl) {
-      const ms = 1000 / (HEADSET.hz || 72), done = gl && !gl.isContextLost() ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null, spare = 2, from = performance.now();
+      const ms = 1000 / (HEADSET.hz || 72), done = gl && !gl.isContextLost() ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null, spare = 2, from = clock();
       gl?.flush();
       this.#due = Math.max(this.#due + ms, from - 1000);
       let through = false;
       const look = () => {
         if (this.#over) return;
-        const now = performance.now();
+        const now = clock();
         if (!HEADSET.clock && now < this.#due - 5) return void later(look, this.#due - now - 4);
         if (!through && done && !gl.isContextLost() && gl.clientWaitSync(done, 0, 0) === gl.TIMEOUT_EXPIRED) return void soon(look);
         if (!through) (through = true), (HEADSET.chip += (now - from - HEADSET.chip) * 0.05);
         if (now > this.#due + spare) (this.#due += Math.ceil((now - spare - this.#due) / ms) * ms), HEADSET.late++;
         if (now < this.#due) return void soon(look);
         if (done) gl.deleteSync(done);
-        this.run(this.#due);
+        this.run(stopped() ? performance.now() : this.#due);
       };
       look();
     }

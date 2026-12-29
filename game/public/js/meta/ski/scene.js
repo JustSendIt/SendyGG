@@ -1277,7 +1277,7 @@ export async function buildResort({ meta, M, ranges }) {
       if (camera) forest?.update(camera, tier), forest?.camera(camera);
       lamps.update(dt, t, meta.daynight?.state?.night ?? U.uNight?.value ?? 0, camera, tier, reduced);
       const tt = reduced ? 0 : t;
-      placeChairs(tt, reduced);
+      if (smallShown) placeChairs(tt, reduced); // (they're one of the small parts: placed while they're to be seen)
       placeCabins(tt, reduced);
       blob.visible = onMtn;
       if (onMtn) {

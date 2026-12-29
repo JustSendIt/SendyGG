@@ -505,7 +505,7 @@ export function createHud3d(layer, { layout, onMinimap, onWarpTo, onWalkTo, coar
     promptVerb = it?.verb ?? null;
     promptHold = it?.hold ?? null;
     if (!it) {
-      prompt.classList.remove("on");
+      flag(prompt, "on", false);
       promptHtml = ""; // (the same door again is said again)
       return;
     }
@@ -515,7 +515,7 @@ export function createHud3d(layer, { layout, onMinimap, onWarpTo, onWalkTo, coar
       prompt.innerHTML = promptHtml = html; // (a ride's prompt is a new one every frame: the same words stay)
       if (!it.leave) SEE.feel?.("near"); // (there's something to use here)
     }
-    prompt.classList.add("on");
+    flag(prompt, "on", true);
   }
   /** How far into a press-and-hold (0–1): a bar fills along the prompt's foot. */
   function setHold(k) {

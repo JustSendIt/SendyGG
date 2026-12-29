@@ -12,6 +12,7 @@
 //   Q let the wave go; a pad (the stick, A jump, X or RB grab, B let it go); on a phone the left thumb is the stick,
 //   wherever it lands, the right has JUMP and GRAB.
 import { SEE, keyed } from "../vr/see.js";
+import { hide, mark } from "../onpage.js";
 import * as THREE from "three";
 import { BOARD_KINDS, FORMATS, FORMAT_IDS, HEATS, LEVEL_NAMES, SPOTS, SPOT_IDS, cleanBoard, spotOf } from "./spots.js";
 import { TRAIN, breakAt, createTrain, crestZ, surfaceAt, tubeEnd } from "./wave.js";
@@ -1102,7 +1103,7 @@ function hudWave(s) {
   if (tube.hidden !== !(s.tube > 0.3)) tube.hidden = !(s.tube > 0.3);
   if (!tube.hidden) set(tube, `🌀 ${s.tube.toFixed(1)} s`);
   set(score, up && s.score > 0 ? s.score.toFixed(2) : "");
-  el.wave.dataset.hot = s.score >= 7.5 ? "2" : s.score >= 5 ? "1" : "0";
+  mark(el.wave, "hot", s.score >= 7.5 ? "2" : s.score >= 5 ? "1" : "0");
   const now = performance.now(), L = s.wave?.len ?? 1;
   if (now > hintAt) {
     hintAt = now + 350;
@@ -1116,7 +1117,7 @@ function hudWave(s) {
 let countWas = null;
 function countdown(left, v) {
   const text = left > 3 || v.phase === "over" ? "" : left > 0 ? String(Math.ceil(left)) : left > -1.2 ? "SEND IT!" : "";
-  el.count.hidden = !text;
+  hide(el.count, !text);
   if (text === countWas) return;
   countWas = text;
   el.count.textContent = text;

@@ -20,8 +20,8 @@ const GONE = any(NOT_HERE, VEILS, PINNED.map(bare)), MENU = any(LOW);
 /** Cards and signs over a game that goes on: however much of the middle they take, no menu. */
 const CARDS = any(SIGNS, STAYS.filter((s) => s !== CARD));
 
-/** feel(h, name): what a hand feels of what it does on the page (h: null, the one with the wrist). */
-export function createScreen({ feel = () => {} } = {}) {
+/** feel(h, name): what a hand feels of what it does on the page (h: null, the one with the wrist). begins(): something may have begun to move on the page (quiet.js). */
+export function createScreen({ feel = () => {}, begins = () => {} } = {}) {
   const root = new THREE.Group(), sheet = new THREE.Group(), keys = createKeys(), painter = createPainter(), keep = { canvas: null };
   root.name = "vr-screen";
   /** Part of the page the game's own picture is in: clear, the world shows through it. */
@@ -29,7 +29,7 @@ export function createScreen({ feel = () => {} } = {}) {
   const RULES = { skip: (e) => e === keep.canvas || e.matches(GONE), clear: under };
   let W = 0, H = 0, A = 0, tall = 0, k = 1.5, tiles = [], ops = [], scan = null, done = 0, dirty = true, until = 0, seen = -1, queue = [], owed = 0;
   let menu = false, menuAt = 0, whole = false, hurry = 0, looked = 0;
-  const stir = () => ((dirty = true), (until = performance.now() + 700), holo.stir(), bits.touch());
+  const stir = () => ((dirty = true), (until = performance.now() + 700), holo.stir(), bits.touch(), begins());
   const UP = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), O = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Quaternion(), LID = new THREE.Vector3();
   const holo = createHolo({ painter, stir, rename: () => rename() }), bits = createBits({ painter, rename: (el) => rename(el), tell: () => feel(null, "told") }), pointer = createPointer({ keys, stir });
   root.add(sheet, bits.root, holo.root, pointer.root);
@@ -92,15 +92,18 @@ export function createScreen({ feel = () => {} } = {}) {
 
   // when to read the page again: whenever it changes, and a while after (what glides in keeps moving)
   const watch = new MutationObserver((list) => {
-    let news = false, last = null;
+    let news = false, last = null, more = false;
     for (const m of list) {
+      if (m.type === "attributes" && m.target.getAttribute(m.attributeName) === m.oldValue) continue; // (set to what it was)
       if (m.type === "childList") {
-        for (const n of m.addedNodes) if (n.nodeType === 1) bits.add(n);
-      } else if (m.attributeName === "class") bits.add(m.target, { alone: true });
+        for (const n of m.addedNodes) if (n.nodeType === 1) bits.add(n), (more = true);
+      } else if (m.attributeName === "class") bits.add(m.target, { alone: true }), (more = true);
+      else if (m.type === "attributes" && m.attributeName !== "style") more = true;
       if (m.target !== last) bits.touch((last = m.target));
       if (!news && !(m.target.nodeType === 1 && m.target.closest?.(".meta-labels, .vr-enter"))) news = true;
     }
     if (news) (dirty = true), (until = performance.now() + 450), holo.stir();
+    if (more) begins(); // (a number that counts, a bar that grows, a name that follows somebody: nothing begins with those)
   });
 
   /** A key's name in a hint, as your controllers have it ("E" → "Right trigger"); back again at the end. */
@@ -242,7 +245,7 @@ export function createScreen({ feel = () => {} } = {}) {
     },
     start() {
       pointer.start();
-      watch.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
+      watch.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
       bits.add(document.body, { first: true });
       dirty = true;
       spot.again();

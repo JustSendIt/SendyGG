@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
-import { FULL, SHARP, createGovernor, held } from "../../public/js/vr/govern.js";
+import { FULL, SHARP, createGovernor, held, ways } from "../../public/js/vr/govern.js";
 
 /** A dice of its own: the same every time. */
 const dice = (seed) => () => ((seed = (Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) + 0x9e3779b9) >>> 0) / 4294967296);
@@ -13,18 +13,18 @@ const dice = (seed) => () => ((seed = (Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6
  * A headset: page(less): the page's ms in a picture; chip(sharp, less): the graphics chip's. It shows `hz` a second, and a
  * picture that isn't done when the next is due comes one later (or two …). s: how long it's played. → what became of it.
  */
-function play(g, { page, chip, hz = 72, s = 60, seed = 7, calm = () => true, t0 = 0 }) {
+function play(g, { page, chip, hz = 72, s = 60, seed = 7, calm = () => true, t0 = 0, between = () => 0, still = () => null }) {
   let beat = 1000 / (g.rate || hz);
   const roll = dice(seed), log = [];
   let t = t0 * 1000, moves = 0, late = 0, n = 0, tail = 0, lateTail = 0;
   const end = t + s * 1000;
   while (t < end) {
-    const own = page(g.less, t / 1000) * (0.94 + 0.12 * roll()), all = Math.max(own, chip(g.sharp, g.less, t / 1000) * (0.95 + 0.1 * roll()));
+    const own = page(g.less, t / 1000) * (0.94 + 0.12 * roll()), all = Math.max(own + between(g.less), chip(g.sharp, g.less, t / 1000) * (0.95 + 0.1 * roll()));
     const ms = Math.ceil(all / beat - 0.02) * beat;
     t += ms, n++;
     if (ms > beat * 1.5) late++;
     if (t > end - 15000) tail++, ms > beat * 1.5 && lateTail++;
-    if (g.frame(ms, own, beat, calm(t / 1000))) moves++, log.push({ t: +(t / 1000).toFixed(1), sharp: g.sharp, less: g.less, rate: g.rate }), (beat = 1000 / (g.rate || hz));
+    if (g.frame(ms, own, beat, calm(t / 1000), n % 4 ? null : still(g.sharp, beat))) moves++, log.push({ t: +(t / 1000).toFixed(1), sharp: g.sharp, less: g.less, rate: g.rate }), (beat = 1000 / (g.rate || hz));
   }
   return { sharp: g.sharp, less: g.less, moves, log, fps: (1000 * tail) / 15000, late: lateTail / tail, all: late / n };
 }
@@ -45,6 +45,19 @@ test("a slow page: there's less in the picture, and it stays as sharp as it was"
   assert.equal(r.sharp, 1, JSON.stringify(r.log));
   assert.ok(r.less >= 3 && r.fps > 70, JSON.stringify(r));
   assert.ok(r.log.at(-1).t < 40, "it has found its place soon");
+});
+
+test("late, though the page is quick and the chip is through each time: it's what's sent that takes long, and nobody's picture is blurred for it", () => {
+  // (a Quest's arena, 2026-12-29: 9 ms of the page's own, 52 a second of 72; it had been made three steps smaller first)
+  const slow = { page: (l) => 9 * COST[l], chip: () => 6, between: (l) => 8.6 * COST[l] };
+  const r = play(createGovernor(), { ...slow, still: () => false });
+  assert.ok(r.log.every((q) => q.sharp === 1) && r.sharp === 1, JSON.stringify(r.log));
+  assert.ok(r.less >= 2 && r.fps > 70, JSON.stringify(r)), assert.ok(r.all < 0.12, "and it's found at once");
+  // (a chip nobody can ask: it's found out by trying, as ever; and one that says it's at it all the time gets a smaller one first)
+  for (const still of [() => null, () => true]) assert.ok(play(createGovernor(), { ...slow, still }).log.some((q) => q.sharp < 1));
+  // a slow chip says so, and gets less to fill, not less to show
+  const c = play(createGovernor(), { page: () => 6, chip: (s) => 20 * s * s, still: () => true });
+  assert.deepEqual([c.less, c.sharp < 0.9], [0, true], JSON.stringify(c.log));
 });
 
 test("a slow chip: the picture gets smaller, and nothing's left out of it", () => {
@@ -214,15 +227,40 @@ test("what held in a place is kept for that place and that headset, and nonsense
   assert.equal(held.get("A", "world"), null);
 });
 
+test("two ways to draw: the other one is tried where the first doesn't hold all there is, and the better one stays for two weeks", () => {
+  const box = new Map(), day = 864e5, T = 1e12, all = { full: 1, sharp: 1, less: 1 };
+  assert.equal(ways.pick("A", "world"), "two", "where nothing's kept");
+  globalThis.localStorage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) };
+  try {
+    assert.equal(ways.pick("A", "world", T), "two");
+    ways.note("A", "world", "two", all, T), assert.equal(ways.pick("A", "world", T), "two", "all there is: nothing to look for");
+    // short of it: too few pictures, or less sharp, or a good deal left out
+    for (const [i, few] of [{ full: 0.72, sharp: 1, less: 5 }, { full: 1, sharp: 0.8, less: 1 }, { full: 1, sharp: 1, less: 4 }].entries()) {
+      ways.note("A", `p${i}`, "two", few, T), assert.equal(ways.pick("A", `p${i}`, T), "one");
+      ways.note("A", `p${i}`, "one", all, T), assert.equal(ways.pick("A", `p${i}`, T + 13 * day), "one");
+      ways.note("A", `p${i}`, "one", { full: 0.6, sharp: 0.7, less: 5 }, T), assert.equal(ways.pick("A", `p${i}`, T + 13 * day), "two");
+      assert.equal(ways.pick("A", `p${i}`, T + 15 * day), "two", "it's looked at anew");
+      assert.equal(ways.pick("B", `p${i}`, T), "two", "another chip is another matter");
+    }
+    // the same either way: no going to and fro
+    ways.note("A", "q", "two", { full: 0.8, sharp: 1, less: 5 }, T), ways.note("A", "q", "one", { full: 0.81, sharp: 1, less: 5 }, T), assert.equal(ways.pick("A", "q", T), "two");
+    for (let i = 0; i < 90; i++) ways.note("A", `n${i}`, "two", all, T);
+    assert.ok(Object.keys(JSON.parse(box.get("send.vr.ways"))).length <= 41);
+    for (const bad of ["7", "[]", "null", "{", '{"A|world":7}', '{"A|world":{"two":{"full":"x"}}}', '{"A|world":{"two":null}}']) box.set("send.vr.ways", bad), assert.equal(ways.pick("A", "world", T), "two", bad);
+  } finally {
+    delete globalThis.localStorage;
+  }
+});
+
 // --- in VR itself (session.js steer(), govern()): whose picture it is, what's worn there and what's remembered -----------
 /** A visit in VR, played by session.js's own lines. store: what this headset remembers; day: how many days later it is. */
-function visit({ alone = true, store = new Map(), day = 0, rates = [72, 90], most = 1.25 } = {}) {
+function visit({ alone = true, store = new Map(), day = 0, rates = [72, 90], most = 1.25, two = false } = {}) {
   const src = readFileSync(new URL("../../public/js/vr/session.js", import.meta.url), "utf8"), roll = dice(3);
   const asked = [], oops = [], head = { angleTo: () => 0, copy() {}, clone: () => head }, S = {
-    best: null, steered: new WeakMap(), age: 0, head: { q: head }, drawer: { engine: null, most }, report: { oops: (w) => oops.push(w) },
+    best: null, steered: new WeakMap(), age: 0, head: { q: head }, drawer: { engine: null, most, two }, report: { oops: (w) => oops.push(w), step() {} },
     session: { supportedFrameRates: rates && new Float32Array(rates), updateTargetFrameRate: rates && ((r) => (asked.push(r), (box.headset.hz = r), Promise.resolve())) },
   };
-  const box = { S, FULL, createGovernor, held, WeakMap, Promise, headset: { hz: 72 }, standalone: () => alone, SEE: { world: null }, chipOf: () => "Chip", page: () => box.at, at: "world", Date: { now: () => (day + 1) * 864e5 }, Math };
+  const box = { S, FULL, createGovernor, held, ways, placeOf: (E) => `${box.at}${box.SEE.world && box.SEE.world.api.engine !== E ? "+" : ""}`, WeakMap, Promise, headset: { hz: 72 }, standalone: () => alone, SEE: { world: null }, chipOf: () => "Chip", page: () => box.at, at: "world", Date: { now: () => (day + 1) * 864e5 }, Math };
   const V = runInNewContext(`${src.slice(src.indexOf("const LEVELS = "), src.indexOf("\n}\n", src.indexOf("function govern(")) + 2)}\n({ steer, sharp, govern, bare })`, box);
   const as = (fn) => {
     const was = globalThis.localStorage;
@@ -272,6 +310,21 @@ test("vr: a place that's too much for a headset with all left out is built small
   visit({ store, day: 9 }).play(engine(), 120, () => 3, ok), visit({ store, day: 9 }).play(H, 1, ok, ok), assert.equal(H.wears[0].tier, 2, "after it, it is");
   const o = visit({ store });
   (o.box.at = "golf"), o.play(other, 1, ok, ok), assert.equal(other.wears[0].tier, 2, "another place has its own");
+});
+
+test("vr: a visit that doesn't get all its pictures one way is drawn the other way next time, and goes on with the better", () => {
+  const store = new Map(), day = 864e5, pick = (at) => { globalThis.localStorage = { getItem: (k) => store.get(k) ?? null }; try { return ways.pick("Chip", at, day); } finally { delete globalThis.localStorage; } };
+  // (a door opened, a look inside: too short to say anything)
+  visit({ store, two: true }).play(engine(), 15, () => 30, () => 9), assert.equal(store.get("send.vr.ways"), undefined);
+  // both eyes at once: the page is quick, and the chip has too much to do, however small and empty the picture gets
+  visit({ store, two: true }).play(engine(), 90, () => 5, () => 21);
+  const o = () => JSON.parse(store.get("send.vr.ways"))["Chip|world"];
+  assert.ok(o().two.full > 0.45 && o().two.full < 0.55, store.get("send.vr.ways")), assert.equal(pick("world"), "one"), assert.equal(pick("golf"), "two");
+  visit({ store }).play(engine(), 90, () => 9, () => 9);
+  assert.ok(o().one.full > 0.98 && o().two), assert.equal(pick("world"), "one");
+  // somewhere that all goes well: that's how it stays
+  const g = visit({ store, two: true });
+  (g.box.at = "golf"), g.play(engine(), 60, () => 6, () => 9), assert.equal(pick("golf"), "two");
 });
 
 test("vr: a place with room to spare is built finer from the next visit on", () => {
