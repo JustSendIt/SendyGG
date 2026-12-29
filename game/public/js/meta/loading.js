@@ -84,10 +84,10 @@
     text-shadow: 0 4px 0 #0c1207, 0 0 24px rgba(255, 255, 255, 0.45); }
   .sl-load .sl-sendy { position: relative; width: clamp(88px, 13vw, 116px); aspect-ratio: 1; cursor: pointer; border: 0; padding: 0; background: none;
     animation: sl-bob 2.2s ease-in-out infinite; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45)); }
-  /* Sendy's own art: the idle loop is a strip of 30 frames down (img/sendy-idle.webp), each reaction 17 across
-     (img/sendy/sendy-act-*.webp), played as sprite sheets */
+  /* Sendy's own art: the idle loop is a strip of 30 frames down (img/sendy-idle.webp), each reaction --n
+     frames across, drawn --k times as big (img/sendy/sendy-act-*.webp), played as sprite sheets */
   .sl-load .sl-sendy i { position: absolute; inset: 0; background: url(/img/sendy-idle.webp) 0 0 / 100% 3000% no-repeat; animation: sl-idle 1.6s steps(29) infinite; pointer-events: none; }
-  .sl-load .sl-sendy i.act { background-size: 1700% 100%; animation: sl-act 0.95s steps(16) forwards; }
+  .sl-load .sl-sendy i.act { inset: calc((1 - var(--k)) * 50%); background-size: calc(var(--n) * 100%) 100%; animation: sl-act 0.95s steps(var(--n), jump-none) forwards; }
   @keyframes sl-idle { to { background-position: 0 100%; } }
   @keyframes sl-act { to { background-position: 100% 0; } }
   .sl-load .sl-sendy.hop { animation: sl-hop 0.6s cubic-bezier(.3, 1.6, .5, 1); }
@@ -317,7 +317,8 @@
     scoreEl = el.querySelector('.sl-score');
     const sendy = el.querySelector('.sl-sendy');
     const face = sendy.querySelector('i');
-    const ACTS = ['cheer', 'giggle', 'grin', 'twirl', 'vee', 'sendit', 'bliss', 'point', 'peek', 'hug'];
+    // each reaction, its strip's frames and how big it is drawn (cells and k in img/sendy/sendy-acts.json)
+    const ACTS = [['cheer', 17, 1.0417], ['giggle', 17, 1], ['grin', 15, 1.0417], ['twirl', 23, 1], ['vee', 14, 1.0417], ['sendit', 17, 1.3958], ['bliss', 18, 1], ['point', 15, 1.0417], ['peek', 16, 1.0208], ['hug', 10, 1]];
     sendy.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       boops++;
@@ -326,8 +327,11 @@
       void sendy.offsetWidth; // (restart the hop)
       sendy.classList.add('hop');
       // a happy reaction, then back to waiting
+      const [act, frames, big] = ACTS[boops % ACTS.length];
       face.className = 'act';
-      face.style.backgroundImage = `url(/img/sendy/sendy-act-${ACTS[boops % ACTS.length]}.webp)`;
+      face.style.setProperty('--n', frames);
+      face.style.setProperty('--k', big);
+      face.style.backgroundImage = `url(/img/sendy/sendy-act-${act}.webp)`;
       face.style.animation = 'none';
       void face.offsetWidth;
       face.style.animation = '';

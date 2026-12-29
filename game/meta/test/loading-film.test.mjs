@@ -214,3 +214,19 @@ test("one loading screen everywhere: every page that loads a game has this one",
   assert.match(readFileSync(pub("js/main.js"), "utf8"), /import\("\.\/meta\/loading\.js"\)\.then\(\(\) => window\.SendyLoading\?\.open\(/, "and the worlds");
   assert.doesNotMatch(readFileSync(pub("index.html"), "utf8"), /meta\/loading\.js/, "the front page loads nothing: there the clips cost 0.15 to 0.5 s");
 });
+
+test("Sendy's reactions on the loading screen play each strip's own number of frames, at its own size", () => {
+  const { acts } = JSON.parse(readFileSync(pub("img/sendy/sendy-acts.json"), "utf8"));
+  const list = vm.runInNewContext(/const ACTS = (\[\[.*\]\]);/.exec(code)[1]);
+  assert.ok(list.length >= 10);
+  for (const [id, frames, big] of list) {
+    const a = acts.find((x) => x.id === id);
+    assert.ok(a, id);
+    assert.deepEqual([frames, big], [a.cells, a.k], id);
+    // the picture itself: that many square frames side by side
+    const b = readFileSync(pub(`img/sendy/sendy-act-${id}.webp`)), kind = b.toString("latin1", 12, 16);
+    const [w, h] = kind === "VP8X" ? [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)] : kind === "VP8L" ? [(b.readUInt32LE(21) & 0x3fff) + 1, ((b.readUInt32LE(21) >>> 14) & 0x3fff) + 1] : [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+    assert.equal(w, h * frames, id);
+  }
+  assert.match(code, /background-size: calc\(var\(--n\) \* 100%\) 100%; animation: sl-act [\d.]+s steps\(var\(--n\), jump-none\)/);
+});
