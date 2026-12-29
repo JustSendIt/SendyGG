@@ -7,7 +7,7 @@ import { installFrames } from "./frames.js";
 import { VP, onPref } from "./prefs.js";
 
 const MODE = "immersive-vr", WAS = "send.vr.on";
-const ASK = { optionalFeatures: ["local-floor", "bounded-floor", "hand-tracking"] };
+const ASK = { optionalFeatures: ["local-floor", "bounded-floor", "hand-tracking", "layers"] }; // (layers: both eyes drawn at once, pair.js)
 const heard = new Set();
 let here = false, wanted = false, btn = null, watch = 0, load = null, mod = null, starting = false, tried = false, broke = false;
 

@@ -19,7 +19,8 @@
 // <--shots dir>/<name>.png); click(selector); press(selector or element) (a real, trusted click: the first press
 // that lets sound start); prof(name, ms) (where the page's own work goes for so long: <--shots dir>/<name>.cpuprofile,
 // for tools/prof.mjs); text(selector); size(width, height) (the page at another size from here on: a phone below
-// 700 wide). Phone widths (< 700) are emulated as a phone
+// 700 wide); slow(n) (the page's own work takes n times as long from here on, as on a phone's or a headset's chip; 1: as
+// it is). Phone widths (< 700) are emulated as a phone
 // (mobile viewport, touch); --phone does it at any width (a phone on its side, 844×390). --safe-area emulates a notch
 // phone's insets as env(safe-area-inset-*) reads them, e.g. 47,0,34,0 upright and 0,47,21,47 on its side.
 import { spawn } from "node:child_process";
@@ -76,8 +77,9 @@ const cleanup = () => {
   } catch {}
 };
 process.on("exit", cleanup);
+const errors = []; // (and what it had to say till then, where it gives up)
 const hardStop = setTimeout(() => {
-  console.log(JSON.stringify({ result: null, errors: [`playtest: gave up after ${TIMEOUT} ms`] }, null, 2));
+  console.log(JSON.stringify({ result: null, errors: [`playtest: gave up after ${TIMEOUT} ms`, ...errors] }, null, 2));
   process.exit(1);
 }, TIMEOUT);
 
@@ -100,7 +102,6 @@ await new Promise((r, j) => ((ws.onopen = r), (ws.onerror = j)));
 
 let seq = 0;
 const pending = new Map();
-const errors = [];
 const cdp = (method, params = {}) =>
   new Promise((resolve, reject) => {
     const id = ++seq;
@@ -145,6 +146,8 @@ ws.onmessage = (m) => {
     cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: small ? 2 : 1, mobile: small })
       .then(() => cdp("Emulation.setTouchEmulationEnabled", small ? { enabled: true, maxTouchPoints: 5 } : { enabled: false }))
       .catch(() => {});
+  } else if (msg.method === "Runtime.bindingCalled" && msg.params.name === "__slow") {
+    cdp("Emulation.setCPUThrottlingRate", { rate: Math.max(1, Number(msg.params.payload) || 1) }).catch(() => {});
   } else if (msg.method === "Runtime.bindingCalled" && msg.params.name === "__still") {
     // the pretend headset (tools/vr-headset.js) has the picture: the page's own animations stand still, as they may
     // where a browser draws only the headset ("1"), and run again after ("0")
@@ -175,6 +178,7 @@ await cdp("Runtime.addBinding", { name: "__prof" });
 await cdp("Runtime.addBinding", { name: "__press" });
 await cdp("Runtime.addBinding", { name: "__size" });
 await cdp("Runtime.addBinding", { name: "__still" });
+await cdp("Runtime.addBinding", { name: "__slow" });
 if (arg("init")) await cdp("Animation.enable");
 // (main.js lets a guest who chose "Play as a guest" this visit past the title: title.guest, since 90dbf939; title.seen alone
 // no longer does, and a world page sat on the title, "never ready")
@@ -205,6 +209,7 @@ async function runScript(file) {
     const click = (sel) => { const e = document.querySelector(sel); if (!e) throw new Error("no " + sel); e.click(); return e; };
     const text = (sel) => document.querySelector(sel)?.innerText ?? null;
     const size = async (w, h) => { window.__size(JSON.stringify([w, h])); await until(() => innerWidth === w && innerHeight === h, 4000); await sleep(350); };
+    const slow = (n = 1) => window.__slow(String(n));
     const press = async (el) => { el = typeof el === "string" ? document.querySelector(el) : el; if (!el) throw new Error("nothing to press"); const b = el.getBoundingClientRect(); window.__press(JSON.stringify([b.x + b.width / 2, b.y + b.height / 2])); await sleep(300); return el; };
     ${body}
   })()`;

@@ -255,7 +255,8 @@ test("how a visit in VR went: a line in the log, plain letters only, 204 whateve
   const good = { part: "start", page: "world", device: "Quest 3S, OculusBrowser 38.0", chip: "Adreno (TM) 740", size: "3360×1760", s: 1, at: { surface: 34, "space 1": 60 }, frames: 0 };
   assert.match(vrLine(good), /^vr start: \/world; Quest 3S, OculusBrowser 38\.0; Adreno \(TM\) 740; 3360×1760; 1 s; ms: surface 34, space 1 60/);
   assert.match(vrLine({ ...good, part: "end", s: 13, came: 1, drew: 1 }), /; 13 s; asked for 1, drew 1; ms: /, "(a real Quest's, the day it stood still)");
-  assert.match(vrLine({ ...good, part: "end", frames: 90, fps: 20, worst: 91, work: 31, draws: 352, tris: 6049, step: 8, tier: 1 }), /longest 91 ms; each: 31 ms of the page's own, 352 draws, 6049k triangles \(step 8, detail 1\)/, "what was slow: the page or the picture");
+  assert.match(vrLine({ ...good, part: "end", frames: 90, fps: 20, worst: 91, work: 31, draws: 352, tris: 6049, sharp: 90, less: 2, tier: 1, hz: 72 }), /longest 91 ms; each: 31 ms of the page's own, 352 draws, 6049k triangles \(sharp 90 %, left out 2, detail 1, 72 a second asked\)/, "what was slow: the page or the picture");
+  assert.match(vrLine({ ...good, part: "end", work: 31, gpu: 12, draws: 352, tris: 6049 }), /each: 31 ms of the page's own, 12 ms of the chip's, 352 draws/, "what was slow: the page or the picture");
   for (const junk of [null, 7, "x", {}, { part: "other" }, { part: ["start"] }]) assert.equal(vrLine(junk), null);
   const odd = vrLine({ part: "end", page: "../../x\n[2026] forged", device: "a\nb\u001b[31mc", chip: {}, at: { "bad\nkey": 1, ok: "x" }, bad: ["tick: one\ntwo", 5, "y".repeat(900)] });
   assert.ok(!/[\n\r\u001b]/.test(odd) && odd.length < 900, "one line, and no longer than a line");

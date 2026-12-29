@@ -69,11 +69,11 @@ export function reads(src) {
 }
 const SAID = new WeakMap(); // a shader on the chip → its text, then what reads() says of it
 const FACES = new WeakSet(); // those that work out from one dot to the next how a face is turned
-/** Hears each shader's text on its way to the chip, while the headset's picture is made. → the way back. */
-export function hears(g) {
+/** Hears each shader's text on its way to the chip, while the headset's picture is made. as(text): what the chip gets for one that places points. → the way back. */
+export function hears(g, as = null) {
   const say = g.shaderSource, own = Object.hasOwn(g, "shaderSource");
   g.shaderSource = function (shader, text) {
-    if (text.includes("gl_Position")) SAID.set(shader, text);
+    if (text.includes("gl_Position")) SAID.set(shader, text), as && (text = as(text));
     else if (/#define FLAT_SHADED|cross\(\s*dFd[xy]/.test(text)) FACES.add(shader);
     return say.call(this, shader, text);
   };

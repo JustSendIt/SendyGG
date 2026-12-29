@@ -82,6 +82,7 @@ export function createLobby(renderer = null) {
     scene,
     camera,
     canvas: renderer.domElement,
+    room: true,
     own,
     look: null,
     madeReady: false, // (its shaders are in: session.js warm())

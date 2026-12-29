@@ -478,7 +478,7 @@ test("vr: a lean picture that goes wrong is drawn whole in the very same frame, 
   const gl = { COLOR: 6144, colorMask() {}, clearBufferfv() {}, shaderSource() {}, getExtension: () => null };
   const renderer = {
     getContext: () => gl, domElement: new EventTarget(), state: { setMaterial() {} }, info: { reset() {}, update() {}, render: {} }, properties: { get: () => ({}) },
-    getRenderTarget: () => null, setRenderTarget() {}, setRenderTargetFramebuffer() {}, renderBufferDirect() {},
+    getRenderTarget: () => null, setRenderTarget() {}, setRenderTargetFramebuffer() {}, renderBufferDirect() {}, shadowMap: { enabled: true, autoUpdate: true, needsUpdate: false },
     render(s) {
       let n = 0;
       asked++, s.traverseVisible((o) => o.isMesh && n++), seen.push(n);
@@ -511,11 +511,59 @@ test("vr: a lean picture that goes wrong is drawn whole in the very same frame, 
   assert.equal(THREE.Object3D.prototype.add, ADD), assert.ok(asked > 400);
 });
 
+test("vr: the sun's shadows are made anew in every so-manieth picture, and never missing from one", () => {
+  const was = globalThis.XRWebGLLayer, session = { renderState: {}, updateRenderState(s) { Object.assign(this.renderState, s); } };
+  globalThis.XRWebGLLayer = class { framebufferWidth = 200; framebufferHeight = 100; getViewport = (v) => ({ x: v.eye === "left" ? 0 : 100, y: 0, width: 100, height: 100 }); };
+  const scene = new THREE.Scene(), sun = new THREE.DirectionalLight(), lamp = new THREE.SpotLight(), shop = new THREE.Group(), out = [];
+  (sun.castShadow = lamp.castShadow = true), shop.add(lamp), scene.add(sun, sun.target, shop), (shop.visible = false);
+  // (a thing out of view that throws a shadow into it: gone through only when the shadows are made)
+  const tree = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial());
+  (tree.castShadow = true), tree.position.set(0, 0, 9), scene.add(tree), sun.position.set(0, 9, 12), sun.target.position.set(0, 0, 6);
+  let fail = 0;
+  const apart = [], shadowMap = { enabled: true, autoUpdate: true, needsUpdate: false }, gl = { colorMask() {}, clearBufferfv() {}, shaderSource() {}, getExtension: () => null };
+  const renderer = {
+    getContext: () => gl, domElement: new EventTarget(), state: { setMaterial() {} }, info: { reset() {}, update() {}, render: {} }, properties: { get: () => ({}) }, shadowMap,
+    getRenderTarget: () => null, setRenderTarget() {}, setRenderTargetFramebuffer() {}, renderBufferDirect() {},
+    render() {
+      if (fail > 0) throw (fail--, new Error("no such thing"));
+      // (as three.js: every light that shines and has no map yet, or all of them, unless it's told to leave them)
+      const all = shadowMap.autoUpdate || shadowMap.needsUpdate;
+      if (scene.children.includes(tree) !== all) apart.push(all ? "shadows made without what throws them" : "gone through for nothing");
+      if (all) for (const l of [sun, lamp]) if (l.castShadow && l.visible && (l === sun || shop.visible)) l.shadow.map ??= {};
+      out.push(all ? "S" : "-"), (shadowMap.needsUpdate = false);
+      for (const l of [sun, lamp]) assert.ok(l.shadow.map || (l === lamp && !shop.visible), "a picture with a light that has no shadows yet");
+    },
+  };
+  const E = { renderer, scene, camera: new THREE.PerspectiveCamera(70, 1, 0.1, 500), look: { every: 1 } }, d = createDrawer(session, assert.ifError), I = new THREE.Matrix4().elements;
+  const pose = { transform: { matrix: I }, views: ["left", "right"].map((eye) => ({ eye, projectionMatrix: E.camera.projectionMatrix.elements.slice(), transform: { matrix: I } })) }, rig = new THREE.Object3D();
+  const draw = (n) => { out.length = 0; for (let i = 0; i < n; i++) d.draw(pose, rig), assert.ok(shadowMap.autoUpdate, "the game's own again"); return out.join(""); };
+  try {
+    d.use(E);
+    assert.equal(draw(4), "SSSS"), (E.look.every = 2), assert.match(draw(8), /^(S-|-S){4}$/), (E.look.every = 3), assert.match(draw(12), /^-{0,2}(S--){3}S?-{0,2}$/);
+    // (once it's known what stands still: what's out of view and only throws a shadow is gone through for the shadows alone)
+    draw(400), (apart.length = 0), draw(30), assert.deepEqual(apart, []);
+    // a light that comes on, a map of another size: at once, not when its turn comes
+    draw(1), (shop.visible = true);
+    while (draw(1) !== "S");
+    assert.ok(lamp.shadow.map), assert.equal(draw(1), "-"), (sun.shadow.map = null), assert.equal(draw(1), "S");
+    assert.equal(draw(1), "-"), (sun.shadow.needsUpdate = true), assert.equal(draw(1), "S"), (sun.shadow.needsUpdate = false);
+    assert.equal(draw(1), "-"), (shadowMap.needsUpdate = true), assert.equal(draw(1), "S"), assert.deepEqual(apart.filter((w) => /without/.test(w)), []);
+    // a place that makes its shadows itself (or has none) is left alone
+    (shadowMap.autoUpdate = false), d.draw(pose, rig), assert.equal(shadowMap.autoUpdate, false), (shadowMap.autoUpdate = true);
+    // one that goes wrong is drawn again there and then, its shadows with it
+    const said = [], F = createDrawer(session, (e) => said.push(e.message));
+    F.use(E), draw(1), (fail = 1), (out.length = 0), F.draw(pose, rig), assert.deepEqual([out.join(""), said.length, shadowMap.autoUpdate], ["S", 1, true]), F.stop();
+  } finally {
+    d.stop();
+    globalThis.XRWebGLLayer = was;
+  }
+});
+
 test("vr: a picture is made lean before it's drawn, and all is put back whatever goes wrong in it", () => {
   const src = read("js/vr/draw.js"), draw = src.slice(src.indexOf("    draw(pose, rig"), src.indexOf("    stop() {", src.indexOf("    draw(pose, rig")));
-  assert.match(draw, /try \{[\s\S]*lean\.draw\(both, \(\) => \(r\.info\.reset\(\), dressed\(E, rt, [\s\S]*\), oops\);\n\s*\} finally \{/);
+  assert.match(draw, /try \{[\s\S]*lean\.draw\(both, \(\) => \(r\.info\.reset\(\), dressed\(E, rt, [\s\S]*\), oops, E\.look\?\.every \?\? 1\);\n\s*\} finally \{/);
   // one that goes wrong is drawn whole, there and then; and whatever happens, the game has all of it back
-  assert.match(src, /thin\.before\(\);\n\s*paint\(\);\n\s*\} catch \(err\) \{\n\s*bad\+\+, oops\(err\), lean\.back\(\), paint\(\);\n\s*\} finally \{\n\s*lean\.back\(\);/), assert.match(src, /back: \(\) => \(still\?\.after\(\), thin\.after\(\)\),/);
+  assert.match(src, /thin\.before\(\);\n\s*paint\(\);\n\s*\} catch \(err\) \{\n\s*bad\+\+, oops\(err\), lean\.back\(\), \(shadowMap\.autoUpdate = auto\), paint\(\);\n\s*\} finally \{\n\s*lean\.back\(\), \(shadowMap\.autoUpdate = auto\);/), assert.match(src, /back: \(\) => \(still\?\.after\(\), thin\.after\(\)\),/);
   // over with VR, and with a chip that let go of everything; on the page itself nothing of it runs
   assert.match(src, /stop\(\) \{\n\s*over = true;\n\s*made\.clear\(\);\n\s*for \(const k of \[\.\.\.LEAN\.values\(\)\]\) k\.stop\(\);/), assert.match(src, /canvas\.addEventListener\("webglcontextlost", lean\.stop\);/);
   // sorted while the chip has the shaders to make, so nobody waits for it

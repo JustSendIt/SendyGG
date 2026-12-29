@@ -69,6 +69,7 @@ import { closeKeyring, keyDirOf, openKeyring } from "./sendrh/keyring.mjs";
 import { installLogScrub } from "./sendrh/privacy.mjs";
 import { readConfig } from "./gate/config.mjs";
 import { createGate } from "./gate/index.mjs";
+import { listenOn } from "./gate/listen.mjs";
 import { cloudflareViews, createSiteStats } from "./gate/stats.mjs";
 import { pocketCodeOf } from "./gate/cast.mjs";
 import { syncAbout } from "./tools/about-sync.mjs";
@@ -932,11 +933,11 @@ if (await testnetWorld().catch(() => null)) {
   rh.start("testnet"); // the Rocket Run keeper and the bell run without a page open
   meta.start("testnet");
 }
-server.listen(PORT, HOST, () => {
+listenOn(server, PORT, HOST, () => {
   log(`Sendy Universe is running at http://${HOST}:${PORT}${CFG.public ? `, and for visitors at ${CFG.origin} (public mode: game/PUBLIC.md)` : ""}`);
   memory.report("listening");
   if (CFG.public) gate.started(); // @send's one-time steps (gate/owner.mjs), e.g. the server key's moderator role revoked once claimed
-});
+}, { log });
 // key rotation (sendrh/atrest.mjs maintain): a new data key daily, a new index epoch weekly, old keys dropped once unused
 const keyTimer = setInterval(() => {
   for (const [root, name] of [[SAVE, "practice"], [TESTNET.state, "testnet"]]) {

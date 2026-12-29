@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { runInNewContext } from "node:vm";
 import { MODES, resolve } from "../../public/js/meta/bindings.js";
 import { createArms, createSqueeze, createTap } from "../../public/js/vr/arms.js";
+import { again } from "../../public/js/vr/bits.js";
 import { createButtons } from "../../public/js/vr/buttons.js";
 import { TONE, around, createDrawer, curved, finished, fit, isFit, pieces, prepare, toneOf, woken } from "../../public/js/vr/draw.js";
 import { SEE, keepPixels, lightChip, standalone } from "../../public/js/vr/see.js";
@@ -371,18 +372,35 @@ test("vr: the site lets its own pages use a headset, and nobody else's", () => {
   assert.match(fs.readFileSync(new URL("../../gate/http.mjs", import.meta.url), "utf8"), /xr-spatial-tracking=\(self\)/);
 });
 
-test("vr: a headset is given its picture before its first frame: a real one sends none until it has one", async () => {
-  // the pretend headset keeps that rule, so a playtest stays as dark as a real one would
-  const waiting = [], win = { requestAnimationFrame: (fn) => waiting.push(fn), cancelAnimationFrame() {}, setTimeout, setInterval }, frame = () => waiting.splice(0).forEach((fn) => fn(0));
+/** The pretend headset (tools/vr-headset.js) with the test's own clock: frame() lets one beat of it go by. */
+function pretend() {
+  let t = 0;
+  const later = [], soon = [];
   class Navigator {}
   class Gl {
     constructor() {
       return new Proxy(this, { get: (o, k) => (k in o || typeof k === "symbol" ? o[k] : /^[A-Z_0-9]+$/.test(k) ? 1 : () => null) });
     }
   }
-  const box = { window: win, Navigator, WebGL2RenderingContext: Gl, sessionStorage: { getItem: () => null }, performance, setTimeout, Event, EventTarget, DOMException, Object, Map, WeakSet, Float32Array };
+  class MessageChannel {
+    port1 = {};
+    port2 = { postMessage: () => soon.push(() => this.port1.onmessage()) };
+  }
+  const wait = (fn, ms = 0) => later.push({ fn, at: t + ms }), win = { requestAnimationFrame: () => 0, cancelAnimationFrame() {}, setTimeout: wait, setInterval: () => 0 };
+  const box = { window: win, Navigator, WebGL2RenderingContext: Gl, MessageChannel, sessionStorage: { getItem: () => null }, performance: { now: () => t }, setTimeout: wait, Event, EventTarget, DOMException, Object, Map, WeakSet, Float32Array, document: { getAnimations: () => [] } };
   runInNewContext(fs.readFileSync(new URL("../../tools/vr-headset.js", import.meta.url), "utf8"), box);
-  const session = await new Navigator().xr.requestSession("immersive-vr");
+  const frame = () => {
+    for (const end = t + 1000 / 72; t < end; t++) {
+      for (const w of later.splice(0)) w.at <= t ? w.fn() : later.push(w);
+      for (const fn of soon.splice(0)) fn();
+    }
+  };
+  return { win, Gl, frame, start: () => new Navigator().xr.requestSession("immersive-vr") };
+}
+
+test("vr: a headset is given its picture before its first frame: a real one sends none until it has one", async () => {
+  // the pretend headset keeps that rule, so a playtest stays as dark as a real one would
+  const { win, Gl, frame, start } = pretend(), session = await start();
   let ran = 0;
   session.requestAnimationFrame(() => ran++);
   frame(), frame();
@@ -434,23 +452,14 @@ test("vr: a headset is given its picture before its first frame: a real one send
 
 test("vr: a headset that hands over the same frame object every time goes on and on", async () => {
   // (a real Quest stopped after one picture: the second frame looked like the first. The pretend one does the same now)
-  const waiting = [], win = { requestAnimationFrame: (fn) => waiting.push(fn), cancelAnimationFrame() {}, setTimeout, setInterval };
-  class Navigator {}
-  class Gl {
-    constructor() {
-      return new Proxy(this, { get: (o, k) => (k in o || typeof k === "symbol" ? o[k] : /^[A-Z_0-9]+$/.test(k) ? 1 : () => null) });
-    }
-  }
-  const box = { window: win, Navigator, WebGL2RenderingContext: Gl, sessionStorage: { getItem: () => null }, performance, setTimeout, Event, EventTarget, DOMException, Object, Map, WeakSet, Float32Array, document: { getAnimations: () => [] } };
-  runInNewContext(fs.readFileSync(new URL("../../tools/vr-headset.js", import.meta.url), "utf8"), box);
-  const session = await new Navigator().xr.requestSession("immersive-vr"), gl = new Gl(), seen = [];
+  const { win, Gl, frame, start } = pretend(), session = await start(), gl = new Gl(), seen = [];
   await gl.makeXRCompatible();
   session.updateRenderState({ baseLayer: new win.XRWebGLLayer(session, gl) });
   // as session.js asks: from inside the frame, and once more from outside (its watchdog)
   const src = read("js/vr/session.js"), ask = runInNewContext(`(tick) => ${src.match(/const ask = (.*);\n/)[1]}`)((t, f) => (seen.push(f), ask(s)));
   const s = { session };
   ask(s), ask(s);
-  for (let i = 0; i < 6; i++) waiting.splice(0).forEach((fn) => fn(0));
+  for (let i = 0; i < 6; i++) frame();
   assert.ok(seen.length >= 5, `${seen.length} frames`);
   assert.ok(seen.every((f) => f === seen[0]), "one object all along");
   await session.end();
@@ -485,16 +494,17 @@ test("vr: a headset's frame never goes by empty: it draws where you were while t
   const run = (script, { bad = () => false } = {}) => {
     let now = 1000, S = null, asked = 0;
     const gone = new Set(), ready = new Set(), room = { renderer: "small", own: true, dispose() {} }, log = [], SEE = { engine: null }, V = { hides: null, kind: "", after: () => log.push("placed"), stand: () => log.push("stood") };
-    let had = null, next = null, engine = null, last = null;
-    const D = {
-      get engine() { return engine; }, get last() { return last; },
-      ready: () => Boolean(engine) && had === engine.renderer && !gone.has(engine.renderer), shows: (E) => next === E.renderer, prepared: (E) => ready.has(E), far: () => 0,
+    let had = null, next = null, engine = null, last = null, judged = 0;
+    const steered = new Set([room]), D = {
+      get engine() { return engine; }, get last() { return last; }, sharp: 1, clock: { ms: 0 },
+      ready: () => Boolean(engine) && had === engine.renderer && !gone.has(engine.renderer), shows: (E) => next === E.renderer, far: () => 0,
+      prepared: (E) => (assert.ok(steered.has(E), "how much is in it is settled before its shaders are made"), ready.has(E)),
       use(E) { next !== E.renderer && (next = E.renderer); engine = E; },
       draw: () => (last = {}, log.push(`draw ${engine.name}`)), light: () => log.push(`light ${engine.name}`), health: () => "",
     };
     room.name = "room", ready.add(room), D.use(room), (had = next);
     S = { drawer: D, lobby: room, ref: {}, last: 0, age: 0, sure: 1, n: 0, drawn: 0, wait: 0, onto: null, head: { p: { copy() {} }, q: { copy() {} } }, view: V, screen: {}, acts: {}, visor: {}, report: { at() {}, came() {}, frame() {}, cost() {}, surface() {}, oops: (w) => log.push(`oops ${w}`) }, session: { visibilityState: "visible", requestAnimationFrame: () => ++asked, cancelAnimationFrame() {} } };
-    const box = { S, SEE, VP: {}, SPACES: ["a", "b", "c"], TALL: 1.6, performance: { now: () => now }, woken() {}, facing() {}, unseen() {}, HID: [], isFit: () => true, room: () => (S.lobby ??= room), toast() {}, leave() {}, chipOf: () => "", calm() {}, console, setTimeout: () => 0, frames: { run() {} }, SOON: 300, SETTLE: 0.7, closeBy: () => false,
+    const box = { S, SEE, VP: {}, SPACES: ["a", "b", "c"], TALL: 1.6, performance: { now: () => now }, woken() {}, facing() {}, unseen() {}, HID: [], isFit: () => true, room: () => (S.lobby ??= room), steer: (E) => (steered.add(E), (S.best = { E, g: { less: 0 } })), govern: (E, ms) => (assert.ok(ms >= 0), assert.equal(E, engine), judged++), headset: { hz: 72 }, toast() {}, leave() {}, chipOf: () => "", calm() {}, console, setTimeout: () => 0, frames: { run() {} }, SOON: 300, SETTLE: 0.7, closeBy: () => false,
       act: (t, dt) => { if (bad(S.n)) throw new Error("a game's own fault"); return box.placed(dt, S.head, true); } };
     runInNewContext([...["picture", "change", "dark", "tick", "placed", "inLobby"].map(part), src.match(/const ask = .*/)[0]].join("\n").replace("S.lobby.update(", "(() => {})("), box);
     const out = [];
@@ -504,6 +514,7 @@ test("vr: a headset's frame never goes by empty: it draws where you were while t
       box.tick(now, { getViewerPose: () => (script.lost?.(i) ? null : { transform: {} }) });
       out.push(log.filter((l) => /draw|light|oops/.test(l)).join(","));
     }
+    assert.equal(judged, out.filter((l) => /draw (?!room)/.test(l)).length, "each picture of a place, and none of the waiting room, says how it goes");
     return out;
   };
   // the launch pad's room, then a world on a 3D of its own, 5 frames in the making, then another game's
@@ -769,7 +780,7 @@ test("vr: a plain backdrop takes the page's own curve, to the letter: haze in fr
   // only while the headset's picture is drawn, and never a waiting room's
   const src = read("js/vr/draw.js");
   assert.match(src, /if \(back\?\.isColor && E\.grade\) scene\.background = curved\(back, toneOf\(E\), BACK\);/);
-  assert.match(src, /finally \{\n        for \(const o of extra\) scene\.remove\(o\);\n        scene\.background = back;\n      \}/);
+  assert.match(src, /finally \{\n        clock\.end\(\);\n        for \(const o of extra\) scene\.remove\(o\);\n        scene\.background = back;\n      \}/);
 });
 
 test("vr: the page's sheet is drawn whole, however much of the page moves: what waited longest comes first", () => {
@@ -1042,8 +1053,8 @@ test("vr: how a visit went is told in a few short notes, and never who", () => {
     t = 40;
     R.surface("", "Adreno 740", { framebufferWidth: 3360, framebufferHeight: 1760 });
     R.at("surface"), R.at("surface");
-    const E = { tier: 2, look: { step: 3 }, renderer: { info: { render: { calls: 350, triangles: 6e6 } } } };
-    for (let i = 0; i < 1200; i++) (t += 14), R.frame(0.014, false), R.cost(i % 2 ? 30 : 32, E);
+    const E = { tier: 2, renderer: { info: { render: { calls: 350, triangles: 6e6 } } } };
+    for (let i = 0; i < 1200; i++) (t += 14), R.frame(0.014, false), R.cost(i % 2 ? 30 : 32, E, { sharp: 0.8999, less: 3, hz: 72, gpu: 11.6 });
     for (let i = 0; i < 9; i++) R.oops("dark", new Error("nothing drawn"));
     R.end(), R.end();
   } finally {
@@ -1052,7 +1063,7 @@ test("vr: how a visit went is told in a few short notes, and never who", () => {
   assert.ok(sent.length <= 6);
   assert.deepEqual(sent.slice(0, 3).map((o) => o.part), ["start", "early", "dark"]);
   assert.equal(sent[0].at.surface, 40);
-  assert.deepEqual(["work", "draws", "tris", "step", "tier"].map((k) => sent[1][k]), [31, 350, 6000, 3, 2], "what a picture costs: the page's own ms, and what the chip gets");
+  assert.deepEqual(["work", "draws", "tris", "less", "tier", "sharp", "hz", "gpu"].map((k) => sent[1][k]), [31, 350, 6000, 3, 2, 90, 72, 12], "what a picture costs: the page's own ms, and what the chip gets; and the best that held");
   assert.deepEqual([sent[0].chip, sent[0].size], ["Adreno 740", "3360×1760"], "the first note may be the only one");
   for (const o of sent) assert.deepEqual(Object.keys(o).filter((k) => /id|name|user|wallet|address/i.test(k)), []);
   assert.equal(device("Mozilla/5.0 (X11; Linux x86_64; Quest 3S) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/38.0.0 Chrome/138.0 VR Safari/537.36"), "Quest 3S, OculusBrowser 38.0.0");
@@ -1591,4 +1602,12 @@ test("vr: the ☰ on your wrist opens at a look and a touch, never as a hand pas
   // pointed at from further off, a pull opens it; not under a gun, and not through the panel that stands over it
   const aim = [[0.4, 1.2, 0], [-0.4, 0, -0.4]], away = () => [0.4, 1.2, 0], pull = (t) => (t > 0.3 ? 1 : 0);
   assert.equal(run({ tip: away, aim, trigger: pull }).count, 1), assert.equal(run({ tip: away, aim, trigger: pull, aiming: true }).count, 0), assert.equal(run({ tip: away, aim, trigger: pull, hit: {} }).count, 0);
+});
+
+test("vr: a card that's changed is read again at once, one you time in every picture, and one that only stands there is left alone", () => {
+  const old = { quick: false, age: 5000, news: false, moves: false };
+  assert.equal(again({ ...old, quick: true }), 0);
+  assert.ok(again({ ...old, age: 100 }) <= 60, "it still glides in");
+  assert.ok(again({ ...old, news: true }) <= 250 && again({ ...old, moves: true }) <= 250);
+  assert.ok(again(old) >= 1000, "nothing about it has changed: no work for the page");
 });

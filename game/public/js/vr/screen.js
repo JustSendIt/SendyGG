@@ -29,7 +29,7 @@ export function createScreen({ feel = () => {} } = {}) {
   const RULES = { skip: (e) => e === keep.canvas || e.matches(GONE), clear: under };
   let W = 0, H = 0, A = 0, tall = 0, k = 1.5, tiles = [], ops = [], scan = null, done = 0, dirty = true, until = 0, seen = -1, queue = [], owed = 0;
   let menu = false, menuAt = 0, whole = false, hurry = 0, looked = 0;
-  const stir = () => ((dirty = true), (until = performance.now() + 700), holo.stir());
+  const stir = () => ((dirty = true), (until = performance.now() + 700), holo.stir(), bits.touch());
   const UP = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), O = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Quaternion(), LID = new THREE.Vector3();
   const holo = createHolo({ painter, stir, rename: () => rename() }), bits = createBits({ painter, rename: (el) => rename(el), tell: () => feel(null, "told") }), pointer = createPointer({ keys, stir });
   root.add(sheet, bits.root, holo.root, pointer.root);
@@ -92,11 +92,12 @@ export function createScreen({ feel = () => {} } = {}) {
 
   // when to read the page again: whenever it changes, and a while after (what glides in keeps moving)
   const watch = new MutationObserver((list) => {
-    let news = false;
+    let news = false, last = null;
     for (const m of list) {
       if (m.type === "childList") {
         for (const n of m.addedNodes) if (n.nodeType === 1) bits.add(n);
       } else if (m.attributeName === "class") bits.add(m.target, { alone: true });
+      if (m.target !== last) bits.touch((last = m.target));
       if (!news && !(m.target.nodeType === 1 && m.target.closest?.(".meta-labels, .vr-enter"))) news = true;
     }
     if (news) (dirty = true), (until = performance.now() + 450), holo.stir();

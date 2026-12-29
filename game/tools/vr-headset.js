@@ -7,13 +7,20 @@
 // draws, the page itself gets no frames: its own requestAnimationFrame, animations, scroll events and size watchers all
 // wait (HEADSET.still = false: a browser that goes on drawing both). HEADSET.slow = true: the hardest case, a page whose
 // timers run once a second (as a page a browser calls hidden) and a chip that makes one shader at a time, 60 ms each.
+// It has a Quest's other surface too, two sheets drawn on at once (XRWebGLBinding, OCULUS_multiview), where the chip can:
+// Chrome's software one (CHROME_ARGS="--use-angle=swiftshader"), not a Mac's own. HEADSET.sheets = false: it hasn't.
+// It has a beat of its own, HEADSET.hz a second, and waits for its chip: a picture that isn't done in time comes a beat
+// later, or two, so what the page makes of that (js/vr/govern.js) can be watched. The page as slow as a headset's own chip
+// has it: slow(4) in the playtest's script.
+//
+// (window.EYE_SIZE, set by an init script before this one: how many dots an eye's picture has each way, 1000 unless said)
 //
 //   HEADSET.head.yaw = 0.4;  HEADSET.right.trigger = 1;  HEADSET.left.stick = [0, -1];  HEADSET.right.pos = [0.2, 1.3, -0.5]
 //   await HEADSET.press("right", "a")        a button for 120 ms (a b click menu, or trigger, grip)
 //   HEADSET.point("right", yaw, pitch)       aims a controller from where it is
 //   await HEADSET.see(both)                  the picture (one eye, or both) over the page, for shot(); HEADSET.clear() after
 (() => {
-  const W = 1000, H = 1000, EYE = 0.032, raf = window.requestAnimationFrame.bind(window), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const W = window.EYE_SIZE ?? 1000, H = W, EYE = 0.032, raf = window.requestAnimationFrame.bind(window), wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const quat = (yaw = 0, pitch = 0, roll = 0) => {
     const [cy, sy, cp, sp, cr, sr] = [Math.cos(yaw / 2), Math.sin(yaw / 2), Math.cos(pitch / 2), Math.sin(pitch / 2), Math.cos(roll / 2), Math.sin(roll / 2)];
     return { x: cy * sp * cr + sy * cp * sr, y: sy * cp * cr - cy * sp * sr, z: cy * cp * sr - sy * sp * cr, w: cy * cp * cr + sy * sp * sr };
@@ -39,7 +46,13 @@
     first: 0, // when the headset had its first picture that isn't black (ms after VR was asked for), and which of its frames that was
     asked: 0,
     bare: false, // (true: no controllers, your own two hands)
-    hz: 72, // how many pictures a second it says it takes (0: it doesn't say)
+    hz: 72, // how many pictures a second it takes (0: it doesn't say, and takes 72)
+    rates: [72, 80, 90, 120], // those it can be asked for (null: it can't)
+    dots: 1.25, // how many dots it has itself, × those of the picture a browser gives by itself, each way
+    late: 0, // pictures that came a beat late, or more
+    clock: false, // (true: .chip is how long the chip has a picture, ms, after the page is done with it; watching for that takes the page some time)
+    chip: 0,
+    sheets: true, // (false: no surface of two sheets, "broken": it says it has one, and nothing on it is whole)
     chips: 1, // (2: the headset's on another graphics chip, so a picture's context is lost and given back as it's made ready)
     back: 600, // (ms until it's given back)
     tilt: 0, // (rad: how far a controller's handle leans back from where it points; a Quest's own is about 0.65)
@@ -82,6 +95,9 @@
   });
   let want = null;
   const READY = new WeakSet(); // (contexts made ready for a headset)
+  const line = [], port = new MessageChannel(), soon = (fn) => (line.push(fn), port.port2.postMessage(0)); // (as soon as what else is due has had its turn)
+  port.port1.onmessage = () => line.shift()?.();
+  globalThis.XRView ??= class { requestViewportScale() {} };
 
   // a slow headset: timers on the second, shaders one by one
   const later = window.setTimeout.bind(window), each = window.setInterval.bind(window);
@@ -130,13 +146,16 @@
   for (const k of ["scroll", "animationend", "transitionend"]) window.addEventListener?.(k, (e) => hushed && e.isTrusted && e.stopImmediatePropagation(), true);
 
   class Layer {
-    constructor(session, gl) {
+    static getNativeFramebufferScaleFactor = () => HEADSET.dots;
+    #part = [1, 1]; // (of each eye's half, how much the last picture used)
+    constructor(session, gl, { framebufferScaleFactor: k = 1 } = {}) {
       if (session.over) throw new DOMException("The session has ended", "InvalidStateError");
       if (!READY.has(gl)) throw new DOMException("This context isn't XR compatible", "InvalidStateError");
+      const w = (this.w = Math.round(W * k)), h = (this.h = Math.round(H * k));
       const was = [gl.getParameter(gl.FRAMEBUFFER_BINDING), gl.getParameter(gl.RENDERBUFFER_BINDING)], rb = (f) => {
         const b = gl.createRenderbuffer();
         gl.bindRenderbuffer(gl.RENDERBUFFER, b);
-        gl.renderbufferStorage(gl.RENDERBUFFER, f, 2 * W, H);
+        gl.renderbufferStorage(gl.RENDERBUFFER, f, 2 * w, h);
         return b;
       };
       this.gl = gl;
@@ -145,10 +164,11 @@
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rb(gl.RGBA8));
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, rb(gl.DEPTH24_STENCIL8));
       gl.bindFramebuffer(gl.FRAMEBUFFER, was[0]), gl.bindRenderbuffer(gl.RENDERBUFFER, was[1]);
-      (this.framebufferWidth = 2 * W), (this.framebufferHeight = H), (this.fixedFoveation = 0);
+      (this.framebufferWidth = 2 * w), (this.framebufferHeight = h), (this.fixedFoveation = 0);
     }
     getViewport(v) {
-      return { x: v.eye === "left" ? 0 : W, y: 0, width: W, height: H };
+      const i = v.eye === "left" ? 0 : 1, k = (this.#part[i] = v.part?.() ?? 1);
+      return { x: i * this.w, y: 0, width: Math.round(this.w * k), height: Math.round(this.h * k) };
     }
     /** Whether anything but black is in the middle of the left eye's picture. */
     lit() {
@@ -156,37 +176,132 @@
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
       let most = 0;
       for (const [x, y] of [[0.5, 0.5], [0.3, 0.6], [0.7, 0.3]]) {
-        gl.readPixels(W * x - 12, H * y - 12, 24, 24, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        gl.readPixels(Math.round(this.w * this.#part[0] * x) - 12, Math.round(this.h * this.#part[0] * y) - 12, 24, 24, gl.RGBA, gl.UNSIGNED_BYTE, px);
         for (let i = 0; i < px.length; i += 4) most = Math.max(most, px[i], px[i + 1], px[i + 2]);
       }
       gl.bindFramebuffer(gl.FRAMEBUFFER, was);
       return most > 24;
     }
     read() {
-      const { gl } = this, px = new Uint8ClampedArray(2 * W * H * 4), was = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+      const { gl, w, h } = this, px = new Uint8ClampedArray(2 * w * h * 4), was = gl.getParameter(gl.FRAMEBUFFER_BINDING);
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
-      gl.readPixels(0, 0, 2 * W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      gl.readPixels(0, 0, 2 * w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
       gl.bindFramebuffer(gl.FRAMEBUFFER, was);
       for (let i = 3; i < px.length; i += 4) px[i] = 255;
       const a = document.createElement("canvas"), b = document.createElement("canvas");
-      (a.width = b.width = 2 * W), (a.height = b.height = H);
-      a.getContext("2d").putImageData(new ImageData(px, 2 * W, H), 0, 0);
+      (a.width = 2 * w), (a.height = h), (b.width = 2 * W), (b.height = H);
+      a.getContext("2d").putImageData(new ImageData(px, 2 * w, h), 0, 0);
       const g = b.getContext("2d");
-      g.translate(0, H), g.scale(1, -1), g.drawImage(a, 0, 0);
+      g.translate(0, H), g.scale(1, -1);
+      // (as your eyes have it: each eye's part of it, over all of its half)
+      this.#part.forEach((k, i) => g.drawImage(a, i * w, 0, Math.round(w * k), Math.round(h * k), i * W, 0, W, H));
       return b;
     }
   }
   window.XRWebGLLayer = Layer;
+
+  // two sheets of a picture each, three pairs of them that take turns
+  class Sheets {
+    constructor(gl, { colorFormat = gl.RGBA8, depthFormat = gl.DEPTH_COMPONENT24, scaleFactor = 1 }) {
+      const sheet = (f) => {
+        const t = gl.createTexture(), was = gl.getParameter(gl.TEXTURE_BINDING_2D_ARRAY);
+        gl.bindTexture(gl.TEXTURE_2D_ARRAY, t), gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, f, this.textureWidth, this.textureHeight, 2), gl.bindTexture(gl.TEXTURE_2D_ARRAY, was);
+        return t;
+      };
+      (this.gl = gl), (this.textureWidth = Math.round(W * scaleFactor)), (this.textureHeight = Math.round(H * scaleFactor)), (this.textureArrayLength = 2), (this.fixedFoveation = 0);
+      this.pairs = [0, 1, 2].map(() => ({ color: sheet(colorFormat), depth: sheet(depthFormat) }));
+      (this.look = gl.createFramebuffer()), (this.turn = 0), (this.frame = -1);
+    }
+    /** (one sheet as it was last drawn, from below) */
+    sheet(i, x = 0, y = 0, w = this.textureWidth, h = this.textureHeight) {
+      const { gl } = this, px = new Uint8ClampedArray(w * h * 4), was = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.look), gl.framebufferTextureLayer(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.pairs[this.turn].color, 0, i);
+      gl.readPixels(x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(px.buffer)), gl.bindFramebuffer(gl.READ_FRAMEBUFFER, was);
+      return px;
+    }
+    lit() {
+      const most = [[0.5, 0.5], [0.3, 0.6], [0.7, 0.3]].map(([x, y]) => this.sheet(0, Math.round(this.textureWidth * x) - 12, Math.round(this.textureHeight * y) - 12, 24, 24).reduce((m, v, i) => (i % 4 < 3 ? Math.max(m, v) : m), 0));
+      return Math.max(...most) > 24;
+    }
+    read() {
+      const w = this.textureWidth, h = this.textureHeight, out = document.createElement("canvas"), one = document.createElement("canvas");
+      (out.width = 2 * W), (out.height = H), (one.width = w), (one.height = h);
+      const g = out.getContext("2d");
+      g.translate(0, H), g.scale(1, -1);
+      for (const i of [0, 1]) {
+        const px = this.sheet(i);
+        for (let k = 3; k < px.length; k += 4) px[k] = 255;
+        one.getContext("2d").putImageData(new ImageData(px, w, h), 0, 0), g.drawImage(one, 0, 0, w, h, i * W, 0, W, H);
+      }
+      return out;
+    }
+    destroy() {
+      for (const p of this.pairs.splice(0)) this.gl.deleteTexture(p.color), this.gl.deleteTexture(p.depth);
+    }
+  }
+  window.XRWebGLBinding = class XRWebGLBinding {
+    constructor(session, gl) {
+      if (session.over) throw new DOMException("The session has ended", "InvalidStateError");
+      if (!READY.has(gl)) throw new DOMException("This context isn't XR compatible", "InvalidStateError");
+      (this.session = session), (this.gl = gl);
+    }
+    createProjectionLayer(o = {}) {
+      if (!HEADSET.sheets || o.textureType !== "texture-array") throw new DOMException("No such surface here", "OperationError");
+      return new Sheets(this.gl, o);
+    }
+    getViewSubImage(layer, view) {
+      if (this.session.renderState.layers?.[0] !== layer) throw new TypeError("That's not the surface the session shows");
+      if (!view.live?.()) throw new DOMException("This view's frame is over", "InvalidStateError");
+      if (layer.frame !== HEADSET.frames) (layer.frame = HEADSET.frames), (layer.turn = (layer.turn + 1) % 3);
+      const { color, depth } = layer.pairs[layer.turn];
+      return { colorTexture: color, depthStencilTexture: depth, imageIndex: view.eye === "left" ? 0 : 1, viewport: { x: 0, y: 0, width: layer.textureWidth, height: layer.textureHeight } };
+    }
+  };
+  // (a Quest's own way to draw on both smooths the edges; the chip here can only draw on both)
+  const ask = WebGL2RenderingContext.prototype.getExtension;
+  WebGL2RenderingContext.prototype.getExtension = function (name) {
+    if (name !== "OCULUS_multiview") return ask.call(this, name);
+    const v = HEADSET.sheets ? ask.call(this, "OVR_multiview2") : null;
+    return v && { MAX_VIEWS_OVR: v.MAX_VIEWS_OVR, framebufferTextureMultisampleMultiviewOVR: (to, at, sheet, level, samples, first, n) => v.framebufferTextureMultiviewOVR(to, at, sheet, level, first, HEADSET.sheets === "broken" && HEADSET.session?.renderState.layers?.length ? 1 : n) };
+  };
 
   const pad = (h) => ({ id: "", index: -1, connected: true, mapping: "xr-standard", axes: [0, 0, 0, 0], buttons: Array.from({ length: 13 }, () => ({ pressed: false, touched: false, value: 0 })), hapticActuators: [{ pulse: (k, ms) => ((h.buzz = Math.max(h.buzz, k)), (h.buzzes = (h.buzzes ?? 0) + 1), HEADSET.felt.push({ side: h === HEADSET.left ? "left" : "right", k, ms, at: performance.now() }) > 6000 && HEADSET.felt.shift(), Promise.resolve(true)) }] });
   const source = (side) => ({ handedness: side, targetRayMode: "tracked-pointer", get profiles() { return HEADSET.bare ? ["oculus-hand", "generic-hand", "generic-hand-select"] : ["meta-quest-touch-plus", "generic-trigger-squeeze-thumbstick"]; }, get hand() { return HEADSET.bare ? {} : undefined; }, targetRaySpace: { side }, gripSpace: { side, grip: true }, gamepad: pad(HEADSET[side]) });
 
   class Session extends EventTarget {
     inputSources = [source("left"), source("right")];
-    renderState = { baseLayer: null, depthNear: 0.1, depthFar: 1000 };
+    renderState = { baseLayer: null, layers: [], depthNear: 0.1, depthFar: 1000 };
     visibilityState = "visible";
     get frameRate() {
       return HEADSET.hz || undefined;
+    }
+    get supportedFrameRates() {
+      return HEADSET.rates ? new Float32Array(HEADSET.rates) : undefined;
+    }
+    async updateTargetFrameRate(hz) {
+      if (!HEADSET.rates?.includes(hz)) throw new DOMException("Not one of its rates", "InvalidStateError");
+      if (HEADSET.hz !== hz) (HEADSET.hz = hz), this.dispatchEvent(new Event("frameratechange"));
+    }
+    #due = 0;
+    #parts = [1, 1];
+    /** The next frame, at the headset's own beat: the first one by which the page is back and the chip's done with the last. */
+    beat(gl) {
+      const ms = 1000 / (HEADSET.hz || 72), done = gl && !gl.isContextLost() ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null, spare = 2, from = performance.now();
+      gl?.flush();
+      this.#due = Math.max(this.#due + ms, from - 1000);
+      let through = false;
+      const look = () => {
+        if (this.#over) return;
+        const now = performance.now();
+        if (!HEADSET.clock && now < this.#due - 5) return void later(look, this.#due - now - 4);
+        if (!through && done && !gl.isContextLost() && gl.clientWaitSync(done, 0, 0) === gl.TIMEOUT_EXPIRED) return void soon(look);
+        if (!through) (through = true), (HEADSET.chip += (now - from - HEADSET.chip) * 0.05);
+        if (now > this.#due + spare) (this.#due += Math.ceil((now - spare - this.#due) / ms) * ms), HEADSET.late++;
+        if (now < this.#due) return void soon(look);
+        if (done) gl.deleteSync(done);
+        this.run(this.#due);
+      };
+      look();
     }
     #next = null;
     #calls = new Map();
@@ -202,7 +317,8 @@
     }
     updateRenderState(s) {
       if (this.#over) throw new DOMException("The session has ended", "InvalidStateError");
-      this.#next = { ...(this.#next ?? this.renderState), ...s }; // (as in a real one: from the next frame)
+      if (s.baseLayer && s.layers) throw new DOMException("One surface or the other", "NotSupportedError");
+      this.#next = { ...(this.#next ?? this.renderState), ...s, ...(s.layers ? { baseLayer: null } : s.baseLayer ? { layers: [] } : {}) }; // (as in a real one: from the next frame)
     }
     requestAnimationFrame(fn) {
       this.#calls.set(++this.#n, fn);
@@ -218,12 +334,17 @@
       HEADSET.session = null;
       this.dispatchEvent(new Event("end"));
     }
-    run = () => {
-      if (this.#over) return;
-      raf(this.run);
-      const t = performance.now(); // (a headset has a clock of its own: the browser's frame time stands still with the page's animations)
+    /** t: when it's shown (a headset has a clock of its own: the browser's frame time stands still with the page's animations). */
+    run(t) {
       if (this.#next) (this.renderState = this.#next), (this.#next = null);
-      if (!this.renderState.baseLayer) return; // (a real one runs nothing until there's a layer to show)
+      const top = this.renderState.baseLayer ?? this.renderState.layers[0];
+      try {
+        if (top) this.#show(t, top); // (a real one runs nothing until there's a layer to show)
+      } finally {
+        this.beat(top?.gl);
+      }
+    }
+    #show(t, top) {
       for (const src of this.inputSources) {
         const h = HEADSET[src.handedness], b = src.gamepad.buttons;
         // (as a Quest 3 has them: thirteen, the menu last on the left one, and before it the places a finger rests on, one of
@@ -239,9 +360,11 @@
         const l = side < 0 ? 1.15 : 0.95, r = side < 0 ? 0.95 : 1.15, t = 1.0, b = 1.1, n = this.renderState.depthNear, f = this.renderState.depthFar, o = turn(q, [side * EYE, 0, 0]);
         return {
           eye: side < 0 ? "left" : "right",
+          live: () => open,
           projectionMatrix: new Float32Array([2 / (l + r), 0, 0, 0, 0, 2 / (t + b), 0, 0, (r - l) / (l + r), (t - b) / (t + b), -(f + n) / (f - n), -1, 0, 0, (-2 * f * n) / (f - n), 0]),
           transform: rigid([H0.pos[0] + o[0], H0.pos[1] + o[1], H0.pos[2] + o[2]], q),
-          requestViewportScale() {},
+          requestViewportScale: (k) => k > 0 && (this.#parts[side < 0 ? 0 : 1] = Math.min(1, k)),
+          part: () => this.#parts[side < 0 ? 0 : 1],
         };
       };
       let open = true;
@@ -256,17 +379,17 @@
       open = false;
       HEADSET.ms += (performance.now() - t0 - HEADSET.ms) * 0.05;
       HEADSET.frames++;
-      if (!HEADSET.first && this.renderState.baseLayer.lit()) HEADSET.first = Math.round(performance.now() - HEADSET.asked);
-      if (want && this.renderState.baseLayer) want(this.renderState.baseLayer.read()), (want = null);
+      if (!HEADSET.first && top.lit()) HEADSET.first = Math.round(performance.now() - HEADSET.asked);
+      if (want) want(top.read()), (want = null);
     };
   }
   const xr = Object.assign(new EventTarget(), {
     isSessionSupported: async (mode) => mode === "immersive-vr",
     requestSession: async () => {
       const s = (HEADSET.session = new Session());
-      (HEADSET.first = HEADSET.frames = 0), (HEADSET.asked = performance.now());
+      (HEADSET.first = HEADSET.frames = HEADSET.late = 0), (HEADSET.asked = performance.now());
       hush(HEADSET.still);
-      raf(s.run);
+      s.beat();
       return s;
     },
   });

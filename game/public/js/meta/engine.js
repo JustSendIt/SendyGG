@@ -31,7 +31,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { keepShaders } from "../engine/keepshaders.js";
 import { offer } from "../vr/boot.js";
-import { SEE, keepPixels, lightChip } from "../vr/see.js";
+import { SEE, keepPixels, lightChip, standalone } from "../vr/see.js";
 import { LADDER, MAX_PR, createAutoQuality, createPacer, fpsBadge, pixelRatio } from "./perf.js";
 
 // the grade: exposure, tone mapping (TONEMAP, set per engine), a small saturation lift, a vignette
@@ -91,17 +91,20 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
   const NAMED = { ultra: 4, high: 3, medium: 2, low: 1 };
   let pinned = NAMED[quality] ?? null;
   // Auto's detail: a phone or tablet at medium (heat and battery); a small one (under 4 GB or under 4 cores, where the
-  // browser says) low
-  const small = coarse && ((navigator.deviceMemory ?? 8) < 4 || (navigator.hardwareConcurrency ?? 8) < 4);
+  // browser says) low. (A headset's browser calls it smaller than it is: how much it holds is found out in it, wear())
+  const small = coarse && !standalone() && ((navigator.deviceMemory ?? 8) < 4 || (navigator.hardwareConcurrency ?? 8) < 4);
   const base = small ? 1 : coarse ? 2 : 3;
   // the auto lag handler: the LADDER's steps at that detail, then one more for each level under it
   const start = coarse ? 2 : 0;
   const lookOf = (i) => LADDER[Math.min(i, LADDER.length - 1)];
   const tierOf = (i) => base - Math.max(0, i - LADDER.length + 1);
   // (a change of detail rebuilds parts of the world, a hitch of its own: 3 s pass before the frames are judged again)
-  const auto = createAutoQuality({ steps: LADDER.length + base - 1, start, settle: (a, b) => (tierOf(a) !== tierOf(b) ? 6 : 1) });
+  // (a headset's page keeps its level and its shadows: without them every shader would be another in VR, made as you wait)
+  const steps = standalone() ? LADDER.findIndex((l) => !l.shadow) : LADDER.length + base - 1, auto = createAutoQuality({ steps, start, settle: (a, b) => (tierOf(a) !== tierOf(b) ? 6 : 1) });
   let step = auto.step;
   let tier = pinned ?? tierOf(step); // (the engine's level, 1–4)
+  let worn = null; // in a headset: what's in its picture (vr/govern.js), and Auto rests
+  const lookNow = () => (worn ? { ...LADDER[0], ...worn } : lookOf(step));
 
   const size = new THREE.Vector2(1, 1);
   const maxSamples = renderer.capabilities.maxSamples ?? 4;
@@ -134,21 +137,37 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
   let shadowNow = TIERS[tier].shadow;
   function applyTier(picked = false) {
     const had = shadowNow > 0;
-    const t = TIERS[tier], L = pinned ? null : lookOf(step); // (a pinned level: its own look, the full picture's rest)
-    renderer.setPixelRatio(L ? pixelRatio(devicePixelRatio, L.scale) : Math.min(t.pr, devicePixelRatio || 1));
-    bloom.enabled = t.bloom && (!L || L.bloom);
+    const t = TIERS[tier], L = pinned ? null : lookNow(); // (a pinned level: its own look, the full picture's rest)
     shadowNow = L ? Math.round(t.shadow * L.shadow) : t.shadow;
     // (in VR every lit shader would be made anew at once, the picture standing still for a second or two: only your own pick does that)
     if (SEE.on && !picked && shadowNow > 0 !== had) shadowNow = had ? 512 : 0;
     renderer.shadowMap.enabled = shadowNow > 0;
+    for (const fn of shadowListeners) fn(shadowNow);
+    for (const fn of lookListeners) fn(L ?? LADDER[0]);
+    if (worn && !pinned) return; // (the page's own picture isn't drawn meanwhile: it's as it was)
+    renderer.setPixelRatio(L ? pixelRatio(devicePixelRatio, L.scale) : Math.min(t.pr, devicePixelRatio || 1));
+    bloom.enabled = t.bloom && (!L || L.bloom);
     for (const rt of [composer.renderTarget1, composer.renderTarget2]) {
       if (rt.samples === samplesOf(tier)) continue;
       rt.samples = samplesOf(tier);
       rt.dispose(); // re-allocated at the new sample count on the next render
     }
-    for (const fn of shadowListeners) fn(shadowNow);
-    for (const fn of lookListeners) fn(L ?? LADDER[0]);
     resize(true);
+  }
+  /**
+   * In a headset: what's in its picture ({ shadow, dist, grass, every }: vr/govern.js FULL; tier: how much is built at all, 1–3),
+   * told by how its pictures come, and Auto rests meanwhile. null: the page has its picture again, and Auto goes by that.
+   */
+  function wear(L) {
+    if (!L && !worn) return;
+    const first = !L || !worn;
+    worn = L;
+    pacer.auto = pinned || worn ? null : auto;
+    nextStep = -1;
+    if (pinned) return;
+    if (!L) step = auto.reset(start);
+    tier = L ? (L.tier ?? base) : tierOf(step);
+    applyTier(first); // (shadows come or go only as you go in and out: every shader is made anew for that)
   }
   const onResize = () => !pinned && applyTier(); // (another screen: its own pixel ratio)
   addEventListener("resize", onResize);
@@ -260,19 +279,20 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
       if (want === pinned) return;
       pinned = want;
       nextStep = -1; // (a verdict of the auto lag handler's from before never overrides the player's pick)
-      pacer.auto = pinned ? null : auto;
+      pacer.auto = pinned || worn ? null : auto;
       if (!pinned) step = auto.reset(start);
-      tier = pinned ?? tierOf(step);
+      tier = pinned ?? (worn ? (worn.tier ?? base) : tierOf(step));
       applyTier(true);
     },
+    wear,
     /** Auto's look now: { step, steps, scale, shadow, bloom, grass, dist } (null with a level pinned). */
     get look() {
-      return pinned ? null : { step, steps: LADDER.length + base - 1, ...lookOf(step), pr: renderer.getPixelRatio() };
+      return pinned ? null : { step, steps, ...lookNow(), pr: renderer.getPixelRatio() };
     },
     /** fn({ grass, dist }) now and on every change of Auto's step (a pinned level: the full picture, 1 and 1). */
     onLook(fn) {
       lookListeners.add(fn);
-      fn(pinned ? LADDER[0] : lookOf(step));
+      fn(pinned ? LADDER[0] : lookNow());
       return () => lookListeners.delete(fn);
     },
     get shadowSize() {

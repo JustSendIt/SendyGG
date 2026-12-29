@@ -4,6 +4,8 @@
 // manager either: this can take a running session from one game's renderer to another (the launch pad, then the world).
 import * as THREE from "three";
 import { FILM } from "../engine/film.js";
+import { createClock } from "./clock.js";
+import { TWO_SHEETS, createSheets, onTrial, pairOf, paired, tryPair } from "./pair.js";
 import { SEE, standalone } from "./see.js";
 import { createStill } from "./still.js";
 import { createThin, hears } from "./thin.js";
@@ -193,7 +195,8 @@ function dressed(e, target, fn) {
   (r.toneMapping = THREE.CustomToneMapping), (r.toneMappingExposure = toneOf(e)), (r.autoClear = true);
   Object.assign(THREE.Material.prototype, { onBeforeCompile: finishing, customProgramCacheKey: naming });
   r.state.setMaterial = laying(blend);
-  const heard = hears(r.getContext());
+  // (for both eyes at once, what's drawn on the two sheets: a shadow, or a picture of something else on the way, is one)
+  const heard = hears(r.getContext(), target.texture.colorSpace === TWO_SHEETS ? (text) => (r.getRenderTarget() === target ? paired(text) : text) : null);
   try {
     r.setRenderTarget(target);
     return fn(r);
@@ -213,18 +216,35 @@ function dressed(e, target, fn) {
 const LEAN = new Map(), BALL = new THREE.Sphere();
 function leanOf(e) {
   if (LEAN.has(e)) return LEAN.get(e);
-  const thin = createThin(e.renderer), lights = new Set(), canvas = e.renderer.domElement;
-  let still = null, bad = 0;
+  const thin = createThin(e.renderer), lights = new Set(), canvas = e.renderer.domElement, { shadowMap } = e.renderer;
+  let still = null, bad = 0, beat = 0, dim = false;
   // (does it throw a shadow into the box a light looks at? That moves with you, so a little more of it)
   const lit = (b) => {
+    if (dim) return false;
     for (const l of lights) if (l.castShadow && (l.shadow.autoUpdate || l.shadow.needsUpdate) && (!l.shadow.map || l.shadow.getFrustum().intersectsSphere((BALL.center.fromArray(b), (BALL.radius = b[3] + 6), BALL)))) return true;
     return false;
   };
+  const shines = (l) => {
+    for (let o = l; o?.visible; o = o.parent) if (o === e.scene) return true;
+    return false;
+  };
+  /** Whether the shadows can stay as they were in the last picture: every light that throws some has them. */
+  const kept = () => {
+    for (const l of lights) if (l.castShadow && (!l.shadow.map || l.shadow.needsUpdate) && shines(l)) return false;
+    return true;
+  };
   const lean = {
     thin,
-    /** A picture made so. Should that ever go wrong, it's drawn whole, there and then (three times wrong: from then on always). */
-    draw(both, paint, oops) {
+    /**
+     * A picture made so. Should that ever go wrong, it's drawn whole, there and then (three times wrong: from then on always).
+     * every: the lights' shadows are made anew in every so-manieth picture (what moves has one a moment old: nothing you'd see).
+     */
+    draw(both, paint, oops, every = 1) {
       if (bad > 2 || SEE.whole) return paint();
+      const auto = shadowMap.autoUpdate;
+      dim = Boolean(still) && every > 1 && auto && !shadowMap.needsUpdate && beat % every > 0 && kept();
+      beat = dim ? beat + 1 : 1;
+      if (dim) shadowMap.autoUpdate = false;
       try {
         still ??= createStill((o) => (o.isLight && o.shadow ? lights.add(o) : thin.meet(o)));
         const eye = thin.look(both);
@@ -232,9 +252,9 @@ function leanOf(e) {
         thin.before();
         paint();
       } catch (err) {
-        bad++, oops(err), lean.back(), paint();
+        bad++, oops(err), lean.back(), (shadowMap.autoUpdate = auto), paint();
       } finally {
-        lean.back();
+        lean.back(), (shadowMap.autoUpdate = auto);
       }
       try {
         thin.rest();
@@ -253,22 +273,28 @@ function leanOf(e) {
   LEAN.set(e, lean);
   return lean;
 }
-const targetOf = (w, h) => Object.assign(new THREE.WebGLRenderTarget(w, h, { colorSpace: THREE.SRGBColorSpace, depthBuffer: true }), { isXRRenderTarget: true });
+const targetOf = (w, h, two = false) => Object.assign(new THREE.WebGLRenderTarget(w, h, { colorSpace: two ? TWO_SHEETS : THREE.SRGBColorSpace, depthBuffer: true }), { isXRRenderTarget: true });
 
+const APART = new WeakSet(); // (engines with a shader this chip can't make for both eyes at once)
+const OFTEN = 512; // pictures from one look at whether both eyes are still drawn well to the next
 /**
  * An engine made ready for the headset, a few ms at a time, so what the headset shows meanwhile never stands still: its
  * context on the headset's graphics chip, every shader built the headset's way, every picture on the chip.
  * gone(): nobody waits for it any more. so(k): how far it is, 0 … 1. easy: while the page is still on the screen, so with
  * a rest after every two shaders. own: what VR adds to every place (your hands, the page's sheet); only: just that.
+ * two: for both eyes in one send, where the chip can (pair.js; the waiting room is always drawn the plain way: whatever
+ * comes after it, a headset has a picture first). → whether it's made for that: only if every shader came out right
  */
-export async function prepare(next, gone = () => false, { so = () => {}, easy = false, own = [], only = false } = {}) {
+export async function prepare(next, gone = () => false, { so = () => {}, easy = false, own = [], only = false, two = true, oops = () => {} } = {}) {
   const r = next.renderer, g = r.getContext();
   await fit(r.domElement, g);
+  if (gone()) return;
+  two = two && !next.room && !APART.has(next) && onTrial.may() && Boolean(await tryPair(r));
   if (gone()) return;
   // (a land's own files are part of it: waited for as the page's loading screen does, main.js)
   if (!only && SEE.world?.api.engine === next) await Promise.race([SEE.world.api.landReady, wait(15000)]);
   if (gone()) return;
-  const seen = new Set(), mats = new Set(), still = targetOf(4, 4), last = performance.now() + (easy ? 180000 : 90000), few = easy ? 2 : standalone() ? 8 : 24;
+  const seen = new Set(), mats = new Set(), still = targetOf(4, 4, two), last = performance.now() + (easy ? 180000 : 90000), few = easy ? 2 : standalone() ? 8 : 24;
   // (waited for as long as it gets on: only a chip that brings nothing for 20 s is stuck, and what it still owes is forced)
   const stuck = easy ? 180000 : 20000;
   let t = performance.now(), end = Math.min(last, t + stuck);
@@ -304,6 +330,12 @@ export async function prepare(next, gone = () => false, { so = () => {}, easy = 
     if (easy) await wait(some.length ? 60 : 0);
   }
   still.dispose();
+  for (const k of two ? [...r.info.programs] : []) {
+    if (gone()) return;
+    if (!k.cacheKey.includes(TWO_SHEETS) || !k.isReady() || g.getProgramParameter(k.program, g.LINK_STATUS) || g.isContextLost()) continue;
+    APART.add(next), oops(new Error(`both eyes at once: ${k.name || k.type} doesn't link`));
+    return prepare(next, gone, { so, easy, own, only, two: false });
+  }
   for (const k of mats) {
     for (const x of [...Object.values(k), ...Object.values(k.uniforms ?? {}).map((u) => u?.value)]) {
       if (gone()) return;
@@ -311,24 +343,66 @@ export async function prepare(next, gone = () => false, { so = () => {}, easy = 
     }
   }
   for (const till = performance.now() + 15000; thin && !gone() && performance.now() < till && thin.work(5); ) await (easy ? wait(40) : turn());
+  return two;
 }
 
-export function createDrawer(session, oops = () => {}) {
-  const both = new THREE.ArrayCamera([]), M = new THREE.Matrix4(), T = {}, eyes = [], CLEAR = new THREE.Color();
+/**
+ * The session's pictures. oops(e): something went wrong, for the report. carried: VR came over from the page before. sharp():
+ * how sharp they're to be, × what a headset's browser gives by itself each way (govern.js).
+ */
+export function createDrawer(session, oops = () => {}, { carried = false, sharp: wanted = () => 1 } = {}) {
+  const both = new THREE.ArrayCamera([]), M = new THREE.Matrix4(), N = new THREE.Matrix4(), T = {}, eyes = [], CLEAR = new THREE.Color();
   both.matrixWorldAutoUpdate = false;
+  // (three.js hands a shader the camera's projectionMatrix, and one for both eyes takes two of them: these)
+  Object.assign(both.projectionMatrix, { 0: new THREE.Matrix4(), 1: new THREE.Matrix4() });
   let E = null, gl = null, layer = null, rt = null, near = 0.1, far = 4000, plain = false, over = false, adds = [], last = null, soft = 0;
-  const BACK = new THREE.Color(), made = new Map(); // engine → { ok: made ready, or on its way; own: so is what VR adds to it }
+  // sheets: the surface is two of them, both eyes drawn in one send (pair.js); flat: not in this session (any more)
+  let sheets = null, flat = false, proven = null, pics = 0, doubt = 0, missed = 0, sized = 0;
+  const BACK = new THREE.Color(), made = new Map(); // engine → { ok: made ready, or on its way; own: so is what VR adds to it; two: for both eyes at once }
   const watched = new WeakSet();
 
-  const SOFT = 0.75; // (how much a headset's own chip saves at the edges of your view)
+  const clock = createClock();
+  // (how much a headset's own chip saves at the edges of your view: the less, the more it has to spare)
+  const softOf = (k) => (standalone() ? Math.max(0.4, Math.min(0.9, 0.75 - (k - 1) * 1.5)) : 0);
+  // (as many dots as the headset has itself, and no more than twice as many as usual: sharper than that nobody sees)
+  const own = globalThis.XRWebGLLayer?.getNativeFramebufferScaleFactor?.(session), most = own > 1 ? Math.min(1.4, own) : 1;
+  // (a plain surface is as big as it can get to be from the start, and less of it is used: but not in a headset of its own chip,
+  // which would have all of it to move about, nor where a browser can't use less)
+  const PLAIN = standalone() || !("requestViewportScale" in (globalThis.XRView?.prototype ?? {})) ? 1 : most;
+  let made0 = 1, sharpNow = 1; // (how big the plain surface was asked for; how sharp the last picture was)
+  /** The two-sheet surface goes, a while after the headset has let go of it. */
+  function leave() {
+    if (sheets) setTimeout((old) => old.drop(), 1500, sheets)?.unref?.();
+    sheets = null;
+  }
+  /** Both eyes at once from the headset's next frame on, on sheets of that size. */
+  function pairOn(g, size = 1) {
+    const own = createSheets(session, g, pairOf(g), size);
+    if ("fixedFoveation" in own.layer) own.layer.fixedFoveation = soft = softOf(size);
+    session.updateRenderState({ layers: [own.layer], depthNear: near, depthFar: far });
+    leave(), rt?.dispose();
+    rt = targetOf(own.framebufferWidth, own.framebufferHeight, true);
+    (sheets = layer = own), (gl = g), (pics = doubt = missed = 0), (sized = performance.now());
+  }
+  /** It doesn't do here: one eye after the other from now on, as ever, and every place is made ready for that. */
+  function single(e) {
+    oops(e), (flat = true);
+    for (const [k, m] of made) if (m.two) made.delete(k);
+    if (gl) surface(gl);
+  }
+  /** Whether an engine is drawn for both eyes at once: its shaders are made for that. */
+  const twice = (next) => !flat && !plain && !SEE.apart && Boolean(made.get(next)?.two);
+  /** The headset's surface itself, plain or of sheets, is the one the session shows now. */
+  const shown = () => (sheets ? session.renderState.layers?.[0] === sheets.layer : session.renderState.baseLayer === layer);
   /** A surface of the headset's for this context, and from its next frame on that's what it shows. */
   function surface(g) {
     // (as most of the web asks for one, and what a browser takes by itself; plain: for one that showed nothing, half as big
     // and nothing smoothed, so that something is different the second time)
-    const own = new globalThis.XRWebGLLayer(session, g, { antialias: !plain, alpha: true, depth: true, stencil: false, framebufferScaleFactor: plain ? 0.7 : 1 });
-    if ("fixedFoveation" in own && !plain) own.fixedFoveation = soft = standalone() ? SOFT : 0;
+    made0 = plain ? 0.7 : PLAIN;
+    const own = new globalThis.XRWebGLLayer(session, g, { antialias: !plain, alpha: true, depth: true, stencil: false, framebufferScaleFactor: made0 });
+    if ("fixedFoveation" in own && !plain) own.fixedFoveation = soft = softOf(1);
     session.updateRenderState({ baseLayer: own, depthNear: near, depthFar: far });
-    rt?.dispose();
+    leave(), rt?.dispose();
     rt = targetOf(own.framebufferWidth, own.framebufferHeight);
     (gl = g), (layer = own), (last = null);
   }
@@ -343,6 +417,20 @@ export function createDrawer(session, oops = () => {}) {
     get layer() {
       return layer;
     },
+    /** Both eyes are drawn at once. */
+    get two() {
+      return Boolean(sheets);
+    },
+    /** How sharp this headset can be, × the usual. */
+    get most() {
+      return sheets ? most : PLAIN;
+    },
+    /** How long the chip has a picture, ms (clock.js; 0: it can't say). */
+    clock,
+    /** How sharp the last picture was. */
+    get sharp() {
+      return last ? sharpNow : 0;
+    },
     /** Where your head was in the last picture (null: none yet), to draw one by if the headset loses it for a moment. */
     get last() {
       return last;
@@ -352,26 +440,34 @@ export function createDrawer(session, oops = () => {}) {
       adds = list;
     },
     /** Whether an engine draws on the surface the headset has now (another 3D needs one of its own, from the next frame on). */
-    shows: (next) => Boolean(layer) && next.renderer.getContext() === gl,
+    shows: (next) => Boolean(layer) && next.renderer.getContext() === gl && twice(next) === Boolean(sheets),
     /** Whether an engine is ready for the headset; asked the first time, it's being made so. fail(e): it can't be. */
     prepared(next, fail) {
       const had = made.get(next);
       if (had) return had.ok;
-      const m = { ok: Boolean(next.madeReady), own: false, far: 0 }, gone = () => over || made.get(next) !== m; // (.madeReady: a room made ahead)
+      const m = { ok: Boolean(next.madeReady), own: false, far: 0, two: false }, gone = () => over || made.get(next) !== m; // (.madeReady: a room made ahead)
       made.set(next, m);
       if (m.ok) Promise.race([prepare(next, gone, { own: adds, only: true }), wait(3000)]).catch(() => {}).then(() => (m.own = true));
-      else prepare(next, gone, { own: adds, so: (k) => (m.far = Math.max(m.far, k)) }).then(() => gone() || (m.ok = m.own = true), (e) => gone() || fail(e));
+      else prepare(next, gone, { own: adds, so: (k) => (m.far = Math.max(m.far, k)), two: !flat && !plain, oops }).then((two) => gone() || ((m.two = Boolean(two)), (m.ok = m.own = true)), (e) => gone() || fail(e));
       return m.ok;
     },
     /** How far an engine is on its way to being ready: 0 … 1. */
     far: (next) => made.get(next)?.far ?? 0,
     /** Draw with this engine from now on. Its context has to be fit for the headset; its shaders needn't be ready (light()). */
     use(next) {
-      if (next === E) return;
+      if (next === E && this.shows(next)) return;
       const canvas = next.renderer.domElement, g = next.renderer.getContext();
       far = farOf(next);
-      if (g !== gl || !layer) surface(g);
-      else session.updateRenderState({ depthFar: far });
+      if (this.shows(next)) session.updateRenderState({ depthFar: far });
+      else if (!twice(next)) surface(g);
+      else {
+        try {
+          pairOn(g, Math.max(0.6, Math.min(most, wanted())));
+        } catch (e) {
+          single(e); // (not ready for that yet: the room meanwhile)
+          return;
+        }
+      }
       E = next;
       if (watched.has(canvas)) return;
       watched.add(canvas);
@@ -379,19 +475,21 @@ export function createDrawer(session, oops = () => {}) {
       canvas.addEventListener("webglcontextlost", () => {
         watched.delete(canvas);
         for (const k of made.keys()) if (k.renderer.domElement === canvas) made.delete(k), (k.madeReady = false);
-        if (E?.renderer.domElement === canvas) E = layer = gl = last = null;
+        if (E?.renderer.domElement === canvas) E = layer = gl = last = sheets = null;
       }, { once: true });
     },
     /** The same place on a new surface, the plainest there is: the last one never showed a thing. */
     again() {
       if (!E) return;
       plain = true;
+      for (const [k, m] of made) if (m.two) made.delete(k);
       surface(gl);
     },
     /** Whether the frame can be drawn: the layer the session shows is this one. */
-    ready: () => Boolean(E && layer && session.renderState.baseLayer === layer && !gl.isContextLost?.()),
-    /** One frame of plain color, both eyes: before a place's shaders are in, or your head has been found. */
+    ready: () => Boolean(E && layer && shown() && !gl.isContextLost?.()),
+    /** One frame of plain color, both eyes: before a place's shaders are in, or your head has been found. (Sheets are only drawn on once both are, and keep the last picture.) */
     light(color = LIGHT) {
+      if (sheets) return;
       const r = E.renderer, was = r.getRenderTarget(), a = r.getClearAlpha();
       r.getClearColor(CLEAR);
       try {
@@ -407,18 +505,27 @@ export function createDrawer(session, oops = () => {}) {
     },
     /** One frame: the scene from your head. pose: the viewer's (or .last); rig: the room's place in the world; sharp: there's a page to read; close: something may be right at your eyes. */
     draw(pose, rig, sharp = false, close = true) {
-      const r = E.renderer, lean = leanOf(E), views = pose.views, scene = E.scene, src = E.camera, extra = made.get(E)?.own === false ? [] : adds, edge = sharp ? 0 : SOFT;
-      if (standalone() && !plain && edge !== soft && "fixedFoveation" in layer) layer.fixedFoveation = soft = edge;
+      if (sheets && pose === last) return; // (your head's lost for a moment: there's no sheet to be had then, and the last picture stands)
+      const r = E.renderer, lean = leanOf(E), views = pose.views, scene = E.scene, src = E.camera, extra = made.get(E)?.own === false ? [] : adds, top = sheets?.layer ?? layer;
       while (eyes.length < views.length) eyes.push(Object.assign(new THREE.PerspectiveCamera(), { matrixAutoUpdate: false, matrixWorldAutoUpdate: false, viewport: new THREE.Vector4() }));
       both.cameras.length = 0;
-      const scale = E.look?.scale ?? 1;
+      const scale = Math.max(sharp ? 0.85 : 0.6, Math.min(sheets ? most : PLAIN, wanted())), size = sheets?.size ?? made0, edge = sharp ? 0 : softOf(scale);
+      if (!plain && Math.abs(edge - soft) > 0.01 && "fixedFoveation" in top) top.fixedFoveation = soft = edge;
       // (a world's far plane moves out once its sky is up; the headset's follows, from the next frame, and the near one your head)
       const f = farOf(E), n = nearOf(E, close);
       if (f !== far || n !== near) session.updateRenderState({ depthNear: (near = n), depthFar: (far = f) });
+      for (const v of views) v.requestViewportScale?.(Math.min(1, scale / size));
+      let at = null;
+      if (sheets) {
+        try {
+          (at = sheets.open(views)), (missed = 0);
+        } catch (e) {
+          if (++missed > 30) single(e); // (a new surface may need a moment)
+          return;
+        }
+      }
       views.forEach((v, i) => {
-        const c = eyes[i];
-        v.requestViewportScale?.(Math.max(sharp ? 0.85 : 0.6, Math.min(1, scale)));
-        const p = v.port ?? layer.getViewport(v);
+        const c = eyes[i], p = at?.port ?? v.port ?? layer.getViewport(v);
         c.viewport.set(p.x, p.y, p.width, p.height);
         c.matrixWorld.multiplyMatrices(rig.matrixWorld, M.fromArray(v.transform.matrix));
         c.matrixWorldInverse.copy(c.matrixWorld).invert();
@@ -426,7 +533,10 @@ export function createDrawer(session, oops = () => {}) {
         c.position.setFromMatrixPosition(c.matrixWorld);
         (c.near = near), (c.far = far), (c.layers.mask = src.layers.mask);
         both.cameras.push(c);
+        // (from between your eyes to this one, and on to its sheet. Without the place's own numbers: far from its middle they're too coarse)
+        if (at) both.projectionMatrix[at.order[i]].multiplyMatrices(c.projectionMatrix, M.fromArray(v.transform.matrix).invert().multiply(N.fromArray(pose.transform.matrix)));
       });
+      both.isArrayCamera = !at;
       // what's drawn at all: one view round both eyes, a little wider and from a little further back
       const a = around(views.map((v) => v.projectionMatrix), T), k = near * 1.12;
       both.matrixWorld.multiplyMatrices(rig.matrixWorld, M.fromArray(pose.transform.matrix)), both.matrixWorldInverse.copy(both.matrixWorld).invert();
@@ -434,19 +544,37 @@ export function createDrawer(session, oops = () => {}) {
       both.position.setFromMatrixPosition(both.matrixWorld);
       (both.near = near), (both.far = far), (both.layers.mask = src.layers.mask);
       // onto the headset's surface
-      const back = scene.background;
+      const back = scene.background, ask = at && (doubt > 0 || pics === 0 || pics === 2 || pics % OFTEN === OFTEN - 1);
       if (back?.isColor && E.grade) scene.background = curved(back, toneOf(E), BACK); // (a waiting room has no grade: its color is as it is)
       for (const o of extra) scene.add(o);
       try {
-        rt.viewport.set(0, 0, layer.framebufferWidth, layer.framebufferHeight);
+        at ? rt.viewport.set(at.port.x, at.port.y, at.port.width, at.port.height) : rt.viewport.set(0, 0, layer.framebufferWidth, layer.framebufferHeight);
         r.setRenderTargetFramebuffer(rt, layer.framebuffer);
-        lean.draw(both, () => (r.info.reset(), dressed(E, rt, () => (r.render(scene, both), solid(gl)))), oops);
+        if (ask) while (gl.getError()); // (what others left there isn't this picture's)
+        at || clock.begin(gl); // (never with two sheets: a chip draws nothing at all on them while a timer runs)
+        lean.draw(both, () => (r.info.reset(), dressed(E, rt, () => (at && sheets.lay(r.state), r.render(scene, both), solid(gl), at && sheets.done()))), oops, E.look?.every ?? 1);
       } finally {
+        clock.end();
         for (const o of extra) scene.remove(o);
         scene.background = back;
       }
       // (its own things are only good inside this frame)
       last = { transform: { matrix: pose.transform.matrix.slice() }, views: views.map((v, i) => ({ projectionMatrix: v.projectionMatrix.slice(), transform: { matrix: v.transform.matrix.slice() }, port: { x: eyes[i].viewport.x, y: eyes[i].viewport.y, width: eyes[i].viewport.z, height: eyes[i].viewport.w } })) };
+      sharpNow = (eyes[0].viewport.width / (at ? sheets.framebufferWidth : layer.framebufferWidth / views.length)) * size;
+      if (!at) return;
+      // (the first picture on the sheets and the third are asked whether all is well: asking takes the chip a while. And one
+      // now and then, for what has come in since: where it's wrong three times running, it's not just something being loaded)
+      const bad = (++pics, ask ? this.health() : "") || (pics === 3 ? sheets.seen() : "");
+      doubt = bad ? doubt + 1 : 0;
+      if (bad && (pics < 4 || doubt > 2)) return single(new Error(`both eyes at once: ${bad}`));
+      proven ? proven() : (proven = onTrial.start(carried));
+      // (a headset may take no smaller part of a sheet, as it does of its plain surface: a smaller picture is smaller sheets then)
+      if (Math.abs(sharpNow - scale) < 0.07 || performance.now() - sized < 1000) return;
+      try {
+        pairOn(gl, scale);
+      } catch (e) {
+        single(e);
+      }
     },
     /** What the headset's surface says of itself, inside a frame ("" is all well): for the report. */
     health() {
@@ -461,7 +589,7 @@ export function createDrawer(session, oops = () => {}) {
       over = true;
       made.clear();
       for (const k of [...LEAN.values()]) k.stop();
-      rt?.dispose();
+      leave(), rt?.dispose();
       rt = E = layer = last = null;
     },
   };

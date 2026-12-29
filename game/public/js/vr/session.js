@@ -10,6 +10,7 @@ import { createArms, createSqueeze, createTap } from "./arms.js";
 import { createMotion } from "./motion.js";
 import { breather, createDrawer, fit, isFit, prepare, woken } from "./draw.js";
 import { createFloats } from "./floats.js";
+import { FULL, createGovernor, held } from "./govern.js";
 import { headset } from "../meta/perf.js";
 import { frames } from "./frames.js";
 import { createHands } from "./hands.js";
@@ -31,7 +32,7 @@ let S = null; // the session going on
 export const live = () => Boolean(S);
 export const leave = () => S?.session.end().catch(() => {});
 /** What it's doing (tests, and the playtest's own headset). */
-export const state = () => S?.view && { layout: S.layout, mode: S.mode, kind: S.view.kind, yaw: S.view.yaw, look: S.view.look(S.head), pad: S.pad, screen: S.screen.stats, where: S.screen.where, visor: S.visor.stats, frames: S.n, drawn: S.drawn, floats: S.floats.count, pinned: S.floats.list, engine: S.drawer.engine === S.lobby ? "lobby" : S.drawer.engine ? "game" : null, rig: S.view.rig.position.toArray(), acts: S.acts.isOpen };
+export const state = () => S?.view && { layout: S.layout, mode: S.mode, kind: S.view.kind, yaw: S.view.yaw, look: S.view.look(S.head), pad: S.pad, screen: S.screen.stats, where: S.screen.where, visor: S.visor.stats, frames: S.n, drawn: S.drawn, two: S.drawer.two, clock: S.drawer.clock, best: S.best && { sharp: S.drawer.sharp, less: S.best.g.less, level: S.best.level, hz: headset.hz, steady: S.best.g.steady, seen: { ...S.best.g.seen } }, floats: S.floats.count, pinned: S.floats.list, engine: S.drawer.engine === S.lobby ? "lobby" : S.drawer.engine ? "game" : null, rig: S.view.rig.position.toArray(), acts: S.acts.isOpen };
 
 const YHOLD = 0.55; // s: Y held this long is the ☰ (let go sooner, it's the game's own Y)
 const REACH = 0.055; // m from the wrist's button: a hand is at it
@@ -111,7 +112,9 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
   S = {
     session,
     ended,
-    drawer: createDrawer(session, (e) => S?.report.oops("lean", e)),
+    drawer: createDrawer(session, (e) => S?.report.oops("lean", e), { carried, sharp }),
+    best: null, // the best picture the place you're in can be given (steer()), and those of the places you've been in
+    steered: new WeakMap(),
     report: createReport(),
     ref: null, // the space your head and hands are told in; none yet, or your head not found: a plain color
     space: 0,
@@ -188,8 +191,9 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
   take();
   session.addEventListener("selectstart", (e) => press(e, true));
   session.addEventListener("selectend", (e) => press(e, false));
-  // (72 pictures a second is plenty and leaves the chip room; it asks for more by itself on a computer)
-  const rate = () => S?.session === session && Object.assign(headset, { on: true, hz: session.frameRate || 0 }); // (what Auto quality holds: meta/perf.js)
+  // (72 pictures a second leaves a headset's own chip room; it's asked for more where there's time for them: govern.js. A
+  // computer's headset sets its own)
+  const rate = () => S?.session === session && Object.assign(headset, { on: true, hz: session.frameRate || 0 }); // (what's held: meta/perf.js, govern())
   rate();
   session.addEventListener("frameratechange", rate);
   session.addEventListener("visibilitychange", () => (s.last = 0)); // (off your head, or behind the headset's own menu: that time is no standstill)
@@ -217,6 +221,64 @@ let resting = Promise.resolve();
 const rest = () => (resting = resting.then(() => (SEE.room && S?.session.visibilityState !== "hidden" ? breather() : null)));
 
 /**
+ * The best picture of a place this headset can give (govern.js): begun as it held there the last time, or a little under
+ * all there is; from then on by how its pictures come. What's in it is the engine's to wear, how sharp it is the drawer's.
+ * A quality picked in the Settings is left as it is.
+ */
+const LEVELS = 3, WEEK = 7 * 864e5; // (how much is built at all, of 3: meta/engine.js; a headset's own chip is given one less at first)
+function steer(E) {
+  const s = S;
+  if (s.best?.E === E) return;
+  bare(s);
+  if ((s.best = s.steered.get(E) ?? null)) s.best.g.pause();
+  else {
+    const alone = standalone(), chip = chipOf(E.renderer.getContext()), all = s.session.supportedFrameRates;
+    // (a race started from the world is another place, on the same page)
+    const place = page() + (SEE.world && SEE.world.api.engine !== E ? "+" : ""), had = held.get(chip, place);
+    const rates = alone && s.session.updateTargetFrameRate && all?.includes?.(72) ? [72, 90, 120].filter((r) => all.includes(r)) : [];
+    const g = createGovernor({ most: () => s.drawer.most, rates, from: had ?? { less: alone ? 1 : 0 } });
+    s.steered.set(E, (s.best = { E, chip, place, g, level: had?.level ?? (alone ? LEVELS - 1 : LEVELS), top: had?.top ?? null, was: s.head.q.clone(), at: 0, over: 0 }));
+  }
+  put(s.best), pace(s);
+}
+const put = ({ E, g, level }) => E.wear?.({ ...FULL[g.less], tier: level });
+const pace = (s) => s.best.g.rate && s.session.updateTargetFrameRate(s.best.g.rate).catch(() => {});
+/** The place you've left has its own quality back. */
+function bare(s) {
+  const B = s.best;
+  s.best = null;
+  try {
+    B?.E.wear?.(null);
+  } catch (e) {
+    s.report.oops("bare", e); // (a place that's over: nothing's left there to change)
+  }
+}
+/** How sharp the headset's picture is to be: × the usual. */
+function sharp() {
+  const B = S?.best;
+  return B && S.drawer.engine === B.E && !B.E.pinned ? B.g.sharp : 1;
+}
+/** A picture of a place came, `ms` after the last, `own` of them the page's: the next may be another. */
+function govern(E, ms, own) {
+  const s = S, B = s.best;
+  if (B?.E !== E || E.pinned) return;
+  const { g } = B, calm = B.was.angleTo(s.head.q) < (0.6 * ms) / 1000, budget = 1000 / (headset.hz || 1000 / Math.max(4, E.pacer?.rate.period ?? 1000 / 72)), { less, rate } = g;
+  B.was.copy(s.head.q);
+  if (g.frame(ms, own, budget, calm)) {
+    if (g.less !== less) put(B);
+    if (g.rate !== rate) pace(s);
+  }
+  // (kept once it has held a while. How much is built at all is another for the next visit only: here it would stand still for it)
+  B.over = g.less === FULL.length - 1 && g.seen.late > 0.2 ? B.over + ms / 1000 : 0;
+  if (s.age - B.at < 5 || !(g.steady > 12 || B.over > 20)) return;
+  B.at = s.age;
+  let { level, top } = B, { sharp: k, less: n } = g.state;
+  if (B.over > 20 && level > 1) level--, (top = { level, t: Date.now() }), (n = 2);
+  else if (g.steady > 40 && !n && g.sharp >= 1 && g.seen.own < budget * 0.5 && level < LEVELS && !(top && level >= top.level && Date.now() - top.t < WEEK)) level++, (n = 1);
+  held.set(B.chip, B.place, { sharp: k, less: n, level, top });
+}
+
+/**
  * What the headset draws now: the page's own 3D, or a place to stand while there's none, or while there's one that isn't
  * ready for the headset yet (its shaders: draw.js). One that's ready in a moment is waited for where you are. And one on
  * another 3D has a surface of its own, which the headset shows from its next frame on: this frame still draws where you
@@ -225,6 +287,7 @@ const rest = () => (resting = resting.then(() => (SEE.room && S?.session.visibil
 const SOON = 300; // ms
 function picture() {
   const s = S, D = s.drawer, E = SEE.engine;
+  if (E) steer(E);
   let now = E && D.prepared(E, dark) ? E : null;
   SEE.room = !now;
   if (now) s.wait = 0;
@@ -234,7 +297,7 @@ function picture() {
     now = room();
     D.prepared(now, (e) => s.report.oops("room", e)); // (its own shaders: till they're in, a plain color)
   }
-  if (now === D.engine) return now;
+  if (now === D.engine && D.shows(now)) return now;
   if (D.ready() && !D.shows(now)) return (s.onto = now), D.engine;
   return change(now) ? now : null;
 }
@@ -557,8 +620,12 @@ function tick(t, frame) {
     }
     if (S !== s) return;
     if (++s.drawn === 3) s.report.surface(s.drawer.health(), chipOf(s.drawer.gl), s.drawer.layer);
+    if (s.drawer.two) s.report.at("both"); // (from here on both eyes are drawn in one send)
     s.report.frame(gap, E === s.lobby); // (the time it really took: a game's own step is never more than 0.05 s)
-    if (E !== s.lobby) s.report.cost(performance.now() - began, E);
+    if (E !== s.lobby) {
+      const own = performance.now() - began;
+      s.report.cost(own, E, { sharp: s.drawer.sharp, less: s.best?.g.less ?? 0, hz: headset.hz, gpu: s.drawer.clock.ms }), govern(E, gap * 1000, own);
+    }
   }
   if (s.onto) change(s.onto), (s.onto = null);
 }
@@ -823,6 +890,7 @@ function stop() {
   if (!spare && s.lobby && !s.lobby.renderer.getContext().isContextLost?.()) spare = s.lobby;
   else s.lobby?.dispose();
   s.report.end();
+  bare(s);
   frames.stop();
   SEE.engine?.resize?.(true);
   dispatchEvent(new Event("vr:off"));

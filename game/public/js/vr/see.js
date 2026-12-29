@@ -4,6 +4,7 @@
 export const SEE = {
   on: false, // a headset has the picture
   whole: false, // every picture whole, with nothing left out of it (a test's own switch: to lay one beside a lean one, draw.js)
+  apart: false, // one eye drawn after the other, though the chip can do both at once (a test's own switch, too: draw.js)
   room: false, // and it's the waiting room's: nobody sees the page's own place yet (nor what its water reflects)
   // () → once the headset has had one more picture: awaited between the heavy parts of a place being built, or the waiting
   // room would stand still for all of them (null on the page: nothing waits)

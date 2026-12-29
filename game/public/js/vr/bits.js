@@ -9,6 +9,9 @@ import { AT_HAND, BRIEF, SIGNS, STAYS, TOLD, WATCH, any, bare, covered } from ".
 const LIFE = 4; // s a sign stands, after the last it said
 const HOLD = 2.5, MOST = 12, UNSEEN = 1.5; // s a message stays once you've seen it; at all; and before it comes up ahead of you
 const QUICK = ".gf-meter, .sp-gauge, .sk-range, .sf-ring, .ry-using"; // (meters you time: read in every picture)
+const YOUNG = 800, SOON = 60, NEXT = 240, REST = 1500; // ms: how long one is new; from one reading to the next then; later on; and while nothing about it changes
+/** ms till a piece is read again: quick (you time it), new (it still glides in), changed since, or still moving on the page. */
+export const again = ({ quick, age, news, moves }) => (quick ? 0 : age < YOUNG ? SOON : news || moves ? NEXT : REST);
 const KINDS = [["sign", SIGNS], ["brief", Object.keys(BRIEF)], ["stay", STAYS], ["told", TOLD], ["hand", AT_HAND], ["watch", WATCH.flat()]].map(([kind, list]) => ({ kind, now: any(list), ever: any(list.map(bare)) }));
 const EVER = any(KINDS.map((k) => k.ever)), LINE = ".meta-chat-line";
 const SEEN = { opacityProperty: true, visibilityProperty: true, checkOpacity: true, checkVisibilityCSS: true };
@@ -16,6 +19,8 @@ const SEEN = { opacityProperty: true, visibilityProperty: true, checkOpacity: tr
 export const visible = (el) => el.isConnected && (el.checkVisibility ? el.checkVisibility(SEEN) : el.getClientRects().length > 0);
 /** What a piece says now: another word, or another light lit, and it's news. */
 const saying = (el) => `${el.className}|${el.textContent}|${[...el.children].map((c) => c.className).join()}`;
+// (nobody's told of what's drawn on a canvas, a map say)
+const moves = (el) => el.matches("canvas") || Boolean(el.querySelector("canvas")) || (el.getAnimations?.({ subtree: true }).some((a) => a.playState === "running") ?? true);
 
 const UP = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4();
 /** Turned to your eyes from where it is, upright. */
@@ -36,6 +41,11 @@ export function createBits({ painter, rename = () => {}, tell = () => {} }) {
   function add(node, { alone = false, first = false } = {}) {
     meetEl(node, first);
     if (!alone && node.firstElementChild) for (const e of node.querySelectorAll(EVER)) meetEl(e, first);
+  }
+
+  /** Something has changed there on the page (none: everywhere): what's read of it is old. */
+  function touch(node = null) {
+    for (const b of live.values()) if (!b.news && (!node || b.el.contains(node) || node.contains(b.el))) (b.news = true), (b.next = Math.min(b.next, b.read + NEXT));
   }
 
   const patchOf = (order) => {
@@ -65,7 +75,7 @@ export function createBits({ painter, rename = () => {}, tell = () => {} }) {
       // (part of a piece that's up is shown with it)
       if (kind !== "watch" && [...want].some(([o, q]) => o !== el && q !== "watch" && o.contains(el))) continue;
       const says = saying(el), had = live.get(el);
-      const b = had ?? { el, kind, n: ++came, patch: patchOf(kind === "watch" || kind === "hand" ? 9030 : 9010), said: "", came: now, next: 0, k: 0, seen: 0, ahead: false, over: false, empty: false, told: false, quick: el.matches(QUICK) };
+      const b = had ?? { el, kind, n: ++came, patch: patchOf(kind === "watch" || kind === "hand" ? 9030 : 9010), said: "", came: now, next: 0, read: 0, news: true, k: 0, seen: 0, ahead: false, over: false, empty: false, told: false, quick: el.matches(QUICK) };
       if (!had) live.set(el, b);
       else if (b.kind !== kind) (b.kind = kind), (b.came = now);
       if (says !== b.said) (b.said = says), (b.came = now), (b.next = 0);
@@ -90,14 +100,14 @@ export function createBits({ painter, rename = () => {}, tell = () => {} }) {
         for (const q of live.values()) if (q.up && q.el.isConnected && q.next <= now && !(b?.next <= q.next)) b = q;
         if (!b) return;
         rename(b.el);
-        (reading = { b, scan: painter.scan(b.el, { solid: true }) }), (begun = now);
+        (reading = { b, scan: painter.scan(b.el, { solid: true }) }), (begun = now), (b.news = false);
       }
       const r = reading.scan.next();
       if (!r.done) continue;
       const { b } = reading;
       reading = null;
-      // (as it comes it glides and grows: read again quickly till it's there)
-      b.next = b.quick ? begun + 1 : now + (now - b.came < 800 ? 60 : 240);
+      b.read = now;
+      b.next = b.quick ? begun + 1 : now + again({ age: now - b.came, news: b.news, moves: !b.news && moves(b.el) });
       take(b, r.value);
     } while (performance.now() < end);
   }
@@ -117,6 +127,7 @@ export function createBits({ painter, rename = () => {}, tell = () => {} }) {
   return {
     root,
     add,
+    touch,
     /** Whether an element is shown by itself now (so the hologram leaves it out). */
     shows: (el) => live.get(el)?.up ?? false,
     /** Whether a sign or a card stands before you now (then what comes joins it where that is). */
