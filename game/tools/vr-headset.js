@@ -18,6 +18,7 @@
 //   HEADSET.head.yaw = 0.4;  HEADSET.right.trigger = 1;  HEADSET.left.stick = [0, -1];  HEADSET.right.pos = [0.2, 1.3, -0.5]
 //   await HEADSET.press("right", "a")        a button for 120 ms (a b click menu, or trigger, grip)
 //   HEADSET.point("right", yaw, pitch)       aims a controller from where it is
+//   HEADSET.wear(false)                      off your head: it says it's hidden and gives no frame, till HEADSET.wear(true)
 //   await HEADSET.see(both)                  the picture (one eye, or both) over the page, for shot(); HEADSET.clear() after
 (() => {
   const W = window.EYE_SIZE ?? 1000, H = W, EYE = 0.032, raf = window.requestAnimationFrame.bind(window), wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -61,6 +62,12 @@
     right: hand(1),
     felt: [], // every buzz a hand was given: { side, k, ms, at }
     session: null,
+    off: false, // (it's off your head: wear())
+    wear(on) {
+      const s = HEADSET.session;
+      if (!s || HEADSET.off === !on) return;
+      (HEADSET.off = !on), (s.visibilityState = on ? "visible" : "hidden"), s.dispatchEvent(new Event("visibilitychange"));
+    },
     frames: 0,
     ms: 0,
     async press(side, what = "trigger", ms = 120) {
@@ -339,7 +346,7 @@
       if (this.#next) (this.renderState = this.#next), (this.#next = null);
       const top = this.renderState.baseLayer ?? this.renderState.layers[0];
       try {
-        if (top) this.#show(t, top); // (a real one runs nothing until there's a layer to show)
+        if (top && !HEADSET.off) this.#show(t, top); // (a real one runs nothing until there's a layer to show, nor while nobody has it on)
       } finally {
         this.beat(top?.gl);
       }
@@ -387,7 +394,7 @@
     isSessionSupported: async (mode) => mode === "immersive-vr",
     requestSession: async () => {
       const s = (HEADSET.session = new Session());
-      (HEADSET.first = HEADSET.frames = HEADSET.late = 0), (HEADSET.asked = performance.now());
+      (HEADSET.first = HEADSET.frames = HEADSET.late = 0), (HEADSET.asked = performance.now()), (HEADSET.off = false);
       hush(HEADSET.still);
       s.beat();
       return s;

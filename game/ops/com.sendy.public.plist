@@ -52,8 +52,9 @@
   <!-- a stop gives the server 20 s to finish its writes before launchd kills it -->
   <key>ExitTimeOut</key>
   <integer>20</integer>
+  <!-- an app's priority: players wait for this one. (As "Standard" it comes behind everything else that runs on the Mac) -->
   <key>ProcessType</key>
-  <string>Standard</string>
+  <string>Interactive</string>
 
   <key>StandardOutPath</key>
   <string>/Users/you/SendSolidityTest/game/.public-logs/launchd.log</string>

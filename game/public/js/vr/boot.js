@@ -98,13 +98,42 @@ async function sorry(got) {
   say.toast(!got ? (here ? "Your headset didn't answer. Put it on, wake it, then press Enter VR" : "No headset here yet") : again ? "VR didn't start again. Close your headset's browser all the way, open it, then press Enter VR" : `VR didn't start. Press ${vr.broke ? "Reload for VR" : "Enter VR"} to try again`, again ? { ms: 9000 } : undefined);
 }
 
+/**
+ * VR ended by itself (idle.js): the page says so till somebody answers. After a long sleep it starts anew first, once the
+ * site answers (a headset that wakes has no network for a moment): nothing hours old goes on, all it held is let go of, and
+ * it's today's version.
+ */
+const BACK = "send.vr.back", LONG = 10 * 60; // s
+async function back({ why, slept = 0 }) {
+  const note = () => import("./asks.js").then((m) => m.sayWhy(why, enter)).catch(() => {});
+  if (slept < LONG) return note();
+  for (let i = 0; i < 20 && !vr.on; i++) {
+    if (await fetch("/api/config", { cache: "no-store" }).then((r) => r.ok, () => false)) {
+      try {
+        sessionStorage.setItem(BACK, why);
+      } catch {}
+      if (vr.on || starting) return;
+      return window.SendyPad?.hop(), location.reload();
+    }
+    await new Promise((ok) => setTimeout(ok, 1500));
+  }
+  note();
+}
+/** The page before this one ended VR and started anew: said here. */
+function wasBack() {
+  try {
+    const why = sessionStorage.getItem(BACK);
+    if (why) sessionStorage.removeItem(BACK), back({ why });
+  } catch {}
+}
+
 /** Into VR. From a press (the browser insists), or its own go-ahead from the page before (carried). */
 async function enter({ carried = false } = {}) {
   if (starting || vr.on || !xr()) return false;
   if (vr.broke) return window.SendyPad?.hop(), location.reload(), false;
   starting = true;
   say();
-  for (const t of document.querySelectorAll?.("#toast-zone > .toast") ?? []) if (t.textContent.startsWith("VR didn't start")) t.remove(); // (a new try: the word on the last one goes)
+  for (const t of document.querySelectorAll?.("#toast-zone > .toast") ?? []) if (t.textContent.startsWith("VR didn't start") || t.querySelector(".vr-back")) t.remove(); // (a new try: the word on the last one goes)
   let s = null, told = false;
   try {
     s = await xr().requestSession(MODE, ask()); // (first: the press that asked is only good for a moment)
@@ -113,7 +142,15 @@ async function enter({ carried = false } = {}) {
     vrStyles();
     const m = mod ?? (await within(ready(), LATE));
     // (came: it had at least one picture. One that's over before that was no visit: said, or a press would seem to do nothing)
-    await m.begin(s, { carried, ended: (left, came = true) => (left && kept(false), came ? (fails = 0) : ((told = true), sorry(true)), draw(), say()) });
+    await m.begin(s, {
+      carried,
+      ended(left, came = true, by = null) {
+        if (left || by) kept(false);
+        came ? (fails = 0) : ((told = true), sorry(true));
+        draw(), say();
+        if (by) back(by);
+      },
+    });
     return !told;
   } catch (e) {
     console.warn("VR didn't start", e);
@@ -162,6 +199,7 @@ async function look() {
     // (before any game asks for its next frame: the headset's clock takes them all over)
     installFrames();
     vrStyles();
+    wasBack();
     ready().then((m) => setTimeout(m.warm, 300), (e) => console.warn("VR didn't load", e)).then(() => ((tried = true), draw(), say())); // (didn't load: a press loads the page anew)
   }
   draw();

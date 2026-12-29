@@ -203,6 +203,9 @@ slot_plist() {
   plutil -replace WorkingDirectory -string "$dir" "$to.tmp"
   plutil -replace EnvironmentVariables.PORT -string "$port" "$to.tmp"
   plutil -replace EnvironmentVariables.FRONT_PORT -string "$FRONT" "$to.tmp"
+  # (an app's priority: a "Standard" service waits behind every test, render and browser tab on this Mac, and on a busy
+  # one a match's clock then came up to 97 ms late, not 4)
+  plutil -replace ProcessType -string Interactive "$to.tmp"
   for k in PUBLIC_LOGS PUBLIC_TMP; do
     v="$(penv "$from" "$k")"
     [ -z "$v" ] || plutil -replace "EnvironmentVariables.$k" -string "$(base_of "$v")-$slot" "$to.tmp"

@@ -20,6 +20,7 @@ import { CHOICES, DEFAULTS, bothEyes, clean } from "../../public/js/vr/prefs.js"
 import { bounds } from "../../public/js/vr/paint.js";
 import * as PIECES from "../../public/js/vr/pieces.js";
 import { createReport, device } from "../../public/js/vr/report.js";
+import { STUCK } from "../../public/js/vr/idle.js";
 import { AWAY, LONG, createStand } from "../../public/js/vr/stand.js";
 import { createQuiet } from "../../public/js/vr/quiet.js";
 import { createView, lowered } from "../../public/js/vr/view.js";
@@ -466,12 +467,12 @@ test("vr: a headset that hands over the same frame object every time goes on and
   await session.end();
 });
 
-test("vr: a picture that stands still is asked for again, all visit long; a dark one is tried again, then VR ends", () => {
+test("vr: a picture that stands still is asked for again, and VR ends when none comes; a dark one is tried again, then VR ends", () => {
   const src = read("js/vr/session.js"), from = src.indexOf("const DARK = "), code = src.slice(from, src.indexOf("\n}\n", from) + 2);
   const visit = (each, over = {}) => {
     const did = [], s = { n: 0, drawn: 0, session: { visibilityState: "visible" }, drawer: { again: () => did.push("again") }, report: { at() {}, oops: (where) => did.push(where) }, ...over };
-    let tick, on = true;
-    const box = { S: s, ask: () => did.push("ask"), dark: () => did.push("dark"), setInterval: (fn) => ((tick = fn), 1), clearInterval: () => (on = false) };
+    let tick, on = true, left = false;
+    const box = { S: s, STUCK, empty: () => left, leave: (why) => ((left = true), did.push(why)), ask: () => did.push("ask"), dark: () => did.push("dark"), setInterval: (fn) => ((tick = fn), 1), clearInterval: () => (on = false) };
     runInNewContext(`${code}\nwatch(S)`, box);
     for (let i = 1; i <= 9; i++) each(s, i), on && tick();
     (box.S = null), tick();
@@ -479,7 +480,8 @@ test("vr: a picture that stands still is asked for again, all visit long; a dark
     return did.join(" ");
   };
   assert.equal(visit((s) => ((s.n += 72), (s.drawn += 72))), "", "frames coming: nothing to do");
-  assert.equal(visit((s, i) => i < 3 && ((s.n += 1), (s.drawn += 1))), "still ask still ask still ask", "stopped after the second: asked again every 2 s");
+  assert.equal(visit((s, i) => i < 3 && ((s.n += 1), (s.drawn += 1))), "still ask still ask stuck", "stopped after the second: asked again every 2 s, and at 6 it's out of VR (a Quest that had slept stayed so for good)");
+  assert.equal(visit((s, i) => (i < 3 || i > 6) && ((s.n += 1), (s.drawn += 1))), "still ask still ask", "it came back");
   assert.equal(visit((s, i) => i < 3 && ((s.n += 1), (s.drawn += 1)), { session: { visibilityState: "hidden" } }), "", "off your head");
   assert.equal(visit((s, i) => i < 3 && ((s.n += 1), (s.drawn += 1)), { session: { visibilityState: "visible-blurred" } }), "", "behind the headset's own menu");
   assert.equal(visit(() => {}), "again ask dark");
@@ -505,7 +507,7 @@ test("vr: a headset's frame never goes by empty: it draws where you were while t
     };
     room.name = "room", ready.add(room), D.use(room), (had = next);
     S = { drawer: D, lobby: room, ref: {}, last: 0, age: 0, sure: 1, n: 0, drawn: 0, wait: 0, onto: null, head: { p: { copy() {} }, q: { copy() {} } }, view: V, screen: {}, acts: {}, visor: {}, feel: { update() {} }, report: { at() {}, came() {}, frame() {}, cost() {}, surface() {}, oops: (w) => log.push(`oops ${w}`) }, session: { visibilityState: "visible", requestAnimationFrame: () => ++asked, cancelAnimationFrame() {} } };
-    const box = { S, SEE, VP: {}, SPACES: ["a", "b", "c"], TALL: 1.6, performance: { now: () => now }, woken() {}, facing() {}, unseen() {}, HID: [], isFit: () => true, room: () => (S.lobby ??= room), steer: (E) => (steered.add(E), (S.best = { E, g: { less: 0 } })), govern: (E, ms) => (assert.ok(ms >= 0), assert.equal(E, engine), judged++), headset: { hz: 72 }, toast() {}, leave() {}, chipOf: () => "", calm() {}, console, setTimeout: () => 0, frames: { run() {} }, SOON: 300, SETTLE: 0.7, closeBy: () => false,
+    const box = { S, SEE, empty: () => false, worn() {}, VP: {}, SPACES: ["a", "b", "c"], TALL: 1.6, performance: { now: () => now }, woken() {}, facing() {}, unseen() {}, HID: [], isFit: () => true, room: () => (S.lobby ??= room), steer: (E) => (steered.add(E), (S.best = { E, g: { less: 0 } })), govern: (E, ms) => (assert.ok(ms >= 0), assert.equal(E, engine), judged++), headset: { hz: 72 }, toast() {}, leave() {}, chipOf: () => "", calm() {}, console, setTimeout: () => 0, frames: { run() {} }, SOON: 300, SETTLE: 0.7, closeBy: () => false,
       act: (t, dt) => { if (bad(S.n)) throw new Error("a game's own fault"); return box.placed(dt, S.head, true); } };
     runInNewContext([...["picture", "change", "dark", "tick", "placed", "inLobby"].map(part), src.match(/const ask = .*/)[0]].join("\n").replace("S.lobby.update(", "(() => {})("), box);
     const out = [];
@@ -560,7 +562,7 @@ test("vr: a start that fails leaves nothing behind: the page is itself again, an
   await assert.rejects(begin(session, {}), /before it began/);
   assert.deepEqual(did, ["begin: over before it began", "stop"], "and the site's log hears why");
   assert.match(src, /session\.addEventListener\("end", \(\) => S === s && \(s\.report\.at\("ended"\), stop\(\)\)\);/);
-  assert.match(src, /s\.ended\(document\.visibilityState !== "hidden" && !leaving, s\.n > 0\);/);
+  assert.match(src, /s\.ended\(document\.visibilityState !== "hidden" && !leaving, s\.n > 0, s\.why \? \{ why: s\.why, slept: s\.idle\.slept \} : null\);/);
 });
 
 test("vr: what you hold to your eye or lean up to isn't cut open, and far roads stay on their ground as on the page", () => {
@@ -906,7 +908,7 @@ test("vr: a new build never throws you out of VR: the page takes it as you leave
 
 test("vr: whatever goes wrong in a frame, the headset still gets a picture, and never stays dark", () => {
   const src = read("js/vr/session.js"), tick = src.slice(src.indexOf("function tick("), src.indexOf("\n}\n", src.indexOf("function tick(")));
-  assert.match(tick, /^function tick\(t, frame\) \{\n {2}const s = S;\n {2}if \(!s\) return;\n {2}ask\(s\);\n/, "the next frame is asked for before anything else, whatever the frame looks like");
+  assert.match(tick, /^function tick\(t, frame\) \{\n {2}const s = S;\n {2}if \(!s \|\| empty\(s\)\) return;[^\n]*\n {2}if \(s\.off\) worn\(s, true\);[^\n]*\n {2}ask\(s\);\n/, "the next frame is asked for before anything else but whether VR is over, whatever the frame looks like");
   assert.equal(src.match(/requestAnimationFrame\(tick\)/g).length, 1, "and only ever by ask(), which takes back the last one: one picture a frame");
   assert.match(src, /drawer\.light\(\)/);
   assert.match(src, /drawer\.again\(\)/);
@@ -1350,7 +1352,7 @@ function vrPage({ was = "1", code = 0, refuse = false, fails = false, dies = 0, 
     vrCode: () => new Promise((ok, no) => (code === null ? later(() => no(new Error("lost")), 50) : later(() => (did.push("code"), ok(mod)), code))), ui: async () => ({ toast: (t) => did.push(t) }),
   };
   box.window = box.globalThis = box;
-  const src = read("js/vr/boot.js").replace(/^import .*$/gm, "").replace(/^export /gm, "").replace('import("./session.js")', "vrCode()").replace('import("../ui.js")', "ui()");
+  const src = read("js/vr/boot.js").replace(/^import .*$/gm, "").replace(/^export /gm, "").replace('import("./session.js")', "vrCode()").replace('import("../ui.js")', "ui()").replace('import("./asks.js")', "asks()");
   const { vr, carry, offer } = runInNewContext(`${src}
 ({ vr, carry, offer })`, box);
   return { vr, carry, offer, did, live, step, box, keep, button: () => made.find((e) => e.click) };
@@ -1421,6 +1423,30 @@ test("vr: a visit that's over before it had a picture is told to you, and the se
   await press();
   assert.equal(p.did.at(-1), "in"), (p.live.on = false), p.live.ended(true, true), await p.step(50);
   assert.equal(said().length, 3);
+});
+
+test("vr: VR that ended by itself says why and offers the way back in; after a long sleep the page starts anew first, once the site answers", async () => {
+  const p = vrPage({ was: null }), said = [];
+  let up = 0, asked = 0;
+  p.box.asks = async () => ({ sayWhy: (why, enter) => said.push([why, typeof enter]) }), (p.box.fetch = async (at) => ((asked++, assert.equal(at, "/api/config")), { ok: --up < 0 }));
+  p.offer(), await p.step(500), p.button().click(), await p.step(100);
+  (p.live.on = false), p.live.ended(true, true, { why: "idle", slept: 0 }), await p.step(50);
+  assert.deepEqual([said, asked, p.keep["send.vr.on"]], [[["idle", "function"]], 0, undefined], "five minutes of nobody: said, and that's all");
+  // (the browser may call the page hidden as VR ends with the headset off: it's over all the same, and never goes on by itself)
+  p.button().click(), await p.step(100), assert.equal(p.keep["send.vr.on"], "1");
+  (p.live.on = false), (up = 2), p.live.ended(false, true, { why: "away", slept: 19800 }), await p.step(100);
+  assert.deepEqual([said.length, p.did.includes("reload"), p.keep["send.vr.on"]], [1, false, undefined], "just awake, no network yet: it waits for the site");
+  await p.step(4000);
+  assert.deepEqual([said.length, p.did.filter((d) => d === "reload").length, asked, p.keep["send.vr.back"]], [1, 1, 3, "away"]);
+  // and the page it starts anew says it, once
+  const q = vrPage({ was: null });
+  (q.keep["send.vr.back"] = "away"), (q.box.asks = p.box.asks), q.offer(), await q.step(200);
+  assert.deepEqual([said.length, said[1][0], q.keep["send.vr.back"]], [2, "away", undefined]);
+  // a site that never answers: no page is thrown away for one that wouldn't come
+  const r = vrPage({ was: null });
+  (r.box.asks = p.box.asks), (r.box.fetch = async () => { throw new Error("offline"); }), r.offer(), await r.step(500), r.button().click(), await r.step(100);
+  (r.live.on = false), r.live.ended(true, true, { why: "away", slept: 900 }), await r.step(40000);
+  assert.deepEqual([said.length, r.did.includes("reload")], [3, false]);
 });
 
 test("vr: both eyes at once is asked of a headset only where this browser is told to: a Quest that drew so took no later visit", async () => {

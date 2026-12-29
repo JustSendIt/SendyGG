@@ -32,6 +32,10 @@ body:has(:is(.meta-menu, .meta-sheet, .sheet, .dlg).open, .pm-panel:not([hidden]
 :where(#toast-zone) { position: fixed; top: 5.5rem; left: 1rem; right: 1rem; z-index: 9200; display: grid; gap: 0.5rem; justify-items: center; pointer-events: none; }
 :where(.toast) { padding: 0.65rem 1.3rem; border-radius: 1.3rem; background: linear-gradient(180deg, #c6f000, #7ab800); color: #10210a; font: 800 max(var(--text-floor, 13px), 1rem)/1.3 system-ui, sans-serif; }
 :where(.toast-bad) { background: linear-gradient(180deg, #ffb4b4, #ff8a8a); color: #2a0808; }
+/* (one with buttons stays until it's answered: ui.js ask) */
+:where(.toast-ask) { position: relative; pointer-events: auto; padding: 0.75rem 3.1rem 0.75rem 1.1rem; border: 1.5px solid #c6f000; background: #0b2014; color: #f2fbe9; }
+:where(.toast-ask .btn) { min-height: 44px; padding: 0 1.1rem; border: 0; border-radius: 1rem; background: #c6f000; color: #10210a; font: inherit; font-weight: 900; white-space: nowrap; cursor: pointer; }
+:where(.toast-x) { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: inherit; font: inherit; font-weight: 900; cursor: pointer; }
 
 /* the hologram's own row (holo.js): on the page only so that it's drawn and pressed like all else there */
 .vr-tools { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 2147482300; display: flex; gap: 8px; }
@@ -98,3 +102,13 @@ body:has(:is(.meta-menu, .meta-sheet, .sheet, .dlg).open, .pm-panel:not([hidden]
 .vr-acts .vr-set .btn:disabled { opacity: 0.55; cursor: default; }
 .vr-acts select { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid #3f7a2a; background: #14331f; color: #f2fbe9; font: inherit; font-weight: 800; }
 .vr-acts .vr-set p { margin: 0; }
+
+/* "Still playing?" in VR, and on the page once it has closed by itself (js/vr/asks.js) */
+.vr-still { position: fixed; inset: 0; margin: auto; width: min(460px, 94vw); height: fit-content; z-index: 2147482600; box-sizing: border-box; display: grid; justify-items: center; gap: 10px; padding: 26px 28px 22px; border-radius: 24px; border: 2px solid #3f7a2a; background: #0b2014; color: #f2fbe9; text-align: center; font: 600 max(var(--text-floor, 13px), 18px)/1.3 system-ui, sans-serif; }
+.vr-still .vs-ask { font-size: max(var(--text-floor, 13px), 34px); font-weight: 900; line-height: 1.1; }
+.vr-still p { margin: 0; color: #c2dcb4; }
+.vr-still .vs-left { color: #c6f000; font-weight: 900; font-variant-numeric: tabular-nums; }
+.vr-still .vs-yes { min-height: 58px; padding: 0 30px; border-radius: 16px; border: 0; background: #c6f000; color: #10210a; font: inherit; font-weight: 900; font-size: max(var(--text-floor, 13px), 21px); cursor: pointer; }
+.vr-still .vs-yes:hover { background: #d8ff2e; }
+.vr-still small { font-size: max(var(--text-floor, 13px), 15px); color: #c2dcb4; }
+.vr-back { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

@@ -19,16 +19,20 @@ export function chipOf(gl) {
 
 export function createReport({ send = post, now = () => performance.now() } = {}) {
   const t0 = now(), at = {}, bad = new Map();
-  let frames = 0, sum = 0, worst = 0, room = 0, chip = "", size = "", state = "", over = false, sent = 0, came = 0, drew = 0;
+  let frames = 0, sum = 0, worst = 0, room = 0, chip = "", size = "", state = "", over = false, sent = 0, came = 0, drew = 0, slept = 0;
   const cost = { n: 0, work: 0, draws: 0, tris: 0, less: 0, tier: 0, sharp: 0, hz: 0, gpu: 0 };
   const say = (part) => {
     if (sent >= 6) return;
     sent++;
     const each = (v) => (cost.n ? Math.round(v / cost.n) : 0);
-    send({ part, page: globalThis.location?.pathname.split("/")[1] || "home", device: device(), chip, size, state, at, s: Math.round((now() - t0) / 1000), frames, fps: sum ? Math.round(frames / sum) : 0, worst: Math.round(worst * 1000), room: Math.round(room * 1000), came, drew, work: each(cost.work), draws: each(cost.draws), tris: each(cost.tris / 1000), less: cost.less, tier: cost.tier, sharp: Math.round(cost.sharp * 100), hz: Math.round(cost.hz), gpu: Math.round(cost.gpu), bad: [...bad].slice(0, 6).map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)) });
+    send({ part, page: globalThis.location?.pathname.split("/")[1] || "home", device: device(), chip, size, state, at, s: Math.round((now() - t0) / 1000), slept, frames, fps: sum ? Math.round(frames / sum) : 0, worst: Math.round(worst * 1000), room: Math.round(room * 1000), came, drew, work: each(cost.work), draws: each(cost.draws), tris: each(cost.tris / 1000), less: cost.less, tier: cost.tier, sharp: Math.round(cost.sharp * 100), hz: Math.round(cost.hz), gpu: Math.round(cost.gpu), bad: [...bad].slice(0, 6).map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)) });
   };
   let soon = 0;
   return {
+    /** s the headset slept with VR on, at the longest (by the clock on the wall: the page's own stands still then). */
+    slept(s) {
+      slept = s > 10 ? s : 0;
+    },
     /** A step reached, the first time: ms since VR was asked for. */
     at(what) {
       if (what in at) return;

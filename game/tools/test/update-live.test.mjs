@@ -145,6 +145,7 @@ test("T20: the first switch sets up the relay and the two live folders, and send
   const v = (f, k) => w.plistValue(f, k);
   assert.deepEqual([v(w.plist, "Label"), v(w.plist, "WorkingDirectory"), v(w.plist, "EnvironmentVariables.PORT"), v(w.plist, "EnvironmentVariables.FRONT_PORT"), v(w.plist, "EnvironmentVariables.PUBLIC_LOGS"), v(w.plist, "EnvironmentVariables.PRACTICE_UPGRADE")], ["com.sendy.public.b", `${w.live}-b`, String(FRONT + 2), String(FRONT), path.join(w.dir, "logs-b"), ""]);
   const a = path.join(w.slots, "com.sendy.public.a.plist");
+  for (const f of [w.plist, a]) assert.equal(v(f, "ProcessType"), "Interactive", "players wait for it: never behind the tests and renders on this Mac");
   assert.deepEqual([v(a, "Label"), v(a, "WorkingDirectory"), v(a, "EnvironmentVariables.PORT"), v(a, "EnvironmentVariables.PUBLIC_LOGS"), v(a, "EnvironmentVariables.SEND_GAME_SAVE")], ["com.sendy.public.a", `${w.live}-a`, String(FRONT + 1), path.join(w.dir, "logs-a"), w.save]);
   assert.equal(v(w.plist, "StandardOutPath"), path.join(w.dir, "logs-b", "launchd.log"), "launchd's own log in the slot's log folder");
   assert.equal(v(a, "StandardOutPath"), path.join(w.dir, "logs-a", "launchd.log"));

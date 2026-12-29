@@ -3,8 +3,10 @@
 // rest of its screen is a hologram on your wrist (screen.js), and the scene is drawn for both eyes (draw.js). One frame, in order: where your head and hands are,
 // what you point at, the pad, then the game's own frame, then where that leaves you, then the picture.
 import * as THREE from "three";
+import { SFX } from "../sfx.js";
 import { toast } from "../ui.js";
 import { createActs, modeOf, pressKey } from "./acts.js";
+import { createAsks } from "./asks.js";
 import { BACK } from "./buttons.js";
 import { createArms, createSqueeze, createTap } from "./arms.js";
 import { createMotion } from "./motion.js";
@@ -15,6 +17,7 @@ import { FULL, createGovernor, held } from "./govern.js";
 import { headset } from "../meta/perf.js";
 import { frames } from "./frames.js";
 import { createHands } from "./hands.js";
+import { STUCK, createIdle } from "./idle.js";
 import { createLobby } from "./lobby.js";
 import { isText, picked } from "./keys.js";
 import { HELD, LAYOUTS, MODE_LAYOUT, layoutOf, PAGE_LAYOUT, createTurn, emptyPad, padOf, pressed, raw } from "./map.js";
@@ -31,7 +34,15 @@ import { firstOf, onPage } from "../onpage.js";
 
 let S = null; // the session going on
 export const live = () => Boolean(S);
-export const leave = () => S?.session.end().catch(() => {});
+/** Out of VR. why: it's over by itself (idle.js), and the page says so. */
+export function leave(why = "") {
+  const s = S;
+  if (!s) return;
+  s.why ||= why;
+  s.asks.close();
+  Promise.resolve(s.session.end()).catch(() => {});
+  setTimeout(() => S === s && stop(), 3000); // (a headset that has let go of VR may never say it's over: the page is its own again all the same)
+}
 /** What it's doing (tests, and the playtest's own headset). */
 export const state = () => S?.view && { layout: S.layout, mode: S.mode, kind: S.view.kind, yaw: S.view.yaw, look: S.view.look(S.head), pad: S.pad, screen: S.screen.stats, where: S.screen.where, visor: S.visor.stats, frames: S.n, drawn: S.drawn, two: S.drawer.two, clock: S.drawer.clock, best: S.best && { sharp: S.drawer.sharp, less: S.best.g.less, level: S.best.level, hz: headset.hz, steady: S.best.g.steady, seen: { ...S.best.g.seen } }, floats: S.floats.count, pinned: S.floats.list, engine: S.drawer.engine === S.lobby ? "lobby" : S.drawer.engine ? "game" : null, rig: S.view.rig.position.toArray(), acts: S.acts.isOpen };
 
@@ -129,6 +140,10 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
     age: 0,
     last: 0,
     undo: [],
+    idle: createIdle({ from: carried ? usedLast() : Date.now() }),
+    asks: createAsks({ yes: () => S?.idle.here() }),
+    off: false, // (the headset's off your head: worn())
+    why: "", // (VR is over by itself: idle.js)
   };
   const s = S;
   session.addEventListener("end", () => S === s && (s.report.at("ended"), stop())); // (first of all: whatever goes wrong from here on, the page gets its own things back)
@@ -208,7 +223,10 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
   const rate = () => S?.session === session && Object.assign(headset, { on: true, hz: session.frameRate || 0 }); // (what's held: meta/perf.js, govern())
   rate();
   session.addEventListener("frameratechange", rate);
-  session.addEventListener("visibilitychange", () => (s.last = 0)); // (off your head, or behind the headset's own menu: that time is no standstill)
+  session.addEventListener("visibilitychange", () => {
+    s.last = 0; // (off your head, or behind the headset's own menu: that time is no standstill)
+    if (S === s && !empty(s)) worn(s, session.visibilityState !== "hidden" || !s.drawn);
+  });
   if (session.supportedFrameRates?.includes?.(72) && standalone()) session.updateTargetFrameRate(72).then(rate, () => {});
   SEE.on = true;
   SEE.rest = rest;
@@ -227,6 +245,37 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
   const at = await space(session);
   if (S === s) stand(s, at);
 }
+
+/** Is anybody there? (idle.js) Asked every second, and before anything else as the headset wakes. True: VR is over. */
+function empty(s) {
+  if (s.why) return true;
+  const asked = s.idle.asking, why = s.idle.check(s.off);
+  if (why === "ask") {
+    s.asks.show(s.idle.left, !s.left?.src && !s.right?.src);
+    if (!asked) s.report.at("asked"), SFX.play("toast"), s.feel?.play("news", "left"), s.feel?.play("news", "right");
+    return false;
+  }
+  s.asks.close();
+  if (!why) return false;
+  s.report.at(why);
+  leave(why);
+  return true;
+}
+/** Off your head, the page rests as it does behind another tab (its games, its music, what it asks the site); on again, all of it goes on. */
+function worn(s, on) {
+  if (s.off === !on) return;
+  s.off = !on;
+  document.dispatchEvent(new Event("visibilitychange"));
+}
+/** When somebody last did something, on the page before this one too. */
+const USED = "send.vr.used";
+const usedLast = () => {
+  try {
+    return Number(sessionStorage.getItem(USED)) || Date.now();
+  } catch {
+    return Date.now();
+  }
+};
 
 /** SEE.rest: one after another, however many ask at once, and only while you stand in the waiting room. */
 let resting = Promise.resolve();
@@ -344,18 +393,23 @@ function dark(e) {
 /**
  * Nobody is left in the dark: two seconds with nothing drawn and it's tried again the plainest way, and at six VR ends by
  * itself, as it starts and whenever frames come and stay empty. And nobody is left with a picture that stands still:
- * whenever no frame has come for two seconds, all visit long, the headset is asked for one again.
+ * whenever no frame has come for two seconds, all visit long, the headset is asked for one again, and at STUCK it has let
+ * go of VR without a word (as one does that slept with it on): VR ends, or there'd be no way out of it.
  */
 const DARK = 6;
 function watch(s) {
   let bad = 0, still = 0, n = 0, drawn = 0;
   const id = setInterval(() => {
     if (S !== s) return clearInterval(id);
+    if (empty(s)) return;
     const came = s.n - n, drew = s.drawn - drawn;
     (n = s.n), (drawn = s.drawn);
     if ((s.session.visibilityState ?? "visible") !== "visible") return void (still = bad = 0); // (off your head, or behind the headset's own menu: no fault)
     if (drew) return void (still = bad = 0);
-    if (!came && drawn) return void (++still % 2 === 0 && (s.report.oops("still", new Error("no frame for 2 s")), ask(s)));
+    if (!came && drawn) {
+      if (++still >= STUCK) return s.report.at("stuck"), leave("stuck");
+      return void (still % 2 === 0 && (s.report.oops("still", new Error("no frame for 2 s")), ask(s)));
+    }
     if (++bad === 2) {
       s.report.at("again");
       try {
@@ -378,8 +432,8 @@ function take() {
   own(navigator, "getGamepads", { value: () => list });
   S.quiet.take(own);
   // (a headset's browser may call the page hidden while its picture is up: the games would pause)
-  own(document, "hidden", { get: () => false });
-  own(document, "visibilityState", { get: () => "visible" });
+  own(document, "hidden", { get: () => Boolean(S?.off) });
+  own(document, "visibilityState", { get: () => (S?.off ? "hidden" : "visible") });
   // (no browser box can open over a headset's picture: a second press within 4 s is the yes)
   let asked = "", at = 0;
   own(window, "confirm", { writable: true, value: (words) => {
@@ -582,7 +636,8 @@ const ask = (s) => (s.session.cancelAnimationFrame?.(s.next), (s.next = s.sessio
 /** One frame of the headset's: whatever goes wrong in it, it ends with a picture. */
 function tick(t, frame) {
   const s = S;
-  if (!s) return;
+  if (!s || empty(s)) return; // (nothing's drawn, or caught up on, after a sleep)
+  if (s.off) worn(s, true); // (it asks for a picture, so somebody's looking, whatever it says)
   ask(s);
   const gap = Math.max(0, s.last ? (t - s.last) / 1000 : 1 / 72) || 0, dt = Math.min(0.05, gap);
   s.last = t;
@@ -598,6 +653,7 @@ function tick(t, frame) {
   } catch (e) {
     s.report.oops("pose", e);
   }
+  s.found = Boolean(pose);
   if (pose) {
     const at = pose.transform;
     s.head.p.copy(at.position), s.head.q.copy(at.orientation), facing(s.head.q, s.head);
@@ -661,6 +717,7 @@ function act(t, dt, frame) {
   if (S.sure < SETTLE) view.strays(head) && view.recenter();
   else if (!S.settled) (S.settled = true), view.strays(head, 0.5) && view.recenter();
   readHands(frame);
+  S.idle.frame(S.found ? head : null, S.left, S.right);
   const main = VP.hand === "left" ? S.left : S.right, off = main === S.left ? S.right : S.left;
   S.mode = SEE.world ? modeOf(SEE.world) : null;
   S.play = playing();
@@ -924,20 +981,27 @@ function stop() {
     }
   }
   if (s.own) SEE.page?.eyes?.(false);
-  s.acts?.close();
+  s.acts?.close(), s.asks.close();
   endHow(); // (a card of the controllers' buttons)
   s.quiet?.stop(), s.screen?.stop(), s.floats?.dispose(), s.hands?.dispose(), s.drawer.stop();
   // (the room is kept for the next time, if it still has its 3D)
   if (!spare && s.lobby && !s.lobby.renderer.getContext().isContextLost?.()) spare = s.lobby;
   else s.lobby?.dispose();
-  s.report.end();
+  s.report.slept(s.idle.slept), s.report.end();
   bare(s);
   frames.stop();
   SEE.engine?.resize?.(true);
   dispatchEvent(new Event("vr:off"));
-  s.ended(document.visibilityState !== "hidden" && !leaving, s.n > 0);
+  s.ended(document.visibilityState !== "hidden" && !leaving, s.n > 0, s.why ? { why: s.why, slept: s.idle.slept } : null);
 }
 // (a page that's being left ends its session too: the next one carries on)
 let leaving = false;
-addEventListener("pagehide", () => ((leaving = true), S?.report.end())); // (nobody says the visit's over when a page goes: how it went is told now)
+addEventListener("pagehide", () => {
+  leaving = true;
+  S?.report.end(); // (nobody says the visit's over when a page goes: how it went is told now)
+  try {
+    if (S) sessionStorage.setItem(USED, String(S.idle.used));
+  } catch {}
+});
+for (const e of ["visibilitychange", "resume"]) document.addEventListener(e, (ev) => ev.isTrusted && S && empty(S)); // (the page itself wakes: before anything of its own does)
 addEventListener("pageshow", () => (leaving = false));
