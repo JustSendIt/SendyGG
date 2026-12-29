@@ -5,6 +5,7 @@
 //
 //   keepShaders(renderer)     once, when it's made
 import * as THREE from "three";
+import { wears } from "./order.js";
 import { LATER, kindOf, patience } from "./patient.js";
 
 // what three.js (r186) sets when it has looked a shader up: WebGLRenderer's getProgram() and updateCommonMaterialProperties()
@@ -74,7 +75,7 @@ export function keepShaders(r) {
       const ok = drawn(this, fresh, camera, scene, geo, m, o, group), is = has.currentProgram;
       if (ok) {
         if (half || (was && was !== is)) (has.kinds = new Map()), (has.kind = -1); // (more than one kind wears it)
-        if (has.drew !== is) (has.drew = is), (has.of = half ? -1 : kindOf(o, geo, m));
+        if (has.drew !== is) (has.drew = is), (has.of = half ? -1 : kindOf(o, geo, m)), wears(m, o, is);
         return;
       }
       // (what was found is kept as it is till then: another kind of thing may come to wear it meanwhile. Has it been drawn by
@@ -106,13 +107,13 @@ export function keepShaders(r) {
       note(known, has);
       return meanwhile(known, has, this, camera, scene, geo, m, o, group);
     }
-    if (has.lone) return void ((has.kinds = undefined), (has.lone = false), (has.drew = has.currentProgram), (has.of = kind)); // (nothing else wears it)
+    if (has.lone) return void ((has.kinds = undefined), (has.lone = false), (has.drew = has.currentProgram), (has.of = kind), wears(m, o, has.drew)); // (nothing else wears it)
     known = has.kinds.get(has.kind);
     if (known && known.uniformsList === has.uniformsList && known.__version === has.__version && known.envMap === has.envMap && known.fog === has.fog && known.toneMapping === has.toneMapping && known.outputColorSpace === has.outputColorSpace) return;
     // (found anew just now, for this very thing)
     has.kind = kind;
     if (!(known = has.kinds.get(kind))) has.kinds.set(kind, (known = {}));
-    note(known, has), (known.good = null);
+    note(known, has), (known.good = null), wears(m, o, has.currentProgram);
   };
   return r;
 }

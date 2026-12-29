@@ -78,6 +78,31 @@ test("check-imports (S21): a place that calls short() without importing it fails
   }
 });
 
+test("check-imports: what the whole page shares (SEE, VIEW) is imported wherever it's used", () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "check-imports-"));
+  const w = (rel, text) => {
+    mkdirSync(path.dirname(path.join(dir, "js", rel)), { recursive: true });
+    writeFileSync(path.join(dir, "js", rel), text);
+  };
+  try {
+    w("vr/see.js", "export const SEE = { on: false };\n");
+    w("meta/view.js", "export const VIEW = { k: 1 };\n");
+    w("vr/bad1.js", "export function update(open) {\n  SEE.map = open;\n}\n");
+    w("meta/bad2.js", "export const far = (d) => d * (VIEW?.k ?? 1);\n");
+    w("vr/good0.js", 'export function f(g) { const as = (x) => { g.y = x; g.z = x; }, SEE = g; as(1); return SEE.on; }\nexport function h(g) { const one = 1, { SEE, VIEW } = g; return SEE.on + VIEW.k + one; }\n');
+    w("vr/good1.js", 'import { SEE } from "./see.js";\nexport const on = () => SEE.on;\n');
+    w("vr/good2.js", 'export const says = "SEE.on";\nexport const of = (SEE) => SEE.on;\nexport async function late() { const { SEE } = await import("./see.js"); return SEE.on; }\nexport const own = (page) => page.SEE.on;\n');
+    const r = run("--public", dir);
+    assert.equal(r.status, 1, r.stdout);
+    assert.match(r.stdout, /js\/vr\/bad1\.js: uses SEE without importing it \(from js\/vr\/see\.js\)/);
+    assert.match(r.stdout, /js\/meta\/bad2\.js: uses VIEW without importing it \(from js\/meta\/view\.js\)/);
+    assert.doesNotMatch(r.stdout, /good\d\.js/);
+    assert.match(r.stdout, /2 unresolved imports/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 // #32 of the f4d8199 check: only idoffice.js's helpers were checked, and a same-named binding anywhere in a file (a
 // parameter of another function, an object's method) counted as a definition, so a module-scope call slipped through.
 test("check-imports (#32): every shared helper module, and a binding counts only where it is in scope", () => {

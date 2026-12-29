@@ -418,6 +418,8 @@ export function createCourse({ scene, ocean, layer = null }) {
     ramps: spec.ramps,
     buoys: spec.buoys,
     moorings: spec.moorings,
+    /** m from a point to the nearest it can come (its ring round the middle). */
+    away: (p) => Math.max(0, Math.hypot(p.x - spec.center[0], p.y - Y, p.z - spec.center[1]) - 330),
     /** The dock is solid. */
     blocked(x, z) {
       return Math.abs(x - D.x) < D.len / 2 + 0.9 && Math.abs(z - D.z) < D.width / 2 + 0.9;

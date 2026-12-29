@@ -193,6 +193,7 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
     yTap: 0,
     wait: 0, // since when the page's own 3D is being made ready for the headset (ms; 0: it isn't)
     wear: { key: "" },
+    plays: 0, paints: 0, // (ms the last picture took of the page: the game's own frame, and drawing it)
     play: "foot",
     rows: { key: "", list: [] },
     taught: "",
@@ -702,10 +703,12 @@ function tick(t, frame) {
       const from = pose ?? s.drawer.last;
       if (from && s.drawer.prepared(E, dark)) {
         unseen(s.view.hides);
+        const at = performance.now();
         try {
           s.drawer.draw(from, s.view.rig, s.screen.menu || s.screen.reads, closeBy(dt));
         } finally {
           for (const o of HID) o.layers.mask = o._was;
+          s.paints = performance.now() - at;
         }
         if (!s.seen) (s.seen = true), s.report.at("picture");
       } else s.drawer.light();
@@ -719,7 +722,7 @@ function tick(t, frame) {
     s.report.frame(gap, E === s.lobby); // (the time it really took: a game's own step is never more than 0.05 s)
     if (E !== s.lobby) {
       const own = performance.now() - began;
-      s.report.cost(own, E, { sharp: s.drawer.sharp, less: s.best?.g.less ?? 0, hz: headset.hz, gpu: s.drawer.clock.ms, away, late: gap * 1000 > 1.5 * budgetOf(E), behind: s.drawer.clock.behind, way: s.drawer.way }), govern(E, gap * 1000, own, chip);
+      s.report.cost(own, E, { sharp: s.drawer.sharp, less: s.best?.g.less ?? 0, hz: headset.hz, gpu: s.drawer.clock.ms, away, late: gap * 1000 > 1.5 * budgetOf(E), behind: s.drawer.clock.behind, way: s.drawer.way, plays: s.plays, paints: s.paints }), govern(E, gap * 1000, own, chip);
     }
   }
   s.done = performance.now();
@@ -847,8 +850,10 @@ function act(t, dt, frame) {
   see();
   // the page's own frame: the game, its HUD, its menus
   S.ran = true;
+  const from = performance.now();
   frames.run(t);
   S.screen.grab(performance.now());
+  S.plays = performance.now() - from;
   if (S.quiet.step(performance.now())) S.screen.stir();
   const E = placed(dt, head, eyes);
   aimNow(main);

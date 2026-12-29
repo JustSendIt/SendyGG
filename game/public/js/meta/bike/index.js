@@ -27,6 +27,7 @@ import { mountWrap, unmountWrap } from "../wrap.js";
 import { WATER_Y } from "../waves.js";
 import { hash01 } from "../layout.js";
 import { LIFT } from "../ski/resort.js";
+import { createParked } from "../parked.js";
 import { clamp } from "../../helpers.js";
 
 export { BIKE_SEAT, bikeModel };
@@ -280,6 +281,7 @@ export function createBikes({ meta, M, R, groundAt, rockAt = () => false, ui = n
     return ride === own;
   }
 
+  const lot = createParked(); // (those nobody's on)
   return {
     // (a match's own rules, Send Royale: royale/rides.js) each one's state by its spot (hullAt), the one you ride (rideIndex), off it
     hullAt: (i) => bikes[i]?.h ?? null,
@@ -287,7 +289,9 @@ export function createBikes({ meta, M, R, groundAt, rockAt = () => false, ui = n
     getOff: () => void (ride && stepOff()),
     update(dt, t, reduced) {
       if (ride && pos.distanceToSquared(set) > 9) lostRide();
+      lot.next();
       for (const k of bikes) {
+        if (k !== ride && k !== carried && !k.own && lot.rests(k)) continue;
         const h = k.h;
         if (k.own) {
           // yours, left lying: put away once you're far from it or off the dirt
@@ -328,6 +332,7 @@ export function createBikes({ meta, M, R, groundAt, rockAt = () => false, ui = n
         const want = k === ride && k.boost ? 1 : 0;
         k.fire += (want - k.fire) * Math.min(1, dt * (want ? 12 : 6));
         if (k.fire > 0.005 || k.lit) (burn(k.root, k.fire < 0.02 ? 0 : k.fire, t, reduced), (k.lit = k.fire >= 0.02));
+        lot.seen(k, k !== ride && !k.alone && !k.lit && k.fire < 0.005);
       }
       const r = ride?.h;
       if (!r) return;

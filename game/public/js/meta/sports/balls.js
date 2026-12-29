@@ -3,6 +3,7 @@
 // channels, a tennis ball's felt and seam, a baseball's red stitches, a volleyball's panels, a football's leather,
 // stripes and laces, a puck's knurled edge, a bowling ball's swirl. In Send's greens and white.
 //   ballMesh(sport, map) → a mesh (its radius the rules' own)      rollBall(mesh, velocity, r, dt, onGround): it turns as it goes
+//   createGlide() → glide(at, way, dt): from the field to somebody's hands and back, it's never in one place and then in another
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
@@ -100,6 +101,28 @@ export function ballMesh(sport, map = null) {
   return m;
 }
 const AX = new THREE.Vector3(), DQ = new THREE.Quaternion();
+const GLIDE = { s: 0.045, reach: 1.2, far: 6, fast: 60 }; // s: two thirds of the way in that, up to a reach (m); a longer way takes longer (a football's snap flies back); m: further than that it has been put somewhere else (a restart), and so it has at m/s
+/**
+ * Where a ball is drawn has more than one say: the field's (between two of the server's pictures), a dribble's, the hands
+ * it's in, your own hand's in VR. As one takes over from another it glides across in about a tenth of a second instead of
+ * being elsewhere from one picture to the next.
+ *   at   where it is by whoever has the say now (a Vector3, changed in place)      way   who that is (any number)
+ */
+export function createGlide() {
+  const was = new THREE.Vector3(), raw = new THREE.Vector3(), v = new THREE.Vector3(), off = new THREE.Vector3();
+  let by = null, s = GLIDE.s;
+  return (at, way, dt) => {
+    if (!(dt > 0)) return at.add(off);
+    if (by !== null && way !== by) {
+      off.copy(was).addScaledVector(v, dt).sub(at); // (from where it would be by now)
+      if (off.lengthSq() > GLIDE.far ** 2) off.set(0, 0, 0);
+      s = GLIDE.s * Math.max(1, off.length() / GLIDE.reach);
+    } else if (by !== null) v.copy(at).sub(raw).divideScalar(dt);
+    if (v.lengthSq() > GLIDE.fast ** 2) v.set(0, 0, 0);
+    (by = way), raw.copy(at), off.multiplyScalar(Math.exp(-dt / s));
+    return was.copy(at.add(off)), at;
+  };
+}
 /** Turns a ball as it goes: rolling (its way over its radius) on the ground, the same spin carried on through the air. */
 export function rollBall(mesh, v, r, dt, onGround) {
   const S = (mesh.userData.spin ??= new THREE.Vector3()), k = 1 - Math.exp(-dt * (onGround ? 18 : 0.4));

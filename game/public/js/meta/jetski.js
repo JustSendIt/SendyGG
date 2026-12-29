@@ -39,6 +39,8 @@ export const SKI = {
   reach: 3.6, // m: close enough to climb on
   home: 60, // s left alone away from its mooring before it's back there
   near: 220, // m: a ski left alone this near you floats on the waves (further off it just sits on them)
+  away: 400, // m: with every ski and buoy further off than this, how they bob is worked out in every few pictures only
+  turns: 6, // (so many)
 };
 /** The animation codes a rider sends (game/meta/world.mjs ANIMS): on the water, in the air, doing trick n. */
 export const JET_ANIM = { ride: 17, air: 23, trick: 24, nitro: 30 };
@@ -95,7 +97,7 @@ export function seatOf(h, out = {}) {
 }
 
 /** No course (Send Royale's open sea): nothing in the way, nothing to say, nothing to keep. */
-const NO_COURSE = { blocked: () => false, ramps: [], buoys: [], moorings: [], say() {}, update() {}, dispose() {} };
+const NO_COURSE = { blocked: () => false, away: () => Infinity, ramps: [], buoys: [], moorings: [], say() {}, update() {}, dispose() {} };
 export function createJetskis({ scene, layout, player, avatar, bus, interact, ocean, landAt = () => false, layer = null, bumps = null, stream = null, free = () => true, waterY = WATER_Y, spots = null, course: withCourse = true }) {
   const group = new THREE.Group();
   group.name = "jetskis";
@@ -292,7 +294,8 @@ export function createJetskis({ scene, layout, player, avatar, bus, interact, oc
   player.hooks.ride = update;
 
   // the wake, the spray, the engine, and the ones left alone
-  let wakeT = 0, humT = 0;
+  let wakeT = 0, humT = 0, turn = 0, owed = 0;
+  const far = () => !ride && course.away(pos) > SKI.away && skis.every((k) => (pos.x - k.h.x) ** 2 + (pos.y - k.h.y) ** 2 + (pos.z - k.h.z) ** 2 > SKI.away * SKI.away);
   return {
     // (a match's own rules, Send Royale: royale/rides.js) each one's state by its spot (hullAt), the one you ride (rideIndex), off it
     hullAt: (i) => skis[i]?.h ?? null,
@@ -301,6 +304,8 @@ export function createJetskis({ scene, layout, player, avatar, bus, interact, oc
     update(dt, t, reduced) {
       // (also when another hook took you this frame and the ride's own never ran: a warp to the snow puts skis on first)
       if (ride && pos.distanceToSquared(set) > 9) lostRide();
+      if ((turn = (turn + 1) % SKI.turns) && far()) return void (owed += dt);
+      (dt = Math.min(1, dt + owed)), (owed = 0);
       for (const k of skis) {
         const h = k.h;
         if (k !== ride) {
@@ -325,7 +330,7 @@ export function createJetskis({ scene, layout, player, avatar, bus, interact, oc
         if (k.fire > 0.005 || k.lit) (burn(k.root, k.fire < 0.02 ? 0 : k.fire, t, reduced), (k.lit = k.fire >= 0.02));
       }
       const r = ride?.h;
-      course.update(dt, t, r ? { h: r, events } : null, reduced);
+      course.update(Math.min(dt, 0.05), t, r ? { h: r, events } : null, reduced);
       if (!r) return;
       const { u } = speeds(r);
       // under power: the wake behind, and the rooster tail of spray off the jet at speed

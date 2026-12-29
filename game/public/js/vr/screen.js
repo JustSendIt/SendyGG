@@ -9,6 +9,7 @@ import { createKeys, stillTyping } from "./keys.js";
 import { createPainter, fresh, paint, sum } from "./paint.js";
 import { CARD, LOW, NOT_HERE, PINNED, SIGNS, STAYS, VEILS, any, bare } from "./pieces.js";
 import { PRESSABLE, createPointer } from "./pointer.js";
+import { SEE } from "./see.js";
 import { createStand } from "./stand.js";
 
 const R = 2.3, NEAR = 0.3, DOWN = 0.1; // m to the sheet, how much nearer it stands with a menu up, and how much under your eyes
@@ -290,6 +291,7 @@ export function createScreen({ feel = () => {}, begins = () => {} } = {}) {
       // while that's there joins it)
       if (spot.due(dt, head) || (whole ? menu && !was && spot.turned(head) > 0.5 : !bits.ahead)) place(head);
       const over = wrist && arm(wrist, off.tip, head);
+      SEE.map = whole || holo.open || Boolean(over && glance);
       holo.update(dt, { head, wrist: over, side, hide: whole, ms, shown: bits.shows });
       if (!whole) bits.update(dt, now, { head, main, side, stand, wrist: over, glance, lid: holo.lid(LID), ms: ms * 0.6 });
       const faces = whole ? [face] : [holo.face, bits.face], how = { menu: whole, slow: slow && !whole, dt, feel };

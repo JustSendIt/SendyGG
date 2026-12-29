@@ -82,6 +82,17 @@ test("interact: on a ride E is its way off, what's here from it is the second sl
   assert.equal(I.triggerAlt(), false);
 });
 
+test("interact: what stands far away isn't even asked whether it has something for you", () => {
+  const I = createInteract({ emit() {} }), asked = { near: 0, far: 0, moving: 0 };
+  I.add({ id: "near", at: { x: 1, y: 0, z: 0 }, radius: 3, enabled: () => (asked.near++, false) });
+  I.add({ id: "far", at: { x: 90, y: 0, z: 0 }, radius: 3, enabled: () => (asked.far++, true) });
+  // (where it is is only worth asking once it has something: a car you may not have)
+  I.add({ id: "moving", at: () => assert.fail("asked where it is"), radius: 3, enabled: () => (asked.moving++, false) });
+  assert.equal(I.update({ x: 0, y: 0, z: 0 }, 0), null);
+  assert.deepEqual(asked, { near: 1, far: 0, moving: 1 });
+  assert.equal(I.update({ x: 88, y: 0, z: 0 }, Math.PI / 2).id, "far", "and once you're there, it is");
+});
+
 test("interact: rides mark their way off, lifts take bikes from the ride", () => {
   for (const f of ["bike/index.js", "moto/index.js", "atv/index.js", "sled/index.js", "jetski.js"]) assert.match(read(f), /verb: on \? "Step off" : "Ride",\s*leave: on,/, `${f}: its Step off isn't marked leave`);
   assert.match(read("ski/index.js"), /id: `ski:lift:\$\{L\.id\}`[^\n]*fromRide:/, "a lift's loading spot isn't offered from a ride");

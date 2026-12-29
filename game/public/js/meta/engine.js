@@ -36,6 +36,7 @@ import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { CRISP, sharpFor } from "../engine/crisp.js";
 import { keepShaders } from "../engine/keepshaders.js";
 import { dotOf, leanOf, listen } from "../engine/lean.js";
+import { byShader } from "../engine/order.js";
 import { patienceOf } from "../engine/patient.js";
 import { building } from "../engine/breath.js";
 import { offer } from "../vr/boot.js";
@@ -92,6 +93,7 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
   host.append(canvas);
   const renderer = keepShaders(keepPixels(new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", stencil: false })));
   listen(renderer.getContext());
+  renderer.setOpaqueSort(byShader);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap; // soft-filtered in r186 (PCFSoftShadowMap is gone)

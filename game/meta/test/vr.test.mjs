@@ -1077,7 +1077,7 @@ test("vr: how a visit went is told in a few short notes, and never who", () => {
     R.surface("", "Adreno 740", { framebufferWidth: 3360, framebufferHeight: 1760 });
     R.at("surface"), R.at("surface");
     const E = { tier: 2, renderer: { info: { render: { calls: 350, triangles: 6e6 } } } };
-    for (let i = 0; i < 1200; i++) (t += 14), R.frame(0.014, false), R.cost(i % 2 ? 30 : 32, E, { sharp: 0.8999, less: 3, hz: 72, gpu: 11.6, away: 6, late: i % 4 === 0, behind: 0.254 });
+    for (let i = 0; i < 1200; i++) (t += 14), R.frame(0.014, false), R.cost(i % 2 ? 30 : 32, E, { sharp: 0.8999, less: 3, hz: 72, gpu: 11.6, away: 6, late: i % 4 === 0, behind: 0.254, plays: 9.4, paints: 18.7 });
     for (let i = 0; i < 12; i++) R.step(1 - i / 100, i % 6, 19.44, 9.4);
     for (let i = 0; i < 72; i++) R.frame(1 / 72, true);
     for (let i = 0; i < 9; i++) R.oops("dark", new Error("nothing drawn"));
@@ -1093,6 +1093,7 @@ test("vr: how a visit went is told in a few short notes, and never who", () => {
   // what a slow one waited for, how it was drawn step by step, and how an almost empty room went
   const last = sent.at(-1), line = vrLine(last);
   assert.deepEqual([last.away, last.inTime, last.behind, last.roomFps, last.trail.split(" > ").length], [6, 75, 25, 72, 9]);
+  assert.match(line, /each: 31 ms of the page's own \(the game 9, drawing it 19\), 12 ms of the chip's, 350 draws/);
   assert.match(line, /72 a second asked\), 75 % in time, 6 ms between two, the chip still at the last in 25 %; steps: 97\/3 19\.4 9 > .* > 89\/5 19\.4 9; the waiting room's longest 14 ms, 72 a second/);
   assert.ok(JSON.stringify(last).length < 2000), assert.doesNotMatch(vrLine({ ...last, trail: "100/1 19.4 9; [2026] forged" }), /forged|steps/);
   assert.match(vrLine({ ...last, way: "both" }), /; both eyes at once; steps: /), assert.match(vrLine({ ...last, way: "lost" }), /; one eye after the other: the page went away with it on; /), assert.doesNotMatch(vrLine({ ...last, way: "constructor" }), /eye|function/);

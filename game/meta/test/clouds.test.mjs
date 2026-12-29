@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { apexOf, bounceSpeed, cloudsOf, domeAt } from "../../public/js/meta/cloudsky.js";
+import { apexOf, bounceSpeed, cloudsOf, domeAt, puffsOf } from "../../public/js/meta/cloudsky.js";
 import { createColliders } from "../../public/js/meta/collide.js";
 import { createPlayer, TUNE } from "../../public/js/meta/player.js";
 import { createWorld } from "../world.mjs";
@@ -93,6 +93,19 @@ test("clouds: three layers under the edge of space, out of the moon, apart withi
       }
   }
   assert.ok(over > 0, "clouds do drift over the pads (and part there)");
+});
+
+test("clouds: a cloud that's nowhere near a pad is drawn the same without asking for each of its puffs", () => {
+  const C = cloudsOf(DOC);
+  let free = 0, near = 0;
+  for (let h = 0; h < 48; h++) {
+    for (const c of C.place(T0 / 1000 + h * 1800)) {
+      const puffs = c.puffs ??= puffsOf(c), out = Math.max(...puffs.map((p) => Math.hypot(p.x, p.z)));
+      if (!C.padFree(c.x, c.z, out)) near++;
+      else if (++free) for (const p of puffs) assert.equal(C.padClear(c.x + p.x, c.z + p.z), 1);
+    }
+  }
+  assert.ok(free > 100 && near > 5, `${free} free, ${near} near a pad`);
 });
 
 test("bounce: higher after a longer fall, higher with jump held or a pound, never under the floor or over the cap", () => {

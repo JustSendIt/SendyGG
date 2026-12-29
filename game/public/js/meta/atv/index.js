@@ -30,6 +30,7 @@ import { BUMP } from "../bump.js";
 import { mountWrap, unmountWrap } from "../wrap.js";
 import { WATER_Y } from "../waves.js";
 import { hash01 } from "../layout.js";
+import { createParked } from "../parked.js";
 import { clamp } from "../../helpers.js";
 
 export { ATV_SEAT, atvModel };
@@ -370,6 +371,7 @@ export function createAtvs({ meta, hud = null, M, R, groundAt, ui = null, stopSk
   }
   player.hooks.atv = update;
 
+  const lot = createParked(); // (those nobody's on)
   let humT = 0;
   return {
     // (a match's own rules, Send Royale: royale/rides.js) each one's state by its spot (hullAt), the one you ride (rideIndex), off it
@@ -379,7 +381,9 @@ export function createAtvs({ meta, hud = null, M, R, groundAt, ui = null, stopSk
     park: Q,
     update(dt, t, reduced) {
       if (ride && pos.distanceToSquared(set) > 9) lostRide();
+      lot.next();
       for (const k of atvs) {
+        if (k !== ride && !k.own && lot.rests(k)) continue;
         const h = k.h;
         if (k.own) {
           dress();
@@ -410,6 +414,7 @@ export function createAtvs({ meta, hud = null, M, R, groundAt, ui = null, stopSk
         const want = k === ride && k.boost ? 1 : 0;
         k.fire += (want - k.fire) * Math.min(1, dt * (want ? 12 : 6));
         if (k.fire > 0.005 || k.lit) (burn(k.root, k.fire < 0.02 ? 0 : k.fire, t, reduced), (k.lit = k.fire >= 0.02));
+        lot.seen(k, k !== ride && !k.alone && !k.lit && k.fire < 0.005 && !h.sus && !h.susV);
       }
       const r = ride?.h;
       if (!r) return;

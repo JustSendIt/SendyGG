@@ -25,6 +25,7 @@ export const SEE = {
   // where, rad clockwise from ahead (null: all round); out: off the safe ground; cold: slowed; hit: your shot struck
   // somebody (2: their head)
   rim: { hurt: 0, from: null, out: false, cold: false, hit: 0 },
+  map: false, // the page's map can be seen (your wrist's, the hologram's: screen.js); while it can't it's drawn once a second
   words: null, // a key as it's written ("E", "Space") → your controllers' own button for it now, or null (vr/words.js)
   engine: null, // the engine that drew last (meta/engine.js); .film: its light is the cinematic one (engine/cinema.js)
   world: null, // the world on this page (meta/world.js): { api, cam, player, controls, avatar }

@@ -22,6 +22,7 @@ import { holdLine } from "../edge.js";
 import { BUMP } from "../bump.js";
 import { hash01, rng } from "../layout.js";
 import { WATER_Y } from "../waves.js";
+import { createParked } from "../parked.js";
 import { clamp } from "../../helpers.js";
 
 export { SLED_SEAT, sledModel };
@@ -229,6 +230,7 @@ export function createSleds({ meta, M, R, groundAt, powderAt = () => 0, rockAt =
   }
   player.hooks.sled = update;
 
+  const lot = createParked(); // (those nobody's on)
   let humT = 0;
   return {
     // (a match's own rules, Send Royale: royale/rides.js) each one's state by its spot (hullAt), the one you ride (rideIndex), off it
@@ -238,7 +240,9 @@ export function createSleds({ meta, M, R, groundAt, powderAt = () => 0, rockAt =
     update(dt, t, reduced) {
       reducedNow = reduced;
       if (ride && pos.distanceToSquared(set) > 9) lostRide(); // (moved while another hook had you)
+      lot.next();
       for (const k of sleds) {
+        if (k !== ride && lot.rests(k)) continue;
         const h = k.h;
         if (k !== ride) {
           // parked (or left where you stepped off): on the snow; knocked (or let go of moving), it slides on till it stops,
@@ -264,6 +268,7 @@ export function createSleds({ meta, M, R, groundAt, powderAt = () => 0, rockAt =
         const want = k === ride && k.boost ? 1 : 0;
         k.fire += (want - k.fire) * Math.min(1, dt * (want ? 12 : 6));
         if (k.fire > 0.005 || k.lit) (burn(k.root, k.fire < 0.02 ? 0 : k.fire, t, reduced), (k.lit = k.fire >= 0.02));
+        lot.seen(k, k !== ride && !k.alone && !k.lit && k.fire < 0.005);
       }
       const r = ride?.h;
       if (!r) return;

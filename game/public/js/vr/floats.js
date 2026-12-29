@@ -13,6 +13,8 @@ const SIZE = 0.6, NEARBY = 0.42; // (your view here is far wider than a screen's
 const NEAR = 1.2, FAR = 60; // m: nearer or further than that, it's drawn that far off, just as big
 const FLY = 1.5; // s a word that floats up is there (.fun-float)
 const TOLD = 5; // s a prompt for what you're on ("Step off your ride") is there: then you know
+/** Whether the page shows it. */
+const shows = (el) => el.isConnected && !el.hidden && el.style.visibility !== "hidden" && el.style.opacity !== "0";
 /** What of it stands on the spot: its own corner, its middle, or else the middle of its foot. */
 const CORNER = ".gf-tag, .sky-cue", MIDDLE = ".cit-way, .sp-shot, .meta-prompt, .fun-float";
 
@@ -70,14 +72,15 @@ export function createFloats({ rename = () => {} } = {}) {
       const cam = SEE.cam, now = performance.now();
       turn++;
       if (cam) {
-        if (now - looked > 100) (looked = now), (list = document.querySelectorAll(LIST));
+        // (all of them ten times a second: a world has a few hundred, and most are out of sight)
+        if (now - looked > 100) (looked = now), (list = [...document.querySelectorAll(LIST)].filter(shows));
         cam.getWorldPosition(O);
         const unit = (2 * Math.tan((cam.fov * Math.PI) / 360)) / innerHeight; // (m to a pixel, 1 m off)
         SEE.px = unit * SIZE;
         let n = 0, drawn = 0;
         for (const el of list) {
           if (n >= MOST) break;
-          if (!el.isConnected || el.hidden || el.style.visibility === "hidden" || el.style.opacity === "0") continue;
+          if (!shows(el)) continue;
           const to = typeof el._at === "function" ? el._at() : el._at;
           if (!to) continue;
           n++;

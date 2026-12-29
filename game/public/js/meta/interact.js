@@ -27,8 +27,11 @@ export function createInteract(bus) {
       let best = null, bs = Infinity, off = null, os = Infinity, from = null, fs = Infinity;
       const fx = Math.sin(yaw), fz = Math.cos(yaw);
       for (const it of list) {
+        // (most stand still, far away: that's seen before asking whether they have something for you now)
+        const here = typeof it.at === "function" ? null : it.at;
+        if (here && (Math.abs(here.x - pos.x) > it.radius || Math.abs(here.z - pos.z) > it.radius)) continue;
         if (it.enabled && !it.enabled()) continue;
-        const at = typeof it.at === "function" ? it.at() : it.at;
+        const at = here ?? it.at();
         const dx = at.x - pos.x, dz = at.z - pos.z, dy = (at.y ?? pos.y) - pos.y;
         const d = Math.hypot(dx, dz);
         if (d > it.radius || Math.abs(dy) > 3) continue;

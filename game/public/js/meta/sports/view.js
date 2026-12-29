@@ -14,7 +14,7 @@ import * as THREE from "three";
 import { createAthletes } from "../athlete/draw.js";
 import { createMotion, stepMotion } from "../athlete/motion.js";
 import { KITS, kitOf } from "./kits.js";
-import { RADIUS, ballMesh, rollBall } from "./balls.js";
+import { RADIUS, ballMesh, createGlide, rollBall } from "./balls.js";
 import { colorsOf } from "../sendlings/dress.js";
 import { neon, toy, PAL } from "../mats.js";
 import { fieldOf, fieldToWorld } from "./stadiums.js";
@@ -36,6 +36,8 @@ const NUMBERS = { football: [12, 88, 21, 80, 11, 85, 52, 66, 74, 71, 76], soccer
 /** Sports whose players bunch up round the ball: an NPC's name would only be over somebody else's head. */
 const CROWDED = new Set(["hoops", "hockey", "football", "volley", "slugger"]);
 const KEEPER_NO = { soccer: 1, hockey: 30 };
+const CUT = 110, SET = 30; // m/s: nothing is served, shot or hit that fast (the hardest serve goes about 60); and as play stops, the ball is set down for what comes next
+const STOPS = new Set(["dead", "kick", "serve", "inbound", "pre"]);
 
 /** The aim line's strip: 3 cm wide, 1 m long down its +z (scaled to the lane's length), flat on the lane. */
 const aimGeo = () => new THREE.PlaneGeometry(0.03, 1).rotateX(-Math.PI / 2);
@@ -295,14 +297,16 @@ export function createSportsView(meta) {
       D.rings.count = rings;
       D.rings.instanceMatrix.needsUpdate = true;
       // the ball (and its shadow on the ground under it)
-      let bx = a.b[0] + (b.b[0] - a.b[0]) * k, bz = a.b[2] + (b.b[2] - a.b[2]) * k;
-      let by = a.b[1] + (b.b[1] - a.b[1]) * k;
+      // (faster than any ball goes, it has been put somewhere: for a serve, a face-off, a kick. It's there, not a streak across the field)
+      const cut = Math.hypot(b.b[0] - a.b[0], b.b[2] - a.b[2]) * hz > (a.ph !== b.ph && STOPS.has(b.ph) ? SET : CUT), kb = cut ? 1 : k;
+      let bx = a.b[0] + (b.b[0] - a.b[0]) * kb, bz = a.b[2] + (b.b[2] - a.b[2]) * kb;
+      let by = a.b[1] + (b.b[1] - a.b[1]) * kb, way = -1; // (way: who says where it is, for createGlide)
       // a dribble: the bounce drawn from the server's phase (hand to floor, smooth between snapshots, the same for all)
       if (D.sport === "hoops" && b.o >= 0 && a.o === b.o && a.dp != null && b.dp != null) {
         const o = b.o * 5;
         const w = winds.get(b.o), floor = Math.max(0, a.a[o + 4] + (b.a[o + 4] - a.a[o + 4]) * k);
         // (wound up for a shot it's in both hands, rising over the head; else it's bouncing)
-        by = floor + (w ? 1.15 + 0.5 * w : 0.12 + 0.85 * Math.abs(Math.sin(a.dp + (b.dp - a.dp) * k)));
+        (by = floor + (w ? 1.15 + 0.5 * w : 0.12 + 0.85 * Math.abs(Math.sin(a.dp + (b.dp - a.dp) * k)))), (way = (w ? 200 : 100) + b.o);
       }
       // (played by hand, in VR: where your own hand has it, or sent it, till the server's picture has that too)
       const hand = D.mine && !D.replay ? D.mine(fr, dt, [bx, by, bz]) : null;
@@ -315,8 +319,11 @@ export function createSportsView(meta) {
       // (in somebody's hands: where the hands are)
       const carried = hand ? null : carrier(D, b, winds, overhead, inHands);
       if (carried) D.ballMesh.position.copy(carried);
+      (D.glide ??= createGlide())(D.ballMesh.position, hand ? -2 : carried ? 300 + D.by : way, dt);
       const now3 = D.ballMesh.position, dtb = Math.max(dt, 1e-3);
-      (D.bv ??= new THREE.Vector3()).lerp(P.copy(now3).sub(D.last3 ?? now3).divideScalar(dtb), 1 - Math.exp(-dt * 22));
+      P.copy(now3).sub(D.last3 ?? now3).divideScalar(dtb);
+      if (P.lengthSq() > CUT * CUT) P.set(0, 0, 0); // (put there, not flown)
+      (D.bv ??= new THREE.Vector3()).lerp(P, 1 - Math.exp(-dt * 22));
       (D.last3 ??= new THREE.Vector3()).copy(now3);
       D.ballSpeed = Math.max(D.bv.length(), (D.ballSpeed ?? 0) * Math.exp(-dt * 2));
       if (carried) D.ballMesh.quaternion.slerp(Q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, D.motion[b.o]?.t ?? 0), 0.1);
@@ -324,7 +331,7 @@ export function createSportsView(meta) {
       else if (D.sport === "bowling") D.ballMesh.rotation.set(D.ballMesh.rotation.x + dt * Math.hypot(b.b[0] - a.b[0], b.b[2] - a.b[2]) * hz / BALL.bowling[0] * (b.ph === "roll" ? 1 : 0), wb.ry ?? 0, 0, "YXZ");
       else rollBall(D.ballMesh, D.bv, BALL[D.sport][0], dt, now3.y - base < BALL[D.sport][0] * 2.2);
       const floor = D.sport === "putt" ? greenAt(bx, bz) + 0.06 : D.sport === "bowling" ? base + 0.006 : 0.06, R = BALL[D.sport][0];
-      D.ballShadow.position.set(wb.x, floor, wb.z);
+      D.ballShadow.position.set(now3.x, floor, now3.z);
       D.ballShadow.scale.setScalar(Math.max(R, 0.05) * (1.3 + Math.max(0, by) * 0.12));
       D.ballShadow.visible = D.ballMesh.visible = !(D.sport === "putt" && b.balls);
       if (D.marks) D.marks.update(SEE.eyes && SEE.cam ? SEE.cam : camera, t, D.me >= 0 && D.me < n && !SEE.eyes ? D.feet ?? null : null, D.tap?.i === D.me ? tapK : 0, D.ballAt.copy(D.ballMesh.position), floor, D.mate >= 0 && D.mate < n && D.mate !== D.me ? D.mateFeet ?? null : null, Boolean(b.pf), meta.full && behind(D, camera));
@@ -356,6 +363,7 @@ export function createSportsView(meta) {
     const i = overhead >= 0 && s.rs?.[1] ? overhead : inHands >= 0 ? inHands : D.sport === "hoops" && s.o >= 0 && winds.get(s.o) ? s.o : D.sport === "soccer" && s.o >= 0 && D.info.roster[s.o]?.gk ? s.o : D.sport === "football" && s.held >= 0 ? s.held : -1;
     const M = D.motion[i];
     if (i < 0 || !M?.live) return null;
+    D.by = i;
     const [p, q] = [M.mitt[0].pos, M.mitt[1].pos];
     // (tucked under one arm on the run: football's; else between both hands)
     if (D.sport === "football" && M.hand[0].w < 0.4) return CARRY.copy(q).add(P.set(0, 0.05, 0));

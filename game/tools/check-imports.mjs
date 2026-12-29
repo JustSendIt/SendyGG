@@ -1,8 +1,9 @@
 // Every import on every page resolves: each page's own scripts (every .html under game/public) and every module under
 // game/public (js, realm, dev) name files that exist and exports those files have, so a renamed or removed export can't
 // break a page in a way only a browser would notice. And a module that calls one of the shared helpers (the exports of
-// helpers.js, game/play/idoffice.js, screens/kit.js, engine/ui-game.js, ui.js and sendrh/rh.js: clamp, short, live,
+// helpers.js, onpage.js, game/play/idoffice.js, screens/kit.js, engine/ui-game.js, ui.js and sendrh/rh.js: clamp, short, live,
 // refuse, verb, h, …) imports it or has a binding of that name in scope where it calls it
+// (the same for what the whole page shares: SEE.…, VIEW.…: STATES)
 // (S21 of the 78d93b3 audit: the Fitting Room called short() without importing it, a ReferenceError only a click would
 // show; #32 of the f4d8199 check: only idoffice.js was covered, and any same-named binding anywhere in a file counted).
 //   node game/tools/check-imports.mjs [--public <dir>] [--pages: name the pages it reads]   exits 1 and lists what
@@ -169,17 +170,20 @@ function scopes(code) {
       const close = matchClose(code, open);
       for (const x of ids(code.slice(open + 1, close))) binds.push([x, blockAt(m.index)]);
     } else binds.push([m[1], blockAt(m.index)]);
-    // a list: const a = 1, b = 2
-    const stmtEnd = code.indexOf(";", m.index);
-    const stmt = code.slice(m.index, stmtEnd < 0 ? code.length : stmtEnd);
+    // a list: const a = 1, b = 2 (as far as its own ;, not one in the body of a function in it)
     let d = 0;
-    for (let k = 0; k < stmt.length; k++) {
-      const c = stmt[k];
+    for (let k = m.index; k < code.length && d >= 0; k++) {
+      const c = code[k];
       if ("([{".includes(c)) d++;
       else if (")]}".includes(c)) d--;
+      else if (c === ";" && d === 0) break;
       else if (c === "," && d === 0) {
-        const n2 = /^\s*([A-Za-z_$][\w$]*)\s*=/.exec(stmt.slice(k + 1));
-        if (n2) binds.push([n2[1], blockAt(m.index)]);
+        const n2 = /^\s*(?:([A-Za-z_$][\w$]*)\s*=|[{[])/.exec(code.slice(k + 1, k + 200));
+        if (n2?.[1]) binds.push([n2[1], blockAt(m.index)]);
+        else if (n2) {
+          const open = k + n2[0].length; // ({ a, b } = …)
+          for (const x of ids(code.slice(open + 1, matchClose(code, open)))) binds.push([x, blockAt(m.index)]);
+        }
       }
     }
   }
@@ -307,7 +311,9 @@ for (const p of pages) {
   }
 }
 // the shared helpers, called but neither imported nor bound in scope (#32): a scope-aware look at each call
-const HELPER_FILES = ["helpers.js", "game/play/idoffice.js", "screens/kit.js", "engine/ui-game.js", "ui.js", "sendrh/rh.js"].map((f) => path.join(ROOT, f)).filter((f) => fs.existsSync(f));
+const HELPER_FILES = ["helpers.js", "onpage.js", "game/play/idoffice.js", "screens/kit.js", "engine/ui-game.js", "ui.js", "sendrh/rh.js"].map((f) => path.join(ROOT, f)).filter((f) => fs.existsSync(f));
+/** What the page's modules share, read and written as NAME.something: [the name, whose it is]. */
+const STATES = [["SEE", "vr/see.js"], ["VIEW", "meta/view.js"]].map(([n, f]) => [n, path.join(ROOT, f)]).filter(([, f]) => fs.existsSync(f));
 const helperFrom = new Map(); // name -> the helper module that exports it (the first)
 for (const hf of HELPER_FILES) for (const n of exportsOf(hf) ?? []) if (n !== "default" && /^[a-z_$]/.test(n) && !helperFrom.has(n)) helperFrom.set(n, hf);
 for (const f of files) {
@@ -324,6 +330,11 @@ for (const f of files) {
       bad.push(`${path.relative(PUBLIC, f)}: calls ${n}() without importing it (from ${path.relative(PUBLIC, hf)})`);
       break;
     }
+  }
+  for (const [n, from] of STATES) {
+    if (f === from || imported.has(n)) continue;
+    const at = [...code.matchAll(new RegExp(`(^|[^\\w$.])${n}\\s*\\??\\.`, "g"))].map((m) => m.index + m[1].length).find((k) => !sc.bound(n, k));
+    if (at !== undefined) bad.push(`${path.relative(PUBLIC, f)}: uses ${n} without importing it (from ${path.relative(PUBLIC, from)})`);
   }
 }
 

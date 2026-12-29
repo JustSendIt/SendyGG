@@ -1067,7 +1067,9 @@ const say = (tag, text, small = "") => {
   tag.b.textContent = text;
   tag.small.textContent = small;
   tag.small.hidden = !small;
-  tag.w = tag.t.querySelector(".gf-tag-in").offsetWidth;
+  // (how wide it is only changes with how much it says: asked at every new number, a ball in the air costs a page layout a picture)
+  const long = `${text.length} ${small}`;
+  if (tag.long !== long) (tag.long = long), (tag.w = tag.t.querySelector(".gf-tag-in").offsetWidth);
 };
 const metres = (d) => (d < 30 ? `${d.toFixed(1)} m` : `${Math.round(d)} m`);
 function frameTags(aimAt, now) {

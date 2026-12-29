@@ -260,7 +260,8 @@ export function createClouds({ meta, sky, dn }) {
   };
 
   // --- the puffs ------------------------------------------------------------------------------------------------------
-  const clouds = C.list.map((c, i) => ({ c, i, puffs: puffsOf(c), sq: { on: false, x: 0, z: 0, amp: 0, t0: 0 }, through: false }));
+  const clouds = C.list.map((c, i) => ({ c, i, puffs: puffsOf(c), out: 0, sq: { on: false, x: 0, z: 0, amp: 0, t0: 0 }, through: false }));
+  for (const k of clouds) k.out = k.puffs.reduce((m, p) => Math.max(m, Math.hypot(p.x, p.z)), 0); // (m from its middle to its outermost puff's)
   const total = clouds.reduce((n, k) => n + k.puffs.length, 0);
   const cap = total + MIST;
   const buf = new Float32Array(cap * F);
@@ -426,7 +427,7 @@ export function createClouds({ meta, sky, dn }) {
         if (age > 2.4) sq.on = false;
         else sqA = sq.amp * Math.exp(-age * 3.2) * Math.cos(age * 12.5);
       }
-      const sqR = Math.max(c.rx, c.rz) * 0.55;
+      const sqR = Math.max(c.rx, c.rz) * 0.55, free = sqA === 0 && C.padFree(c.x, c.z, k.out);
       // far clouds are small on screen: their smaller puffs go first (the rest a little bigger)
       const lod = dc > 650 ? 0.55 : dc > 380 ? 0.78 : 1, keepHere = keepRank * lod, growHere = grow * (lod < 1 ? 1.08 : 1);
       for (let i = 0; i < k.puffs.length; i++) {
@@ -446,7 +447,7 @@ export function createClouds({ meta, sky, dn }) {
         if (depth < -r * 1.4) continue;
         const dist = Math.sqrt(ddx * ddx + ddy * ddy + ddz * ddz);
         // near the camera a puff thins away (inside a cloud you see out of it); far ones go with the fog
-        let a = c.k * C.padClear(x, z) * smooth(r * 0.55, r * 1.7, dist);
+        let a = c.k * (free ? 1 : C.padClear(x, z)) * smooth(r * 0.55, r * 1.7, dist);
         if (a < 0.01) continue;
         a *= keep(x, y, z, r, cx, cy, cz);
         if (a < 0.01) continue;

@@ -390,8 +390,14 @@ export function createRooms({ root, colliders, interact, player, open, fits = {}
     const pp = player.pos, vk = Math.max(0.75, VIEW.k), near = NEAR * vk, far = FAR * vk;
     if (!(t < calmAt)) (calmAt = t + 2), (slow = calm() ? 0.2 : 1); // (reduced motion, looked at every 2 s)
     let built = 0;
+    // (only those with something to do: you're near, it's up, its doors are still sliding shut, or it was round you)
+    const ds = [];
+    for (const r of list) {
+      const d = Math.hypot(r.doorAt.x - pp.x, r.doorAt.z - pp.z);
+      if (r.room || d < near || Math.abs(r.k) > 1e-3 || r.pl.inRoom) ds.push([r, d]);
+    }
     // nearest first: what you're walking into is built before what you're walking past (which gives up its room)
-    const ds = list.map((r) => [r, Math.hypot(r.doorAt.x - pp.x, r.doorAt.z - pp.z)]).sort((a, b) => a[1] - b[1]);
+    ds.sort((a, b) => a[1] - b[1]);
     for (const [r, d] of ds) {
       if (r.room && d > far) drop(r);
       else if (!r.room && d < near && built < 1) {

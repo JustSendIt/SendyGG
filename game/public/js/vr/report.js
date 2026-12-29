@@ -20,12 +20,12 @@ export function chipOf(gl) {
 export function createReport({ send = post, now = () => performance.now() } = {}) {
   const t0 = now(), at = {}, bad = new Map();
   let frames = 0, sum = 0, worst = 0, room = 0, rooms = 0, roomSum = 0, chip = "", size = "", state = "", over = false, sent = 0, came = 0, drew = 0, slept = 0;
-  const cost = { n: 0, work: 0, draws: 0, tris: 0, less: 0, tier: 0, sharp: 0, hz: 0, gpu: 0, away: 0, inTime: 0, behind: 0, way: "" }, trail = [];
+  const cost = { n: 0, work: 0, plays: 0, paints: 0, draws: 0, tris: 0, less: 0, tier: 0, sharp: 0, hz: 0, gpu: 0, away: 0, inTime: 0, behind: 0, way: "" }, trail = [];
   const say = (part) => {
     if (sent >= 6) return;
     sent++;
     const each = (v) => (cost.n ? Math.round(v / cost.n) : 0);
-    send({ part, page: globalThis.location?.pathname.split("/")[1] || "home", device: device(), chip, size, state, at, s: Math.round((now() - t0) / 1000), slept, frames, fps: sum ? Math.round(frames / sum) : 0, worst: Math.round(worst * 1000), room: Math.round(room * 1000), came, drew, work: each(cost.work), draws: each(cost.draws), tris: each(cost.tris / 1000), less: cost.less, tier: cost.tier, sharp: Math.round(cost.sharp * 100), hz: Math.round(cost.hz), gpu: Math.round(cost.gpu), away: each(cost.away), inTime: each(100 * cost.inTime), behind: Math.round(100 * cost.behind), way: cost.way, roomFps: roomSum ? Math.round(rooms / roomSum) : 0, trail: trail.join(" > "), bad: [...bad].slice(0, 6).map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)) });
+    send({ part, page: globalThis.location?.pathname.split("/")[1] || "home", device: device(), chip, size, state, at, s: Math.round((now() - t0) / 1000), slept, frames, fps: sum ? Math.round(frames / sum) : 0, worst: Math.round(worst * 1000), room: Math.round(room * 1000), came, drew, work: each(cost.work), plays: each(cost.plays), paints: each(cost.paints), draws: each(cost.draws), tris: each(cost.tris / 1000), less: cost.less, tier: cost.tier, sharp: Math.round(cost.sharp * 100), hz: Math.round(cost.hz), gpu: Math.round(cost.gpu), away: each(cost.away), inTime: each(100 * cost.inTime), behind: Math.round(100 * cost.behind), way: cost.way, roomFps: roomSum ? Math.round(rooms / roomSum) : 0, trail: trail.join(" > "), bad: [...bad].slice(0, 6).map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)) });
   };
   let soon = 0;
   return {
@@ -67,11 +67,12 @@ export function createReport({ send = post, now = () => performance.now() } = {}
      * it is, what's left out of it and how many the headset shows a second (govern.js). And which of them it was that a slow
      * visit waited for: away: ms from the end of the last picture's work to the start of this one's (the browser's, or idle),
      * late: it came later than the headset wanted it, behind: the share of them the chip still had in hand then (clock.js).
-     * way: whether both eyes are drawn in one send, or why not (draw.js).
+     * way: whether both eyes are drawn in one send, or why not (draw.js). plays, paints: ms of the page's own work that were
+     * the game's frame, and drawing it (what's left is VR's: your hands, the page before you).
      */
-    cost(ms, E, { sharp = 0, less = 0, hz = 0, gpu = 0, away = 0, late = false, behind = 0, way = "" } = {}) {
+    cost(ms, E, { sharp = 0, less = 0, hz = 0, gpu = 0, away = 0, late = false, behind = 0, way = "", plays = 0, paints = 0 } = {}) {
       const { calls, triangles } = E.renderer.info.render;
-      cost.n++, (cost.work += ms), (cost.draws += calls), (cost.tris += triangles), Object.assign(cost, { sharp, less, hz, gpu, behind, way, tier: E.tier ?? 0 });
+      cost.n++, (cost.work += ms), (cost.plays += plays), (cost.paints += paints), (cost.draws += calls), (cost.tris += triangles), Object.assign(cost, { sharp, less, hz, gpu, behind, way, tier: E.tier ?? 0 });
       if (away < 1000) cost.away += away;
       if (!late) cost.inTime++;
     },

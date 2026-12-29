@@ -8,7 +8,7 @@ import { brimGeometry, cageGeometry, gearGeometry, limbGeometry, shoeGeometry, s
 import { separate } from "../../public/js/meta/sports/core.js";
 import { createGoal, netCloth, stepCloth } from "../../public/js/meta/sports/goalnet.js";
 import { gapsOf } from "../../public/js/meta/sports/gatehouse.js";
-import { RADIUS, rollBall, soccerFaces } from "../../public/js/meta/sports/balls.js";
+import { RADIUS, createGlide, rollBall, soccerFaces } from "../../public/js/meta/sports/balls.js";
 
 const SPORTS = ["soccer", "hockey", "hoops", "tennis", "volley", "slugger", "football", "bowling", "putt"];
 const still = (o = {}) => ({ x: 0, y: 0, z: 0, ry: 0, air: 0, sport: "soccer", anim: 0, act: 0, pre: null, wind: 0, power: 0.6, ball: null, bv: null, own: false, over: false, held: false, guard: false, gear: null, gk: false, joy: false, dive: 0, plate: 0, crouch: false, ...o });
@@ -130,4 +130,29 @@ test("every gap in the stands gets its gate, once, and only a gap a gate fits", 
   const got = gapsOf(R);
   assert.deepEqual(got.map((g) => [g.from, g.to]), [[10, 12], [38, 42]]);
   for (const g of got) assert.ok(g.w > 1.5 && g.w <= 14);
+});
+
+test("a ball goes from the field to somebody's hands and back without a leap, and a restart is simply there", () => {
+  const dt = 1 / 72, at = new THREE.Vector3(), glide = createGlide(), path = [];
+  // 9 m/s along the ground, then in hands 0.9 m off to the side and up, then thrown on from there
+  const go = (n, way, f) => { for (let i = 0; i < n; i++) path.push(glide(f(i * dt), way, dt).clone()); };
+  go(30, -1, (t) => at.set(9 * t, 0.1, 0)), go(40, 304, () => at.set(3.9, 0.85, 0.6)), go(30, -1, (t) => at.set(4.4 + 12 * t, 1.5, 0.6));
+  const steps = path.slice(1).map((p, i) => p.distanceTo(path[i]));
+  assert.ok(Math.max(...steps) < 0.36, `at most ${Math.max(...steps).toFixed(2)} m from one picture to the next`);
+  assert.ok(path[30 + 14].distanceTo(new THREE.Vector3(3.9, 0.85, 0.6)) < 0.02, "in the hands within a fifth of a second");
+  assert.ok(path.at(-1).distanceTo(new THREE.Vector3(4.4 + 12 * 29 * dt, 1.5, 0.6)) < 0.02, "and where it really is again");
+  // somebody has the say, then not, then again: it never shakes further than the two are apart
+  const g = createGlide(), shake = [];
+  for (let i = 0; i < 40; i++) shake.push(g(at.set(0, i % 2 ? 0.8 : 0, 0), i % 2 ? 1 : -1, dt).y);
+  assert.ok(shake.every((y) => y > -0.4 && y < 1.2), shake.map((y) => y.toFixed(2)).join(" "));
+  // a football's snap, 4 m back to the passer: it flies, no faster than a throw
+  const f = createGlide(), way = [f(at.set(0, 0.2, 0), -1, dt).clone()];
+  for (let i = 0; i < 50; i++) way.push(f(at.set(-4, 1, 0), 300, dt).clone());
+  const fastest = Math.max(...way.slice(1).map((p, i) => p.distanceTo(way[i]) / dt));
+  assert.ok(fastest < 30 && way.at(-1).distanceTo(at) < 0.06, `${fastest.toFixed(0)} m/s, ${way.at(-1).distanceTo(at).toFixed(2)} m off at the end`);
+  // put back in the middle: there at once
+  const r = createGlide();
+  r(at.set(20, 0, 0), -1, dt), assert.equal(r(at.set(0, 0, 0), 5, dt).x, 0);
+  // (no time gone by: a picture drawn again is the same picture)
+  assert.equal(r(at.set(0, 0, 0), 5, 0).x, 0);
 });

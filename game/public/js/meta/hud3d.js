@@ -362,7 +362,7 @@ export function createHud3d(layer, { layout, onMinimap, onWarpTo, onWalkTo, coar
     g.restore();
   }
   function drawMap(player, camYaw, beacon, t) {
-    if (!zoomDirty && t - mapAt < 0.1) return;
+    if (!zoomDirty && t - mapAt < (SEE.on && !SEE.map ? 1 : 0.1)) return; // (in VR it's on your wrist: kept up while you look at it)
     zoomDirty = false;
     mapAt = t;
     const W = sizeOf(cvs).w || 160;

@@ -117,6 +117,11 @@ export function cloudsOf(doc) {
     for (const p of pads) d = Math.min(d, Math.hypot(x - p[0], z - p[1]));
     return smooth(D.clear, D.clear + 8, d);
   };
+  /** Nothing within r m of (x, z) is anywhere near a pad's column: padClear is 1 all over it. */
+  const padFree = (x, z, r) => {
+    for (const p of pads) if (Math.hypot(x - p[0], z - p[1]) < D.clear + 8 + r) return false;
+    return true;
+  };
   const C = {
     doc: D,
     list,
@@ -125,6 +130,7 @@ export function cloudsOf(doc) {
     pads,
     presence,
     padClear,
+    padFree,
     t: 0,
     /** Moves every cloud to UTC second t (allocates nothing). */
     place(t) {

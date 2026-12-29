@@ -21,7 +21,8 @@ function world() {
   const entries = new Map();
   const field = (x, z) => Math.hypot(x, z) - 40;
   const player = { pos: new THREE.Vector3(0, 0, 0), vel: new THREE.Vector3(), state: { frozen: false, flying: false, swim: 0, yaw: 0, speed: 0, grounded: true }, hooks: {} };
-  const ocean = { fieldMin: field, surfaceAt: () => WATER_Y, splash() {}, ripple() {}, swim: { stop() {} } };
+  const asked = { sea: 0 };
+  const ocean = { fieldMin: field, surfaceAt: () => (asked.sea++, WATER_Y), splash() {}, ripple() {}, swim: { stop() {} } };
   const layout = { regionIds: ["town"], places: new Map([["hall", { id: "hall", region: "town", x: 0, z: 0 }]]), regionAt: () => "town" };
   const interact = {
     add(o) {
@@ -31,7 +32,7 @@ function world() {
   };
   const avatar = { motion: {} };
   const skis = createJetskis({ scene: new THREE.Group(), layout, player, avatar, bus: { emit() {} }, interact, ocean });
-  return { skis, player, avatar, entries, field, ride: (secs, move, o = {}) => { for (let t = 0; t < secs; t += 1 / 60) player.hooks.ride(1 / 60, { move, run: Boolean(o.run), jump: false }); } };
+  return { skis, player, avatar, entries, field, asked, ride: (secs, move, o = {}) => { for (let t = 0; t < secs; t += 1 / 60) player.hooks.ride(1 / 60, { move, run: Boolean(o.run), jump: false }); } };
 }
 const flat = (extra = {}) => ({ surfaceAt: () => 0, blocked: () => false, ramps: [], buoys: [], rng: () => 0.5, ...extra });
 const run = (h, secs, inp, env = flat()) => {
@@ -54,6 +55,30 @@ test("jet skis: moored off the shore and at the course's dock, the same spots ev
   for (const k of dock) assert.ok(Math.abs(k.z - (D.z + D.width / 2 + 2.2)) < 1e-9 && Math.abs(k.x - D.x) < D.len / 2, "along the dock");
   assert.deepEqual(b.skis.list(), list);
   assert.equal(a.entries.get("jetski:0").verb, "Ride");
+});
+
+test("jet skis: with all of them far away the sea under them is worked out in every few pictures only, and no time is lost", () => {
+  const w = world(), [k] = w.skis.list(), n = SKI.turns * 20;
+  const asks = (secs = 1 / 60) => {
+    w.asked.sea = 0;
+    for (let i = 0; i < n; i++) w.skis.update(secs, i * secs, false);
+    return w.asked.sea;
+  };
+  w.player.pos.set(k.x + 5, 0, k.z);
+  const near = asks();
+  w.player.pos.set(k.x, 0, k.z + 3000);
+  const far = asks();
+  assert.ok(far > 0 && far * (SKI.turns - 1) < near, `${far} asked from far away, ${near} beside them`);
+  // one left out at sea is back at its mooring as soon as ever: the time in between counts
+  const h = w.skis.hullAt(k.i ?? 0), at = [h.x, h.z];
+  h.x += 30;
+  for (let t = 0; t < SKI.home - 2; t += 1 / 60) w.skis.update(1 / 60, t, false);
+  assert.ok(Math.abs(h.x - at[0]) > 20, "not yet");
+  for (let t = 0; t < 3; t += 1 / 60) w.skis.update(1 / 60, t, false);
+  assert.deepEqual([h.x, h.z], at);
+  // and come back to them, they're gone through in every picture again
+  w.player.pos.set(k.x + 5, 0, k.z);
+  assert.ok(asks() > near * 0.9);
 });
 
 test("jet skis (Sendy Universe, one land): two along every district's stretch of the shore where the land meets the sea, afloat past the beach, a wade from the waterline, nose out to sea", () => {

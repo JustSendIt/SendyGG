@@ -24,6 +24,7 @@ import { burn, nitroStep } from "../rocket.js";
 import { BUMP } from "../bump.js";
 import { mountWrap, unmountWrap } from "../wrap.js";
 import { WATER_Y } from "../waves.js";
+import { createParked } from "../parked.js";
 import { clamp } from "../../helpers.js";
 
 export { MOTO_SEAT, motoModel };
@@ -243,6 +244,7 @@ export function createMotos({ meta, M, R, groundAt, ui = null, stopSki = () => {
   }
   player.hooks.moto = update;
 
+  const lot = createParked(); // (those nobody's on)
   let humT = 0;
   return {
     // (a match's own rules, Send Royale: royale/rides.js) each one's state by its spot (hullAt), the one you ride (rideIndex), off it
@@ -251,7 +253,9 @@ export function createMotos({ meta, M, R, groundAt, ui = null, stopSki = () => {
     getOff: () => void (ride && stepOff()),
     update(dt, t, reduced) {
       if (ride && pos.distanceToSquared(set) > 9) lostRide();
+      lot.next();
       for (const k of motos) {
+        if (k !== ride && lot.rests(k)) continue;
         const h = k.h;
         if (k !== ride) {
           // let go of moving, it rolls on till it stops (then it's on its side stand); a while later, far from you, back
@@ -275,6 +279,7 @@ export function createMotos({ meta, M, R, groundAt, ui = null, stopSki = () => {
         const want = k === ride && k.boost ? 1 : 0;
         k.fire += (want - k.fire) * Math.min(1, dt * (want ? 12 : 6));
         if (k.fire > 0.005 || k.lit) (burn(k.root, k.fire < 0.02 ? 0 : k.fire, t, reduced), (k.lit = k.fire >= 0.02));
+        lot.seen(k, k !== ride && !k.alone && !k.lit && k.fire < 0.005);
       }
       const r = ride?.h;
       if (!r) return;
