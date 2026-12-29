@@ -1163,10 +1163,10 @@ test("vr: a layout as you have it: a left main hand, arms off, bare hands", () =
   assert.ok(sayRows(layoutOf("climb", { arms: "off" })).some(([k, v]) => k === "Left stick" && v === "Climb"));
   // a sport your own arms play says so from your own eyes; from behind, or with your arms off, it's its buttons
   const byHand = Object.keys(LAYOUTS).filter((name) => LAYOUTS[name].byHand);
-  assert.deepEqual(byHand.sort(), ["bowl", "court", "gridiron", "ice", "net", "pitch", "plate", "race", "racket", "swing", "wall"]);
+  assert.deepEqual(byHand.sort(), ["bowl", "court", "fight", "gridiron", "ice", "land", "net", "pitch", "plate", "race", "racket", "realm", "swing", "wall"]);
   for (const name of byHand) {
     const own = Object.fromEntries(sayRows(layoutOf(name, { arms: "on", view: "eyes" })));
-    assert.ok(own["Your arms"] && (name === "race" ? own["Right trigger"] === "Gas" : !own["Right trigger"]), name); // (a car: your hands on its wheel, a finger on the gas)
+    assert.ok(own["Your arms"] && (name === "race" ? own["Right trigger"] === "Gas" : /^(fight|land|realm)$/.test(name) ? /skill/.test(own["Right trigger"]) && own["Your body"] : !own["Right trigger"]), name); // (a car: your hands on its wheel, a finger on the gas; a fight: your weapon's skill)
     for (const o of [{ arms: "off", view: "eyes" }, { arms: "on", view: "behind" }]) assert.notEqual(Object.fromEntries(sayRows(layoutOf(name, o)))["Your arms"], own["Your arms"], `${name} ${JSON.stringify(o)}`);
   }
   // a bare hand has a pinch and nothing else to name

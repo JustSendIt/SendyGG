@@ -26,7 +26,7 @@
 import { SEE, seeing } from "../../vr/see.js";
 import * as THREE from "three";
 import { CM, TUNE, FIGHT_ANIM, FIGHT_HOLD, assist, breakGuard, createFighter, guarding, knockStep, lowerGuard, makeSweep, nextSwing, pickLock, raiseGuard, regen, resolveStrike, rollAngle, rolling, shoveBody, slowmo, spend, startRoll, stunned, sweepStep, swingKind, worldScale } from "./core.js";
-import { armsOf, pieceUrl } from "./weapons.js";
+import { OFFHAND, armsOf, pieceUrl } from "./weapons.js";
 import { createFoes } from "./foes.js";
 import { createShots } from "./shots.js";
 import { createCombatHud } from "./hud.js";
@@ -290,7 +290,7 @@ export async function installCombat({ meta, hud = null, layer = document.querySe
     }, 1500);
   }
   function spawnBack(m) {
-    const n = foes.spawn({ type: m.type, at: [m.entry.at?.[0] ?? m.x, m.entry.at?.[1] ?? m.z], face: m.entry.face });
+    const n = foes.spawn({ type: m.type, at: [m.entry.at?.[0] ?? m.x, m.entry.at?.[1] ?? m.z], y: m.entry.y, face: m.entry.face });
     if (n) n.entry = m.entry;
   }
   // a dummy's mind: the sparring dummy winds up (its arms rise, it glows, "!") and swipes whoever is in reach
@@ -365,14 +365,21 @@ export async function installCombat({ meta, hud = null, layer = document.querySe
     stat.aim = Math.round(aim * 1000) / 1000;
     if (sw.heavy) (player.vel.x += Math.sin(aim) * 5), (player.vel.z += Math.cos(aim) * 5); // the heavy hit steps into it
     if (sw.air && airSwings < 2) (player.vel.y = Math.max(player.vel.y, 2.4)), airSwings++; // an aerial cut hangs you in the air
-    sfx("swing", sw.heavy ? 1 : 0.4 + sw.step * 0.2);
-    const power = stats.atk * (sw.mv.mult || 1) * sw.prof.power;
+    const { power, o } = blowOf(sw);
+    startSweep(aim, sw.mv, sw.prof, power, lock, o);
+    return true;
+  }
+  /** A swing begins, heard and seen by everyone → what it does to whom it hits. */
+  function blowOf(sw) {
     const kind = swingKind(sw.step, sw.air, false);
+    sfx("swing", sw.heavy ? 1 : 0.4 + sw.step * 0.2);
     avatar.fight?.(kind, { windup: sw.prof.windup, dur: sw.prof.active * (sw.mv.time || 1), from: sw.mv.from, to: sw.mv.to });
     setAnim(kind);
-    startSweep(aim, sw.mv, sw.prof, power, lock, { kb: sw.mv.kb, impulse: sw.prof.impulse, stagger: sw.prof.stagger * sw.mv.stagger * (sw.heavy ? 1 + tal("staggerPct") / 100 : 1), heavy: sw.heavy, posture: sw.mv.posture, launch: sw.heavy, air: sw.air });
     stat.swings++;
-    return true;
+    return {
+      power: stats.atk * (sw.mv.mult || 1) * sw.prof.power,
+      o: { kb: sw.mv.kb, impulse: sw.prof.impulse, stagger: sw.prof.stagger * sw.mv.stagger * (sw.heavy ? 1 + tal("staggerPct") / 100 : 1), heavy: sw.heavy, posture: sw.mv.posture, launch: sw.heavy, air: sw.air },
+    };
   }
   function startSweep(aim, mv, prof, power, lock, o) {
     const extra = lock ? clamp(Math.hypot(lock.x - P.x, lock.z - P.z) - 1.3, 0, 0.4) : 0;
@@ -555,12 +562,13 @@ export async function installCombat({ meta, hud = null, layer = document.querySe
     const side = arms.castHand === "L" ? -1 : 1, yaw = player.yaw;
     // the casting hand: beside you at chest height (the Sendling's hands, roughly), a little ahead
     const rx = Math.cos(yaw), rz = -Math.sin(yaw), fx = Math.sin(yaw), fz = Math.cos(yaw);
-    const from = { x: P.x + rx * side * -0.42 + fx * 0.45, y: P.y + 1.15, z: P.z + rz * side * -0.42 + fz * 0.45 };
+    const from = { x: P.x + rx * side * -0.42 + fx * 0.45, y: P.y + 1.15, z: P.z + rz * side * -0.42 + fz * 0.45 }, arm = byArm() ? own.out.hands[side < 0 ? 1 : 0] : null;
+    if (arm?.was) (from.x = arm.b.x), (from.y = arm.b.y), (from.z = arm.b.z); // (in VR it leaves the end of your own wand)
     let dx = fx, dz = fz;
     let to = null;
     if (aiming()) {
       // the crosshair's views: from your hand to what the crosshair is on (a foe, a wall, the ground, or out at range)
-      const T = crossTarget(Math.min(c.range * 1.3, 40));
+      const T = crossTarget(Math.min(c.range * 1.3, 40), arm?.was ? AIM : undefined);
       to = { x: T.x, y: T.y, z: T.z };
     } else {
       const lock = lockOn && Math.hypot(lockOn.x - P.x, lockOn.z - P.z) < c.range ? lockOn : assist(from.x, from.z, dx, dz, c.range, live());
@@ -661,8 +669,15 @@ export async function installCombat({ meta, hud = null, layer = document.querySe
   // through, else where it meets the world, else the point out at range. { x, y, z, foe, t }
   const RAY = { o: new THREE.Vector3(), d: new THREE.Vector3() }, CT = { x: 0, y: 0, z: 0, foe: null, t: 0 };
   const aiming = () => Boolean(cam?.aiming);
-  function crossTarget(range = 30) {
-    const a = cam.aim();
+  /** How wide and how tall a foe or a fighter is to a blade, a shot and the crosshair, and where its feet are. */
+  function bodyOf(m, out = {}) {
+    out.h = m.cfg ? (m.cfg.giant ? m.cfg.size * 1.4 : m.cfg.big ? 2 : m.cfg.dummy ? 1.7 : 1.2) : 1.7;
+    out.r = m.cfg ? (m.cfg.giant ? m.cfg.size * 0.8 : m.cfg.big ? 0.85 : 0.6) : 0.5;
+    out.y = m.cfg ? space.groundAt(m.x, m.z, P.y + 2) + (m.y || 0) + (m.cfg.fly ? 0.6 : 0) : m.y || 0;
+    return out;
+  }
+  const BODY = { h: 0, r: 0, y: 0 };
+  function crossTarget(range = 30, a = cam.aim()) {
     RAY.o.copy(a.origin);
     RAY.d.copy(a.dir);
     const wall = meta.colliders.ray(RAY.o, RAY.d, range + 4);
@@ -673,9 +688,7 @@ export async function installCombat({ meta, hud = null, layer = document.querySe
     for (let i = 0; i < monsters.length + others.length; i++) {
       const m = i < monsters.length ? monsters[i] : others[i - monsters.length];
       if (m.dead) continue;
-      const h = m.cfg ? (m.cfg.giant ? m.cfg.size * 1.4 : m.cfg.big ? 2 : m.cfg.dummy ? 1.7 : 1.2) : 1.7;
-      const r = m.cfg ? (m.cfg.giant ? m.cfg.size * 0.8 : m.cfg.big ? 0.85 : 0.6) : 0.5;
-      const gy = m.cfg ? space.groundAt(m.x, m.z, P.y + 2) + (m.y || 0) + (m.cfg.fly ? 0.6 : 0) : m.y || 0;
+      const { h, r, y: gy } = bodyOf(m, BODY);
       // the ray against an upright capsule: its nearest approach to the body's axis
       const cx = m.x - RAY.o.x, cz = m.z - RAY.o.z, dl = Math.hypot(RAY.d.x, RAY.d.z) || 1e-6;
       const t = (cx * RAY.d.x + cz * RAY.d.z) / (dl * dl);
@@ -708,6 +721,74 @@ export async function installCombat({ meta, hud = null, layer = document.querySe
     }
   }
 
+  // --- your own arms, in VR (hands.js, fetched the first time they fight): vr/session.js calls it after each frame ----------
+  let own = null, asked = false, ownAt = -1e9, ownUp = false, ribbons = null, flickAt = -1e9;
+  const TWO = [null, null], FOES = [], BLOW = [null, null], AIM = { origin: new THREE.Vector3(), dir: new THREE.Vector3() }; // (AIM: where the hand that casts points)
+  const ARMS = [0, 1].map(() => ({ tip: new THREE.Vector3(), r: 0.05, kind: "fist" }));
+  const byArm = () => Boolean(own) && now() - ownAt < 300;
+  const OWN = {
+    arms: ARMS,
+    begin(i, chop) {
+      SEE.by = TWO[i].side;
+      const t = now(), lv = charging(t) ? CM.chargeLevel(t - hold.at) : 0;
+      if (lv > 0.15) return (hold.on = false), chargeAttack(lv), 1; // (a held trigger winds your weapon's skill up, your swing lets it go)
+      if (arms.cast && arms.castHand === (i ? "L" : "R")) {
+        if (castCd > 0 || pendingCast) return 0;
+        if (cast()) flickAt = t;
+        return 1;
+      }
+      if (!canAct() || f.roll.t > 0 || attackCd > 0) return 0;
+      const air = airborne();
+      if (chop && !air) (f.combo.n = 1), (f.combo.at = t - 300); // (down from over your head: the heavy one)
+      const sw = nextSwing(f, t, { w: CM.weaponOf(i ? arms.lhand : arms.blade), air, comboSpeedPct: tal("comboSpeedPct") });
+      attackCd = sw.cd;
+      remember("swing");
+      BLOW[i] = blowOf(sw);
+      return 2;
+    },
+    bodies() {
+      FOES.length = 0;
+      for (const m of monsters) if (!m.dead && Math.hypot(m.x - P.x, m.z - P.z) < 8) FOES.push(bodyOf(m, { it: m, x: m.x, z: m.z }));
+      for (const g of targets()) if (!g.dead) FOES.push(bodyOf(g, { it: g, x: g.x, z: g.z }));
+      return FOES;
+    },
+    land(m, k, i) {
+      SEE.by = TWO[i].side;
+      const { power, o } = BLOW[i];
+      if (m.cfg) return hitMonster(m, power * k, o);
+      m.hit?.(power * k, { ...o, melee: true });
+      sfx(o.heavy ? "heavy" : "hit", k), stat.hits++; // (another fighter: heard and felt as you touch them, before they say how they met it)
+    },
+  };
+  function byHands(dt, main, off, head, tipOf) {
+    if (disposed) return;
+    if (!own) {
+      if (!asked) (asked = true), import("./hands.js").then((m) => disposed || ((ribbons = [m.createRibbon(scene), m.createRibbon(scene)]), (own = m.createFightHands())), () => (asked = false));
+      return;
+    }
+    const t = now();
+    if (t - ownAt > 400) own.reset();
+    (ownAt = t), (TWO[0] = main), (TWO[1] = off);
+    for (let i = 0; i < 2; i++) {
+      const A = ARMS[i], id = i ? arms.lhand : arms.rhand, far = id ? tipOf(TWO[i].side) : null;
+      A.kind = !id ? "fist" : /shield|buckler|aegis/.test(id) ? "shield" : OFFHAND.test(id) ? "fist" : "blade";
+      A.r = A.kind === "blade" ? 0.05 : A.kind === "shield" ? 0.2 : 0.13;
+      if (far && A.kind !== "fist") A.tip.copy(far).clampLength(0.3, 1.6);
+      else A.tip.set(0, 0, -0.1);
+    }
+    own.step(dt, TWO, head, OWN);
+    SEE.by = null;
+    // (what's held up before you is your guard, for as long as it's there; the button is one too)
+    if (own.out.guard) f.guard.held || stunned(f, t) || (ownUp && arms.mirror) || (ownUp = guardUp());
+    else if (ownUp) (ownUp = false), guardDown();
+    // the hand that casts: where it points, or for a flick where you look
+    const c = arms.castHand === "L" ? 1 : 0;
+    if (t - flickAt < 400) AIM.origin.copy(head.p), AIM.dir.set(0, 0, -1).applyQuaternion(head.q);
+    else AIM.origin.copy(own.out.hands[c].b), AIM.dir.copy(TWO[c].to);
+    for (let i = 0; i < 2; i++) ribbons[i].step(dt, own.out.hands[i], arms.trail);
+  }
+  SEE.fight = byHands;
+
   // --- a blow on you (world3d/main.js hurtPlayer) ----------------------------------------------------------------------
   function strike(m, o = {}) {
     if (fainted) return "inv";
@@ -720,6 +801,14 @@ export async function installCombat({ meta, hud = null, layer = document.querySe
       if (m.x !== undefined) shootAt(m.x, m.z);
       return (lastRes = "reflect");
     }
+    // (in VR you duck, or step out of its way: a roll on the spot, for what a roll costs)
+    if (byArm() && own.out.slip < 0.24 && !safe && f.inv <= 0 && f.roll.cool <= 0 && !stunned(f, t) && spend(f, TUNE.dodgeCost * (1 + tal("dodgeStaminaPct") / 100), t)) {
+      startRoll(f, t - 40, RULES.perfectDodgeMs ?? TUNE.iframes);
+      f.roll.t = 0;
+      remember("dodge");
+      setAnim("roll", 0.3);
+      stat.rolls++;
+    }
     const r = resolveStrike(f, t, {
       safe,
       ignoreInv: lastRes === "parry" || lastRes === "block",
@@ -729,7 +818,7 @@ export async function installCombat({ meta, hud = null, layer = document.querySe
       element: o.element,
       unblockable: o.unblockable,
       projectile: o.projectile,
-      parryMs: parryMs(),
+      parryMs: parryMs() + (ownUp ? 60 : 0), // (a weapon takes a moment to be up, a button doesn't)
       perfectDodgeMs: RULES.perfectDodgeMs,
       slowmoMs: RULES.slowmoMs + tal("perfectDodgeMs"),
       blockCost: blockCost(),
@@ -957,6 +1046,7 @@ export async function installCombat({ meta, hud = null, layer = document.querySe
       if (!(meta.colliders.ground(pos.x, pos.z, pos.y + 0.6, 0.6) > pos.y - 2)) (pos.x = ox), (pos.z = oz); // never off an edge
     }
     updateSweeps(dt);
+    if (ribbons && !byArm()) for (const r of ribbons) r.step(dt, null, arms.trail);
     const wdt = dt * worldScale(f, n);
     shots.update(dt, t);
     land.foes?.update?.(wdt, n);
@@ -1139,6 +1229,8 @@ export async function installCombat({ meta, hud = null, layer = document.querySe
       disposed = true;
       cancelAnimationFrame(raf);
       offDodge?.();
+      if (SEE.fight === byHands) SEE.fight = null;
+      for (const r of ribbons ?? []) r.dispose();
       controls.enableCombat?.(false);
       foes.clear();
       shots.clear();

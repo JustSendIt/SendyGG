@@ -4,6 +4,20 @@
 import * as THREE from "three";
 import { BACK, createButtons } from "./buttons.js";
 
+/** The point of what's in a hand that's furthest ahead of its grip, in the frame of `hand` (a look through its points, once). */
+function farEnd(held, hand) {
+  if (!held.children.length) return null;
+  held.updateWorldMatrix(true, true);
+  const back = new THREE.Matrix4().copy(hand.matrixWorld).invert(), M = new THREE.Matrix4(), p = new THREE.Vector3(), best = new THREE.Vector3();
+  held.traverse((o) => {
+    const at = o.isMesh && o.geometry.attributes.position;
+    if (!at) return;
+    M.multiplyMatrices(back, o.matrixWorld);
+    for (let i = 0, n = Math.max(1, Math.floor(at.count / 800)); i < at.count; i += n) if (p.fromBufferAttribute(at, i).applyMatrix4(M).z < 0.02 && p.lengthSq() > best.lengthSq()) best.copy(p);
+  });
+  return best.lengthSq() > 0.01 ? best : null;
+}
+
 /** The ☰ worn on the wrist: a small dark disc with three lime bars. */
 function badge() {
   const c = document.createElement("canvas");
@@ -107,6 +121,12 @@ export function createHands() {
       const m = pair[side].held;
       m.clear();
       if (obj) m.add(obj);
+      pair[side].tip = undefined;
+    },
+    /** The far end of what a hand holds, in the hand's own frame (the blade's tip, m from the grip); null: it's empty. */
+    tip(side) {
+      const m = pair[side];
+      return m.tip === undefined ? (m.tip = farEnd(m.held, m.g)) : m.tip;
     },
     dispose() {
       root.removeFromParent(), mark.removeFromParent();

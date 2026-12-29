@@ -12,6 +12,7 @@
 import * as THREE from "three";
 import { NET } from "../../net.js";
 import { bus } from "../bus.js";
+import { VP } from "../../vr/prefs.js";
 import { SEE, lightChip } from "../../vr/see.js";
 import { toast } from "../../ui.js";
 import { handOff } from "../../nav.js";
@@ -124,7 +125,12 @@ export async function install({ meta, hud, layer, sky, lights, spec }) {
   const myName = ME.name || ch.name || "You";
   /** The controls, once per browser (engine/broadcast.js firstTime): any key or tap puts the card away. */
   const howToFight = (note, more = {}) =>
-    firstTime(phone && !SEE.on ? "colosseum.touch" : "colosseum.keys", {
+    SEE.on && VP.arms === "on" && VP.view === "eyes" ? firstTime("colosseum.own", {
+      named: true, title: "⚔️ Fight with your own arms",
+      rows: [["Swing", "Your blow lands where your weapon goes"], ["Chop", "Down from over your head: a heavy one"], ["Hold it across you", "A guard. Just before a blow: a parry"], ["Duck, step aside", "The blow misses"], ["Hold the trigger", "Then swing: your weapon's skill"], ...(combat.arms.cast ? [["Flick your wand", "Cast the way you look"]] : [])],
+      note,
+      ...more,
+    }) : firstTime(phone && !SEE.on ? "colosseum.touch" : "colosseum.keys", {
       title: "⚔️ How to fight",
       rows: phone && !SEE.on
         ? [["⚔", "Swing: light, light, heavy (hold for your weapon's skill)"], ["🛡", "Guard (just before a blow: a parry)"], ["🌀", "Roll through a blow"], ["✨", "Cast"], ["🎯", "Lock on to a fighter"]]

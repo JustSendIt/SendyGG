@@ -270,6 +270,11 @@
       "id": "rideByBody",
       "name": "Ride with your body in VR: lean to carve, crouch to go faster and spring up to jump, on skis, snowboards, skateboards and surfboards, in the world and in Send Skiing, Send Surfing and the skate park. Sweep your poles back to push, swing your arms to skate and to paddle, lean out over your skis off the big hill, turn a snowmobile's bars with both hands, slide a curling stone and rub the ice in front of it, and shoot the biathlon with the rifle in your hands. Settings → VR view → Ride with your body turns it off",
       "where": "world"
+    },
+    {
+      "id": "fightByHand",
+      "name": "Fight with your own arms in VR, in the fight stance and the Send Colosseum: a blow lands where your sword, hammer or fist really goes, and a hard one hits harder. Down from over your head is the heavy one, a weapon or a shield held up before you is your guard (just before a blow: a parry), duck or step aside and the blow misses, and a flick of a wand casts. The trigger, the grips and the buttons still do it all",
+      "where": "world"
     }
   ]
 }

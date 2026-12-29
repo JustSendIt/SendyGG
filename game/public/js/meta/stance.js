@@ -21,7 +21,7 @@ export function createStance({ meta, hud = null, layer }) {
       const a = yaw + side, x = player.pos.x + Math.sin(a) * d, z = player.pos.z + Math.cos(a) * d;
       const g = space.groundAt(x, z, player.pos.y + 1.5);
       if (Math.abs(g - player.pos.y) > 0.6 || !space.free(x, z, 0.5, g)) continue;
-      out.push({ type, at: [x, z], face: Math.atan2(player.pos.x - x, player.pos.z - z) });
+      out.push({ type, at: [x, z], y: g, face: Math.atan2(player.pos.x - x, player.pos.z - z) });
     }
     return out;
   }
@@ -38,7 +38,7 @@ export function createStance({ meta, hud = null, layer }) {
       meta.fx?.warp?.(b.at[0], space.groundAt(b.at[0], b.at[1], player.pos.y + 1.5), b.at[1], "#ff4a8a");
     }
     const touch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
-    toast(SEE.on ? "Fight stance: swing your arm to strike, or pull the trigger · G puts it away" : touch ? "Fight stance: ⚔ swings (hold it for your skill), 🛡 guards, 🌀 rolls · 🥊 puts it away" : "Fight stance: click or J swings (hold to charge your skill), F guards, Q rolls · G to put it away", { ms: 3600 });
+    toast(SEE.on ? "Fight stance: swing and hit it with your weapon, hold it across you to guard · G puts it away" : touch ? "Fight stance: ⚔ swings (hold it for your skill), 🛡 guards, 🌀 rolls · 🥊 puts it away" : "Fight stance: click or J swings (hold to charge your skill), F guards, Q rolls · G to put it away", { ms: 3600 });
   }
   function stop() {
     combat?.dispose();

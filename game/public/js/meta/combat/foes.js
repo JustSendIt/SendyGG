@@ -43,7 +43,7 @@ export function createFoes({ meta, space, host }) {
     const tagY = (cfg.tag || (cfg.big ? 2.4 : cfg.fly ? 1.7 : 1.15)) + 0.15;
     const tag = labels.add({ anchor: view.g, el, y: tagY, far: cfg.boss ? 26 : 16, priority: 2, cls: "cb-foe" });
     const m = { type, entry, cfg, view, el, tag, bar: el.querySelector("i"), x, z, y: 0, vy: 0, hp: cfg.hp, mhp: cfg.hp, vx: 0, vz: 0, t: 0, kb: 0, kvx: 0, kvz: 0, flash: 0, face: entry.face ?? Math.random() * Math.PI * 2, seed: Math.random() * 10 };
-    view.g.position.set(x, space.groundAt(x, z, 2), z);
+    view.g.position.set(x, space.groundAt(x, z, (entry.y ?? 0.5) + 1.5), z); // (entry.y: the floor it stands on, a deck's or a roof's)
     view.g.rotation.y = m.face;
     monsters.push(m);
     stats.spawned++;

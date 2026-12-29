@@ -214,7 +214,7 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
   S.view.rig.add(S.screen.root, S.hands.root, S.visor.mesh);
   S.drawer.wears([S.view.rig, S.hands.mark, S.floats.root]);
   // (a gun and a blow are your main hand's, whichever pressed last)
-  SEE.feel = (name, o, page) => S?.feel.heard(name, o, /^(gun|fight):/.test(name) ? VP.hand : S.did ?? VP.hand, undefined, page ? PAGE : SOUND);
+  SEE.feel = (name, o, page) => S?.feel.heard(name, o, /^(gun|fight):/.test(name) ? SEE.by ?? VP.hand : S.did ?? VP.hand, undefined, page ? PAGE : SOUND);
   SEE.hum = (name, k, main) => S && S.layout !== "menu" && S.feel.hum(name, k, main ? VP.hand : null); // (an engine that idles behind a menu isn't in your hands)
   S.pad.vibrationActuator = { type: "dual-rumble", playEffect: (_, o = {}) => (rumble(o), Promise.resolve("complete")), reset: () => Promise.resolve("complete") };
   S.screen.keys.system = Boolean(session.isSystemKeyboardSupported);
@@ -568,12 +568,12 @@ function words(label) {
 }
 // (said only while your arms are on)
 const ARMS_TIP = { bat: "Swing your arm and you swing.", fight: "Swing your arm to strike.", land: "Swing your arm to strike.", realm: "Swing your arm to strike.", climb: "Hold a grip, pull, and reach on with the other hand." };
-const TIP = { guns: "Your hand is the gun. The other one steadies it, or pulls its magazine out for a new one off your belt.", arena: "Your hand is the gun. The other one steadies it, or pulls its magazine out for a new one off your belt.", build: "Blocks go where you point, buildings in front of you.", ...Object.fromEntries(["drive", "car", "board", "slope", "swell"].map((k) => [k, "Tip your head to steer, if you like: ☰, Actions, VR view."])) };
+const TIP = { guns: "Your hand is the gun. The other one steadies it, or pulls its magazine out for a new one off your belt.", arena: "Your hand is the gun. The other one steadies it, or pulls its magazine out for a new one off your belt.", build: "Blocks go where you point, buildings in front of you.", ...Object.fromEntries(["drive", "car"].map((k) => [k, "To lean into the turns too: ☰, Actions, VR view, Ride with your body."])) };
 /** The first time you do something new in the world in VR: its controls, once (a game's own page has its own card). */
 function teach(name) {
   if (S.age < 2 || S.taught === name || S.screen.menu || !SEE.world || onPage(HOW)) return;
   S.taught = name;
-  firstTime(`world.${name}`, { named: true, title: naming() === "bare" ? "🥽 Your hands" : "🥽 Your controllers", rows: [...sayRows(layoutOf(name, VP), naming()).slice(0, 9), [opens(name, naming()), "Your screen: the map, the score, the Menu"]], note: `${TIP[name] ?? (VP.arms === "on" ? ARMS_TIP[name] ?? "" : "")} Look at your other wrist and touch the ☰ there.`.trim() });
+  firstTime(`world.${name}`, { named: true, title: naming() === "bare" ? "🥽 Your hands" : "🥽 Your controllers", rows: [...sayRows(layoutOf(name, VP), naming()).slice(0, 9), [opens(name, naming()), "Your screen: the map, the score, the Menu"]], note: `${TIP[name] ?? (VP.arms === "on" && !(SEE.arms && LAYOUTS[name]?.byHand) ? ARMS_TIP[name] ?? "" : "")} Look at your other wrist and touch the ☰ there.`.trim() });
 }
 
 /** Any key at all puts a how-to card away. */
@@ -741,7 +741,8 @@ function act(t, dt, frame) {
   S.play = playing();
   const name = S.screen.menu || S.acts.isOpen ? "menu" : S.play, L = layoutOf(name, VP), aiming = Boolean(L.aims), eyes = VP.view === "eyes";
   SEE.arms = eyes && VP.arms === "on";
-  const arms = SEE.arms && SEE.page?.hands && !SEE.world ? null : VP.arms === "on" ? L.arms : null; // (a sport played by hand reads them itself: byHand)
+  S.fights = Boolean(SEE.arms && SEE.world && SEE.fight && L.arms === "swing" && view.kind === "you");
+  const arms = S.fights || (SEE.arms && SEE.page?.hands && !SEE.world) ? null : VP.arms === "on" ? L.arms : null; // (a sport or a fight by hand reads them itself: byHand)
   if (name !== S.layout) {
     S.layout = name;
     S.arms.reset(), S.body.reset();
@@ -887,10 +888,11 @@ function gripped(dt, main, off, on) {
   S.steady.copy(HELD_Q.invert().multiply(GUN.q)), (S.steadied = true);
   return S.gripped > 1;
 }
-/** A sport played by hand (sports/hands.js): both of yours and your head, as the picture they're drawn in has them. */
+/** A sport or a fight by hand (sports/hands.js, combat/hands.js): both of yours and your head, as the picture they're drawn in has them. */
+const tipOf = (side) => S.hands.tip(side);
 function byHand(dt, name, main, off) {
   const M = S.motion;
-  if (!SEE.arms || !SEE.eyes || SEE.world || name === "menu" || !SEE.page?.hands) {
+  if (name === "menu" || !(SEE.world ? S.fights && SEE.fight : SEE.arms && SEE.eyes && SEE.page?.hands)) {
     drawnAt(main, null, dt), drawnAt(off, null, dt);
     if (S.byGun) return;
     return M.left.reset(), M.right.reset(), M.head.reset();
@@ -902,7 +904,7 @@ function byHand(dt, name, main, off) {
     return m;
   });
   const at = M.head.step(dt, { on: true, p: S.head.p, q: S.head.q, trigger: 0, grip: 0 }, S.view.rig);
-  const by = SEE.page.hands(dt, two[0], two[1], at);
+  const by = SEE.world ? SEE.fight(dt, two[0], two[1], at, tipOf) : SEE.page.hands(dt, two[0], two[1], at);
   // (a climb: your arms have moved you, in this very picture)
   if (by) S.view.rig.position.add(by), S.view.rig.updateMatrixWorld(true), see();
   drawnAt(main, two[0].at, dt), drawnAt(off, two[1].at, dt);
