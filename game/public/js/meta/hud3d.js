@@ -561,7 +561,7 @@ export function createHud3d(layer, { layout, onMinimap, onWarpTo, onWalkTo, coar
   }
 
   // --- hints, photo mode, the warp flash -----------------------------------------------------------
-  const hint = el("div", "meta-hint", coarse ? "Left thumb: move · ⤒ jump, double-tap: fly 🚀 · ⚡ nitro · drag: look" : "<kbd>WASD</kbd> move · <kbd>Shift</kbd> run (flying: blast off) · <kbd>W</kbd><kbd>W</kbd> nitro ⚡ · <kbd>A</kbd><kbd>A</kbd> <kbd>D</kbd><kbd>D</kbd> dodge · <kbd>Space</kbd> jump ×2 · double-tap <kbd>Space</kbd> fly 🚀 · <kbd>S</kbd>+<kbd>Space</kbd> pound · <kbd>E</kbd> go in · <kbd>L</kbd> aura · <kbd>M</kbd> places · <kbd>Tab</kbd> menu · drag to look");
+  const hint = el("div", "meta-hint", coarse ? "Left thumb: move · ⤒ jump, double-tap: fly 🚀 · ⚡ nitro · drag: look" : "<kbd>WASD</kbd> move · <kbd>Shift</kbd> run<span class=\"more\"> (flying: blast off) · <kbd>W</kbd><kbd>W</kbd> nitro ⚡ · <kbd>A</kbd><kbd>A</kbd> <kbd>D</kbd><kbd>D</kbd> dodge</span> · <kbd>Space</kbd> jump<span class=\"more\"> ×2</span> · double-tap <kbd>Space</kbd> fly 🚀<span class=\"more\"> · <kbd>S</kbd>+<kbd>Space</kbd> pound</span> · <kbd>E</kbd> go in<span class=\"more\"> · <kbd>L</kbd> aura</span> · <kbd>M</kbd> places · <kbd>Tab</kbd> menu · drag to look");
   layer.append(hint);
   // the chat dock (social/) lifts above the hint by its real height, which wraps differently at each width
   new ResizeObserver(() => layer.style.setProperty("--meta-hint-h", `${hint.offsetHeight + 10}px`)).observe(hint);
@@ -659,8 +659,9 @@ export function createHud3d(layer, { layout, onMinimap, onWarpTo, onWalkTo, coar
     setNitro,
     nitroNo,
     setSpeed,
-    hint(on) {
-      hint.classList.toggle("on", on);
+    /** The keys' box; `all`: every key, on a small window too (there it takes the chat's place meanwhile). */
+    hint(on, all = false) {
+      hint.classList.toggle("on", on), hint.classList.toggle("all", on && all);
     },
     photo(on, { onSave, onRecord, onLeave } = {}) {
       photoBar.classList.toggle("on", on);

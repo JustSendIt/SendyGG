@@ -34,7 +34,7 @@ import { showResults } from "../results/sheet.js";
 import { PARTY_LINE, createStakeBox } from "../party/stakes.js";
 import { celebrate, warmCelebrate } from "../engine/celebrate.js";
 import { callOut, endLineUp, firstTime, showLineUp } from "../engine/broadcast.js";
-import { lockOf, mountCard } from "../engine/lobbycard.js";
+import { brief, lockOf, mountCard } from "../engine/lobbycard.js";
 import { surfingSheet } from "../results/games.js";
 import { SPANS } from "../results/rank.js";
 import { elsewhereHref, goParty, inviteButton, invitedTo, copyCode } from "../meta/invites.js";
@@ -900,8 +900,8 @@ function boardPicker(onpick) {
     {},
     h("h2", {}, "🏄 Your board"),
     h("div.gf-row", {}, sel("Your board", BOARD_KINDS.map((k) => [k, BOARD_NAMES[k]]), myBoard.kind, (kind) => set({ kind })), sel("Which foot goes forward", [[1, "Left foot forward"], [-1, "Right foot forward"]], myBoard.stance, (x) => set({ stance: Number(x) }))),
-    h("div.sf-colours", { role: "group", "aria-label": "Its colors" }, BOARD_COLOURS.map((c, i) => h("button.sf-colour", { type: "button", "data-tip": `Board colours ${i + 1}`, "aria-label": `Colours ${i + 1}`, "aria-pressed": String(myBoard.colour === i), style: `background:linear-gradient(135deg, ${c.deck} 50%, ${c.rail} 50%)`, onclick: () => set({ colour: i }) }))),
-    h("p.gf-dim", {}, "Looks only: every board rides the same."),
+    h("div.sf-colours", { role: "group", "aria-label": "Its colors" }, BOARD_COLOURS.map((c, i) => h("button.sf-colour", { type: "button", "data-tip": `Board colors ${i + 1}`, "aria-label": `Colors ${i + 1}`, "aria-pressed": String(myBoard.colour === i), style: `background:linear-gradient(135deg, ${c.deck} 50%, ${c.rail} 50%)`, onclick: () => set({ colour: i }) }))),
+    h("p.gf-dim.gf-aside", {}, "Looks only: every board rides the same."),
   );
 }
 let boards = null, span = "all"; // (the board's span: today, this week or all time: results/rank.js SPANS)
@@ -960,7 +960,7 @@ function drawLobby() {
           asked ? h("div.gf-box.gf-invite", {}, h("h2", {}, `You're invited to party ${asked}`), h("button.gf-btn.primary", { type: "button", "data-tip": "Join the party you were invited to", title: `Join your Fren's party ${asked}`, onclick: () => join(asked) }, `👥 Join party ${asked}`)) : "",
           saved && saved[0] !== asked ? h("div.gf-box", {}, h("h2", {}, `↩ Party ${saved[0]}`), h("div.gf-row", {}, h("button.gf-btn", { type: "button", "data-tip": "Go back to the party you left", title: `Back into party ${saved[0]}, where you left off`, onclick: () => join(saved[0]) }, `↩ Rejoin party ${saved[0]}`))) : "",
           h("div.gf-box", {}, h("h2", {}, `${at.emoji} ${at.name}`), h("div.gf-row", {}, secsSel(pick.secs, (n) => (pick.secs = n)), formatSel(pick.format, (f) => ((pick.format = f), draw())), npcA, npcB), h("p.gf-dim", {}, FORMATS[pick.format].blurb)),
-          h("div.gf-box.gf-partybox", {}, h("h2", {}, "👥 Surf with Frens"), h("div.gf-row", {}, code, h("button.gf-btn", { type: "button", "data-tip": "Join the party with this code", title: "Join the party with this code", onclick: () => join() }, "Join")), h("p.gf-dim", {}, "Got a Fren's code? Type it and tap Join."), h("p.gf-dim", {}, PARTY_LINE)),
+          h("div.gf-box.gf-partybox", {}, h("h2", {}, "👥 Surf with Frens"), h("div.gf-row", {}, code, h("button.gf-btn", { type: "button", "data-tip": "Join the party with this code", title: "Join the party with this code", onclick: () => join() }, "Join")), h("p.gf-dim.gf-more", {}, "Got a Fren's code? Type it and tap Join."), h("p.gf-dim", {}, PARTY_LINE)),
           err,
         ],
       },
@@ -973,7 +973,7 @@ function drawLobby() {
             {},
             h("h2", {}, "🗺️ The spot"),
             h("div.sf-spots", { role: "radiogroup", "aria-label": "The spot" }, SPOTS.map((c) => tile(c, c.id === at.id, () => (store.set(SPOT, c.id), showSpot(c.id), draw(), el.screen.querySelector('.sf-spot[aria-checked="true"]')?.focus())))),
-            h("p.gf-dim", {}, `${at.emoji} ${at.name}: ${at.blurb}`),
+            h("p.gf-dim.gf-more", {}, `${at.emoji} ${at.name}: ${at.blurb}`),
           ),
         ],
       },
@@ -997,7 +997,7 @@ function drawLobby() {
     foot: [
       h("button.gf-btn.primary", { type: "button", "data-tip": "Surf with the NPC surfers now", title: "Into the water here now with NPC surfers (Frens can still join by the party's code)", onclick: quick }, "▶ Surf now"),
       h("button.gf-btn", { type: "button", "data-tip": "Start a party and get a code to share", title: "Make a party and get a code to send your Frens", onclick: start }, "＋ Start a party"),
-      h("a.gf-btn", { href: "/world", "data-tip": "Leave and go back to Sendy Universe", title: "Back to the 3D world" }, "← Back to the Universe"),
+      h("a.gf-btn", { href: "/world", "data-tip": "Leave and go back to Sendy Universe", title: "Back to the 3D world", "aria-label": "Back to the Universe" }, brief("←", " Back to the Universe")),
     ],
   });
 }
@@ -1015,8 +1015,8 @@ function drawRoom(R) {
   sheet({
     id: "surfing.room",
     head: [
-      h("div.gf-row", {}, h("h1.gf-title", {}, "🏄 Your party"), h("span.gf-code-big", { "aria-label": `Party code ${R.code.split("").join(" ")}` }, R.code), h("button.gf-btn.sm", { type: "button", "data-tip": "Copy the code to send to your Frens", title: "Copy the code to send to your Frens", onclick: () => copyCode(R.code, (t) => (say.textContent = t)) }, "📋 Copy code"), inviteButton(R.code, { className: "gf-btn sm", label: "📨 Invite players" }), lockOf({ locked: R.locked, host, onLock: (on) => send({ op: "lock", on }) })),
-      h("p.gf-dim", {}, `Frens join with the code, up to ${R.max} surfers. The heat starts when everyone here is ready.`),
+      h("div.gf-row", {}, h("h1.gf-title", {}, "🏄 Your party"), h("span.gf-code-big", { "aria-label": `Party code ${R.code.split("").join(" ")}` }, R.code), h("button.gf-btn.sm", { type: "button", "data-tip": "Copy the code to send to your Frens", title: "Copy the code to send to your Frens", onclick: () => copyCode(R.code, (t) => (say.textContent = t)) }, "📋 Copy code"), inviteButton(R.code, { className: "gf-btn sm" }), lockOf({ locked: R.locked, host, onLock: (on) => send({ op: "lock", on }) })),
+      h("p.gf-dim.gf-aside", {}, `Frens join with the code, up to ${R.max} surfers. The heat starts when everyone here is ready.`),
       say,
     ],
     panes: [
@@ -1033,12 +1033,13 @@ function drawRoom(R) {
       {
         id: "setup",
         label: "⚙️ Heat",
-        name: "The heat and your board",
+        name: "The heat",
         kids: [
-          h("div.gf-box", {}, h("h2", {}, `${at.emoji} ${at.name}`), h("p.gf-dim", {}, at.blurb), h("div.gf-row", {}, spotSel(R.spot, (v) => send({ op: "set", spot: v }), !host), secsSel(R.secs, (n) => send({ op: "set", secs: n }), !host), formatSel(R.format, (f) => send({ op: "set", format: f }), !host), npcA, npcB, host ? "" : h("span.gf-dim", {}, "(the host picks)")), h("p.gf-dim", {}, F0.blurb)),
-          S.watching ? h("p.gf-dim", {}, "You're watching this party (it's full).") : boardPicker((b) => send({ op: "board", board: b })),
+          h("div.gf-box", {}, h("h2", {}, `${at.emoji} ${at.name}`), h("p.gf-dim.gf-aside", {}, at.blurb), h("div.gf-row", {}, spotSel(R.spot, (v) => send({ op: "set", spot: v }), !host), secsSel(R.secs, (n) => send({ op: "set", secs: n }), !host), formatSel(R.format, (f) => send({ op: "set", format: f }), !host), npcA, npcB, host ? "" : h("span.gf-dim", {}, "(the host picks)")), h("p.gf-dim.gf-aside", {}, F0.blurb)),
+          S.watching ? h("p.gf-dim", {}, "You're watching this party (it's full).") : "",
         ],
       },
+      S.watching ? null : { id: "board", label: "🏄 Board", name: "Your board", kids: [boardPicker((b) => send({ op: "board", board: b }))] },
     ],
     foot: [
       h("p.gf-dim", { "aria-live": "polite" }, waiting.length ? `Waiting for ${waiting.join(", ")} to be ready.${left != null ? left > 0 ? ` You can start without them in ${Math.ceil(left / 1000)} s.` : " You can start without them now." : ""}` : stk.staked(stake) && R.members.length < 2 ? "You're in. Share the code with a Fren to surf." : "Everyone's ready: starting…"),

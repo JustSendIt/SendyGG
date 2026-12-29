@@ -911,8 +911,8 @@ function drawRoom(Rm) {
   sheet({
     id: "sport.room",
     head: [
-      h("div.gf-row", {}, h("h1.gf-title", {}, `${R.SPORT.emoji} Your party`), h("span.gf-code-big", { "aria-label": `Party code ${Rm.code.split("").join(" ")}` }, Rm.code), h("button.gf-btn.sm", { type: "button", "data-tip": "Copy the code to send to your Frens", title: "Copy the code to send to your Frens", onclick: () => copyCode(Rm.code, (t) => (say.textContent = t)) }, "📋 Copy code"), inviteButton(Rm.code, { className: "gf-btn sm", label: "📨 Invite players" }), lockOf({ locked: Rm.locked, host, onLock: (on) => send({ op: "lock", on }) })),
-      h("p.gf-dim", {}, `Frens join with the code, up to ${Rm.size} a side. The match starts when everyone here is ready.`),
+      h("div.gf-row", {}, h("h1.gf-title", {}, `${R.SPORT.emoji} Your party`), h("span.gf-code-big", { "aria-label": `Party code ${Rm.code.split("").join(" ")}` }, Rm.code), h("button.gf-btn.sm", { type: "button", "data-tip": "Copy the code to send to your Frens", title: "Copy the code to send to your Frens", onclick: () => copyCode(Rm.code, (t) => (say.textContent = t)) }, "📋 Copy code"), inviteButton(Rm.code, { className: "gf-btn sm" }), lockOf({ locked: Rm.locked, host, onLock: (on) => send({ op: "lock", on }) })),
+      h("p.gf-dim.gf-aside", {}, `Frens join with the code, up to ${Rm.size} a side. The match starts when everyone here is ready.`),
       say,
     ],
     panes: [

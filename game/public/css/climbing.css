@@ -11,10 +11,10 @@
 .cl-screen > * { pointer-events: auto; }
 .cl-lobby { background: linear-gradient(180deg, rgba(20, 23, 15, 0.22), rgba(5, 6, 4, 0.55)); }
 .cl-sel { min-height: 44px; }
-.cl-walls { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 6px; }
-.cl-wall { display: grid; justify-items: center; gap: 2px; min-height: 76px; padding: 6px 4px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06); color: var(--snow); font: inherit; font-size: max(var(--text-floor), 0.8rem); cursor: pointer; }
+.cl-walls { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 6px; }
+.cl-wall { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: center; justify-items: start; gap: 1px 6px; min-height: 48px; padding: 3px 6px; text-align: left; line-height: 1.15; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06); color: var(--snow); font: inherit; font-size: max(var(--text-floor), 0.8rem); cursor: pointer; }
 .cl-wall[aria-checked="true"] { border-color: var(--lime); background: rgba(198, 240, 0, 0.16); }
-.cl-wall-emoji { font-size: max(var(--text-floor), 1.5rem); line-height: 1; }
+.cl-wall-emoji { grid-row: 1 / span 2; font-size: max(var(--text-floor), 1.35rem); line-height: 1; }
 .cl-wall small { color: var(--dim); font-size: max(var(--text-floor), 0.72rem); }
 .cl-kits { display: flex; flex-wrap: wrap; gap: 6px; }
 .cl-kit { width: 44px; height: 44px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.35); cursor: pointer; }
@@ -121,24 +121,7 @@ body:has(#climbing) .bc-call { bottom: auto; top: 84px; } /* (the commentator, c
   .cl-warn, .cl-gust { top: 62px; }
   .cl-pops { top: 26%; }
   body:has(#climbing) .bc-call { top: 60px; }
-  /* its cards, with nothing to scroll: the title beside the tabs, what's said twice left out, the walls in two rows */
-  .cl-lobby .gf-card { padding: 8px 12px; gap: 6px 14px; }
-  .cl-lobby .gf-card:not(:has(.gf-code-big)) { display: grid; grid-template: auto minmax(0, 1fr) auto / auto minmax(0, 1fr); align-items: center; }
-  .cl-lobby .gf-card:not(:has(.gf-code-big)) > :is(.gf-card-body, .gf-card-foot) { grid-column: 1 / -1; align-self: stretch; }
-  .cl-lobby .gf-card-head p.gf-dim:not([aria-live]), .cl-lobby .gf-partybox p.gf-dim { display: none; }
-  .cl-lobby .gf-title { font-size: max(var(--text-floor), 1.35rem); }
-  .cl-lobby .gf-code-big { font-size: max(var(--text-floor), 1.5rem); }
-  .cl-lobby .gf-card .gf-pane.on { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 6px; }
-  .cl-lobby .gf-box { padding: 8px 10px; gap: 6px; }
-  .cl-walls { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .cl-wall { min-height: 62px; }
-  .cl-wall-emoji { font-size: max(var(--text-floor), 1.1rem); }
-  .cl-lobby .gf-box:has(> .cl-walls) > h2, .cl-lobby .gf-card:has(.gf-code-big) .gf-box > p.gf-dim { display: none; }
-  .cl-lobby .gf-card:has(.gf-code-big) .gf-title { font-size: max(var(--text-floor), 1.05rem); }
-  .cl-lobby .gf-card-head .gf-row { gap: 6px; }
-  .cl-lobby .gf-box .gf-row:has(.cl-sel) { flex-wrap: nowrap; }
-  .cl-lobby .cl-sel { flex: 0 1 auto; min-width: 0; }
-  .cl-lobby .gf-card-head .gf-btn { padding-inline: 0.6rem; }
+  /* (its cards: golf.css) */
 }
 @media (prefers-reduced-motion: reduce) { .cl-pop { animation: none; } }
 html.ui-off .cl-hud, html.ui-off .cl-tools, html.ui-off .cl-keys, html.ui-off .cl-pops, html.ui-off .cl-warn, html.ui-off .cl-gust { display: none; }

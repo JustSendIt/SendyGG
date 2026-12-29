@@ -104,7 +104,7 @@ test("lobby card: neither the page nor the card scrolls; a pane does, and the fo
   assert.match(rule(".gf-card-foot"), /flex: none/, "the foot keeps its place");
   assert.match(rule(".gf-card-head"), /flex: none/);
   // a phone: one pane at a time under the tabs
-  const phone = css.slice(css.indexOf("@media (max-width: 900px) {\n  .gf-lobby-card.gf-card"));
+  const phone = css.slice(css.indexOf("@media (max-width: 900px), (max-height: 480px) {\n  .gf-lobby-card.gf-card"));
   assert.match(phone, /\.gf-card-tabs \{ display: flex; \}/);
   assert.match(phone, /\.gf-card \.gf-pane \{ display: none; \}\s+\.gf-card \.gf-pane\.on \{ display: grid; \}/);
   // a tab is a full touch target and its label is never cut or shrunk
@@ -122,7 +122,7 @@ test("lobby card: every game's lobby and ready room is built on it", () => {
     ["js/golf/ui.js", ["golf.lobby", "golf.room"]],
   ]) {
     const src = read(file);
-    assert.match(src, /import \{ (lobbyCard, lockOf, takeFocus|lockOf, mountCard) \} from "\.\.\/engine\/lobbycard\.js";/, file);
+    assert.match(src, /import \{ (brief, )?(lobbyCard, lockOf, takeFocus|lockOf, mountCard) \} from "\.\.\/engine\/lobbycard\.js";/, file);
     for (const id of ids) assert.match(src, new RegExp(`id: "${id.replace(".", "\\.")}"`), `${file}: ${id}`);
     // the main action is in the foot, in view, never in a pane that scrolls
     assert.match(src, /foot: \[/, file);
@@ -216,7 +216,7 @@ test("every window in the games uses the one focus helper (engine/focus.js): non
 test("a party's lock: the host's toggle, \"Locked\" for everyone else, nothing on a server with no lock", async () => {
   globalThis.document = fakeDom();
   const { lockOf } = await import("../../public/js/engine/lobbycard.js");
-  const text = (e) => e.children.map((k) => k.text ?? "").join("");
+  const text = (e) => e.children.map((k) => k.text ?? (k.children ? text(k) : "")).join(""); // (its last words are a part of their own: a phone leaves them out)
   // a server that does not say `locked`: no control at all
   assert.equal(lockOf({ host: true }), null);
   assert.equal(lockOf({ locked: undefined, host: false }), null);
@@ -260,4 +260,31 @@ test("results sheet: the game's board beside it on a wide screen, behind a butto
   assert.match(sheet, /"← Results"/);
   assert.match(sheet, /trapFocus\(el, \{ initial: "\.rs-actions \.rs-btn"/, "the first focus is still Play again, never the board's button");
   for (const f of ["js/sports/main.js", "js/racing/main.js", "js/skiing/main.js", "js/surfing/main.js", "js/climbing/main.js", "js/golf/main.js", "js/meta/colosseum/lobby.js"]) assert.match(read(f), /board(: resultsBoard\(\)|: \{|,)/, `${f} gives the results its board`);
+});
+
+test("lobby lists: every ski event is under one tab, and the tiles have their icon beside the words", async () => {
+  const { COURSE_IDS, GROUPS } = await import("../../public/js/skiing/courses.js");
+  assert.deepEqual(GROUPS.flatMap((g) => g.list.map((c) => c.id)).sort(), [...COURSE_IDS].sort());
+  for (const g of GROUPS) assert.ok(g.tab && g.tab.length <= 7 && g.list.length <= 10, `${g.name}: a short tab, and tiles for one view`);
+  const ski = read("js/skiing/main.js"), at = (css, sel) => read(`css/${css}.css`).match(new RegExp(`^\\${sel} \\{[^}]*\\}`, "m"))[0];
+  assert.match(ski, /kids: \[h\("div\.gf-box", \{\}, kinds, tilesOf\(kind\.name, kind\.list\), info\)\]/);
+  for (const [css, sel] of [["racing", ".rc-course"], ["surfing", ".sf-spot"], ["climbing", ".cl-wall"]]) assert.match(at(css, sel), /grid-template-columns: auto minmax\(0, 1fr\)/, sel);
+  // a pick made on another tab stays what a party starts with: the shown kind is never sent
+  assert.doesNotMatch(ski, /op: "new", course, \.\.\.pick/);
+});
+
+test("party rooms: what you ride has a tab of its own, and phones leave out what is said twice", async () => {
+  for (const [game, id, pick] of [["racing", "car", "carPicker"], ["skiing", "ride", "ridePicker"], ["surfing", "board", "boardPicker"], ["climbing", "kit", "kitPicker"]]) {
+    const js = read(`js/${game}/main.js`);
+    assert.match(js, new RegExp(`S\\.watching \\? null : \\{ id: "${id}", label: "[^"]{4,9}", name: "Your [^"]+", kids: \\[${pick}\\(`), `${game}: its own tab, none for a watcher`);
+    assert.match(js, /h\("p\.gf-dim\.gf-aside", \{\}, `Frens join with the code/, game);
+    assert.doesNotMatch(js, /label: "📨 Invite players"/, `${game}: Copy code, Invite and the lock share a phone's row`);
+  }
+  // a phone's short button says it all in its name
+  globalThis.document = fakeDom();
+  const { brief } = await import("../../public/js/engine/lobbycard.js"), [head, tail] = brief("←", " Back to the Universe");
+  assert.equal(head, "←");
+  assert.equal(tail.className, "gf-aside");
+  for (const f of ["js/racing/main.js", "js/skiing/main.js", "js/surfing/main.js", "js/climbing/main.js", "js/golf/ui.js"]) assert.match(read(f), /"aria-label": "Back to the Universe" \}, brief\("←", " Back to the Universe"\)/, f);
+  assert.match(read("css/golf.css"), /@media \(max-width: 900px\) and \(max-height: 860px\), \(max-height: 480px\) \{ \.gf-aside \{ display: none; \} \}/);
 });

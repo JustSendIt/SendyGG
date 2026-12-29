@@ -13,5 +13,5 @@
 .stk-rules p + p { margin-top: 8px; }
 .stk-lock { white-space: normal; text-decoration: none; text-align: center; }
 /* (the sports' ready room has the box on its own tab on a narrow screen: golf.css .gf-tabs) */
-@media (min-width: 901px) { .stk-where { display: none; } }
+@media (min-width: 901px) and (min-height: 481px) { .stk-where { display: none; } }
 @media (max-width: 520px) { .stk-pick > * { flex: 1 1 40%; } }

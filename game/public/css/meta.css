@@ -157,6 +157,11 @@ body[data-view="world"] #toast-zone { left: var(--mid-l); right: var(--mid-r); }
   /* the hint is up: the chat stands on it (by its real height, which wraps differently at each width) */
   .meta-layer:has(> .meta-hint.on) > .meta-social:not(:has(.meta-chat.is-typing, .meta-chat[data-state="expanded"])) { bottom: calc(var(--g-b) + var(--meta-hint-h, 104px)); }
 }
+/* a small window: only the keys you start with, so the chat's bar has room over them; H shows them all in its place */
+@media (max-height: 760px) and (max-width: 1100px) {
+  .meta-hint:not(.all) .more { display: none; }
+  .meta-layer:has(> .meta-hint.all.on) > .meta-social { visibility: hidden; }
+}
 .meta-hint kbd { display: inline-block; padding: 0 0.35rem; border-radius: 5px; background: var(--ink-4); color: #fff; font-family: var(--mono); font-size: max(var(--text-floor), 0.78rem); }
 .meta-photo { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: none; align-items: center; gap: 0.6rem; padding: 0.45rem 0.6rem 0.45rem 1rem; border-radius: var(--r-pill); background: rgba(6, 9, 5, 0.88); color: #fff; font-size: max(var(--text-floor), 0.9rem); }
 .meta-photo.on { display: inline-flex; }

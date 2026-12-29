@@ -33,7 +33,7 @@ import { showResults } from "../results/sheet.js";
 import { PARTY_LINE, createStakeBox } from "../party/stakes.js";
 import { warmCelebrate } from "../engine/celebrate.js";
 import { callOut, endLineUp, firstTime, showLineUp } from "../engine/broadcast.js";
-import { lockOf, mountCard } from "../engine/lobbycard.js";
+import { brief, lockOf, mountCard } from "../engine/lobbycard.js";
 import { climbingSheet, fmtMs } from "../results/games.js";
 import { SPANS } from "../results/rank.js";
 import { elsewhereHref, goParty, inviteButton, invitedTo, copyCode } from "../meta/invites.js";
@@ -982,7 +982,7 @@ const savedWall = () => {
   const id = store.get(WALL, WALL_IDS[0]);
   return WALL_IDS.includes(id) ? id : WALL_IDS[0];
 };
-const tile = (c, on, onclick) => h("button.cl-wall", { type: "button", "data-tip": `Climb ${c.name}`, role: "radio", "aria-checked": String(on), title: c.blurb, onclick }, h("span.cl-wall-emoji", { "aria-hidden": "true" }, c.emoji), h("b", {}, c.name), h("small", {}, `${LEVEL_NAMES[c.level]} · ${c.H} m`));
+const tile = (c, on, onclick) => h("button.cl-wall", { type: "button", "data-tip": `Climb ${c.name}`, role: "radio", "aria-checked": String(on), title: c.blurb, onclick }, h("span.cl-wall-emoji", { "aria-hidden": "true" }, c.emoji), h("b", {}, c.name), h("small", {}, `${LEVEL_NAMES[c.level]} · ${c.H}\u00a0m`));
 function drawLobby() {
   el.hud.hidden = true;
   const err = (el.lobbyErr = h("p.gf-dim.gf-err", { "aria-live": "assertive" }, reach.why || (can3d ? "" : NO_3D)));
@@ -1026,7 +1026,7 @@ function drawLobby() {
           asked ? h("div.gf-box.gf-invite", {}, h("h2", {}, `You're invited to party ${asked}`), h("button.gf-btn.primary", { type: "button", "data-tip": "Join the party you were invited to", title: `Join your Fren's party ${asked}`, onclick: () => join(asked) }, `👥 Join party ${asked}`)) : "",
           saved && saved[0] !== asked ? h("div.gf-box", {}, h("h2", {}, `↩ Party ${saved[0]}`), h("div.gf-row", {}, h("button.gf-btn", { type: "button", "data-tip": "Go back to the party you left", title: `Back into party ${saved[0]}, where you left off`, onclick: () => join(saved[0]) }, `↩ Rejoin party ${saved[0]}`))) : "",
           h("div.gf-box", {}, h("h2", {}, `${at.emoji} ${at.name}`), h("p.gf-dim", {}, at.blurb), h("div.gf-row", {}, npcA, npcB)),
-          h("div.gf-box.gf-partybox", {}, h("h2", {}, "👥 Climb with Frens"), h("div.gf-row", {}, code, h("button.gf-btn", { type: "button", "data-tip": "Join the party with this code", title: "Join the party with this code", onclick: () => join() }, "Join")), h("p.gf-dim", {}, "Got a Fren's code? Type it and tap Join."), h("p.gf-dim", {}, PARTY_LINE)),
+          h("div.gf-box.gf-partybox", {}, h("h2", {}, "👥 Climb with Frens"), h("div.gf-row", {}, code, h("button.gf-btn", { type: "button", "data-tip": "Join the party with this code", title: "Join the party with this code", onclick: () => join() }, "Join")), h("p.gf-dim.gf-more", {}, "Got a Fren's code? Type it and tap Join."), h("p.gf-dim", {}, PARTY_LINE)),
           err,
         ],
       },
@@ -1055,7 +1055,7 @@ function drawLobby() {
     foot: [
       h("button.gf-btn.primary", { type: "button", "data-tip": "Race the NPC climbers now", title: "Onto the wall here now with NPC climbers (Frens can still join by the party's code)", onclick: quick }, "▶ Climb now"),
       h("button.gf-btn", { type: "button", "data-tip": "Start a party and get a code to share", title: "Make a party and get a code to send your Frens", onclick: start }, "＋ Start a party"),
-      h("a.gf-btn", { href: "/world", "data-tip": "Leave and go back to Sendy Universe", title: "Back to the 3D world" }, "← Back to the Universe"),
+      h("a.gf-btn", { href: "/world", "data-tip": "Leave and go back to Sendy Universe", title: "Back to the 3D world", "aria-label": "Back to the Universe" }, brief("←", " Back to the Universe")),
     ],
   });
 }
@@ -1073,8 +1073,8 @@ function drawRoom(R) {
   sheet({
     id: "climbing.room",
     head: [
-      h("div.gf-row", {}, h("h1.gf-title", {}, "🧗 Your party"), h("span.gf-code-big", { "aria-label": `Party code ${R.code.split("").join(" ")}` }, R.code), h("button.gf-btn.sm", { type: "button", "data-tip": "Copy the code to send to your Frens", title: "Copy the code to send to your Frens", onclick: () => copyCode(R.code, (t) => (say.textContent = t)) }, "📋 Copy code"), inviteButton(R.code, { className: "gf-btn sm", label: "📨 Invite players" }), lockOf({ locked: R.locked, host, onLock: (on) => send({ op: "lock", on }) })),
-      h("p.gf-dim", {}, `Frens join with the code, up to ${R.max} climbers. The race starts when everyone here is ready.`),
+      h("div.gf-row", {}, h("h1.gf-title", {}, "🧗 Your party"), h("span.gf-code-big", { "aria-label": `Party code ${R.code.split("").join(" ")}` }, R.code), h("button.gf-btn.sm", { type: "button", "data-tip": "Copy the code to send to your Frens", title: "Copy the code to send to your Frens", onclick: () => copyCode(R.code, (t) => (say.textContent = t)) }, "📋 Copy code"), inviteButton(R.code, { className: "gf-btn sm" }), lockOf({ locked: R.locked, host, onLock: (on) => send({ op: "lock", on }) })),
+      h("p.gf-dim.gf-aside", {}, `Frens join with the code, up to ${R.max} climbers. The race starts when everyone here is ready.`),
       say,
     ],
     panes: [
@@ -1091,12 +1091,13 @@ function drawRoom(R) {
       {
         id: "setup",
         label: "⚙️ Race",
-        name: "The race and your rope",
+        name: "The race",
         kids: [
-          h("div.gf-box", {}, h("h2", {}, `${at.emoji} ${at.name}`), h("p.gf-dim", {}, `${at.blurb} ${at.H} meters, ${LEVEL_NAMES[at.level].toLowerCase()}.`), h("div.gf-row", {}, wallSel(R.wall, (v) => send({ op: "set", wall: v }), !host), npcA, npcB, host ? "" : h("span.gf-dim", {}, "(the host picks)"))),
-          S.watching ? h("p.gf-dim", {}, "You're watching this party (it's full).") : kitPicker((k) => send({ op: "kit", kit: k })),
+          h("div.gf-box", {}, h("h2", {}, `${at.emoji} ${at.name}`), h("p.gf-dim.gf-aside", {}, `${at.blurb} ${at.H} meters, ${LEVEL_NAMES[at.level].toLowerCase()}.`), h("div.gf-row", {}, wallSel(R.wall, (v) => send({ op: "set", wall: v }), !host), npcA, npcB, host ? "" : h("span.gf-dim", {}, "(the host picks)"))),
+          S.watching ? h("p.gf-dim", {}, "You're watching this party (it's full).") : "",
         ],
       },
+      S.watching ? null : { id: "kit", label: "🪢 Rope", name: "Your rope and harness", kids: [kitPicker((k) => send({ op: "kit", kit: k }))] },
     ],
     foot: [
       h("p.gf-dim", { "aria-live": "polite" }, waiting.length ? `Waiting for ${waiting.join(", ")} to be ready.${left != null ? left > 0 ? ` You can start without them in ${Math.ceil(left / 1000)} s.` : " You can start without them now." : ""}` : stk.staked(stake) && R.members.length < 2 ? "You're in. Share the code with a Fren to climb." : "Everyone's ready: starting…"),

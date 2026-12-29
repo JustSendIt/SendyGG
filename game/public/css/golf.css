@@ -63,11 +63,15 @@ a.gf-btn { display: inline-flex; align-items: center; justify-content: center; t
 .gf-card-body { flex: 1 1 auto; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px; }
 .gf-pane { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; display: grid; gap: 10px; align-content: start; }
 .gf-pane.wide { grid-column: span 2; }
+/* words that are nice to have: there where the window is tall enough for them (.gf-aside: only phones go without) */
+@media (max-height: 860px) { .gf-more { display: none; } }
+@media (max-width: 900px) and (max-height: 860px), (max-height: 480px) { .gf-aside { display: none; } }
+@media (max-width: 900px) and (max-height: 760px) { .gf-card-head p.gf-dim:not([aria-live]) { display: none; } }
 .gf-card-foot { flex: none; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .gf-card-foot > .gf-dim { flex: 1 1 220px; }
 .gf-fold > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; font-size: max(var(--text-floor), 0.9rem); }
 .gf-fold > p { margin-top: 4px; }
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 480px) {
   .gf-lobby-card.gf-card { padding: 12px; gap: 8px; }
   .gf-card:not([data-panes="1"]) { height: 100%; } /* (a sheet as tall as the screen: the foot keeps its place from tab to tab) */
   .gf-card-tabs { display: flex; }
@@ -76,14 +80,66 @@ a.gf-btn { display: inline-flex; align-items: center; justify-content: center; t
   .gf-card .gf-pane.on { display: grid; }
   .gf-pane.wide { grid-column: auto; }
 }
+/* a phone held upright: buttons close together, so a row holds them (its browser leaves about 660 px of height) */
+@media (max-width: 640px) {
+  .gf-lobby .gf-card .gf-box { padding: 8px 10px; gap: 6px; }
+  .gf-lobby .gf-card-head .gf-row, .gf-lobby .gf-card-foot { gap: 6px; }
+  .gf-lobby .gf-card-head .gf-btn { padding-inline: 0.6rem; }
+  .gf-lobby .gf-card-foot .gf-btn { min-width: 44px; padding-inline: 0.7rem; }
+  .gf-lobby .gf-card .gf-card-tab { padding-inline: 0.2rem; }
+  .gf-lobby :is(.rc-paints, .sf-colours, .cl-kits) { gap: 4px; }
+  .gf-lobby .sk-course { column-gap: 4px; padding-inline: 4px; }
+}
+@media (max-width: 640px) and (max-height: 760px) {
+  .gf-lobby-card.gf-card { padding: 10px; gap: 6px; }
+  .gf-lobby .gf-card .gf-title { font-size: max(var(--text-floor), 1.35rem); }
+  .gf-lobby .gf-card:has(.gf-code-big) .gf-title { font-size: max(var(--text-floor), 1.05rem); }
+  .gf-lobby .gf-code-big { font-size: max(var(--text-floor), 1.5rem); }
+  .gf-lobby .gf-box:has(> :is(.rc-courses, .sf-spots, .cl-walls)) > h2 { display: none; }
+  .gf-lobby .sp-lineup { height: 100px; }
+}
+/* a phone on its side, with nothing to scroll: the title beside the tabs, what's said twice left out, the tiles in two rows */
+@media (max-height: 480px) {
+  /* (the card takes the whole height: its first row stands between the ☰ and the sound on the left and Sendy on the right) */
+  .gf-lobby { padding: max(4px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  .gf-lobby .gf-card-head { margin-left: 84px; }
+  .gf-lobby .gf-card:not(:has(.gf-code-big)) .gf-card-tabs, .gf-lobby .gf-card:is(:has(.gf-code-big), :not(:has(.gf-card-tabs))) .gf-card-head { margin-right: 196px; }
+  .gf-lobby .gf-card { padding: 8px 12px; gap: 6px 14px; }
+  .gf-lobby .gf-card:not(:has(.gf-code-big)) { display: grid; grid-template: auto minmax(0, 1fr) auto / auto minmax(0, 1fr); align-items: center; }
+  .gf-lobby .gf-card:not(:has(.gf-code-big)) > :is(.gf-card-body, .gf-card-foot) { grid-column: 1 / -1; align-self: stretch; }
+  .gf-lobby :is(.gf-card-head, .gf-partybox) p.gf-dim:not([aria-live]) { display: none; }
+  .gf-lobby .gf-card .gf-title { font-size: max(var(--text-floor), 1.05rem); }
+  .gf-lobby .gf-code-big { font-size: max(var(--text-floor), 1.5rem); }
+  .gf-lobby .gf-card .gf-pane.on { grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 6px; }
+  .gf-lobby .gf-box { padding: 8px 10px; gap: 6px; }
+  .gf-lobby :is(.rc-courses, .sf-spots, .cl-walls) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .gf-lobby :is(.rc-course, .sf-spot, .cl-wall) { column-gap: 4px; padding-inline: 4px; }
+  .gf-lobby .gf-box:has(> :is(.rc-courses, .sf-spots, .cl-walls)) > h2 { display: none; }
+  /* a party's room: its code on a line of its own, and the tabs down beside Ready */
+  .gf-lobby .gf-card:has(.gf-code-big) { display: grid; grid-template: auto minmax(0, 1fr) auto / auto minmax(0, 1fr); align-items: center; }
+  .gf-lobby .gf-card:has(.gf-code-big) > * { grid-column: 1 / -1; align-self: stretch; }
+  .gf-lobby .gf-card:has(.gf-code-big) > .gf-card-tabs { grid-area: 3 / 1; }
+  .gf-lobby .gf-card:has(.gf-code-big) .gf-card-tab { flex: 1 1 auto; white-space: nowrap; }
+  .gf-lobby .gf-card:has(.gf-code-big) > .gf-card-tabs ~ .gf-card-foot { grid-area: 3 / 2; }
+  .gf-lobby .gf-card:has(.gf-code-big) > .gf-card-tabs ~ .gf-card-foot > .gf-dim { flex: 1 1 110px; line-height: 1.2; }
+  .gf-lobby .gf-card:has(.gf-code-big) .gf-title { display: none; } /* (the code says it) */
+  .gf-lobby .gf-card-head .gf-row { gap: 6px; }
+  .gf-lobby .gf-card-head .gf-btn { padding-inline: 0.6rem; }
+  .gf-lobby .sp-lineup { height: 110px; }
+  .gf-lobby :is(.rc-paints, .sf-colours) { margin-top: 0; }
+}
+@media (max-height: 480px) and (max-width: 760px) { .gf-lobby :is(.rc-course-emoji, .sf-spot-emoji, .cl-wall-emoji) { display: none; } .gf-lobby :is(.rc-course, .sf-spot, .cl-wall) > :is(b, small) { grid-column: 2; } }
+@media (max-width: 380px) { .gf-lobby .gf-card .gf-card-foot .gf-btn { padding-inline: 0.5rem; } }
 .gf-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
-.gf-box { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(5, 6, 4, 0.45); }
+.gf-box { display: grid; align-content: start; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(5, 6, 4, 0.45); }
 .gf-box h2 { margin: 0; font-size: max(var(--text-floor), 1rem); }
-.gf-caddies { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
-.gf-caddy { display: grid; justify-items: center; gap: 2px; padding: 6px 4px; border-radius: 10px; border: 2px solid transparent; background: rgba(255, 255, 255, 0.06); color: var(--snow); font: inherit; font-size: max(var(--text-floor), 0.76rem); cursor: pointer; min-height: 44px; }
-.gf-caddy img { width: 48px; height: 48px; object-fit: contain; }
+.gf-box > h3 { margin: 0; }
+.gf-caddies { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 5px; }
+.gf-caddy-name { color: var(--lime); }
+.gf-caddy { display: grid; place-items: center; padding: 2px; border-radius: 10px; border: 2px solid transparent; background: rgba(255, 255, 255, 0.06); color: var(--snow); font: inherit; font-size: max(var(--text-floor), 0.76rem); cursor: pointer; min-height: 44px; }
+.gf-caddy img { width: 42px; height: 42px; object-fit: contain; }
 .gf-caddy[aria-pressed="true"] { border-color: var(--lime); background: rgba(198, 240, 0, 0.16); }
-.gf-bag { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; }
+.gf-bag { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; }
 .gf-club { min-height: 44px; border-radius: 10px; border: 2px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.06); color: var(--snow); font: inherit; font-weight: 700; font-size: max(var(--text-floor), 0.8rem); cursor: pointer; }
 .gf-club[aria-pressed="true"] { background: var(--snow); color: var(--ink); border-color: var(--lime); }
 .gf-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -169,9 +225,6 @@ a.gf-btn { display: inline-flex; align-items: center; justify-content: center; t
   .gf-caddy-say { top: auto; bottom: calc(244px + env(safe-area-inset-bottom)); } /* (over the meter, never under it) */
   .gf-hole { max-width: calc(100vw - 2 * var(--g) - 136px); }
   .gf-tools { top: calc(max(12px, env(safe-area-inset-top)) + 182px); left: auto; right: var(--g); transform: none; }
-  .gf-caddies { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .gf-caddy { min-width: 0; overflow-wrap: anywhere; }
-  .gf-caddy img { width: 38px; height: 38px; }
 }
 /* between a phone and a wide screen (a tablet, a phone on its side): what's said at the left ends before the tools */
 @media (min-width: 641px) and (max-width: 1100px) {

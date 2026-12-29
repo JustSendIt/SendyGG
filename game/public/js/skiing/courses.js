@@ -318,14 +318,14 @@ export const CROSSES = [
 COURSES.push(...PARK_EVENTS, ...DUELS, ...NORDIC, ...JUMPS, ...SLIDES, ...RINKS, ...CURLS, ...CROSSES);
 /** The groups the lobby shows the courses in. */
 export const GROUPS = [
-  { id: "race", name: "Races", emoji: "🏁", list: RACES },
-  { id: "park", name: "Park and freestyle", emoji: "🏂", list: PARK_EVENTS },
-  { id: "duel", name: "Head to head", emoji: "⚔️", list: DUELS },
-  { id: "nordic", name: "Nordic", emoji: "🎯", list: NORDIC },
-  { id: "jump", name: "Ski jumping", emoji: "🦅", list: JUMPS },
-  { id: "sliding", name: "Sliding", emoji: "🛷", list: SLIDES },
-  { id: "ice", name: "Ice", emoji: "⛸️", list: [...RINKS, ...CURLS] },
-  { id: "motor", name: "Snow cross", emoji: "🏍️", list: CROSSES },
+  { id: "race", name: "Races", tab: "Races", emoji: "🏁", list: RACES },
+  { id: "park", name: "Park and freestyle", tab: "Park", emoji: "🏂", list: PARK_EVENTS },
+  { id: "duel", name: "Head to head", tab: "Duel", emoji: "⚔️", list: DUELS },
+  { id: "nordic", name: "Nordic", tab: "Nordic", emoji: "🎯", list: NORDIC },
+  { id: "jump", name: "Ski jumping", tab: "Jump", emoji: "🦅", list: JUMPS },
+  { id: "sliding", name: "Sliding", tab: "Sleds", emoji: "🛷", list: SLIDES },
+  { id: "ice", name: "Ice", tab: "Ice", emoji: "⛸️", list: [...RINKS, ...CURLS] },
+  { id: "motor", name: "Snow cross", tab: "Motor", emoji: "🏍️", list: CROSSES },
 ];
 export const COURSE_IDS = COURSES.map((c) => c.id);
 export const courseById = (id) => COURSES.find((c) => c.id === id) ?? null;

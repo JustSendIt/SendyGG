@@ -851,7 +851,7 @@ async function mount(LAND = null, WORLD = null) {
         else Menu.run?.("social") || (Menu.open(), setTimeout(() => document.querySelector('.meta-feature[data-feature="social"]')?.click(), 40));
         return true;
       case "help":
-        S.hintT = hintFor(12);
+        (S.hintT = hintFor(12)), hud.hint((S.hintOn = true), true);
         return true;
       case "aura": // L (the gamepad's Back): your aura off or on; with the dive light to hand, the two together
         if (ocean?.torch?.can) ocean.torch.toggle();

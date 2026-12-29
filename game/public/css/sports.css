@@ -117,9 +117,19 @@
 /* --- the ready room (js/sports/lineup.js): the party's Sendlings --- */
 .sp-lineup { display: block; width: 100%; height: clamp(130px, 16vw, 200px); border-radius: 12px; background: radial-gradient(120% 90% at 50% 100%, rgba(198, 240, 0, 0.12), rgba(5, 6, 4, 0.35) 70%); }
 .sp-sendid { color: var(--mute); font-size: max(var(--text-floor), 0.78rem); white-space: nowrap; }
+.gf-room-name .sp-sendid { white-space: normal; }
 .gf-room-state.away { color: var(--gold, #ffb340); }
 .sp-bark { margin: 0; font-style: italic; color: var(--dim); font-size: max(var(--text-floor), 0.95rem); overflow-wrap: anywhere; }
 @media (max-width: 520px) { .sp-lineup { height: 130px; } }
+/* a phone held upright: who fills the rest stands beside the team's name */
+@media (max-width: 640px) {
+  .sp-side { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; }
+  .sp-side h3 { margin: 0; }
+  .sp-side .sp-npc { grid-area: 1 / 2; justify-self: end; margin: 0; }
+  .sp-side .gf-room { grid-area: 2 / 1 / auto / -1; }
+  .sp-side .gf-room:empty { display: none; }
+}
+@media (max-height: 480px) { .sp-side h3 { margin: 0; } .sp-side .gf-room li { padding: 3px 8px; } .sp-side .sp-npc { margin: 0; } }
 /* the 🙈 (or U): the pitch, the gauge and the touch controls left (js/engine/hideui.js; the 👁 brings the rest back) */
 /* the walk-out card (engine/broadcast.js) never sits on the game plan or the keys strip: the plan keeps the right, the
    card takes what is left, above the keys; a phone has room for one of them, and the plan has a clock running */

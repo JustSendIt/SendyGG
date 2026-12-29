@@ -24,6 +24,9 @@ const el = (tag, cls, ...kids) => {
   return e;
 };
 
+/** A control's words with a tail that phones leave out (.gf-aside): brief("←", " Back to the Universe"). Say it all in its aria-label or its tip. */
+export const brief = (text, rest) => [text, el("span", "gf-aside", rest)];
+
 /** The pane a card shows on a phone (its first, until one is picked). */
 export const tabOf = (id, panes) => (panes.some((p) => p.id === TAB.get(id)) ? TAB.get(id) : panes[0]?.id ?? "");
 /** Show pane `pane` of card `id` (the next draw too): a page sends the player to the pane that needs them. */
@@ -114,7 +117,7 @@ export function lockOf({ locked, host = false, onLock = () => {} } = {}) {
     s.setAttribute("title", "The host has locked this party: nobody new can join or watch");
     return s;
   }
-  const b = el("button", "gf-btn sm gf-lock", locked ? "🔒 Locked · tap to unlock" : "🔓 Open · tap to lock");
+  const b = el("button", "gf-btn sm gf-lock", brief(...(locked ? ["🔒 Locked", " · tap to unlock"] : ["🔓 Open", " · tap to lock"])));
   b.type = "button";
   b.id = "gf-lock"; // (one a page: a redraw's focus keeper finds it by id, as its words change with every tap)
   b.setAttribute("aria-pressed", String(locked));

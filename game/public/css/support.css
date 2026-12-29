@@ -144,9 +144,16 @@ body:has(#ui):not(:has(.gf-lobby:not([hidden]))) .sg-root:not(.moved) .sg-dock {
 }
 /* (a sport's lobby on a narrow screen: in the strip over its card, across from the ☰ and the sound button, so it never
    covers the card's last row of buttons: Leave party, Back to the Universe) */
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 480px) {
   body:has(.gf-lobby:not([hidden])) .sg-root:not(.moved) .sg-dock { top: calc(2px + env(safe-area-inset-top, 0px)); bottom: auto; right: calc(24px + env(safe-area-inset-right, 0px)); left: auto; flex-direction: row-reverse; } /* (24 px: his name, wider than he is, stays on the screen) */
+  body:has(.gf-lobby:not([hidden])) .sg-root:not(.moved) .sg-hello { top: calc(100% + 14px); bottom: auto; } body:has(.gf-lobby:not([hidden])) .sg-root:not(.moved) .sg-hello::after { top: auto; bottom: 100%; border: 8px solid transparent; border-bottom-color: var(--sg-white); border-top: 0; } /* (his words under him, up there) */
 }
+/* (a party's room has its buttons on the right: there on a laptop too) */
+@media (max-width: 1300px), (max-width: 1640px) and (max-height: 700px) {
+  body:has(.gf-lobby:not([hidden]) .gf-code-big) .sg-root:not(.moved) .sg-dock { top: calc(2px + env(safe-area-inset-top, 0px)); bottom: auto; right: calc(24px + env(safe-area-inset-right, 0px)); left: auto; flex-direction: row-reverse; }
+  body:has(.gf-lobby:not([hidden]) .gf-code-big) .sg-root:not(.moved) .sg-hello { top: calc(100% + 14px); bottom: auto; } body:has(.gf-lobby:not([hidden]) .gf-code-big) .sg-root:not(.moved) .sg-hello::after { top: auto; bottom: 100%; border: 8px solid transparent; border-bottom-color: var(--sg-white); border-top: 0; }
+}
+@media (max-height: 480px) { body:has(.gf-lobby:not([hidden])) .sg-root:not(.moved) .sg-tag { display: none; } } /* (a phone on its side: the card's tiles start where his name hangs) */
 /* (a sheet, a panel, the Menu or an invite over the page: the pair steps aside, so it never lies on its words or its
    buttons; back as it closes. The Menu has both by name: "Ask Sendy" and "Support") */
 body:has(.meta-sheet.open, .meta-menu.open, .sheet.open, .inv-pick, .lp-guide) .sg-root:not(.open) { display: none; }

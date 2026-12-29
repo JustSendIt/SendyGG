@@ -45,7 +45,7 @@ import { showResults } from "../results/sheet.js";
 import { PARTY_LINE, createStakeBox } from "../party/stakes.js";
 import { celebrate, warmCelebrate } from "../engine/celebrate.js";
 import { callOut, endLineUp, firstTime, raceCall, showLineUp } from "../engine/broadcast.js";
-import { lockOf, mountCard } from "../engine/lobbycard.js";
+import { brief, lockOf, mountCard } from "../engine/lobbycard.js";
 import { racingSheet } from "../results/games.js";
 import { SPANS } from "../results/rank.js";
 import { Space } from "../sfx.js";
@@ -811,7 +811,7 @@ const npcSel = (n, level, onchange, disabled = false) => {
 function carPicker(onpick) {
   const sel = h("select.sp-sel.rc-sel", { "aria-label": "Your car", onchange: (e) => pick({ id: e.target.value, paint: carById(e.target.value).paint }) });
   for (const c of CARS) sel.append(h("option", { value: c.id, ...(c.id === myCar.id ? { selected: "" } : {}) }, c.name));
-  const paints = h("div.rc-paints", { role: "group", "aria-label": "Paint" }, ...PAINTS.map((p, i) => h("button.rc-paint", { type: "button", "data-tip": `Paint your car ${p.name ?? `colour ${i + 1}`}`, title: p.name ?? `Paint ${i + 1}`, "aria-label": p.name ?? `Paint ${i + 1}`, "aria-pressed": String(myCar.paint === i), style: `background:${p.c}`, onclick: () => pick({ id: myCar.id, paint: i }) })));
+  const paints = h("div.rc-paints", { role: "group", "aria-label": "Paint" }, ...PAINTS.map((p, i) => h("button.rc-paint", { type: "button", "data-tip": `Paint your car ${p.name ?? `color ${i + 1}`}`, title: p.name ?? `Paint ${i + 1}`, "aria-label": p.name ?? `Paint ${i + 1}`, "aria-pressed": String(myCar.paint === i), style: `background:${p.c}`, onclick: () => pick({ id: myCar.id, paint: i }) })));
   function pick(c) {
     myCar = cleanCar({ ...c, mods: c.id === myCar.id ? myCar.mods : undefined });
     store.set(CAR, myCar);
@@ -882,7 +882,7 @@ function drawLobby() {
       ),
     ),
   );
-  const info = h("p.gf-dim", {}, `${courseOf(course).def.emoji} ${courseOf(course).def.name}: ${courseOf(course).def.blurb} Inspired by ${courseOf(course).def.place}.`);
+  const info = h("p.gf-dim.gf-more", {}, `${courseOf(course).def.emoji} ${courseOf(course).def.name}: ${courseOf(course).def.blurb} Inspired by ${courseOf(course).def.place}.`);
   const [npcA, npcB] = npcSel(npcs, level, (n, l) => ((pick.npcs = n), (pick.level = l)));
   const rows = (boards?.courses ?? []).find((c) => c.id === course)?.board ?? [];
   sheet({
@@ -896,7 +896,7 @@ function drawLobby() {
           asked ? h("div.gf-box.gf-invite", {}, h("h2", {}, `You're invited to party ${asked}`), h("button.gf-btn.primary", { type: "button", "data-tip": "Join the party you were invited to", title: `Join your Fren's party ${asked}`, onclick: () => join(asked) }, `👥 Join party ${asked}`)) : "",
           saved && saved[0] !== asked ? h("div.gf-box", {}, h("h2", {}, `↩ Party ${saved[0]}`), h("div.gf-row", {}, h("button.gf-btn", { type: "button", "data-tip": "Go back to the party you left", title: `Back into party ${saved[0]}, where you left off`, onclick: () => join(saved[0]) }, `↩ Rejoin party ${saved[0]}`))) : "",
           h("div.gf-box", {}, h("h2", {}, `${courseOf(course).def.emoji} ${courseOf(course).def.name}`), h("div.gf-row", {}, lapsSel(laps, (n) => (pick.laps = n)), npcA, npcB)),
-          h("div.gf-box.gf-partybox", {}, h("h2", {}, "👥 Race with Frens"), h("div.gf-row", {}, code, h("button.gf-btn", { type: "button", "data-tip": "Join the party with this code", title: "Join the party with this code", onclick: () => join() }, "Join")), h("p.gf-dim", {}, "Got a Fren's code? Type it and tap Join."), h("p.gf-dim", {}, PARTY_LINE)),
+          h("div.gf-box.gf-partybox", {}, h("h2", {}, "👥 Race with Frens"), h("div.gf-row", {}, code, h("button.gf-btn", { type: "button", "data-tip": "Join the party with this code", title: "Join the party with this code", onclick: () => join() }, "Join")), h("p.gf-dim.gf-more", {}, "Got a Fren's code? Type it and tap Join."), h("p.gf-dim", {}, PARTY_LINE)),
           err,
         ],
       },
@@ -920,7 +920,7 @@ function drawLobby() {
     foot: [
       h("button.gf-btn.primary", { type: "button", "data-tip": "Race the NPC racers now", title: "Race the NPC racers on this course now, on your own (Frens can still join by the party's code)", onclick: quick }, "▶ Race now"),
       h("button.gf-btn", { type: "button", "data-tip": "Start a party and get a code to share", title: "Make a party and get a code to send your Frens", onclick: start }, "＋ Start a party"),
-      h("a.gf-btn", { href: "/world", "data-tip": "Leave and go back to Sendy Universe", title: "Back to the 3D world" }, "← Back to the Universe"),
+      h("a.gf-btn", { href: "/world", "data-tip": "Leave and go back to Sendy Universe", title: "Back to the 3D world", "aria-label": "Back to the Universe" }, brief("←", " Back to the Universe")),
     ],
   });
 }
@@ -938,8 +938,8 @@ function drawRoom(R) {
   sheet({
     id: "racing.room",
     head: [
-      h("div.gf-row", {}, h("h1.gf-title", {}, "🏎️ Your party"), h("span.gf-code-big", { "aria-label": `Party code ${R.code.split("").join(" ")}` }, R.code), h("button.gf-btn.sm", { type: "button", "data-tip": "Copy the code to send to your Frens", title: "Copy the code to send to your Frens", onclick: () => copyCode(R.code, (t) => (say.textContent = t)) }, "📋 Copy code"), inviteButton(R.code, { className: "gf-btn sm", label: "📨 Invite players" }), lockOf({ locked: R.locked, host, onLock: (on) => send({ op: "lock", on }) })),
-      h("p.gf-dim", {}, `Frens join with the code, up to ${R.max} racers. The race starts when everyone here is ready.`),
+      h("div.gf-row", {}, h("h1.gf-title", {}, "🏎️ Your party"), h("span.gf-code-big", { "aria-label": `Party code ${R.code.split("").join(" ")}` }, R.code), h("button.gf-btn.sm", { type: "button", "data-tip": "Copy the code to send to your Frens", title: "Copy the code to send to your Frens", onclick: () => copyCode(R.code, (t) => (say.textContent = t)) }, "📋 Copy code"), inviteButton(R.code, { className: "gf-btn sm" }), lockOf({ locked: R.locked, host, onLock: (on) => send({ op: "lock", on }) })),
+      h("p.gf-dim.gf-aside", {}, `Frens join with the code, up to ${R.max} racers. The race starts when everyone here is ready.`),
       say,
     ],
     panes: [
@@ -956,12 +956,13 @@ function drawRoom(R) {
       {
         id: "setup",
         label: "⚙️ Race",
-        name: "The race and your car",
+        name: "The race",
         kids: [
-          h("div.gf-box", {}, h("h2", {}, `${def.emoji} ${def.name}`), h("p.gf-dim", {}, `${def.blurb} Inspired by ${def.place}.`), h("div.gf-row", {}, courseSel(R.course, (v) => send({ op: "set", course: v }), !host), lapsSel(R.laps, (n) => send({ op: "set", laps: n }), !host), npcA, npcB, host ? "" : h("span.gf-dim", {}, "(the host picks)"))),
-          S.watching ? h("p.gf-dim", {}, "You're watching this party (it's full).") : carPicker((c) => send({ op: "car", car: c })),
+          h("div.gf-box", {}, h("h2", {}, `${def.emoji} ${def.name}`), h("p.gf-dim.gf-aside", {}, `${def.blurb} Inspired by ${def.place}.`), h("div.gf-row", {}, courseSel(R.course, (v) => send({ op: "set", course: v }), !host), lapsSel(R.laps, (n) => send({ op: "set", laps: n }), !host), npcA, npcB, host ? "" : h("span.gf-dim", {}, "(the host picks)"))),
+          S.watching ? h("p.gf-dim", {}, "You're watching this party (it's full).") : "",
         ],
       },
+      S.watching ? null : { id: "car", label: "🏎️ Car", name: "Your car", kids: [carPicker((c) => send({ op: "car", car: c }))] },
     ],
     foot: [
       h("p.gf-dim", { "aria-live": "polite" }, waiting.length ? `Waiting for ${waiting.join(", ")} to be ready.${left != null ? left > 0 ? ` You can start without them in ${Math.ceil(left / 1000)} s.` : " You can start without them now." : ""}` : stk.staked(stake) && R.members.length < 2 ? "You're in. Share the code with a Fren to race." : "Everyone's ready: starting…"),

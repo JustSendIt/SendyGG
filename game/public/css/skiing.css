@@ -4,13 +4,16 @@
 #skiing { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 #skiing canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 #ui > .sk-flash { pointer-events: none; }
+/* the kinds of event, four to a row; under them the tiles of the one picked */
+.sk-kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.sk-kind { display: grid; justify-items: center; align-content: center; min-height: 46px; padding: 2px; border-radius: 10px; border: 0; background: var(--snow); color: var(--ink); font: inherit; font-weight: 800; line-height: 1.15; font-size: max(var(--text-floor), 0.8rem); cursor: pointer; }
+.sk-kind[aria-pressed="true"] { background: var(--lime); }
+.sk-kind:focus-visible { outline: 3px solid var(--focus, #f2f6ec); outline-offset: 2px; }
+@media (max-height: 480px) { .sk-kinds { grid-template-columns: repeat(8, minmax(0, 1fr)); } .sk-kind { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; } }
 /* a course's tile: its name and its trail mark (green circle, blue square, black diamond, two for a double) */
-.sk-courses { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
-.sk-course { min-height: 84px; }
-.sk-level { color: var(--snow); font-weight: 800; font-size: max(var(--text-floor), 0.75rem); padding: 1px 8px; border-radius: 999px; background: rgba(12, 14, 9, 0.55); border: 2px solid rgba(255, 255, 255, 0.28); white-space: nowrap; }
-.sk-course[data-level="green"] .sk-level { border-color: #3fe07a; }
-.sk-course[data-level="blue"] .sk-level { border-color: #6ea2ff; }
-.sk-course[data-level="black"] .sk-level, .sk-course[data-level="double"] .sk-level { border-color: #f4f6f0; }
+.sk-course { grid-template-columns: auto minmax(0, 1fr) auto; }
+.sk-mark { grid-column: 3; grid-row: 1 / span 2; font-size: max(var(--text-floor), 0.72rem); white-space: nowrap; }
+.sk-course small { color: var(--dim); font-size: max(var(--text-floor), 0.72rem); }
 /* a gate's word as you go by it: made (lime) or missed (white on red) */
 .sk-flash { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); padding: 4px 16px; border-radius: 999px; font-family: var(--font-disp, "Luckiest Guy", system-ui, sans-serif); font-size: max(var(--text-floor), clamp(1.1rem, 4.4vw, 1.9rem)); white-space: nowrap; background: rgba(12, 14, 9, 0.72); color: var(--lime); border: 2px solid var(--lime); }
 .sk-flash[data-ok="0"] { background: #c81e32; color: #ffffff; border-color: #ffffff; }

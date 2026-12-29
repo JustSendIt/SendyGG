@@ -10,10 +10,10 @@
 .sf-screen > * { pointer-events: auto; }
 .sf-lobby { background: linear-gradient(180deg, rgba(20, 23, 15, 0.22), rgba(5, 6, 4, 0.55)); }
 .sf-sel { min-height: 44px; }
-.sf-spots { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 6px; }
-.sf-spot { display: grid; justify-items: center; gap: 2px; min-height: 76px; padding: 6px 4px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06); color: var(--snow); font: inherit; font-size: max(var(--text-floor), 0.8rem); cursor: pointer; }
+.sf-spots { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 6px; }
+.sf-spot { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: center; justify-items: start; gap: 1px 6px; min-height: 48px; padding: 3px 6px; text-align: left; line-height: 1.15; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06); color: var(--snow); font: inherit; font-size: max(var(--text-floor), 0.8rem); cursor: pointer; }
 .sf-spot[aria-checked="true"] { border-color: var(--lime); background: rgba(198, 240, 0, 0.16); }
-.sf-spot-emoji { font-size: max(var(--text-floor), 1.5rem); line-height: 1; }
+.sf-spot-emoji { grid-row: 1 / span 2; font-size: max(var(--text-floor), 1.35rem); line-height: 1; }
 .sf-spot small { color: var(--dim); font-size: max(var(--text-floor), 0.72rem); }
 .sf-colours { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .sf-colour { width: 44px; height: 44px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.35); cursor: pointer; }

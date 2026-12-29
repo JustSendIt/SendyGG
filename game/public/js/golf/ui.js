@@ -16,7 +16,7 @@ import { setUiHidden } from "../engine/hideui.js";
 import { cupHere } from "../party/cuppass.js";
 import { findParty, goParty, inviteButton, invitedTo, copyCode } from "../meta/invites.js";
 import { audioButton } from "../engine/audiobtn.js";
-import { lobbyCard, lockOf, takeFocus } from "../engine/lobbycard.js";
+import { brief, lobbyCard, lockOf, takeFocus } from "../engine/lobbycard.js";
 import { holdFocus, keepFocus, trapFocus } from "../engine/focus.js";
 import { CODE_EXAMPLE, CODE_LEN, CODE_WORDS, PARTY_LOCKED, readCode } from "../partycode.js";
 
@@ -58,8 +58,12 @@ export function createUI({ C, api, state, byHand = () => false, onStart, onSwing
     const bag = new Set(DEFAULT_BAG);
     caddyId = caddies.find((c) => c.id === "sendy")?.id ?? caddies[0]?.id ?? "sendy";
     const portrait = (id) => getManifest().npcs?.[id]?.portraits?.happy ?? null;
-    const cads = h("div.gf-caddies", { role: "group", "aria-label": "Your caddy" });
-    const drawCaddies = () => keepFocus(cads, () => cads.replaceChildren(...caddies.map((c) => h("button.gf-caddy", { type: "button", "data-tip": `Pick ${c.name} as your caddy`, "aria-pressed": String(c.id === caddyId), onclick: () => ((caddyId = c.id), drawCaddies()) }, portrait(c.id) ? h("img", { src: `/${portrait(c.id)}`, alt: "" }) : "🧢", c.name))));
+    // (the picked one's name stands over the pictures, so all of them fit without a list to scroll)
+    const cads = h("div.gf-caddies", { role: "group", "aria-label": "Your caddy" }), cadName = h("b.gf-caddy-name", { "aria-live": "polite" });
+    const drawCaddies = () => {
+      cadName.textContent = caddies.find((c) => c.id === caddyId)?.name ?? "";
+      keepFocus(cads, () => cads.replaceChildren(...caddies.map((c) => h("button.gf-caddy", { type: "button", "data-tip": `Pick ${c.name} as your caddy`, "aria-label": c.name, "aria-pressed": String(c.id === caddyId), onclick: () => ((caddyId = c.id), drawCaddies()) }, portrait(c.id) ? h("img", { src: `/${portrait(c.id)}`, alt: "" }) : "🧢"))));
+    };
     drawCaddies();
     const bagEl = h("div.gf-bag", { role: "group", "aria-label": "Your clubs" }), bagNote = h("p.gf-dim");
     const drawBag = () => {
@@ -198,7 +202,7 @@ export function createUI({ C, api, state, byHand = () => false, onStart, onSwing
       head: [h("h1.gf-title", {}, "⛳ Send Golf"), h("p.gf-dim", {}, `Eighteen holes, par ${B.course?.par ?? 72}, every one a Send name. Real flight, wind and greens: alone, or with your Frens.`)],
       panes: [
         { id: "play", label: "👥 Party", name: "Play with Frens", kids: [inviteBox, backBox, h("div.gf-box.gf-partybox", {}, h("h2", {}, "👥 Play with Frens"), h("div.gf-row", {}, code, joinBtn, h("span.gf-dim", {}, "or"), startBtn), h("p.gf-dim", {}, PARTY_LINE), groupNote), err] },
-        { id: "caddy", label: "🧢 Caddy", name: "Your caddy", kids: [h("div.gf-box", {}, h("h2", {}, "🧢 Your caddy"), h("p.gf-dim", {}, "They walk the course with you and call the club."), cads)] },
+        { id: "caddy", label: "🧢 Caddy", name: "Your caddy", kids: [h("div.gf-box", {}, h("h2", {}, "🧢 Your caddy: ", cadName), h("p.gf-dim.gf-more", {}, "They walk the course with you and call the club."), cads)] },
         { id: "bag", label: "🏌️ Bag", name: "Your bag", kids: [h("div.gf-box", {}, h("h2", {}, "🏌️ Your bag"), bagEl, bagNote)] },
         {
           id: "board",
@@ -207,7 +211,7 @@ export function createUI({ C, api, state, byHand = () => false, onStart, onSwing
           kids: [h("div.gf-box", {}, h("h2", {}, "🏆 Best rounds"), rows.length ? h("ol.gf-board", {}, rows) : h("p.gf-dim", {}, "No full rounds yet: be the first."), B.me?.best ? h("p.gf-dim", {}, `Your best: ${B.me.best}`) : h("p.gf-dim", {}, B.me ? "Finish 18 to post a score." : "Sign in with a Send ID to post scores; guests play too."))],
         },
       ],
-      foot: [go, seg, h("a.gf-btn", { href: "/world", "data-tip": "Leave golf and go back to Sendy Universe" }, "← Back to the Universe")],
+      foot: [go, seg, h("a.gf-btn", { href: "/world", "data-tip": "Leave golf and go back to Sendy Universe", "aria-label": "Back to the Universe" }, brief("←", " Back to the Universe"))],
     });
     root.append(el.lobby);
     takeFocus(el.lobby);
@@ -678,7 +682,7 @@ export function createUI({ C, api, state, byHand = () => false, onStart, onSwing
       el.room = lobbyCard({
         id: "golf.room",
         head: [
-          h("div.gf-row", {}, h("h1.gf-title", {}, "👥 Your party"), h("span.gf-code-big", { "aria-label": `Party code ${g.code.split("").join(" ")}` }, g.code), h("button.gf-btn.sm", { type: "button", "data-tip": "Copy the code to send to your Frens", onclick: () => copyCode(g.code, (t) => (el.roomNote.textContent = t)) }, "📋 Copy code"), inviteButton(g.code, { className: "gf-btn sm", label: "📨 Invite players" }), el.roomLock),
+          h("div.gf-row", {}, h("h1.gf-title", {}, "👥 Your party"), h("span.gf-code-big", { "aria-label": `Party code ${g.code.split("").join(" ")}` }, g.code), h("button.gf-btn.sm", { type: "button", "data-tip": "Copy the code to send to your Frens", onclick: () => copyCode(g.code, (t) => (el.roomNote.textContent = t)) }, "📋 Copy code"), inviteButton(g.code, { className: "gf-btn sm", label: "📨 Invite" }), el.roomLock),
           el.roomNote,
           h("p.gf-dim", {}, `${holesOf(g.holes, "All 18 holes")}, scores kept against each other. Frens join with the code. The round starts when everyone here is ready.`),
           h("details.gf-fold", {}, h("summary", { "data-tip": "Show how a party round works" }, "How a party round works"), h("p.gf-dim", {}, "Up to eight play on four sides; past four, teams of two share a ball and take turns swinging it. The round starts when everyone here taps Ready (or after a wait, without whoever isn't), then sides take turns: the farthest from the pin plays first. Anyone can join while it plays, and come back to their own round if they leave.")),

@@ -52,7 +52,7 @@ import { SKIING as WORD } from "../routes.js";
 import { showResults } from "../results/sheet.js";
 import { celebrate, warmCelebrate } from "../engine/celebrate.js";
 import { callOut, endLineUp, firstTime, showLineUp } from "../engine/broadcast.js";
-import { lockOf, mountCard } from "../engine/lobbycard.js";
+import { brief, lockOf, mountCard } from "../engine/lobbycard.js";
 import { skiingSheet } from "../results/games.js";
 import { SPANS } from "../results/rank.js";
 import { PARTY_LINE, createStakeBox } from "../party/stakes.js";
@@ -1654,7 +1654,7 @@ function ridePicker(onpick) {
   );
 }
 let boards = null, span = "all"; // (the board's span: today, this week or all time: results/rank.js SPANS)
-const pick = { npcs: 3, level: "normal" }; // the lobby's picks: they outlive a redraw (a board tab, a course tile)
+const pick = { npcs: 3, level: "normal", kind: null }; // the lobby's picks: they outlive a redraw (a board tab, a course tile; kind: the events shown, the picked one's till another is tapped)
 async function loadBoards() {
   try {
     const r = await fetch(`/api/rh/meta/skiing${NET}${NET ? "&" : "?"}span=${span}`, { credentials: "same-origin" });
@@ -1700,9 +1700,9 @@ function drawLobby() {
   if (!COURSE_IDS.includes(course)) course = COURSE_IDS[0];
   showCourse(course);
   const def = courseOf(course).def;
-  const start = () => (S.connected ? send({ op: "new", course, ...pick, gear: myGear }) : (err.textContent = "Connecting… try again in a moment."));
+  const start = () => (S.connected ? send({ op: "new", course, npcs: pick.npcs, level: pick.level, gear: myGear }) : (err.textContent = "Connecting… try again in a moment."));
   // one tap to a race: your own party with the NPC skiers at the start (three if none were picked), ready at once
-  const quick = () => (S.connected ? ((raceNow = true), send({ op: "new", course, ...pick, npcs: pick.npcs || 3, gear: myGear })) : (err.textContent = "Connecting… try again in a moment."));
+  const quick = () => (S.connected ? ((raceNow = true), send({ op: "new", course, level: pick.level, npcs: pick.npcs || 3, gear: myGear })) : (err.textContent = "Connecting… try again in a moment."));
   const saved = Object.entries(parties()).sort((a, b) => b[1].at - a[1].at)[0];
   const tilesOf = (label, list) =>
     h(
@@ -1712,7 +1712,7 @@ function drawLobby() {
         h(
           "button.rc-course.sk-course",
           {
-            type: "button", "data-tip": `Pick ${c.name} (${LEVELS[c.level].name})`, "data-level": c.level, role: "radio", "aria-checked": String(c.id === course), title: `${LEVELS[c.level].name}: ${c.blurb}`,
+            type: "button", "data-tip": `Pick ${c.name} (${LEVELS[c.level].name})`, role: "radio", "aria-checked": String(c.id === course), title: `${LEVELS[c.level].name}: ${c.blurb}`,
             onclick: () => {
               course = c.id;
               store.set(COURSE, c.id);
@@ -1723,12 +1723,16 @@ function drawLobby() {
           },
           h("span.rc-course-emoji", { "aria-hidden": "true" }, c.emoji),
           h("b", {}, c.name),
-          h("small.sk-level", {}, `${LEVELS[c.level].mark} ${isPark(c) ? c.style : LEVELS[c.level].name}`),
+          h("span.sk-mark", { role: "img", "aria-label": LEVELS[c.level].name }, LEVELS[c.level].mark),
+          isPark(c) ? h("small", {}, c.style) : "",
         ),
       ),
     );
   const park = isPark(def);
-  const info = h("p.gf-dim", {}, `${def.emoji} ${def.name}: ${def.blurb}`, h("br"), factsOf(def));
+  // one kind of event at a time under its tab, so the 28 of them never make a list to scroll
+  const kind = GROUPS.find((g) => g.id === pick.kind) ?? GROUPS.find((g) => g.list.some((c) => c.id === course)) ?? GROUPS[0];
+  const kinds = h("div.sk-kinds", { role: "group", "aria-label": "Which events" }, GROUPS.map((g) => h("button.sk-kind", { type: "button", "data-tip": `Show ${g.name}`, "aria-label": g.name, "aria-pressed": String(g === kind), onclick: () => ((pick.kind = g.id), draw(), el.screen.querySelector('.sk-kind[aria-pressed="true"]')?.focus()) }, h("span", { "aria-hidden": "true" }, g.emoji), g.tab)));
+  const info = h("p.gf-dim.gf-more", {}, `${def.emoji} ${def.name}: ${def.blurb}`, h("br"), factsOf(def));
   const [npcA, npcB] = npcSel(npcs, level, (n, l) => ((pick.npcs = n), (pick.level = l)));
   const rows = (boards?.courses ?? []).find((c) => c.id === course)?.board ?? [];
   sheet({
@@ -1742,11 +1746,11 @@ function drawLobby() {
           asked ? h("div.gf-box.gf-invite", {}, h("h2", {}, `You're invited to party ${asked}`), h("button.gf-btn.primary", { type: "button", "data-tip": "Join the party you were invited to", title: `Join your Fren's party ${asked}`, onclick: () => join(asked) }, `👥 Join party ${asked}`)) : "",
           saved && saved[0] !== asked ? h("div.gf-box", {}, h("h2", {}, `↩ Party ${saved[0]}`), h("div.gf-row", {}, h("button.gf-btn", { type: "button", "data-tip": "Go back to the party you left", title: `Back into party ${saved[0]}, where you left off`, onclick: () => join(saved[0]) }, `↩ Rejoin party ${saved[0]}`))) : "",
           h("div.gf-box", {}, h("h2", {}, `${def.emoji} ${def.name}`), h("p.gf-dim", {}, factsOf(def)), h("div.gf-row", {}, npcA, npcB)),
-          h("div.gf-box.gf-partybox", {}, h("h2", {}, "👥 Race with Frens"), h("div.gf-row", {}, code, h("button.gf-btn", { type: "button", "data-tip": "Join the party with this code", title: "Join the party with this code", onclick: () => join() }, "Join")), h("p.gf-dim", {}, "Got a Fren's code? Type it and tap Join."), h("p.gf-dim", {}, PARTY_LINE)),
+          h("div.gf-box.gf-partybox", {}, h("h2", {}, "👥 Race with Frens"), h("div.gf-row", {}, code, h("button.gf-btn", { type: "button", "data-tip": "Join the party with this code", title: "Join the party with this code", onclick: () => join() }, "Join")), h("p.gf-dim.gf-more", {}, "Got a Fren's code? Type it and tap Join."), h("p.gf-dim", {}, PARTY_LINE)),
           err,
         ],
       },
-      { id: "course", label: "🏔️ Courses", kids: [h("div.gf-box", {}, GROUPS.flatMap((g) => [h("h2", {}, `${g.emoji} ${g.name}`), tilesOf(g.name, g.list)]), info)] },
+      { id: "course", label: "🏔️ Courses", kids: [h("div.gf-box", {}, kinds, tilesOf(kind.name, kind.list), info)] },
       {
         id: "gear",
         label: "🎿 Ride & times",
@@ -1768,7 +1772,7 @@ function drawLobby() {
     foot: [
       h("button.gf-btn.primary", { type: "button", "data-tip": "Race the NPC skiers now", title: "Race the NPC skiers on this course now, on your own (Frens can still join by the party's code)", onclick: quick }, park ? "▶ Drop in now" : "▶ Race now"),
       h("button.gf-btn", { type: "button", "data-tip": "Start a party and get a code to share", title: "Make a party and get a code to send your Frens", onclick: start }, "＋ Start a party"),
-      h("a.gf-btn", { href: "/world", "data-tip": "Leave and go back to Sendy Universe", title: "Back to the 3D world" }, "← Back to the Universe"),
+      h("a.gf-btn", { href: "/world", "data-tip": "Leave and go back to Sendy Universe", title: "Back to the 3D world", "aria-label": "Back to the Universe" }, brief("←", " Back to the Universe")),
     ],
   });
 }
@@ -1786,8 +1790,8 @@ function drawRoom(R) {
   sheet({
     id: "skiing.room",
     head: [
-      h("div.gf-row", {}, h("h1.gf-title", {}, "⛷️ Your party"), h("span.gf-code-big", { "aria-label": `Party code ${R.code.split("").join(" ")}` }, R.code), h("button.gf-btn.sm", { type: "button", "data-tip": "Copy the code to send to your Frens", title: "Copy the code to send to your Frens", onclick: () => copyCode(R.code, (t) => (say.textContent = t)) }, "📋 Copy code"), inviteButton(R.code, { className: "gf-btn sm", label: "📨 Invite players" }), lockOf({ locked: R.locked, host, onLock: (on) => send({ op: "lock", on }) })),
-      h("p.gf-dim", {}, `Frens join with the code, up to ${R.max} skiers. The race starts when everyone here is ready.`),
+      h("div.gf-row", {}, h("h1.gf-title", {}, "⛷️ Your party"), h("span.gf-code-big", { "aria-label": `Party code ${R.code.split("").join(" ")}` }, R.code), h("button.gf-btn.sm", { type: "button", "data-tip": "Copy the code to send to your Frens", title: "Copy the code to send to your Frens", onclick: () => copyCode(R.code, (t) => (say.textContent = t)) }, "📋 Copy code"), inviteButton(R.code, { className: "gf-btn sm" }), lockOf({ locked: R.locked, host, onLock: (on) => send({ op: "lock", on }) })),
+      h("p.gf-dim.gf-aside", {}, `Frens join with the code, up to ${R.max} skiers. The race starts when everyone here is ready.`),
       say,
     ],
     panes: [
@@ -1804,12 +1808,13 @@ function drawRoom(R) {
       {
         id: "setup",
         label: "⚙️ Race",
-        name: "The race and your ride",
+        name: "The race",
         kids: [
-          h("div.gf-box", {}, h("h2", {}, `${def.emoji} ${def.name}`), h("p.gf-dim", {}, def.blurb, h("br"), factsOf(def)), h("div.gf-row", {}, courseSel(R.course, (v) => send({ op: "set", course: v }), !host), npcA, npcB, host ? "" : h("span.gf-dim", {}, "(the host picks)"))),
-          S.watching ? h("p.gf-dim", {}, "You're watching this party (it's full).") : ridePicker((g) => send({ op: "gear", gear: g })),
+          h("div.gf-box", {}, h("h2", {}, `${def.emoji} ${def.name}`), h("p.gf-dim", {}, h("span.gf-aside", {}, def.blurb, h("br")), factsOf(def)), h("div.gf-row", {}, courseSel(R.course, (v) => send({ op: "set", course: v }), !host), npcA, npcB, host ? "" : h("span.gf-dim", {}, "(the host picks)"))),
+          S.watching ? h("p.gf-dim", {}, "You're watching this party (it's full).") : "",
         ],
       },
+      S.watching ? null : { id: "ride", label: "🎿 Ride", name: "Your ride", kids: [ridePicker((g) => send({ op: "gear", gear: g }))] },
     ],
     foot: [
       h("p.gf-dim", { "aria-live": "polite" }, waiting.length ? `Waiting for ${waiting.join(", ")} to be ready.${left != null ? (left > 0 ? ` You can start without them in ${Math.ceil(left / 1000)} s.` : " You can start without them now.") : ""}` : stk.staked(stake) && R.members.length < 2 ? "You're in. Share the code with a Fren to race." : "Everyone's ready: starting…"),
