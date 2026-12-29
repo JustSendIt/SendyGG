@@ -19,8 +19,17 @@
 // data-where="…">: up at the first paint, named for the page (`data-names`: a name for each page word, a page that is
 // several: the sports), gone once the page has loaded and drawn. A game's page gives its own tips (`data-tips`, a JSON
 // list): those alone, never the world's keys (Space to fly is not racing's).
+//
+// Behind it all: clips of the game (the owner, 2026-12-29: "have video clips from all different features of Sendy.gg
+// playing on a loops as the background"): CUTS of them in each shape (media/loading/wide-0.mp4 and its still wide-0.webp …;
+// made by tools/loading-clips/), a loading screen each, the next one the next time. It must never make loading slower: the
+// still is one small picture, last in line; the clip (0.7 MB, played round and round) is asked for only on a line and a
+// device with plenty to spare, in a pause between the game's own files (else the still drifts slowly, by CSS alone, and with
+// reduced motion it stands still), and it's let go, with its decoder and its download, the moment loading is done.
 (() => {
   if (window.SendyLoading) return;
+  performance.setResourceTimingBufferSize?.(4000); // (the world is made of more files than the 250 a page keeps count of)
+  const FILM = '/media/loading/', CUTS = 14;
   const TIPS = [
     'Double-tap Space to fly. Space climbs, S dives forward and down.',
     'Tap W twice for nitro. Flying or on a road, it never runs out.',
@@ -39,11 +48,21 @@
     'Every item in the Sendlands is earned by play, then banked on the diamond.',
   ];
   const css = `
-  .sl-load { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; overflow: hidden; color: #fff;
+  .sl-load { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: end center; padding: 16px 16px max(4vh, calc(14px + env(safe-area-inset-bottom, 0px))); box-sizing: border-box; overflow: hidden; color: #fff;
     background: radial-gradient(120% 80% at 50% 110%, #f4f6f0 0%, #5d6b48 14%, #1b2511 34%, #090d06 64%, #040604 100%); transition: opacity 0.5s ease;
     font-family: 'Rubik', system-ui, sans-serif; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
   .sl-load.gone { opacity: 0; pointer-events: none; }
   .sl-load.held { display: none; }
+  .sl-load .sl-film, .sl-load .sl-film > *, .sl-load .sl-shade { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .sl-load .sl-film > * { opacity: 0; transition: opacity 0.9s ease; }
+  .sl-load .sl-film > .on { opacity: 1; }
+  .sl-load .sl-film > .drift { animation: sl-slow 9s ease-out both; }
+  @keyframes sl-slow { from { transform: scale(1.01); } to { transform: scale(1.09) translate(-1.2%, 0.8%); } }
+  .sl-load .sl-shade { opacity: 0; transition: opacity 0.9s ease; background: linear-gradient(to top, rgba(4, 7, 4, 0.9) 0%, rgba(4, 7, 4, 0.78) 26%, rgba(4, 7, 4, 0.4) 44%, rgba(4, 7, 4, 0) 62%); }
+  @media (max-height: 520px) { .sl-load .sl-shade { background: linear-gradient(to top, rgba(4, 7, 4, 0.9) 0%, rgba(4, 7, 4, 0.74) 40%, rgba(4, 7, 4, 0.36) 62%, rgba(4, 7, 4, 0) 84%); } }
+  .sl-load.filmed .sl-shade { opacity: 1; }
+  .sl-load.filmed .sl-stars, .sl-load.filmed .sl-sun, .sl-load.filmed .sl-grid { display: none; }
+  .sl-load.filmed .sl-step, .sl-load.filmed .sl-pct, .sl-load.filmed .sl-score { text-shadow: 0 1px 3px rgba(4, 7, 4, 0.9); }
   .sl-load .sl-grid { position: absolute; left: -50%; right: -50%; bottom: 0; height: 42%; transform: perspective(320px) rotateX(62deg); transform-origin: 50% 100%;
     background-image: linear-gradient(rgba(198, 240, 0, 0.55) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.5) 1px, transparent 1px);
     background-size: 44px 44px; animation: sl-grid 1.6s linear infinite; mask-image: linear-gradient(transparent, #000 40%); -webkit-mask-image: linear-gradient(transparent, #000 40%); }
@@ -55,11 +74,15 @@
   .sl-load .sl-sun { position: absolute; left: 50%; bottom: 36%; width: min(54vw, 340px); aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%;
     background: repeating-linear-gradient(#ffb340 0 9%, #040604 9% 11%) , linear-gradient(#ffb340, #f4f6f0); opacity: 0.38; filter: blur(0.5px);
     mask-image: linear-gradient(#000 55%, transparent 100%); -webkit-mask-image: linear-gradient(#000 55%, transparent 100%); }
-  .sl-load .sl-card { position: relative; display: grid; justify-items: center; gap: 12px; width: min(560px, calc(100vw - 32px)); text-align: center; }
+  .sl-load .sl-card { position: relative; display: grid; grid-template-columns: 1fr auto minmax(0, auto) 1fr; justify-items: center; gap: 9px 14px; width: min(620px, 100%); text-align: center; }
+  .sl-load .sl-card > * { grid-column: 1 / -1; }
+  .sl-load .sl-card > .sl-sendy { grid-area: 1 / 2 / 3 / 3; }
+  .sl-load .sl-card > .sl-where { grid-area: 1 / 3; place-self: end start; }
+  .sl-load .sl-card > .sl-title { grid-area: 2 / 3; place-self: start; text-align: left; }
   .sl-load .sl-where { font: 400 max(var(--text-floor, 14px), 15px)/1 'Luckiest Guy', system-ui, sans-serif; letter-spacing: 1px; color: #c6f000; text-shadow: 0 2px 0 #0c1207; }
-  .sl-load .sl-title { font: 400 max(var(--text-floor, 14px), clamp(30px, 7vw, 54px))/1 'Luckiest Guy', system-ui, sans-serif; letter-spacing: 1px;
+  .sl-load .sl-title { font: 400 max(var(--text-floor, 14px), clamp(28px, 6vw, 50px))/1 'Luckiest Guy', system-ui, sans-serif; letter-spacing: 1px;
     text-shadow: 0 4px 0 #0c1207, 0 0 24px rgba(255, 255, 255, 0.45); }
-  .sl-load .sl-sendy { position: relative; width: clamp(110px, 26vw, 170px); aspect-ratio: 1; cursor: pointer; border: 0; padding: 0; background: none;
+  .sl-load .sl-sendy { position: relative; width: clamp(88px, 13vw, 116px); aspect-ratio: 1; cursor: pointer; border: 0; padding: 0; background: none;
     animation: sl-bob 2.2s ease-in-out infinite; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45)); }
   /* Sendy's own art: the idle loop is a strip of 30 frames down (img/sendy-idle.webp), each reaction 17 across
      (img/sendy/sendy-act-*.webp), played as sprite sheets */
@@ -100,6 +123,120 @@
   .sl-load .sl-detail { flex-basis: 100%; font: 500 max(var(--text-floor, 14px), 13px)/1.4 'Rubik', system-ui, sans-serif; color: #eef2e8; }
   `;
   let el = null, fill = null, rocket = null, stepEl = null, pctEl = null, tipEl = null, scoreEl = null, timers = [], caught = 0, boops = 0, pct = 0, closed = false, held = false, whereNow = '', stage = '';
+  // --- the clips behind it ------------------------------------------------------------------------------------------
+  let film = null; // { box, shape, k, video, img, timer, turned }
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** A headset (its own browser, or VR carried over from the page before): the picture is its own there. */
+  const headset = () => {
+    try {
+      return window.SendyVR != null || /OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent) || sessionStorage.getItem('send.vr.on') === '1';
+    } catch {
+      return false;
+    }
+  };
+  /**
+   * How quick the line is, in Mbit/s: the quickest of the page's own bigger files, from its first byte to its last. (Not
+   * all the files over all the time: hundreds of small ones wait for each other, and a line of 100 looks like one of 13.
+   * Nor the browser's own figure: Chrome's says 1.6 to every new visitor.) Null: no such file in yet, and none remembered
+   * (files kept from the last visit come from the disk and say nothing: then what the line did that time).
+   */
+  function speed() {
+    let v = 0;
+    for (const e of performance.getEntriesByType('resource')) {
+      const ms = e.responseEnd - e.responseStart;
+      if (e.transferSize > 100000 && e.responseStart && !e.name.includes(FILM)) v = Math.max(v, (e.transferSize * 8) / Math.max(1, ms) / 1000);
+    }
+    try {
+      if (!v) return document.readyState === 'loading' ? null : Number(localStorage.getItem('line.mbps')) || null;
+      localStorage.setItem('line.mbps', v.toFixed(1));
+    } catch {}
+    return v || null;
+  }
+  /** Is there room for a clip? A line with plenty to spare, nobody saving data, a device with memory to spare. */
+  function roomy() {
+    const c = navigator.connection;
+    if (still() || headset() || c?.saveData || (navigator.deviceMemory ?? 8) < 4) return false;
+    if (c?.effectiveType && c.effectiveType !== '4g') return false;
+    return speed() >= 40;
+  }
+  /** A pause in the page's own files: the last one came in so many ms ago. */
+  function quiet(ms) {
+    if (document.readyState !== 'complete') return false;
+    return performance.now() - performance.getEntriesByType('resource').reduce((n, e) => Math.max(n, e.responseEnd), 0) > ms;
+  }
+  /** Which clip: the one after the last time's, so everybody sees them all. */
+  function nextClip() {
+    let k = Math.floor(Math.random() * CUTS);
+    try {
+      const was = localStorage.getItem('loading.clip');
+      if (was != null && was >= 0) k = (Number(was) + 1) % CUTS;
+      localStorage.setItem('loading.clip', String(k));
+    } catch {}
+    return k;
+  }
+  function putStill(k) {
+    const f = film, img = new Image();
+    img.alt = '';
+    img.decoding = 'async';
+    img.fetchPriority = 'low';
+    img.onload = () => {
+      if (film !== f || !f.box) return img.remove();
+      const was = f.img;
+      if (!still() && !f.video) img.className = 'drift';
+      f.box.prepend(img);
+      if (was) f.box.append(was); // (the new one shows as the old one over it goes)
+      f.img = img;
+      el?.classList.add('filmed');
+      requestAnimationFrame(() => (img.classList.add('on'), was?.classList.remove('on')));
+      if (was) setTimeout(() => was.remove(), 1200);
+    };
+    img.src = `${FILM}${f.shape}-${k}.webp`;
+  }
+  function openFilm(box) {
+    film = { box, shape: innerHeight > innerWidth ? 'tall' : 'wide', k: nextClip(), video: null, img: null, turned: performance.now() };
+    putStill(film.k);
+    if (still()) return;
+    film.timer = setInterval(() => {
+      if (!film?.img || film.video || held || closed || document.hidden) return;
+      if (roomy()) return void (quiet(250) && startFilm());
+      // (no room for a clip: the next still once this one has had its time, in a long pause)
+      if (performance.now() - film.turned > 5000 && quiet(700)) (film.turned = performance.now()), putStill((film.k = (film.k + 1) % CUTS));
+    }, 200);
+  }
+  function startFilm() {
+    const f = film, v = document.createElement('video');
+    f.video = v;
+    v.muted = v.defaultMuted = v.loop = v.autoplay = v.playsInline = v.disableRemotePlayback = v.disablePictureInPicture = true;
+    for (const [k, x] of [['muted', ''], ['playsinline', ''], ['fetchpriority', 'low'], ['aria-hidden', 'true'], ['tabindex', '-1']]) v.setAttribute(k, x);
+    v.addEventListener('loadeddata', () => film === f && v.classList.add('on'), { once: true });
+    v.addEventListener('error', () => film === f && v.remove(), { once: true }); // (the still stays)
+    v.src = `${FILM}${f.shape}-${f.k}.mp4`; // (the clip whose still shows)
+    f.box.append(v);
+    v.play()?.catch(() => {});
+  }
+  /** The film stops for good: its last picture stays for the fade, its decoder and its download don't. */
+  function endFilm() {
+    const f = film, v = f?.video;
+    film = null;
+    if (!f) return;
+    clearInterval(f.timer);
+    if (!v) return;
+    try {
+      if (v.videoWidth && v.classList.contains('on')) {
+        const c = document.createElement('canvas');
+        c.width = v.videoWidth / 2;
+        c.height = v.videoHeight / 2;
+        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+        c.style.transition = 'none';
+        c.className = 'on';
+        f.box.append(c);
+      }
+    } catch {}
+    v.pause();
+    v.removeAttribute('src');
+    v.load();
+    v.remove();
+  }
   const paint = () => new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 120); });
   function setPct(p) {
     pct = Math.max(pct, Math.min(100, Math.round(p)));
@@ -141,6 +278,9 @@
   }
   function open({ where = "Sendy Universe", tips = [], only = false } = {}) {
     if (el) return api;
+    closed = false; // (one after another on the same page: each from nought, and each can close)
+    pct = caught = boops = 0;
+    timers = [];
     if (!document.getElementById('sl-load-css')) {
       const st = document.createElement('style');
       st.id = 'sl-load-css';
@@ -153,7 +293,7 @@
     // (the screen is a group that holds buttons; the bar inside it is the progress bar: bar() below)
     el.setAttribute('role', 'group');
     el.setAttribute('aria-label', `Loading ${where}`);
-    el.innerHTML = `<div class="sl-stars"></div><div class="sl-sun"></div><div class="sl-grid"></div>
+    el.innerHTML = `<div class="sl-film" aria-hidden="true"></div><div class="sl-shade"></div><div class="sl-stars"></div><div class="sl-sun"></div><div class="sl-grid"></div>
       <div class="sl-card">
         <div class="sl-where">Now loading</div>
         <div class="sl-title"></div>
@@ -196,6 +336,7 @@
     });
     sendy.addEventListener('animationend', (e) => e.animationName === 'sl-hop' && sendy.classList.remove('hop'));
     (document.body || document.documentElement).append(el);
+    openFilm(el.querySelector('.sl-film'));
     const all = only && tips.length ? [...tips] : [...tips, ...TIPS]; // (a game's page: its own tips only, never the world's keys)
     let ti = Math.floor(Math.random() * all.length);
     const tip = () => {
@@ -226,6 +367,8 @@
     hold(on) {
       held = Boolean(on);
       el?.classList.toggle('held', held);
+      const v = film?.video;
+      if (v) held ? v.pause() : v.play()?.catch(() => {});
     },
     step(label, p) {
       if (!el || closed) return Promise.resolve();
@@ -244,6 +387,7 @@
     done() {
       if (!el || closed) return;
       closed = true;
+      endFilm();
       setPct(100);
       stepEl.textContent = 'Ready!';
       el.classList.add('done');
@@ -253,6 +397,7 @@
     },
     fail(msg) {
       if (!stepEl) return;
+      endFilm();
       // an error with a way forward: plain words, "Try again", the launch pad, and the raw message under "Details"
       stepEl.textContent = 'Something went wrong loading this. Your progress is safe.';
       stepEl.classList.add('bad');

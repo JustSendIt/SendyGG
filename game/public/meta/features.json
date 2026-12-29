@@ -255,6 +255,11 @@
       "id": "royaleWindow",
       "name": "Send Royale from a car: shoot, and the window drops and your Sendling leans out with the gun, one mitten still on the wheel, ahead, behind, or over the roof for the far side; let go and you're back in your seat. Everyone sees you out there, and can hit you there. In VR, hold your own hand and head out of the window",
       "where": "world"
+    },
+    {
+      "id": "loadingClips",
+      "name": "Loading screens that move: real clips from all over Sendy Universe behind the rocket bar, from flights over the land to Send Sports, racing, surfing and gliding at the edge of space, a new one each time, without making anything load slower",
+      "where": "world"
     }
   ]
 }
