@@ -88,7 +88,8 @@ const logGeo = (r = 1) => {
   return g;
 };
 
-export function buildTrackside({ K, TH, G, tier, root, renderer, night }) {
+/** (a generator: engine/breath.js) */
+export function* buildTrackside({ K, TH, G, tier, root, renderer, night }) {
   const T = K.T, def = K.def, half = T.half, L = T.length, N = T.N, rnd = rngOf(4177 + def.id.length * 31), { edge, inTunnel, heightAt } = G, culls = [], animated = [], f = {};
   const add = (geo, mat, o = {}) => {
     const m = new THREE.Mesh(geo, mat);
@@ -132,6 +133,7 @@ export function buildTrackside({ K, TH, G, tier, root, renderer, night }) {
   };
   const straight = (s, by = 1 / 160) => Math.abs(G.kn[Math.floor((((s % L) + L) % L) / T.step) % N]) < by;
 
+  yield;
   // --- the barriers -------------------------------------------------------------------------------------------------------
   const wall = def.wall, box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
   if (wall === "jersey" || wall === "neon") {
@@ -152,6 +154,7 @@ export function buildTrackside({ K, TH, G, tier, root, renderer, night }) {
       }
     if (!A.empty) add(A.geometry(), std({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }), { shadow: false });
   }
+  yield;
   if (wall === "jersey" || (wall === "rail" && def.theme === "alpine")) {
     // the catch fence: posts bent over at the top, cables, the mesh between them (city: all round; the pass: its hairpins)
     const all = wall === "jersey", o = all ? 0.72 : 0.5, y0 = all ? 0.1 : 0.7, A = new Map();
@@ -182,6 +185,7 @@ export function buildTrackside({ K, TH, G, tier, root, renderer, night }) {
       if (!B.empty) add(B.geometry(), boards());
     }
   }
+  yield;
   if (wall === "rail") {
     // corrugated steel on H posts, a block between them, reflectors
     const beam = [[0.14, 0.42], [0.13, 0.44], [0.03, 0.475], [0.02, 0.49], [0.02, 0.53], [0.03, 0.545], [0.1, 0.578], [0.105, 0.6], [0.1, 0.622], [0.03, 0.655], [0.02, 0.67], [0.02, 0.71], [0.03, 0.725], [0.13, 0.76], [0.14, 0.78]];
@@ -191,6 +195,7 @@ export function buildTrackside({ K, TH, G, tier, root, renderer, night }) {
     const eye = mergeGeometries([paintGeo(new THREE.BoxGeometry(0.03, 0.1, 0.1), "#ffb43a"), paintGeo(new THREE.BoxGeometry(0.045, 0.13, 0.13), "#22262b")]);
     scatter(eye, std({ vertexColors: true, roughness: 0.25, emissive: "#ff9a1f", emissiveIntensity: 0.12 }), every(8, 0.05, (q) => ({ ...q, y: q.y + 0.6 })), { cell: 120, far: 170 });
   }
+  yield;
   if (wall === "berm") {
     // the dune's own foot: sand heaped up along the track, wind-cut
     along([[0, 0], [0.35, 0.5], [0.9, 0.86], [1.7, 1.05], [2.7, 0.9], [4, 0.35], [5.4, -0.55]], G.land, {
@@ -198,6 +203,7 @@ export function buildTrackside({ K, TH, G, tier, root, renderer, night }) {
       wob: ([x, y, z], i, o, u) => { const n = fbm(x / 9, z / 9, 3), e = Math.min(1, o / 0.8); return [x + n * 0.35 * e, y + (u > 0.05 ? n * 0.42 * e + 0.12 * fbm(x / 2.4, z / 2.4, 2) * e : 0), z + n * 0.3 * e]; },
     });
   }
+  yield;
   if (wall === "snow") {
     // what the plough threw up: broken along its crest
     along([[0, 0], [0.12, 0.34], [0.4, 0.68], [0.95, 0.98], [1.6, 0.86], [2.4, 0.42], [3.4, -0.4]], G.land, {
@@ -207,6 +213,7 @@ export function buildTrackside({ K, TH, G, tier, root, renderer, night }) {
     const pole = mergeGeometries([paintGeo(new THREE.CylinderGeometry(0.035, 0.04, 2.6, 10).translate(0, 1.3, 0), (x, y) => (Math.floor(y / 0.45) % 2 ? "#1f8f3f" : "#f3f5f0")), paintGeo(new THREE.CylinderGeometry(0.045, 0.045, 0.18, 10).translate(0, 2.45, 0), "#c6f000")]);
     scatter(pole, std({ vertexColors: true, roughness: 0.5, emissive: "#c6f000", emissiveIntensity: 0.03 }), every(16, 0.85, (q) => ({ ...q, rx: (rnd() - 0.5) * 0.16, rz: (rnd() - 0.5) * 0.16 })), { cell: 150, far: 420, shadow: true });
   }
+  yield;
   if (wall === "logs") {
     // two rails of peeled trunks lashed to posts
     const bark = surface("darkwood", { tint: "#cdb79c" }), rails = [];
@@ -221,6 +228,7 @@ export function buildTrackside({ K, TH, G, tier, root, renderer, night }) {
     const rope = new THREE.TorusGeometry(0.17, 0.022, 6, 14).rotateX(Math.PI / 2);
     scatter(rope, std({ color: "#b79a63", roughness: 1 }), [...every(5, 0.27, (q) => ({ ...q, y: q.y + 0.36, sx: 1.35, sz: 1.1 })), ...every(5, 0.27, (q) => ({ ...q, y: q.y + 0.72, sx: 1.35, sz: 1.1 }))], { cell: 110, far: 90 });
   }
+  yield;
   if (wall === "quay") {
     along([[0, 0], [0.02, 0.46], [-0.03, 0.47], [-0.03, 0.58], [0, 0.61], [0.56, 0.61], [0.59, 0.58], [0.59, 0.47], [0.54, 0.46], [0.54, 0]], surface("stone", { tint: "#cfc6b8" }), { m: meters("stone") });
     // iron bollards, a chain slung between them
@@ -228,6 +236,7 @@ export function buildTrackside({ K, TH, G, tier, root, renderer, night }) {
     scatter(boll, darkSteel(), every(8, 0.28, (q) => ({ ...q, y: q.y + 0.6 })), { cell: 120, far: 200, shadow: true });
   }
   if (wall === "whitewall") along([[0, 0], [0.015, 0.7], [0.05, 0.82], [0.14, 0.9], [0.25, 0.93], [0.36, 0.9], [0.45, 0.82], [0.485, 0.7], [0.5, 0]], surface("white"), { m: meters("white"), crease: 60 });
+  yield;
   if (wall === "rocks") {
     // boulders pushed to the side, shoulder to shoulder
     const pts = [];
@@ -243,6 +252,7 @@ export function buildTrackside({ K, TH, G, tier, root, renderer, night }) {
   function stones(pts, region, cell = 160, near = 70, far = 900) {
     if (pts.length) culls.push(byForm(root, plantNature("rock", region, pts, { detail: tier >= 3 ? 6 : 4 }), { cell, near: tier > 1 ? near : 0, far }));
   }
+  yield;
   if (wall === "neon") {
     // a tube of light along the top, its color running round the course
     const hue = (s) => { const c = ["#eafff4", "#00d9ff", "#9ee81f", "#ffb340"], u = ((s / L) * 8) % 4, k = Math.floor(u); return new THREE.Color(c[k]).lerp(new THREE.Color(c[(k + 1) % 4]), smooth(0.35, 1, u - k)); };
@@ -269,6 +279,7 @@ export function buildTrackside({ K, TH, G, tier, root, renderer, night }) {
     });
   }
 
+  yield;
   // --- the start: a truss over the line, Send's screens, five lights ------------------------------------------------------
   const lights = [];
   {
@@ -328,6 +339,7 @@ export function buildTrackside({ K, TH, G, tier, root, renderer, night }) {
     root.add(g);
   }
 
+  yield;
   // --- the stands: concrete steps, seats, a roof on trusses, Sendlings in every other seat ----------------------------------
   const seats = [], ready = [], stands = [];
   {
@@ -392,15 +404,17 @@ export function buildTrackside({ K, TH, G, tier, root, renderer, night }) {
       add(mergeGeometries(tube), steel());
     }
   }
+  yield;
   if (seats.length && tier >= 2) {
-    const kits = [["#c6f000", "#1f8f3f", "#ffffff"], ["#7ee05a", "#ffffff", "#1f8f3f"], ["#ffd23f", "#1f8f3f", "#0c1a10"], ["#5fd0ff", "#ffffff", "#c6f000"], ["#ff9d4d", "#ffffff", "#1f8f3f"], ["#b9f27c", "#0c1a10", "#c6f000"]];
-    ready.push(createFans(renderer, tier >= 3 ? seats : seats.filter((_, i) => i % 2), (i) => { const k = kits[Math.floor(rnd() * kits.length)]; return { primary: k[0], secondary: k[1], accent: k[2] }; }, { scale: 0.66 }).then((F) => {
+    const kits = [["#c6f000", "#1f8f3f", "#ffffff"], ["#7ee05a", "#ffffff", "#1f8f3f"], ["#ffd23f", "#1f8f3f", "#0c1a10"], ["#5fd0ff", "#ffffff", "#c6f000"], ["#ff9d4d", "#ffffff", "#1f8f3f"], ["#b9f27c", "#0c1a10", "#c6f000"]], own = rngOf(5003 + def.id.length * 31); // (theirs alone: they come when their pictures are in, and what's built meanwhile stands where it does for everybody)
+    ready.push(createFans(renderer, tier >= 3 ? seats : seats.filter((_, i) => i % 2), () => { const k = kits[Math.floor(own() * kits.length)]; return { primary: k[0], secondary: k[1], accent: k[2] }; }, { scale: 0.66 }).then((F) => {
       if (!F) return;
       root.add(F.mesh);
       animated.push((t, dt) => F.tick(dt, 0.5));
     }).catch((e) => console.warn("racing: fans", e)));
   }
 
+  yield;
   // --- the jumps: a steel kicker with its lip lit, logs to hop, humpback bridges --------------------------------------------
   {
     const A = acc(), Lp = acc();
@@ -436,6 +450,7 @@ export function buildTrackside({ K, TH, G, tier, root, renderer, night }) {
     if (!B.empty) add(B.geometry(), surface("stone", { side: THREE.DoubleSide, tint: "#c9bda9" }));
   }
 
+  yield;
   // --- on the deck: what you can hit -----------------------------------------------------------------------------------------
   const obstacles = new Map();
   {

@@ -2,15 +2,18 @@
 // (shore.js), the sea and the waves of the heat (water.js), and the water in the air (spray.js): the lip's mist, the burst
 // where it lands, the whitewater's fume, the fan off a rail, a board's wake. The sea mirrors a picture of the spot itself,
 // taken from out in the line-up once its shore stands, and again as its photo surfaces arrive.
+//
+//   const w = await raise(spotSteps({ E, light, spot, reduced }));     in short steps (engine/breath.js), seen once it stands
 import * as THREE from "three";
 import { createWater, BODIES } from "./water.js";
-import { createShore } from "./shore.js";
+import { shoreSteps } from "./shore.js";
 import { createSpray, createWake } from "./spray.js";
 import { LOOKS, moodOf } from "./looks.js";
 import { FEEL } from "./feel.js";
 import { TRAIN, V, breakAt, crestZ, faceV, surfaceAt, tubeEnd } from "./wave.js";
 import { createAurora } from "../engine/weather.js";
 import { scansIn } from "../engine/land.js";
+import { onto } from "../engine/breath.js";
 import { setNight } from "../meta/neon.js";
 import { pin as clamp } from "../helpers.js";
 
@@ -18,14 +21,22 @@ const A = {}, B = {};
 /** How far in from where the waves stand up the beach is at a spot (m), and how far along it they run. */
 export const shoreOf = (spot) => ({ z0: spot.wave.c * (spot.wave.life + TRAIN.fade + 3) + 30, span: spot.wave.peel * spot.wave.life });
 
-export function buildSpot({ E, light, spot, reduced = false }) {
+export const spotSteps = (o, root = new THREE.Group()) => onto(root, steps(o, root));
+function* steps({ E, light, spot, reduced = false }, root) {
   const { scene, renderer, tier } = E, look = spot.look, L = LOOKS[spot.id] ?? LOOKS.sunrise, dir = spot.dir, { z0, span } = shoreOf(spot);
   setNight(L.night ?? 0);
   light.setMood(...moodOf(spot));
   [scene.fog.near, scene.fog.far] = L.see;
-  const water = createWater({ spot, tier, shoreZ: z0 }), shore = createShore({ E, light, spot, L, z0, span }), spray = createSpray({ look, tier, reduced });
+  root.name = `surfing-${spot.id}`;
+  scene.add(root);
+  yield;
+  const water = createWater({ spot, tier, shoreZ: z0 });
+  root.add(water.group);
+  yield;
+  const shore = yield* shoreSteps({ E, light, spot, L, z0, span, root }), spray = createSpray({ look, tier, reduced });
   const aurora = L.aurora ? createAurora(shore.group, { curtains: tier >= 2 ? 3 : 1, bearing: 0 }) : null;
-  scene.add(water.group, shore.group, spray.points);
+  root.add(spray.points);
+  yield;
   // what falls on foam and spray: the sun, and the whole sky
   const sunE = light.key.color.clone().multiplyScalar(light.key.intensity / Math.PI), M = light.mood;
   const skyE = new THREE.Color(M.zenith).lerp(new THREE.Color(M.horizon), 0.55).multiplyScalar(M.env).add(light.hemi.color.clone().multiplyScalar(light.hemi.intensity / Math.PI));
@@ -36,7 +47,7 @@ export function buildSpot({ E, light, spot, reduced = false }) {
   let gone = false;
   function mirror() {
     if (gone) return;
-    const was = [water.group.visible, spray.points.visible, renderer.toneMapping], hid = scene.children.filter((o) => o.visible && !o.isLight && ![shore.group, water.group, spray.points].includes(o) && !o.isDirectionalLight && o !== light.key.target);
+    const was = [water.group.visible, spray.points.visible, renderer.toneMapping], hid = scene.children.filter((o) => o.visible && !o.isLight && o !== root && !o.isDirectionalLight && o !== light.key.target);
     water.group.visible = spray.points.visible = false;
     for (const o of hid) o.visible = false;
     renderer.toneMapping = THREE.NoToneMapping;
@@ -47,10 +58,13 @@ export function buildSpot({ E, light, spot, reduced = false }) {
     for (const o of hid) o.visible = true;
     water.lit(light, shot.texture, probe, scene.fog);
   }
+  // (it's drawn whole: with its shaders asked for before, nothing stands still for it)
+  yield E.shaders?.();
   mirror();
+  yield;
   renderer.domElement.addEventListener("webglcontextrestored", mirror); // (new graphics: the picture's gone with the old)
-  const again = [1200, 4000].map((ms) => setTimeout(mirror, ms));
-  Promise.all([scansIn(), shore.ready]).then(() => again.push(setTimeout(mirror, 200)));
+  const soon = (ms) => setTimeout(() => (E.shaders?.(1500) ?? Promise.resolve()).then(mirror), ms), again = [1200, 4000].map(soon);
+  Promise.all([scansIn(), shore.ready]).then(() => gone || again.push(soon(200)));
   let owed = 0;
   const wakes = new Map();
 
@@ -187,6 +201,7 @@ export function buildSpot({ E, light, spot, reduced = false }) {
       shore.dispose();
       spray.dispose();
       shot.dispose();
+      root.removeFromParent();
     },
   };
 }

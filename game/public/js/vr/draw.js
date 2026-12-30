@@ -409,6 +409,8 @@ export function createDrawer(session, oops = () => {}, { carried = false, sharp:
       else prepare(next, gone, { own: adds, so: (k) => (m.far = Math.max(m.far, k)), two: !flat && !plain, oops }).then((two) => gone() || ((m.two = Boolean(two)), (m.ok = m.own = true)), (e) => gone() || fail(e));
       return m.ok;
     },
+    /** Another place is going up in it: it's made ready anew. */
+    anew: (next) => void made.delete(next),
     /** How far an engine is on its way to being ready: 0 … 1. */
     far: (next) => made.get(next)?.far ?? 0,
     /** Draw with this engine from now on. Its context has to be fit for the headset; its shaders needn't be ready (light()). */

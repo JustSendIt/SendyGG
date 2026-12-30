@@ -363,7 +363,8 @@ function govern(E, ms, own, chip) {
  */
 const SOON = 300; // ms
 function picture() {
-  const s = S, D = s.drawer, E = SEE.engine;
+  const s = S, D = s.drawer, up = Boolean(SEE.engine) && SEE.rising === SEE.engine, E = up ? null : SEE.engine;
+  if (up) D.anew(SEE.engine); // (half a place is never shown)
   if (E) steer(E);
   let now = E && D.prepared(E, dark) ? E : null;
   SEE.room = !now;

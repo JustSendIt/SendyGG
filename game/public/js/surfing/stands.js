@@ -17,12 +17,14 @@ const post = (r, h, x, y, z, c, n = 12) => paintGeo(new THREE.CylinderGeometry(r
 const block = (w, h, d, x, y, z, c, r = 0.03) => paintGeo(softBox(w, h, d, Math.min(r, w * 0.4, h * 0.4, d * 0.4)).translate(x, y + h / 2, z), c);
 const rod = (a, b, r, c, n = 8) => paintGeo(tube([a, b], r, 1, n), c);
 
-export function buildStands({ E, light, kind, night, group, keep, rnd, R, many, T, z0, mid, half, dir, heightAt, animated, ready, add }) {
+/** (a generator: engine/breath.js) */
+export function* buildStands({ E, light, kind, night, group, keep, rnd, R, many, T, z0, mid, half, dir, heightAt, animated, ready, add }) {
   const { renderer, tier } = E, vc = (o = {}) => std({ vertexColors: true, roughness: 0.75, ...o }), matte = keep(vc()), sheen = keep(vc({ roughness: 0.35, metalness: 0.1 })), bulb = keep(new THREE.MeshBasicMaterial({ vertexColors: true, color: col("#ffffff").multiplyScalar(night > 0.3 ? 4.5 : 1.25) }));
   const wood = acc(), wm = meters("planks"), solid = [], shiny = [], lit = [], at = (list, x, y, z, ry = 0) => list.map((g) => g.rotateY(ry).translate(x, y, z));
   const shore = (x, d) => z0 + d - T.bend(x), ground = (x, d) => heightAt(x, shore(x, d));
   const warm = "#ffd9a0", fansAt = [];
 
+  yield;
   // --- the judges' stand: a planked deck on braced posts under a stretched sail, its board to the sea ------------------------
   {
     const x = mid + dir * 14, d = Math.min(22, Math.max(12, T.beach * 0.55)), y = ground(x, d), z = shore(x, d), H = 3.4, p = [], deck = "#c9a877", frame = "#6f5138";
@@ -107,9 +109,12 @@ export function buildStands({ E, light, kind, night, group, keep, rnd, R, many, 
   }
 
   const sand = ["palms", "peaks", "city", "cliffs", "dunes"].includes(kind);
+  yield;
   if (sand) parasols(many(kind === "city" ? 90 : kind === "dunes" ? 18 : 46), half + 90, 12, Math.min(T.beach - 6, 40)), boards(many(24) + 3, half * 0.8, 8, 20);
+  yield;
   if (kind === "palms" || kind === "peaks") huts(many(11) + 3, T.beach - 12, T.beach + 2);
 
+  yield;
   // --- the towns ------------------------------------------------------------------------------------------------------------
   const B = createBuildings(night, rnd);
   /** A row of houses along the shore, d m in, their fronts to the sea. */
@@ -123,17 +128,24 @@ export function buildStands({ E, light, kind, night, group, keep, rnd, R, many, 
   if (kind === "city") {
     const T_ = ["#f6efe2", "#f1dfc6", "#e9c9a4", "#f4e9da", "#dfe7e0", "#f0d2b6"];
     row("white", T_, 78, [13, 22], [9, 17]), row("stone", ["#e8d6bd", "#d9c2a4", "#efe3cf"], 112, [18, 30], [16, 32], { deep: [16, 24] });
+    yield;
     row("glass", ["#8fa3b4", "#a4b2ba", "#7f93a6"], 156, [22, 36], [26, 58], { deep: [22, 30], gap: 9, tall: 0.3 }), row("glass", ["#8fa3b4", "#a4b2ba"], 225, [26, 40], [40, 90], { deep: [24, 34], gap: 16, tall: 0.35, block: true, reach: half + 760 });
+    yield;
     pier(), promenade(62.8, 1.2);
+    yield;
   }
   if (kind === "skyline") {
     const D = ["#2a2f3c", "#343a4a", "#20242f"];
     row("glass", D, 30, [18, 30], [18, 46], { deep: [16, 22], gap: 6, y: 3.3 }), row("glass", D, 66, [22, 36], [46, 110], { deep: [22, 30], gap: 8, tall: 0.45, y: 3.3 }), row("glass", D, 118, [26, 42], [70, 170], { deep: [26, 36], gap: 12, tall: 0.5, y: 3.3, block: true, reach: half + 720 }), row("glass", D, 200, [34, 50], [110, 230], { deep: [30, 40], gap: 22, tall: 0.5, y: 3.3, block: true, reach: half + 900 });
+    yield;
     promenade(13.5, 0.1), signs(), halo();
+    yield;
     const f = afloat(group, merge([launch("#f6f8f8", GREEN)]), Array.from({ length: 10 }, (_, k) => ({ x: mid + dir * (half + 90 + k * 26), y: 0, z: z0 - R(12, 120), ry: R(-0.6, 0.6), s: R(1.2, 1.9) }))), b = afloat(group, barge(), Array.from({ length: 7 }, () => ({ x: mid + R(-900, 900), y: 0, z: -R(180, 620), ry: PI / 2 + R(-0.4, 0.4), s: R(1.6, 2.6) })));
+    yield;
     for (const q of [f, b]) (q.mesh.frustumCulled = false), animated.push((t) => q.update(t));
     for (let k = 0; k < 46; k++) { const x = mid + R(-900, 900), z = -R(180, 620); lit.push(paintGeo(new THREE.SphereGeometry(0.22, 8, 6).translate(x, R(1.6, 3), z), [warm, "#9ee81f", "#18dcff"][k % 3])); }
   }
+  yield;
   if (["city", "skyline"].includes(kind)) B.finish((g, m, o) => add(g, m, "town", o));
   /** The sea wall's walk: lamps, a rail. */
   function promenade(d, up) {
@@ -209,6 +221,7 @@ export function buildStands({ E, light, kind, night, group, keep, rnd, R, many, 
     animated.push((t) => g.rotation.set(1.28 + 0.04 * Math.sin(t * 0.2), 0.06 * Math.sin(t * 0.13), t * 0.04));
   }
 
+  yield;
   // --- the Moon's base: domes with their gardens lit inside, tunnels between them, a dish, a rocket on its pad ----------------
   if (kind === "moon") {
     const shell = [], glassy = [], ribs = [], D = Array.from({ length: 7 }, (_, k) => { const x = mid + (k - 3) * 44 + R(-6, 6), d = 64 + 20 * (k % 3); return { x, d, y: ground(x, d) - 0.6, z: shore(x, d), r: R(9, 17) }; });
@@ -222,16 +235,21 @@ export function buildStands({ E, light, kind, night, group, keep, rnd, R, many, 
       if (k) { const q = D[k - 1], A = [q.x + q.r * 0.95, q.y + 1.8, q.z], Z = [p.x - p.r * 0.95, p.y + 1.8, p.z], c = [A, [(A[0] + Z[0]) / 2, (A[1] + Z[1]) / 2 + 0.2, (A[2] + Z[2]) / 2], Z]; shell.push(paintGeo(tube(c, 1.9, 30, 28), "#dfe4ee")); for (let j = 1; j < 6; j++) { const u = j / 6; shell.push(paintGeo(new THREE.TorusGeometry(1.98, 0.14, 8, 30).rotateY(PI / 2 + Math.atan2(-(Z[2] - A[2]), Z[0] - A[0])).translate(A[0] + (Z[0] - A[0]) * u, A[1] + (Z[1] - A[1]) * u + 0.2 * Math.sin(u * PI), A[2] + (Z[2] - A[2]) * u), GREEN)); } }
     });
     add(merge(shell.map(strip)), keep(vc({ roughness: 0.4 })), "base"), add(merge(ribs), steel(), "ribs");
+    yield;
     const gm = keep(new THREE.MeshPhysicalMaterial({ color: "#cfe6f2", roughness: 0.05, transparent: true, opacity: 0.22, envMapIntensity: 1.6, side: THREE.DoubleSide, depthWrite: false })), go = add(merge(glassy), gm, "glass", { shadow: false });
     go.renderOrder = 1;
     const px = mid + dir * (half + 70), py = ground(px, 70), pz = shore(px, 70);
     solid.push(...at([paintGeo(lathe([[13, -2], [13, 0.5], [12.4, 0.8], [0, 0.8]], 64), "#6c6f7c"), paintGeo(new THREE.RingGeometry(8.6, 9.3, 64).rotateX(-PI / 2).translate(0, 0.83, 0), LIME)], px, py, pz));
+    yield;
     shiny.push(...at([paintGeo(lathe([[0, 0], [1.5, 0.1], [2.1, 2], [2.5, 6], [2.5, 12], [2.1, 17], [1.3, 20.5], [0.5, 22.6], [0, 23.2]], 56), (a, b) => (b > 17.2 ? LIME : b > 11 && b < 12.4 ? GREEN : WHITE)), paintGeo(new THREE.TorusGeometry(0.95, 0.14, 12, 40).translate(0, 14.4, -2.28), "#c9a24a"), paintGeo(new THREE.SphereGeometry(0.9, 28, 18).scale(1, 1, 0.35).translate(0, 14.4, -2.2), "#16324a"), ...[0, 1, 2].map((k) => paintGeo(new THREE.ExtrudeGeometry(new THREE.Shape([[2, 6.5], [4.6, 1.5], [4.7, -2], [3.9, -2], [3.6, 0.2], [2, 2]].map(([a, b]) => new THREE.Vector2(a, b))), { depth: 0.34, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 3 }).translate(0, 0, -0.17).rotateY((k * 2 * PI) / 3 + 0.5), GREEN))], px, py + 3, pz));
+    yield;
     const mx = mid - dir * (half + 50), my = ground(mx, 90), mz = shore(mx, 90), dish = lathe(Array.from({ length: 16 }, (_, k) => [(k / 15) * 9, ((k / 15) ** 2) * 3.4]), 72).rotateX(-1.05).translate(0, 20, -1.5);
     shiny.push(...at([paintGeo(lathe([[2.6, 0], [2.4, 0.8], [1.1, 1.4], [0.8, 16], [1.6, 17], [1.6, 18.6], [0, 19]], 32), "#d6dbe6"), paintGeo(dish, "#eef1f8"), rod([0, 21, -3], [0, 25.6, -9.4], 0.09, "#c4c9d4"), paintGeo(new THREE.SphereGeometry(0.45, 14, 10).translate(0, 25.6, -9.4), LIME)], mx, my, mz));
+    yield;
     lit.push(paintGeo(new THREE.SphereGeometry(0.5, 14, 10).translate(px, py + 27, pz), "#ff5a3c"));
   }
 
+  yield;
   // --- the volcano: rivers of lava down its side to the sea, the fire in its mouth, its smoke, and steam where the two meet ----
   let lava = null;
   if (kind === "volcano") {
@@ -268,9 +286,12 @@ export function buildStands({ E, light, kind, night, group, keep, rnd, R, many, 
         }`,
     }));
     add(g, lava, "lava", { shadow: false }), animated.push((t) => (lava.uniforms.uT.value = t % 4000));
+    yield;
     const my = hz(cx, cz);
     add(new THREE.CircleGeometry(78, 48).rotateX(-PI / 2).translate(cx, my + 60, cz), keep(new THREE.MeshBasicMaterial({ color: col("#ff5a14").multiplyScalar(5) })), "crater", { shadow: false });
+    yield;
     plume(cx, my + 96, cz, { n: 60, up: 620, lean: 520 * dir, size: [90, 330], c: "#4d464b", hot: 1 });
+    yield;
     for (const [x, , z] of ends) plume(x, 1, z - 3, { n: 26, up: 54, lean: 30 * dir, size: [6, 34], c: "#d9d3d0", hot: 0.35, speed: 0.05 });
   }
   /** Smoke or steam climbing from (x, y, z), leaning on the wind: soft heaps, lit on the sun's side. */
@@ -295,11 +316,15 @@ export function buildStands({ E, light, kind, night, group, keep, rnd, R, many, 
     animated.push((t) => (m.uniforms.uT.value = t % 5000));
   }
 
+  yield;
   if (!wood.empty) add(wood.geometry(), keep(surface("planks", { colors: true, side: THREE.DoubleSide })), "planks");
+  yield;
   if (solid.length) add(merge(solid.map(strip)), keep(vc({ side: THREE.DoubleSide, roughness: 0.78 })), "built");
+  yield;
   if (shiny.length) add(merge(shiny.map(strip)), keep(vc({ roughness: 0.32, metalness: 0.1, side: THREE.DoubleSide })), "fittings");
   if (lit.length) add(merge(lit.map(strip)), bulb, "lamps", { shadow: false });
 
+  yield;
   // --- who's come to watch --------------------------------------------------------------------------------------------------
   let gone = false;
   if (tier > 1 && fansAt.length) {

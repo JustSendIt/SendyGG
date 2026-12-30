@@ -4,22 +4,26 @@
 //
 //   for (const x of many) build(x), await breath();     goes right on while this step is still short, else after the next picture
 //
-// Under the loading screen, and in the room a headset waits in, a step may be longer: getting there is what counts. With the
-// page in the background, or nobody looking into the headset, there's no waiting at all.
+// Under the loading screen getting there is what counts: a step is longer, and between two of them there's only a turn for
+// whatever else the page has to do (its bar moves on; the browser draws when it wants to). Its preview takes half a dozen such
+// turns to start: the steps are short for as long as that takes. With the page
+// in the background, or nobody looking into the headset, there's no waiting at all.
 import { SEE } from "../vr/see.js";
 
-/** How long a step may be, ms: under the loading screen, under it with the launch pad on top, in a headset's waiting room, in a headset, on a screen. */
-export const STEP = { loading: 80, held: 24, room: 30, headset: 4, screen: 8 };
+/** How long a step may be, ms: under the loading screen, under it while its clip is starting, or with the launch pad on top, in a headset's waiting room, in a headset, on a screen. */
+export const STEP = { loading: 32, clip: 8, held: 24, room: 14, headset: 4, screen: 8 };
 
 const now = () => performance.now(), line = [];
 const port = typeof MessageChannel === "function" && typeof requestAnimationFrame === "function" ? new MessageChannel() : null; // (none in a test)
 let from = -1e9, asked = false, ran = 0, spent = 0; // (when this step began; whether the next is asked for; when a builder went on, 0: none does; what they took)
 
-const most = () => (SEE.on ? (SEE.room ? STEP.room : STEP.headset) : globalThis.SendyLoading?.isOpen ? (globalThis.SendyLoading.held ? STEP.held : STEP.loading) : STEP.screen);
+const under = () => !SEE.on && Boolean(globalThis.SendyLoading?.isOpen) && !globalThis.SendyLoading.held;
+const most = () => (SEE.on ? (SEE.room ? STEP.room : STEP.headset) : globalThis.SendyLoading?.isOpen ? (globalThis.SendyLoading.held ? STEP.held : globalThis.SendyLoading.starting ? STEP.clip : STEP.loading) : STEP.screen);
 /** The next step, once a picture has been drawn (or 100 ms on: a page that draws none). */
 function ask() {
   if (asked) return;
   asked = true;
+  if (under()) return port.port2.postMessage(0);
   let once = false;
   const go = () => once || ((once = true), port.port2.postMessage(0));
   requestAnimationFrame(go), setTimeout(go, 100);
@@ -44,6 +48,41 @@ export function breath() {
   if (SEE.on && SEE.room && SEE.rest) return SEE.rest().then(() => void (from = now()));
   if (document.hidden && !SEE.on) return;
   return new Promise((ok) => (line.push(ok), ask()));
+}
+/**
+ * A builder that's a generator, run in short steps: it yields wherever a picture may come in between (or yields a promise:
+ * what it has to wait for). → what it returns. go(): false when nobody wants it any more (it stops there: → undefined)
+ */
+export async function inSteps(steps, go = () => true) {
+  let r = steps.next();
+  for (; !r.done; r = steps.next()) {
+    await (r.value ?? breath());
+    if (!go()) return void steps.return();
+  }
+  return r.value;
+}
+/** The very same, all at once. */
+export function atOnce(steps) {
+  let r = steps.next();
+  while (!r.done) r = steps.next();
+  return r.value;
+}
+/** Steps that build onto `root`: given up halfway, it's taken away again. */
+export function* onto(root, steps) {
+  let w = null;
+  try {
+    return (w = yield* steps);
+  } finally {
+    if (!w) root.removeFromParent();
+  }
+}
+/** A place built in short steps, its photos in (its own `ready`) or 2.5 s on. → null when nobody wants it any more. */
+export async function raise(steps, go = () => true) {
+  const w = await inSteps(steps, go);
+  if (w) await Promise.race([w.ready, new Promise((ok) => setTimeout(ok, 2500))]).catch(() => {});
+  if (w && go()) return w;
+  w?.dispose();
+  return null;
 }
 /**
  * Awaited before what nobody can see from where they start is built: till the loading screen is gone (30 s at most), so it goes

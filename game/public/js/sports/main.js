@@ -15,10 +15,11 @@ import * as THREE from "three";
 import { RULES } from "../meta/sports/rules/index.js";
 import { A, B, C, RUN, SWITCH, THRU, LEVELS, LEVEL_IDS } from "../meta/sports/core.js";
 import { fieldOf, fieldToWorld, stadiumOfSport } from "../meta/sports/stadiums.js";
-import { buildStadiums } from "../meta/sports/scene.js";
-import { createVenue } from "../meta/sports/venue.js";
+import { stadiumSteps } from "../meta/sports/scene.js";
+import { createVenue, standsIn } from "../meta/sports/venue.js";
 import { DECK_Y } from "../meta/sports/alley.js";
 import { createEngine } from "../meta/engine.js";
+import { breath, inSteps } from "../engine/breath.js";
 import { createCinema } from "../engine/cinema.js";
 import { createSportsView } from "../meta/sports/view.js";
 import { VIEWS, ZOOM, edgeAt, nextView, viewAt, zoomBy } from "../meta/sports/soccer-cam.js";
@@ -77,12 +78,17 @@ const coarse = matchMedia("(pointer: coarse)").matches;
 const host = document.getElementById("sports");
 const E = createEngine(host, { quality: new URLSearchParams(location.search).get("quality") }), { canvas, renderer, scene, camera } = E;
 (camera.near = 0.1), (camera.far = 3000);
+// (the stadium goes up in short steps, so that the preview over it plays; nothing's drawn of it till it stands: engine/breath.js, meta/engine.js until())
+let stands;
+E.until(new Promise((ok) => (stands = ok)));
+await breath();
 const MOOD = { soccer: "golden", football: "night", slugger: "day", tennis: "day", volley: "golden", hoops: "arena", hockey: "arena", putt: "golden", bowling: "arena" };
 const cinema = createCinema(E, { mood: MOOD[SPORT] ?? "golden", at: ST.at, reach: Math.min(46, ST.R), turn: ST.ry, high: { tennis: 68, volley: 66 }[SPORT] ?? 0 });
 const sea = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: "#1d5277", roughness: 0.16 }));
 sea.position.y = -0.6;
 scene.add(sea);
-const stadium = buildStadiums(scene, null, { only: ST.id, as: SPORT });
+await breath();
+const stadium = await inSteps(stadiumSteps(scene, null, { only: ST.id, as: SPORT, but: standsIn(ST, SPORT) }));
 // the stadium in full (meta/sports/venue.js: its seats, its packed house, its turf, boards, nets and lights), once made
 let venue = null;
 const matchSize = () => S.live?.size ?? R.SPORT.real;
@@ -99,8 +105,10 @@ if (alley) {
     alley.env(pm.fromScene(room, 0.03).texture);
     pm.dispose();
   };
+  await breath();
   gloss();
   renderer.domElement.addEventListener("webglcontextrestored", gloss); // (new graphics: the picture's gone with the old)
+  await breath();
 }
 // the names over the players: yours, your mates', and every NPC's (the Sendy Universe cast: meta/npc-draft.js)
 const plates = document.createElement("div");
@@ -112,7 +120,8 @@ loadManifest()
   .catch(() => null)
   .then(() => (view = createSportsView({ scene, camera, labels, full: true })))
   .then(() => createVenue({ stadium: stadium.stadiums.get(ST.id), sport: SPORT, renderer, size: matchSize(), lit: MOOD[SPORT] === "night" }))
-  .then((v) => (venue = v || null), (e) => console.warn("the stadium stays simple", e));
+  .then((v) => Promise.race([(venue = v).ready, new Promise((ok) => setTimeout(ok, 2500))]), (e) => (console.warn("the stadium stays simple", e), stadium.whole(ST.id)))
+  .then(() => stands());
 const cheer = (k) => (stadium.cheer(ST.id, k), venue?.cheer(k)); // (the house: heard, and seen)
 const UPRIGHT = { upright: true }; // (a phone held upright: soccer-cam.js uprightCam)
 function resize() {
@@ -892,7 +901,7 @@ function drawLobby() {
   });
 }
 // --- the ready room: the lineup, and what the party plays for ------------------------------------------------------
-const lineup = createLineup(); // one renderer for the room card's Sendlings, kept across its redraws
+let lineup = null; // one renderer for the room card's Sendlings, made with the first and kept across its redraws
 // what the party plays for: the same box in every game (party/stakes.js)
 const stk = createStakeBox({ set: (kind, amount) => send({ op: "stake", kind, amount }), locked: () => send({ op: "locked", ready: true }), redraw: () => S.room && draw(), toast });
 const stakeView = (Rm, me, host) => ({ stake: Rm.stake, stakes: Rm.stakes, host, guest: S.guest, blocked: S.stakesBlocked, inn: Boolean(me?.locked), lockers: Rm.members.filter((p) => p.locked).length, code: Rm.code });
@@ -921,7 +930,7 @@ function drawRoom(Rm) {
       say,
     ],
     panes: [
-      { id: "players", label: "👥 Players", kids: [lineup.el, h("div.sp-sides", {}, side(0), side(1)), host && Rm.stakes && !staked ? h("p.gf-dim.stk-where", {}, "⚡ Play for Send Power: pick it in ⚙️ Match.") : ""] },
+      { id: "players", label: "👥 Players", kids: [(lineup ??= createLineup()).el, h("div.sp-sides", {}, side(0), side(1)), host && Rm.stakes && !staked ? h("p.gf-dim.stk-where", {}, "⚡ Play for Send Power: pick it in ⚙️ Match.") : ""] },
       {
         id: "match",
         label: "⚙️ Match",
@@ -1265,6 +1274,7 @@ function frame(now) {
   labels.update(camera, innerWidth, innerHeight);
 }
 requestAnimationFrame(frame);
+await breath();
 draw();
 connect();
 loadBoard();

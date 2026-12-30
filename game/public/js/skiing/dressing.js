@@ -138,8 +138,8 @@ export function sails(root, keep, list, animated, night) {
   root.add(S, Q), animated.push((t) => (T.value = t));
 }
 
-/** Everything that stands on the hill whatever is raced down it. ground: { groundY, surfaceAt, crest }. */
-export function dressHill({ K, TH, tier, root, keep, renderer, ground, animated, night, stand }) {
+/** Everything that stands on the hill whatever is raced down it (a generator: engine/breath.js). ground: { groundY, surfaceAt, crest }. */
+export function* dressHill({ K, TH, tier, root, keep, renderer, ground, animated, night, stand }) {
   const L = K.L, rnd = rngOf(seedOf(K.def.id) + 41), { surfaceAt } = ground, ready = [], culls = [];
   const lampPosts = TH.lamps ? lampsOf(K) : [];
   /* ---- the gates ---- */
@@ -231,6 +231,7 @@ export function dressHill({ K, TH, tier, root, keep, renderer, ground, animated,
       },
     };
   }
+  yield;
   if (K.gates.length) {
     // the dye: a blue line across each gate, on the snow
     const p = [], ix = [];
@@ -248,6 +249,7 @@ export function dressHill({ K, TH, tier, root, keep, renderer, ground, animated,
     (m.frustumCulled = false), (m.renderOrder = 1), root.add(m);
   }
 
+  yield;
   /* ---- beside the piste ---- */
   if (!K.rink && !K.curl) {
     const tone = { green: "#1fae4e", blue: "#1f62ff", black: "#14171c", double: "#14171c" }[K.def.level] ?? "#ff8a1f", posts = [];
@@ -265,6 +267,7 @@ export function dressHill({ K, TH, tier, root, keep, renderer, ground, animated,
       (pm.frustumCulled = dm.frustumCulled = false), root.add(pm, dm);
     }
   }
+  yield;
   if (lampPosts.length) {
     // a floodlight: a tapered mast, its arm out over the snow, three heads, and the light standing in the cold air
     const mast = [bare(new THREE.CylinderGeometry(0.07, 0.14, 9.2, 16).translate(0, 4.6, 0)), bare(tube([[0, 8.7, 0], [0.3, 9.25, 0], [1.5, 9.4, 0]], 0.05, 14, 10)), bare(new THREE.CylinderGeometry(0.24, 0.26, 0.5, 18).translate(0, 0.2, 0))], heads = [], lit = [];
@@ -283,6 +286,7 @@ export function dressHill({ K, TH, tier, root, keep, renderer, ground, animated,
     air.renderOrder = 4;
   }
 
+  yield;
   /* ---- rocks under their snow, and more of them where the walls begin ---- */
   {
     const pts = [], n = TH.ice ? 230 : 260;
@@ -295,7 +299,9 @@ export function dressHill({ K, TH, tier, root, keep, renderer, ground, animated,
     for (const src of [im, im.userData.far]) snowOn(src.material, TH);
     culls.push(byForm(root, im, { cell: 170, near: tier > 1 ? 70 : 0, far: 1300 }));
   }
+  yield;
   if (tier >= 2 && !K.rink && !K.curl) lift();
+  yield;
 
   /** A chairlift up the valley's side, working: towers, two ropes, chairs going up one side and down the other. */
   function lift() {

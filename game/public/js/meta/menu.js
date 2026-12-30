@@ -32,6 +32,7 @@ import { actionName, isLookup, spacedWords } from "./action-names.js";
 import { FIRST, HIDDEN, NEXT_KEY, UNIVERSE, nextOf, sectionsFor, universeOnly, worldOf } from "./menuworld.js";
 import { spiralRegions } from "./worlds.js";
 import { LAUNCH_SPORTS, TOURNAMENT } from "./sendlings/launchplan.js";
+import { warmAhead } from "../engine/warm.js";
 
 export const REGION_ORDER = ["town", "sendlings", "forge", "kingdom", "valley", "frontier"];
 /**
@@ -643,6 +644,11 @@ function universeView() {
 const FEATURE_OF = { skate: "skatepark" }; // (the launch list's id → the Menu's entry)
 function gamesView() {
   const tile = (s) => {
+    const b = button(s);
+    b.dataset.to = s.word; // (pointed at, its loading screen's preview starts to come: engine/warm.js)
+    return b;
+  };
+  const button = (s) => {
     const f = byIds([FEATURE_OF[s.id] ?? s.id])[0];
     if (f) return featureBtn(f);
     return featureBtn({ id: `game:${s.id}`, icon: s.icon, label: gameName(s), sub: "Its own page: alone, with Frens or by party code" }, () => (close(true), location.assign(`/${s.word}`)), `game:${s.id}`);
@@ -745,6 +751,7 @@ function drawMain(focus) {
 /** Opens the Menu (focus: "places" opens it on the places, or on a land's map). */
 export function open(focus = null) {
   if (!root) build();
+  warmAhead();
   opener = document.activeElement;
   const W = worldNow();
   if (indexFor !== W.id) (indexFor = W.id), (indexP = null); // (the search labels things by the world you're in)

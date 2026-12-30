@@ -3,15 +3,16 @@
 // the same breeze and gusts), shrubs and azaleas round the tees and greens, grass blades in the rough round your ball
 // (meta/grass.js's clumps, bent by meta/wind.js's wind), and hills on the horizon. The physics' trees (course.js) and the drawn ones stand at the same spots, sized alike.
 //
-//   const nature = createNature({ scene, C });   nature.update(dt, t, camera, ball)   nature.grassAt(ball) after a shot
+//   const nature = await createNature({ scene, C });   nature.update(dt, t, camera, ball)   nature.grassAt(ball) after a shot
 import * as THREE from "three";
 import { createTrees, SPECIES, speciesFor } from "../meta/trees.js";
 import { createWind } from "../meta/wind.js";
 import { tuft, tuftMaterial } from "../engine/tufts.js";
 import { BOUNDS } from "./course.js";
 import { lightChip } from "../vr/see.js";
+import { breath } from "../engine/breath.js";
 
-export function createNature({ scene, C }) {
+export async function createNature({ scene, C }) {
   const wind = createWind({ x0: BOUNDS.x0, z0: BOUNDS.z0, x1: BOUNDS.x1, z1: BOUNDS.z1 });
   const still = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
   still.needsUpdate = true;
@@ -41,7 +42,7 @@ export function createNature({ scene, C }) {
     const ok = pts.filter(([x, z]) => ["rough", "deep", "first"].includes(C.lieAt(x, z))).map(([x, z]) => [x, z, C.heightAt(x, z)]);
     trees.plant("bush", rnd() < 0.5 ? "kingdom" : "valley", ok, rnd);
   }
-  trees.finish();
+  await trees.grow();
 
   // --- grass: the islands' blades in the rough round the ball, every blade bending in the wind -----------------------
   const coarse = lightChip(), blades = tuft(coarse ? 9 : 15);
@@ -84,7 +85,7 @@ export function createNature({ scene, C }) {
     const h2 = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
     const n2 = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (h2(i, j) * (1 - u) + h2(i + 1, j) * u) * (1 - v) + (h2(i, j + 1) * (1 - u) + h2(i + 1, j + 1) * u) * v; };
     const ridge = (x, y) => { let s = 0, a = 0.55; for (let o = 0; o < 6; o++) (s += a * (1 - Math.abs(2 * n2(x, y) - 1)) ** 2), (a *= 0.48), ([x, y] = [x * 1.62 + y * 1.18 + 5.2, y * 1.62 - x * 1.18 + 1.7]); return s; };
-    for (let j = 0; j <= K; j++)
+    for (let j = 0; j <= K; j++, await breath())
       for (let k = 0; k <= N; k++) {
         const a = ((k % N) / N) * Math.PI * 2, u = j / K, R = 1320 + 1080 * u, x = Math.cos(a) * R, z = Math.sin(a) * R, rise = Math.sin(Math.min(1, u * 1.25) * Math.PI * 0.62) ** 1.3;
         const big = 0.35 + 0.9 * n2(x * 0.0011 + 3, z * 0.0011 + 8), y = -14 + rise * big * 330 * ridge(x * 0.0021, z * 0.0021);

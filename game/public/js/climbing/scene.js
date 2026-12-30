@@ -1,20 +1,21 @@
 // One place of Send Climbing on screen, in the shared look: its wall (face.js) in its country (places.js), lit by
 // engine/cinema.js as looks.js says, and what a race puts there: the mats and the bell, a mark every ten meters, the ropes
 // that hold everyone, the way up shown in light, the chalk bags, and all the wall throws at you.
-//   const P = buildWall({ E, light, wall, reduced });
+//   const P = await raise(wallSteps({ E, light, wall, reduced }));     in short steps (engine/breath.js), seen once it stands
 //   P.update(dt, t, camera, y)   P.hazards(list, jets, wind, T)   P.rope(slot, model, color)   P.way(a, y)   P.ring()   P.dispose()
 import * as THREE from "three";
 import { NOISE } from "../engine/land.js";
 import { createPuffs } from "../engine/puffs.js";
 import { createRibbon } from "../engine/ribbon.js";
+import { onto } from "../engine/breath.js";
 import { strip } from "../engine/coast.js";
 import { canvasTex, paintGeo, std } from "../racing/build.js";
 import { banner, merge, softBox, tube } from "../skiing/dressing.js";
 import { setNight } from "../meta/neon.js";
 import { hash2, pin } from "../helpers.js";
 import { LOOKS, moodOf } from "./looks.js";
-import { buildFace } from "./face.js";
-import { buildPlace } from "./places.js";
+import { faceSteps } from "./face.js";
+import { placeSteps } from "./places.js";
 import { RULES, startAt } from "./walls.js";
 
 /** What each thing that comes down is drawn as: { geo, color, glow, trail }. */
@@ -31,18 +32,28 @@ function fallGeo(what) {
   return g;
 }
 
-export function buildWall({ E, light, wall, reduced = false }) {
-  const { scene, tier } = E, L = LOOKS[wall.id] ?? LOOKS.arena, group = new THREE.Group(), kept = [], keep = (o) => (kept.push(o), o), H = wall.H, half = wall.half;
+export const wallSteps = (o, group = new THREE.Group()) => onto(group, steps(o, group));
+function* steps({ E, light, wall, reduced = false }, group) {
+  const { scene, tier } = E, L = LOOKS[wall.id] ?? LOOKS.arena, kept = [], keep = (o) => (kept.push(o), o), H = wall.H, half = wall.half;
   group.name = "climbing";
   setNight(L.night ?? 0);
   light.setMood(...moodOf(wall.id));
   [scene.fog.near, scene.fog.far] = L.see;
-  const face = buildFace({ wall, L, tier }), place = buildPlace({ E, light, wall, L, face }), puffs = createPuffs(scene, { n: tier >= 3 ? 700 : 300, sparks: 160 });
-  group.add(face.group, place.group), scene.add(group);
+  // (these two have lights of their own, and every shader is made for all the lights there are: so they join the scene with them)
+  const lit = ["volcano", "crystal"].includes(wall.id);
+  if (!lit) scene.add(group);
+  yield;
+  const face = yield* faceSteps({ wall, L, tier });
+  group.add(face.group);
+  yield;
+  const place = yield* placeSteps({ E, light, wall, L, face, root: group }), puffs = createPuffs(group, { n: tier >= 3 ? 700 : 300, sparks: 160 });
+  if (lit) scene.add(group);
+  yield;
   const add = (g, m, name, { shadow = true } = {}) => { const o = new THREE.Mesh(g, m); (o.castShadow = shadow), (o.receiveShadow = true), (o.name = name), (o.matrixAutoUpdate = false); return group.add(o), o; };
   const sunC = light.key.color.clone().multiplyScalar(light.key.intensity / Math.PI).add(light.hemi.color.clone().multiplyScalar(light.hemi.intensity / Math.PI));
   sunC.multiplyScalar(Math.min(1, 0.72 / Math.max(sunC.r, sunC.g, sunC.b))); // (a puff is never brighter than white paper: it'd bloom)
 
+  yield;
   // --- the mats: thick crash pads, a lane each, its number on it ------------------------------------------------------------------
   {
     const g = [], n = RULES.slots, w = 2.12;
@@ -52,12 +63,14 @@ export function buildWall({ E, light, wall, reduced = false }) {
     const N = []; for (let s = 0; s < n; s++) { const x = startAt(s), q = new THREE.PlaneGeometry(0.9, 0.9).rotateX(-Math.PI / 2).translate(x, 0.142, wall.out(x, 0) + 2.9), uv = q.attributes.uv, k = Math.round((x + 8.05) / 2.3); for (let i = 0; i < 4; i++) uv.setX(i, (k + uv.getX(i)) / 8); N.push(paintGeo(q, s % 4 < 2 ? "#ffffff" : "#137a35")); }
     add(merge(N), keep(std({ map: t, vertexColors: true, transparent: true, alphaTest: 0.4, roughness: 0.7 })), "mat numbers", { shadow: false });
   }
+  yield;
   // --- a mark every ten meters, down both sides ---------------------------------------------------------------------------------------
   {
     const n = Math.floor((H - 1) / 10), cols = 4, rows = 4, t = keep(canvasTex(1024, 512, (c) => { for (let k = 0; k < 15; k++) { const x = (k % cols) * 256, y = Math.floor(k / cols) * 128; (c.fillStyle = "#0e3b1c"), c.beginPath(), c.roundRect(x + 6, y + 8, 244, 112, 26), c.fill(), (c.fillStyle = "#c6f000"), (c.font = "900 76px system-ui, sans-serif"), (c.textAlign = "center"), (c.textBaseline = "middle"), c.fillText(`${(k + 1) * 10} m`, x + 128, y + 68, 220); } }, { repeat: false })), g = [];
     for (let k = 0; k < n; k++) for (const s of [-1, 1]) { const a = s * (half - 0.75), y = (k + 1) * 10, q = new THREE.PlaneGeometry(1.5, 0.75), uv = q.attributes.uv; for (let i = 0; i < 4; i++) uv.setXY(i, ((k % cols) + uv.getX(i)) / cols, 1 - (Math.floor(k / cols) + 1 - uv.getY(i)) / rows); g.push(q.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), face.normalAt(a, y))).translate(a, y, wall.out(a, y) + 0.17)); }
     add(merge(g), keep(std({ map: t, transparent: true, alphaTest: 0.5, roughness: 0.5, emissive: "#ffffff", emissiveMap: t, emissiveIntensity: (L.night ?? 0) > 0.3 ? 0.8 : 0.12 })), "height marks", { shadow: false });
   }
+  yield;
   // --- the top: a frame for the ropes, Send's name, and the bell --------------------------------------------------------------------------
   const bell = new THREE.Group(), zTop = wall.out(0, H) - 1.1;
   {
@@ -73,6 +86,7 @@ export function buildWall({ E, light, wall, reduced = false }) {
     clap.position.y = -0.7, cord.position.y = -1.25, body.castShadow = true;
     bell.add(body, clap, cord), bell.position.set(0, H + 4.86, zTop - 1.1), bell.scale.setScalar(1.7), group.add(bell);
   }
+  yield;
   // --- the chalk bags ----------------------------------------------------------------------------------------------------------------------
   const bags = wall.chalk.map((c) => {
     const o = new THREE.Group(), n = face.normalAt(c.a, c.y);
@@ -83,6 +97,7 @@ export function buildWall({ E, light, wall, reduced = false }) {
     const sack = merge([paintGeo(new THREE.CylinderGeometry(0.15, 0.17, 0.3, 24, 4).translate(0, 0, 0), (x, y) => (y > 0.05 ? "#c6f000" : "#1f8f3f")), paintGeo(new THREE.SphereGeometry(0.17, 24, 12, 0, 6.283, Math.PI / 2, Math.PI / 2).scale(1, 0.5, 1).translate(0, -0.15, 0), "#1f8f3f"), paintGeo(new THREE.TorusGeometry(0.15, 0.028, 10, 28).rotateX(Math.PI / 2).translate(0, 0.15, 0), "#ffffff"), paintGeo(new THREE.SphereGeometry(0.135, 20, 10, 0, 6.283, 0, Math.PI / 2).scale(1, 0.6, 1).translate(0, 0.13, 0), "#ffffff")].map(strip)), m = keep(std({ vertexColors: true, roughness: 0.75, emissive: "#ffffff", emissiveIntensity: 0.05 })), halo = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color("#c6f000").multiplyScalar(1.6), transparent: true, opacity: 0.85 })), ring = new THREE.TorusGeometry(0.4, 0.02, 8, 48);
     for (const o of bags) { const a = new THREE.Mesh(sack, m), h = new THREE.Mesh(ring, halo); (a.castShadow = true), a.scale.setScalar(1.25), o.add(a, h); }
   }
+  yield;
   // --- where something blows out ----------------------------------------------------------------------------------------------------------------
   if (wall.vents.length) {
     const hot = wall.hazard.what === "steam", g = [];
@@ -90,6 +105,7 @@ export function buildWall({ E, light, wall, reduced = false }) {
     add(merge(g.map(strip)), keep(std({ vertexColors: true, roughness: 0.8, ...(hot ? { emissive: "#ff4a10", emissiveIntensity: 0.12 } : {}) })), "vents");
   }
 
+  yield;
   // --- what comes down: a few of them, moved to wherever the race's clock says -----------------------------------------------------------------
   const F = FALLS[wall.hazard?.what], pool = [], marks = [];
   if (F) {
@@ -104,6 +120,7 @@ export function buildWall({ E, light, wall, reduced = false }) {
     for (let k = 0; k < 4; k++) { const r = createRibbon(12, { color: "#ffb300", px: 9, opacity: 0.5, glow: true, dash: [0.7, 0.5] }); (r.mesh.visible = false), group.add(r.mesh), marks.push(r), kept.push(r); }
   }
   const seen = new Set();
+  yield;
   // --- the wind, in streaks -------------------------------------------------------------------------------------------------------------------------
   let gale = null;
   if (wall.hazard?.kind === "gust") {
@@ -114,6 +131,7 @@ export function buildWall({ E, light, wall, reduced = false }) {
     gale = new THREE.Mesh(g, m), (gale.frustumCulled = false), (gale.visible = false), (gale.renderOrder = 6), (gale.name = "wind"), group.add(gale);
   }
 
+  yield;
   // --- the ropes: taut from a climber to the top, over whatever the wall swells out between ------------------------------------------------------------
   const ropes = [], hull = [];
   // (your own, from your own eyes: a real one, as thick as a finger and laid in its two colors, for as far as you'd see that)
@@ -145,6 +163,7 @@ export function buildWall({ E, light, wall, reduced = false }) {
     }
     r.set(hull);
   }
+  yield;
   // --- the way up, in light: from where you are to a few moves ahead ------------------------------------------------------------------------------------
   const way = createRibbon(40, { color: "#c6f000", px: 5, opacity: 0.75, dash: [0.34, 0.3], glow: true, depthTest: false });
   way.mesh.visible = false, way.mesh.renderOrder = 7, group.add(way.mesh), kept.push(way);
@@ -161,6 +180,7 @@ export function buildWall({ E, light, wall, reduced = false }) {
     if (wayPts.length > 1) way.set(wayPts); else way.mesh.visible = false;
   }
 
+  yield;
   // --- where a leap would land: a ring of light on the rock, closing as you're about to ------------------------------------------------------------------
   const land = new THREE.Group(), landM = keep(new THREE.MeshBasicMaterial({ color: "#c6f000", transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, toneMapped: false }));
   for (const [r, w] of [[0.42, 0.045], [0.16, 0.03]]) { const o = new THREE.Mesh(new THREE.TorusGeometry(r, w, 10, 40), landM); (o.renderOrder = 8), (o.frustumCulled = false), land.add(o); }
@@ -173,6 +193,7 @@ export function buildWall({ E, light, wall, reduced = false }) {
     (landM.opacity = 0.9 * landK.k), land.children[0].scale.setScalar(1 + 0.13 * Math.sin(t * 6)), land.children[1].scale.setScalar(1 - 0.2 * Math.sin(t * 6));
   }
 
+  yield;
   // --- your own hands, in VR: a ring round the hold each could take; round the one it has, as much of a ring as your arms have left -------
   const SEG = 60, mitts = [0, 1].map(() => {
     const geo = keep(new THREE.RingGeometry(0.086, 0.1, SEG, 1, Math.PI / 2)), m = keep(new THREE.MeshBasicMaterial({ color: "#c6f000", transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })), o = new THREE.Mesh(geo, m);

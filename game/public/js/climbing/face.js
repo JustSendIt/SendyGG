@@ -2,7 +2,7 @@
 // a hand's width fine, skinned by one shader that knows from the wall's own map what holds and what doesn't, so what you see
 // is what you can climb: rough stone against polished, frosted ice against blue, ledges against lit glass. On it stand its
 // holds, each in real shape where the rules say one is, chalked white along the ways up.
-//   const F = buildFace({ wall, L, tier });   F.group   F.update(t, y)   F.dispose()
+//   const F = yield* faceSteps({ wall, L, tier });   (engine/breath.js)   F.group   F.update(t, y)   F.dispose()
 import * as THREE from "three";
 import { NOISE, ROCK, scan } from "../engine/land.js";
 import { CELL } from "./walls.js";
@@ -283,7 +283,7 @@ function holdMaterial(kind, gym) {
   return m;
 }
 
-export function buildFace({ wall, L, tier = 3, low = tier <= 1 }) {
+export function* faceSteps({ wall, L, tier = 3, low = tier <= 1 }) {
   const group = new THREE.Group(), F = L.face, { material, time, map, edge } = faceMaterial(wall, F, { low }), c = tier >= 3 ? 0.2 : tier === 2 ? 0.3 : 0.5, half = wall.half, M = 1.4;
   group.name = `climb-wall-${wall.id}`;
   const crisp = ["panel", "block", "tower"].includes(F.kind), step = crisp ? 0.1 : 0.13;
@@ -298,15 +298,18 @@ export function buildFace({ wall, L, tier = 3, low = tier <= 1 }) {
     for (let y = 0; y < wall.H - 0.05; y += c) rows.push([y, 0]);
     rows.push([wall.H - 0.1, 0.015], [wall.H - 0.02, 0.09], [wall.H, 0.24], [wall.H, 0.7], [wall.H, 2], [wall.H, 7]);
     const N = n + 1, P = new Float32Array(N * rows.length * 3), Q = new Float32Array(N * rows.length * 2);
-    rows.forEach(([y, back], j) => { for (let i = 0; i < N; i++) {
+    for (const [j, [y, back]] of rows.entries()) { for (let i = 0; i < N; i++) {
       const a = -half - M + (i / n) * (wall.W + 2 * M), k = j * N + i, e = smooth(half - 0.1, half + M, Math.abs(a));
       P[k * 3] = a, P[k * 3 + 1] = y, P[k * 3 + 2] = (back >= 2 ? wall.out(a, wall.H) - back : skin(a, y) - back) - (F.kind === "panel" || F.kind === "tower" ? 0 : 2.2 * e * e), (Q[k * 2] = a), (Q[k * 2 + 1] = y + back);
       if ((i === 0 || i === N - 1) && F.kind !== "panel" && F.kind !== "tower") P[k * 3 + 2] -= 7; // (its edge turns in behind the cliff beside it)
-    } });
+    }
+      if (j % 12 === 11) yield;
+    }
     const I = [];
     for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < n; i++) { const a = j * N + i, b = a + N; I.push(a, a + 1, b, b, a + 1, b + 1); }
     const whole = new THREE.BufferGeometry();
     whole.setAttribute("position", new THREE.BufferAttribute(P, 3)), whole.setAttribute("uv", new THREE.BufferAttribute(Q, 2)), whole.setIndex(I), whole.computeVertexNormals();
+    yield;
     const per = Math.round(14 / c);
     for (let j = 0; j < rows.length - 1; j += per) {
       const g = new THREE.BufferGeometry(), to = Math.min(rows.length - 1, j + per), y0 = rows[j][0], y1 = rows[to][0];
@@ -318,8 +321,10 @@ export function buildFace({ wall, L, tier = 3, low = tier <= 1 }) {
     }
   }
 
+  yield;
   // --- the holds, a story at a time ------------------------------------------------------------------------------------------------
   const forms = holdForms(F.kind, tier >= 3 ? 4 : tier === 2 ? 3 : 2), stories = [], SH = 12, NEAR = 2.3, own = !L.gym && F.kind !== "crystal";
+  yield;
   const N3 = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Pm = new THREE.Vector3(), B = new THREE.Matrix4(), S = new THREE.Vector3(), Q4 = new THREE.Quaternion(), Z4 = new THREE.Quaternion(), UZ = new THREE.Vector3(0, 0, 1), col = new THREE.Color(), white = new THREE.Color("#f4f6f2"), tone = [0, 0];
   const hm = holdMaterial(F.kind, L.gym);
   /** The face's way out at (a, y). */
@@ -363,6 +368,7 @@ export function buildFace({ wall, L, tier = 3, low = tier <= 1 }) {
       (near.d > 0.85 && F.kind !== "tower" && hash2(x, z + 5) > (L.gym ? 0.24 : 0.06) + 0.6 * smooth(0.42, 0.72, wall.fbm(h.a * 0.33 + 40, h.y * 0.33)) ? left : set).push(h);
     }
     stories.push({ y: y + SH / 2, meshes: plant(set), left, more: null });
+    yield;
   }
   let was = -99, fine = null, about = null;
   return {

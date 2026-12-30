@@ -28,7 +28,7 @@ import { mountWorld } from "./engine/world.js";
 import { emailOnly, rhBoot, rhPeekSession } from "./sendrh/shell.js";
 import { frontDoor, homeHash, webgl2, worldIsHome } from "./meta/door.js";
 import { go, here, reroute, routeLinks, setWorldWord, tidyAddress } from "./nav.js";
-import { ADMIN_PAGE, KIT_HUB, OWNER_LANDS, REALM_AREAS, REALM_AREA_NAMES, isKitWord } from "./routes.js";
+import { ADMIN_PAGE, KIT_HUB, OWNER_LANDS, REALM_AREAS, isKitWord, landName } from "./routes.js";
 import { WORLDS, worldOfWord } from "./meta/worlds.js";
 import { spotlightFn } from "./meta/menu.js";
 import { installFun } from "./meta/fun/index.js";
@@ -51,10 +51,6 @@ const LAND_SPECS = { citadel: () => import("./meta/land/sendlands.js"), royale: 
 // a world made with the Sendy World Kit (/<name>world: js/kit/land.js) is a land too, one page each
 const kitLand = (word) => () => import("./kit/land.js").then((m) => ({ landSpec: () => m.landSpec(word) }));
 const landOf = (head) => (Object.hasOwn(LAND_SPECS, head) || isKitWord(head) ? head : null);
-const LAND_NAMES = { citadel: "The Sendlands", royale: "Send Royale", arenas: "Send Royale Arenas", skate: "Send Skate Park", ...Object.fromEntries(Object.entries(REALM_AREA_NAMES).map(([a, n]) => [REALM_AREAS[a], n])), [REALM_AREAS.arena]: "The Send Colosseum", [REALM_AREAS.stands]: "The Send Colosseum" };
-/** A land's name for the loading screen: its own, or a World Kit world's from its address until its document names it
- *  (kit/land.js renames the screen): /pixelparkworld → "Pixelpark World". */
-const landName = (id) => LAND_NAMES[id] ?? (isKitWord(id) ? (id === "sandboxworld" ? "Your sandbox" : `${id[0].toUpperCase()}${id.slice(1, -5)} World`) : "a Sendy world");
 let worldP = null;
 let worldLandId; // the land this page's world is (null: the islands), once one is loading
 let worldId; // and which islands (meta/worlds.js: Sendy Universe, the Crystal Palace's spiral, or the Playground at /playground)
@@ -71,8 +67,10 @@ const loadWorld = (landId = null, which = undefined) => {
     return new Promise(() => {});
   }
   if (!worldP) (worldLandId = landId), (worldId = want), want && setWorldWord(WORLDS[want].word);
-  // the first time: Sendy's loading screen, up until the world's first frame (route() closes it)
-  if (!worldP) import("./meta/loading.js").then(() => window.SendyLoading?.open({ where: landId ? landName(landId) : WORLDS[want].name }));
+  // the first time: Sendy's loading screen, up until the world's first frame (route() closes it); on the world's own
+  // address it has been up since the first paint (index.html)
+  const where = landId ? landName(landId) : WORLDS[want].name;
+  if (!worldP) import("./meta/loading.js").then(() => window.SendyLoading?.open({ where }).rename(where));
   return (worldP ??= import("./meta/world.js")
     .then(async (m) => {
       if (!landId) m.setWorld(want);
@@ -199,6 +197,7 @@ async function route(e) {
   const landId = landOf(head);
   const isWorld = head === "world" || head === "playground" || Boolean(landId);
   const overWorld = isLoc && worldOk(); // (the about pages never: they're a screen of their own)
+  if (!isWorld && !overWorld) window.SendyLoading?.drop(); // (nothing here that it's waiting for)
   // out of a place's page back into the world: what its people were saying ends with it (it was about that place),
   // so no conversation is left over the world, its keys held
   // (and no story box follows you onto the guide, the white paper or the World Kit's page)
@@ -345,6 +344,7 @@ async function start() {
     if (NET.testnet) await Wallet.restore().catch(() => null);
     await boot();
   } catch (e) {
+    window.SendyLoading?.drop();
     clear(root, NET.public ? errorBox("Can't reach the game server", "It isn't answering right now. Your progress is saved: try again in a minute.", { detail: e?.message ?? null, retry: () => location.reload(), retryTip: "Load the page again" }) : h("div.msg.bust", h("h4", "Can't reach the game server"), "Start it with ", h("code", "npm run game"), " in the SendSolidityTest folder, then reload."));
     return;
   }
@@ -366,7 +366,8 @@ async function start() {
     guestChosen = sessionStorage.getItem("title.guest") === "1" && isGuest();
   } catch {}
   if (needsWallet || (!P.name && !guestChosen) || wantSignUp) {
-    ({ fresh } = await showTitle({ onConnect: enter }));
+    window.SendyLoading?.hold(true); // (the way in first; what's loading shows after it)
+    ({ fresh } = await showTitle({ onConnect: enter }).finally(() => window.SendyLoading?.hold(false)));
     try {
       sessionStorage.setItem("title.seen", "1");
     } catch {}

@@ -15,7 +15,7 @@ const noop = () => {};
 const ctx = new Proxy({ getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }, { get: (o, k) => (k in o ? o[k] : noop), set: (o, k, v) => ((o[k] = v), true) });
 globalThis.document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }), createElementNS: () => ({ style: {}, addEventListener: noop, removeEventListener: noop }) };
 globalThis.Image ??= class { complete = false; naturalWidth = 0; };
-const { createGuns3d } = await import("../../public/js/meta/royale/guns3d.js");
+const { createGuns3d, flashShape, sparkShape } = await import("../../public/js/meta/royale/guns3d.js");
 const { setMyWrap, WRAPS } = await import("../../public/js/meta/wrap.js");
 
 // lengths, muzzle to butt (m): a pistol ~0.2, a rifle ~0.9, the long guns longer
@@ -190,4 +190,25 @@ test("royale guns: held guns and the view model wear their Sendling's wrap (your
   assert.equal(them.hung, null);
   setMyWrap(null);
   g3.dispose();
+});
+
+test("royale guns: a muzzle flash is a burst of rays, hot in the middle and gone at its edges, never a hard-edged block", () => {
+  const g = flashShape(), P = g.attributes.position, C = g.attributes.color, far = new Set();
+  assert.equal(P.count, C.count);
+  for (let i = 0; i < P.count; i++) {
+    const r = Math.hypot(P.getX(i), P.getY(i)), z = P.getZ(i), hot = C.getX(i);
+    assert.ok(Number.isFinite(r + z + hot) && r <= 0.26 && z >= 0 && z <= 0.51);
+    if (r < 1e-6 && z < 0.02) assert.equal(hot, 1, "the bore");
+    if (r > 0.14) assert.ok(hot === 0), far.add(Math.round((Math.atan2(P.getY(i), P.getX(i)) * 180) / Math.PI / 20));
+  }
+  assert.ok(far.size >= 6, `${far.size} rays round the bore`);
+  assert.ok(P.count / 3 <= 60);
+  // a spark off a wall the same: fine rays every way, gone at their ends
+  const s = sparkShape(), Q = s.attributes.position, D = s.attributes.color, ways = new Set();
+  for (let i = 0; i < Q.count; i++) {
+    const p = [Q.getX(i), Q.getY(i), Q.getZ(i)], r = Math.hypot(...p);
+    assert.ok(r <= 0.2 && D.getX(i) <= 1);
+    if (r > 0.095) assert.equal(D.getX(i), 0), ways.add(p.map((n) => Math.round(n * 9)).join());
+  }
+  assert.ok(ways.size >= 10 && Q.count / 3 <= 110, `${ways.size} ways, ${Q.count / 3} triangles`);
 });

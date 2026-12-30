@@ -75,6 +75,19 @@ test("a page goes out with all its code in its head, the nearest first, each by 
   assert.ok(world.includes(`href="${v("css/a.css")}"`) && world.includes('href="/css/cup.css"'));
 });
 
+test("the loading screen in the head goes out where a world loads, by its name, and each plain script of a page by its stamp", async () => {
+  const { root } = site({ ...SMALL, "js/first.js": "1", "js/veil.js": "2", "index.html": SMALL["index.html"].replace("<head>\n", `<head>\n  <script src="/js/first.js"></script>\n  <script src="/js/veil.js" data-app></script>\n`) });
+  const P = createPages({ root, later: { world: ["/js/later.js"], "": [] } }), file = path.join(root, "index.html"), text = async (w) => (await P.page(file, w)).body.toString();
+  assert.match(await text("world"), /<script src="\/js\/first\.js\?v=[^"]+"><\/script>\n  <script src="\/js\/veil\.js\?v=[^"]+" data-app data-where="Sendy Universe"><\/script>/);
+  for (const w of ["", "about", "toString", "constructor"]) assert.ok(!(await text(w)).includes("data-app") && (await text(w)).includes('src="/js/first.js?v='), w || "the front page");
+  assert.equal(await P.page(file, "robinhoodworld"), await P.page(file, "madeupworld"), "one page for all the World Kit's worlds, however many words are asked for");
+  // the game's own: every world, land and place; not the front page, nor the pages to read
+  const G = createPages({ root: PUBLIC, later: LATER }), tag = async (w) => /<script src="\/js\/meta\/loading\.js\?v=[^"]+" data-app data-where="([^"]*)"><\/script>/.exec((await G.page(path.join(PUBLIC, "index.html"), w)).body.toString())?.[1] ?? null;
+  const named = { world: "Sendy Universe", forge: "Sendy Universe", royale: "Send Royale", arenas: "Send Royale Arenas", skate: "Send Skate Park", colosseum: "The Send Colosseum", kingdomfields: "Kingdom Fields", robinhoodworld: "" };
+  for (const [w, n] of Object.entries(named)) assert.equal(await tag(w), n, w);
+  for (const w of ["", "about", "map", "whitepaper", "worlds", "admin", "launch"]) assert.equal(await tag(w), null, w || "the front page");
+});
+
 test("an edit shows: its file has another stamp, and so has the page; the others keep theirs", async () => {
   const { root, put } = site(SMALL), P = createPages({ root, fresh: 0 }), file = path.join(root, "index.html");
   const a = await P.page(file);

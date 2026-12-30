@@ -37,7 +37,7 @@ import { CRISP, sharpFor } from "../engine/crisp.js";
 import { keepShaders } from "../engine/keepshaders.js";
 import { dotOf, leanOf, listen } from "../engine/lean.js";
 import { byShader } from "../engine/order.js";
-import { patienceOf } from "../engine/patient.js";
+import { patienceOf, shadersFor } from "../engine/patient.js";
 import { building } from "../engine/breath.js";
 import { offer } from "../vr/boot.js";
 import { SEE, keepPixels, lightChip, standalone } from "../vr/see.js";
@@ -245,12 +245,15 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
   const extra = { text: "" };
 
   let nextStep = -1; // the auto lag handler's last verdict, put into effect before the next frame is drawn
+  let rising = 0; // places still going up (until())
   // behind the loading screen nobody sees a picture: a few a second, so that what's in them is on its way to the chip, and the
   // time goes to what's being built. From the moment the screen's told to go it's every one again
   const veil = globalThis.SendyLoading, covered = () => Boolean(veil?.isOpen && veil.whole && !veil.going), HID = 250; // ms
   let hid = -HID;
   /** dt: s since the last one. flat: the canvas's own picture, in VR too (a photo). */
   function render(dt, flat = false) {
+    // (half a place is never shown: the canvas keeps the picture it has, and a headset its room)
+    if (rising && !flat) return void building();
     // (a new look resizes the canvas, and a resize wipes what's drawn: done after a draw, the screen showed a black frame)
     if (nextStep >= 0 && !pinned) {
       auto0 = auto.look;
@@ -310,6 +313,34 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
       return size.y;
     },
     render,
+    /**
+     * A place is going up, in short steps (engine/breath.js): till `ready` is done (30 s at most) nothing of it is drawn, the
+     * loading screen stays, and whoever comes in a headset waits in the room. → ready
+     */
+    until(ready) {
+      if (!rising++) setTimeout(early, 20);
+      SEE.rising = api;
+      const up = () => {
+        rising--, settle();
+        if (rising) return;
+        if (SEE.rising === api) SEE.rising = null;
+        for (const ok of stood) ok();
+      };
+      Promise.race([ready, nap(30_000)]).then(up, up);
+      return ready;
+    },
+    /** Before a place is taken down for the next: the page's words for it are up, and a headset that was in it is in its room. */
+    async aside() {
+      await nap(30);
+      if (!SEE.on) return;
+      for (let k = 0; SEE.on && !SEE.room && k < 50; k++) await nap(10);
+      await SEE.rest?.();
+    },
+    /** Till all that's in the scene has its shaders (ms at most): asked for a few at a time, and nothing stands still for them. */
+    async shaders(ms = 2500) {
+      patience.look(scene);
+      for (const end = performance.now() + ms; (patience.queued || patience.busy) && performance.now() < end; await nap(4)) patience.ahead(scene, camera, composer.renderTarget1);
+    },
     /** First thing in every animation frame (now: its time stamp): false when the frame-rate cap leaves this one out. */
     pace: (now) => pacer.begin(now) || SEE.on, // (a headset sets the pace itself)
     pacer,
@@ -374,15 +405,42 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
       fpsBox.dispose();
       removeEventListener("resize", onResize), removeEventListener("vr:off", onResize), removeEventListener("resize", grows), watch?.disconnect();
       if (SEE.engine === api) SEE.engine = null;
+      if (SEE.rising === api) SEE.rising = null;
     },
   };
   // the loading screen, if one's up, stays until a picture has come out whole: 6 s at most, and not where none is drawn yet
-  const whole = patience.whole(12000).then(() => (patience.eager = false)), nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const nap = (ms) => new Promise((ok) => setTimeout(ok, ms)), stood = new Set();
+  const stands = () => new Promise((ok) => (rising ? stood.add(ok) : ok()));
+  /** While a place goes up, the shaders of what's there already are being made. */
+  function early() {
+    if (!rising) return;
+    if (!SEE.on) patience.look(scene), patience.ahead(scene, camera, composer.renderTarget1), passes();
+    setTimeout(early, 20);
+  }
+  const sought = new WeakMap(); // (a pass's material → its version, once asked for)
+  /** The passes' own, too (the glow's, the contact shade's, the grade's), each for what it's drawn onto. */
+  function passes() {
+    const on = composer.passes.filter((p) => p.enabled);
+    for (const p of on) {
+      const own = Object.values(p).flat(), sheet = own.find((x) => x?._mesh)?._mesh.geometry;
+      const mats = [...new Set(own.map((x) => x?.material ?? x))].filter((m) => m?.isShaderMaterial && sought.get(m) !== m.version);
+      if (!sheet || !mats.length) continue;
+      for (const m of mats) sought.set(m, m.version);
+      void shadersFor(renderer, mats.map((m) => new THREE.Mesh(sheet, m)), camera, p === on.at(-1) ? null : composer.renderTarget1, 0);
+    }
+  }
+  let whole = null;
+  /** More time for new shaders in each picture, till one has come out whole. */
+  function settle() {
+    patience.eager = true;
+    const mine = (whole = patience.whole(12000).then(() => void (whole === mine && (patience.eager = false))));
+  }
+  settle();
   // (none is drawn: the screen has had forty beats and still no picture. Beats, not ms: a page that's busy building has had none)
   const beats = (n) => new Promise((ok) => requestAnimationFrame(function beat() { n-- > 0 ? requestAnimationFrame(beat) : ok(); }));
   if (veil?.done) {
     const first = !veil.whole, { done } = veil;
-    veil.whole = () => Promise.race([whole, nap(6000), beats(40).then(() => patience.pics && nap(6000))]); // (the newest engine's)
+    veil.whole = () => stands().then(() => Promise.race([whole, nap(6000), beats(40).then(() => patience.pics && nap(6000))])); // (the newest engine's)
     if (first) veil.done = (o) => void ((veil.going = true), o?.quiet ? done(o) : veil.whole().then(() => done(o))); // (quiet: a page that has no world of its own to wait for)
   }
   offer(); // (a headset here: Enter VR)

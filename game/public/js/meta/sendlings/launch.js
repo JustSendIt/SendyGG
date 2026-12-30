@@ -33,6 +33,7 @@ import { LAUNCH_SPORTS, TOURNAMENT, destinationOf, goLabel, warpChoices, warpOf 
 import { LANDS, REALM_HUB } from "../../routes.js";
 import { spiralRegions } from "../worlds.js";
 import { num as n, sleep } from "../../helpers.js";
+import { warmAhead } from "../../engine/warm.js";
 
 let openNow = null;
 
@@ -49,6 +50,7 @@ function css() {
 export function openLaunch({ to = null, host = null } = {}) {
   if (openNow) return openNow.done;
   if (host && !host.isConnected) return Promise.resolve("gone"); // (the page moved on before the pad was ready)
+  warmAhead(); // (what Play or a game leads to is on its way before it's pressed)
   const inline = Boolean(host);
   css();
   const dest = to ?? destinationOf(location.pathname, location.search, location.hash, (id) => LOCATIONS[id]);
@@ -251,7 +253,7 @@ export function openLaunch({ to = null, host = null } = {}) {
   function picked(save = false) {
     const c = choiceOf(warpSel.value);
     playBtn.textContent = c ? c.go : goLabel(dest);
-    const at = c?.word ?? here; // (lit: where Play goes)
+    const at = (playBtn.dataset.to = c?.word ?? here); // (lit: where Play goes)
     for (const el of wrap.querySelectorAll(".lp-colC [data-word], .lp-sport")) el.classList.toggle("on", (el.dataset.word ?? el.getAttribute("href").slice(1)) === at);
     if (save)
       try {

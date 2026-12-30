@@ -3,7 +3,7 @@
 // windmills, a street of neon). Placed by the course's own seed, so every player sees the same place.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { createTrees } from "../meta/trees.js";
+import { createTrees, leafSteps } from "../meta/trees.js";
 import { createForest } from "../meta/ski/forest.js";
 import { createWind } from "../meta/wind.js";
 import { plantNature, bakedPlant, PLANT_KINDS } from "../meta/nature.js";
@@ -30,7 +30,8 @@ function lampGeo(style) {
   return join(...[paintGeo(arm, "#2a2f36"), paintGeo(new THREE.BoxGeometry(0.34, 0.08, 1.1).translate(0, 7.7, 2.6), "#22262c"), paintGeo(new THREE.CylinderGeometry(0.16, 0.2, 0.5, 14).translate(0, 0.25, 0), "#22262c")].map(strip));
 }
 
-export function dressCourse({ K, TH, G, TS, tier, root, renderer, night, light }) {
+/** (a generator: engine/breath.js) */
+export function* dressCourse({ K, TH, G, TS, tier, root, renderer, night, light }) {
   const T = K.T, def = K.def, half = T.half, L = T.length, theme = def.theme, rnd = rngOf(seedOf(def.id)), { heightAt, sea, inTunnel } = G, dry = (x, z) => G.dry(x, z) && !TS.taken(x, z), animated = [], culls = [], litSigns = [], f = {};
   const T1 = tier === 1 ? 0.4 : tier === 2 ? 0.75 : 1, many = (n) => Math.round(n * T1), add = TS.add;
   const vc = (o = {}) => std({ vertexColors: true, roughness: 0.8, ...o });
@@ -131,6 +132,7 @@ export function dressCourse({ K, TH, G, TS, tier, root, renderer, night, light }
     TS.scatter(g, vc({ side: THREE.DoubleSide, roughness: 0.75 }), beside(many(n), d0, d1, fit).map((p) => ({ x: p.x, y: p.y - 0.05, z: p.z, ry: rnd() * 6.28, s: sc[0] + rnd() * (sc[1] - sc[0]) })), { cell: 60, far });
   };
   const rocks = (n, d0, d1, region, sc, fit = dry) => TS.stones(beside(many(n), d0, d1, fit).map((p) => { const s = sc[0] + rnd() ** 2 * (sc[1] - sc[0]); return { x: p.x, y: p.y - 0.18 * s, z: p.z, s, ry: rnd() * 6.28 }; }), region, 190, 80, 1300);
+  yield;
   // the big trees (engine/bigtrees.js): each leans its crown over the road
   const big = createBigTrees(root, { tier, light });
   culls.push(big), animated.push((t) => big.update(t));
@@ -157,84 +159,135 @@ export function dressCourse({ K, TH, G, TS, tier, root, renderer, night, light }
     root.add(instanced(new THREE.PlaneGeometry(21, 21).rotateX(-Math.PI / 2), pm, pools));
   };
   const B = createBuildings(night, rnd);
+  yield;
 
   // --- each place ------------------------------------------------------------------------------------------------------------
   if (theme === "city") {
     const tints = ["#e9dcc4", "#e4d6bd", "#eee4d0", "#dccdb2", "#e8dfd0"], rows = streets(7.5, 15, 27, 13, 17, 17.5, 24.5);
     for (const b of rows) B.house(b, "stone", tints[Math.floor(rnd() * tints.length)]);
+    yield;
     town(B, rows, "stone", tints, { h: [15, 23], roofC: "#69737d", tall: 0 });
+    yield;
     lamps(26, "old", 1.7);
+    yield;
     grow("tree", "valley", beside(many(190), 2.6, 5.2));
+    yield;
     // terraces: little round tables, bistro chairs and parasols under the awnings
     const spots = [];
     for (const b of rows) for (let a = -b.w / 2 + 2; a < b.w / 2 - 1.5; a += 2.7) if (rnd() < 0.5) { const s = Math.sin(b.yaw), c = Math.cos(b.yaw), o = b.sd * (b.d / 2 + 2.2 + rnd()); spots.push({ x: b.x + s * a + c * o, y: TH.flatY, z: b.z + c * a - s * o, ry: rnd() * 6.28 }); }
     const chair = (a) => [new THREE.CylinderGeometry(0.2, 0.2, 0.04, 14).translate(0, 0.46, 0), ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => new THREE.CylinderGeometry(0.014, 0.014, 0.46, 6).translate(i * 0.14, 0.23, j * 0.14)), new THREE.TorusGeometry(0.19, 0.015, 6, 16, Math.PI).translate(0, 0.62, 0.18), new THREE.CylinderGeometry(0.014, 0.014, 0.2, 6).translate(0.19, 0.54, 0.18), new THREE.CylinderGeometry(0.014, 0.014, 0.2, 6).translate(-0.19, 0.54, 0.18)].map((g) => paintGeo(g.translate(0, 0, 0.72).rotateY(a), "#2a5a3a"));
     const set = [paintGeo(lathe([[0.24, 0], [0.24, 0.03], [0.03, 0.06], [0.03, 0.7], [0.38, 0.71], [0.38, 0.74], [0, 0.745]], 24), "#e9e6df"), ...chair(0), ...chair(2.1), ...chair(4.2)];
     TS.scatter(join(...set.map(strip)), vc({ roughness: 0.45, metalness: 0.2 }), spots, { cell: 90, far: 160, shadow: true });
+    yield;
     const canopy = new THREE.ConeGeometry(1.45, 0.5, 8, 1, true).translate(0, 2.55, 0), stripes = (x, y, z) => (Math.floor(((Math.atan2(z, x) / Math.PI) * 4 + 8.01) % 8) % 2 ? "#f3efe4" : "#1f7a3d");
     TS.scatter(join(...[paintGeo(canopy.toNonIndexed(), stripes), paintGeo(new THREE.CylinderGeometry(0.025, 0.025, 2.75, 8).translate(0, 1.38, 0), "#d8d3c6")].map(strip)), vc({ side: THREE.DoubleSide }), spots.filter((_, i) => i % 3 === 0).map((p) => ({ ...p, x: p.x + 0.2 })), { cell: 90, far: 300, shadow: true });
+    yield;
     fountain();
+    yield;
   } else if (theme === "alpine") {
+    yield* leafSteps();
     pines(2600, 9, 420, { fit: (x, z) => heightAt(x, z) < 190, snow: 118 });
+    yield;
     grow("bush", "kingdom", beside(many(130), 3, 26, (x, z) => heightAt(x, z) < 110 && slope(x, z) < 0.6));
+    yield;
     verge(5200, 1.7, 12, [["#3f7429", "#8cb84e"], ["#4a7a2a", "#a9c05a"], ["#3c6d2a", "#7fae46"]], { s: [0.45, 1.15], fit: (x, z) => slope(x, z) < 0.7 && heightAt(x, z) < 150 });
+    yield;
     verge(700, 2.2, 10, [["#4a7a2a", "#f2f2ea"], ["#4a7a2a", "#f4cf3a"], ["#4a7a2a", "#7e8be0"]], { s: [0.45, 0.7], fit: (x, z) => slope(x, z) < 0.6 && heightAt(x, z) < 120 });
+    yield;
     rocks(170, 4, 90, "kingdom", [0.7, 4.2]);
+    yield;
     const level = (x, z) => slope(x, z) < 0.42, hut = beside(1, 13, 22, (x, z, n) => n.y > 78 && slope(x, z) < 0.6, { tries: 200 })[0];
     for (const p of beside(many(13), 13, 46, (x, z) => heightAt(x, z) < 45 && level(x, z), { tries: 30 }).concat(hut ? [hut] : [])) B.house({ x: p.x, z: p.z, y: p.y - 0.3, w: 10.5, d: 9, h: 5.6, yaw: p.yaw, sd: p.sd }, "chalet", "#a9794c");
+    yield;
   } else if (theme === "desert") {
     const o = G.oasis, ring = [];
     for (let k = 0; k < many(54); k++) { const a = rnd() * 6.28, r = 36 + rnd() * 26, x = o.x + Math.cos(a) * r, z = o.z + Math.sin(a) * r; if (T.nearest(x, z, -1, {}).d > half + 7) ring.push({ x, z, y: heightAt(x, z) }); }
     grove(ring.concat(beside(many(46), 9, 70, (x, z) => dry(x, z) && slope(x, z) < 0.35)), [1.25, 2.0]);
+    yield;
     const reeds = [];
     for (let k = 0; k < many(900); k++) { const a = rnd() * 6.28, r = 29 + rnd() * 12, x = o.x + Math.cos(a) * r, z = o.z + Math.sin(a) * r, s = 1.2 + rnd() * 1.6; reeds.push({ x, y: heightAt(x, z) - 0.05, z, s, sy: s * 1.3, ry: rnd() * 6, root: "#4a6a2a", tip: "#a8b85a" }); }
     if (tier > 1) culls.push(createTufts(root, reeds, { shared, blades: 12, far: 240, cell: 40 }));
+    yield;
     verge(1300, 5, 34, [["#8a7440", "#dcc37e"], ["#7d6a3a", "#c9ae68"]], { s: [0.7, 1.6] });
+    yield;
     rocks(120, 8, 160, "frontier", [0.8, 6]);
+    yield;
     // a caravan's camp: long black-and-cream tents on poles, their sides pegged out
     const tent = (() => { const A = acc(), n = 16, m = 8, w = 8, d = 5.4, y = (u, v) => 0.75 + 2.1 * Math.max(0, 1 - Math.abs(v * 2 - 1) ** 1.35) * (0.86 + 0.14 * Math.cos(u * Math.PI * 6)) - 0.25 * Math.sin(u * Math.PI * 3) ** 2; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const V = (a, b) => [(a / n - 0.5) * w, y(a / n, b / m), (b / m - 0.5) * d]; A.quad(V(i, j + 1), V(i + 1, j + 1), V(i + 1, j), V(i, j), undefined, j % 4 < 2 ? "#efe3c8" : "#3f7a4a"); } for (const e of [-1, 1]) for (let i = 0; i < n; i++) A.quad([(i / n - 0.5) * w, 0, (e * d) / 2 + e * 0.4], [((i + 1) / n - 0.5) * w, 0, (e * d) / 2 + e * 0.4], [((i + 1) / n - 0.5) * w, y((i + 1) / n, 0), (e * d) / 2], [(i / n - 0.5) * w, y(i / n, 0), (e * d) / 2], undefined, "#dccba6"); return A.geometry(); })();
     const poles = join(...[-3.9, -1.3, 1.3, 3.9].flatMap((x) => [paintGeo(new THREE.CylinderGeometry(0.05, 0.06, 2.9, 8).translate(x, 1.45, 0), "#6b4a2c")]).map(strip));
     TS.scatter(join(strip(tent), poles), vc({ side: THREE.DoubleSide, roughness: 0.95 }), beside(many(11), 20, 60, (x, z) => dry(x, z) && slope(x, z) < 0.2, { tries: 40 }).map((p) => ({ x: p.x, y: p.y, z: p.z, ry: rnd() * 6.28, s: 0.9 + rnd() * 0.35 })), { cell: 200, far: 900, shadow: true });
+    yield;
   } else if (theme === "coast") {
     // umbrella pines leaning off the wind, cypresses in rows by the houses, scrub on every slope
     const land = (x, z) => dry(x, z) && sea.side(x, z) > 14 && slope(x, z) < 0.75;
     stand("umbrella", beside(many(150), 4, 26, land), [0.9, 1.35], { near: tier >= 3 ? 60 : 34, cell: 130, far: 700 });
+    yield;
     stand("umbrella", beside(many(620), 20, 260, (x, z) => land(x, z) && fbm(x / 60, z / 60, 3) > -0.12, { bias: 1 }), [0.9, 1.5], { near: 40, cell: 190, far: 1000 });
+    yield;
     stand("cypress", beside(many(210), 4, 150, (x, z) => land(x, z) && fbm(x / 45 + 9, z / 45, 2) > 0.05, { bias: 1.1 }), [0.75, 1.3], { near: tier >= 3 ? 55 : 30, cell: 170, far: 900 });
+    yield;
     grow("bush", "kingdom", beside(many(520), 3, 90, (x, z) => dry(x, z) && slope(x, z) < 0.8));
+    yield;
     verge(4800, 1.8, 14, [["#54782f", "#b5bf68"], ["#5f7d33", "#cfc67a"], ["#4a7230", "#93b356"]], { s: [0.5, 1.2], fit: (x, z) => dry(x, z) && slope(x, z) < 0.8 });
+    yield;
     verge(1500, 2, 24, [["#5f7d53", "#9a86d8"], ["#5f7d53", "#8a78cf"], ["#5d7a3a", "#f2ce58"]], { s: [0.55, 0.95], fit: (x, z) => dry(x, z) && fbm(x / 22, z / 22, 2) > 0 }); // (lavender and broom)
+    yield;
     rocks(210, 5, 90, "kingdom", [0.7, 5]);
+    yield;
     rocks(90, 8, 240, "kingdom", [1.5, 7], (x, z) => sea.side(x, z) < 4 && sea.side(x, z) > -26);
+    yield;
     const lh = beside(1, 16, 70, (x, z) => sea.side(x, z) > 9 && sea.side(x, z) < 45, { tries: 300 })[0];
     if (lh) lighthouse(lh);
+    yield;
     for (const p of beside(many(20), 14, 80, (x, z) => sea.side(x, z) > 60 && slope(x, z) < 0.4, { tries: 40 })) B.house({ x: p.x, z: p.z, y: p.y - 0.3, w: 12 + rnd() * 4, d: 9 + rnd() * 2, h: 6.4, yaw: p.yaw, sd: p.sd, tiled: true }, "white", ["#f6eedd", "#f0dfbe", "#e9cfa2", "#fbf6ec"][Math.floor(rnd() * 4)]);
+    yield;
     fleet(sailboat(), many(16), () => [G.bounds.minX + rnd() * (G.bounds.maxX - G.bounds.minX), -370 - rnd() * 520], [1, 1.5]);
+    yield;
   } else if (theme === "jungle") {
     const under = (x, z) => dry(x, z) && slope(x, z) < 0.8;
     // two walls of green that close over the road, the giants standing out of them, and the forest going on up the hills
     stand("canopy", beside(many(640), 3.4, 15, under, { bias: 1 }), [0.85, 1.25], { near: tier >= 3 ? 46 : 26, cell: 80, far: 380 });
+    yield;
     stand("canopy", beside(many(950), 15, 130, under, { bias: 1.1 }), [0.9, 1.5], { near: 26, cell: 150, far: 620 });
+    yield;
     stand("kapok", beside(many(230), 9, 190, under, { bias: 1.1 }), [0.8, 1.25], { near: tier >= 3 ? 50 : 34, cell: 150, far: 900 });
+    yield;
     stand("banana", beside(many(1500), 1.7, 13, under, { bias: 1.3 }), [0.6, 1.5], { near: 26, cell: 60, far: 120, shadow: tier >= 3 });
+    yield;
     grow("bush", "kingdom", beside(many(200), 2, 20, under));
+    yield;
     grove(beside(many(200), 2.8, 60, under), [1.4, 2.3]);
+    yield;
     verge(5200, 1.6, 12, [["#2c5a22", "#6fa83e"], ["#335f22", "#8dba48"]], { s: [0.8, 1.9] });
+    yield;
     herbs("fern", 1500, 1.8, 40, [1.6, 3.6], 120, under);
+    yield;
     for (const k of ["mushroom", "log", "stump"]) herbs(k, 60, 2.5, 26, [1, 1.8], 90, under);
+    yield;
     rocks(130, 3, 60, "kingdom", [0.7, 3.8]);
+    yield;
     temple();
+    yield;
   } else if (theme === "snow") {
+    yield* leafSteps();
     pines(3000, 7, 330, { snow: -1, size: [1.5, 2.9] });
+    yield;
     rocks(120, 6, 90, "peaks", [0.8, 4.5]);
+    yield;
     for (const p of beside(many(13), 13, 50, (x, z) => dry(x, z) && slope(x, z) < 0.35, { tries: 40 })) B.house({ x: p.x, z: p.z, y: p.y - 0.25, w: 9.5, d: 8, h: 4.9, yaw: p.yaw, sd: p.sd }, "chalet", "#8a5f3a");
+    yield;
     lamps(40, "old", 2.6, { warm: "#ffc47a" });
+    yield;
   } else if (theme === "canal") {
     const tints = ["#a24a35", "#b45a3a", "#8a3b2c", "#c79a63", "#6f4336", "#dccbab", "#566a58", "#9c5a44"], rows = streets(6.6, 6, 9, 10, 13, 11, 17);
     for (const b of rows) B.house(b, "canal", tints[Math.floor(rnd() * tints.length)]);
+    yield;
     town(B, rows, "canal", tints, { h: [11, 17], step: 25, reach: 260, roofC: "#7a4436" });
+    yield;
     lamps(24, "old", 1.5);
+    yield;
     grow("tree", "kingdom", beside(many(130), 2.8, 5.4));
+    yield;
     // barges and launches moored along the quays
     const at = [[], []];
     for (const c of G.canals) for (let k = -12; k <= 12; k++) {
@@ -243,16 +296,22 @@ export function dressCourse({ K, TH, G, TS, tier, root, renderer, night, light }
       if (T.nearest(x, z, -1, {}).d > half + 9 && rnd() < 0.72) at[rnd() < 0.45 ? 0 : 1].push({ x, y: 0.62, z, ry: Math.atan2(c.rx, c.rz) + (rnd() < 0.5 ? Math.PI : 0) });
     }
     root.add(instanced(barge(), vc({ roughness: 0.4, side: THREE.DoubleSide }), at[0], { shadow: true }), instanced(launch(), vc({ roughness: 0.35, side: THREE.DoubleSide }), at[1], { shadow: true }));
+    yield;
     // bicycles leaning by the lamps
     const wheel = (z) => new THREE.TorusGeometry(0.33, 0.022, 6, 22).rotateY(Math.PI / 2).translate(0, 0.34, z), bar = (a, b, r = 0.02) => { const v = new THREE.Vector3(...b).sub(new THREE.Vector3(...a)); return new THREE.CylinderGeometry(r, r, v.length(), 6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.clone().normalize())).translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); };
     const bike = [...[wheel(-0.52), wheel(0.52)].map((g) => paintGeo(g, "#1b1d1f")), ...[bar([0, 0.34, -0.52], [0, 0.82, -0.2]), bar([0, 0.34, -0.52], [0, 0.34, -0.05]), bar([0, 0.34, -0.05], [0, 0.82, -0.2]), bar([0, 0.34, -0.05], [0, 0.78, 0.36]), bar([0, 0.8, -0.2], [0, 0.8, 0.36]), bar([0, 0.34, 0.52], [0, 0.98, 0.34])].map((g) => paintGeo(g, "#1f7a3d")), paintGeo(bar([-0.27, 1.0, 0.3], [0.27, 1.0, 0.3]), "#26282b"), paintGeo(new THREE.BoxGeometry(0.14, 0.06, 0.26).translate(0, 0.9, -0.23), "#5b3a22")];
     TS.scatter(join(...bike.map(strip)), vc({ roughness: 0.4, metalness: 0.3 }), beside(many(230), 1.9, 5, dry).map((p) => ({ ...p, ry: p.yaw + (rnd() - 0.5) * 0.5, rz: 0.12 })), { cell: 90, far: 150, shadow: true });
+    yield;
   } else if (theme === "neon") {
     const tints = ["#30343e", "#262a33", "#3a3f4c", "#2b3040"], rows = streets(7.5, 17, 32, 15, 24, 34, 120);
     for (const b of rows) B.house(b, "glass", tints[Math.floor(rnd() * tints.length)]);
+    yield;
     town(B, rows, "glass", tints, { h: [30, 90], step: 48, reach: 300, tall: 0.35, roofC: "#14161c" });
+    yield;
     lamps(24, "new", 1.5, { warm: "#cfe4ff" });
+    yield;
     neonSigns(rows);
+    yield;
     const pil = [];
     for (let s = 0; s < L; s += 15) { T.at(s, f); if (f.y > 4.4) for (const o of [-0.62, 0.62]) pil.push({ x: f.x + f.rx * o * half, y: TH.flatY - 0.2, z: f.z + f.rz * o * half, ry: f.yaw, sy: f.y - TH.flatY - 0.7 }); }
     if (pil.length) {
@@ -264,31 +323,46 @@ export function dressCourse({ K, TH, G, TS, tier, root, renderer, night, light }
     }
   } else if (theme === "canyon") {
     rocks(230, 5, 70, "frontier", [0.8, 5.5]);
+    yield;
     const pts = beside(many(170), 5, 90, (x, z) => slope(x, z) < 0.5).map((p) => ({ x: p.x, y: p.y - 0.05, z: p.z, s: 1 + rnd() * 0.9, ry: rnd() * 6.28 })), m = plantNature("cactus", "frontier", pts);
     culls.push(byForm(root, m, { cell: 170, near: tier > 1 ? 45 : 0, far: 700 }));
+    yield;
     verge(2400, 4, 30, [["#7f6236", "#d8b777"], ["#6d6a34", "#b9b066"]], { s: [0.6, 1.4], fit: (x, z) => slope(x, z) < 0.6 });
+    yield;
     hoodoos();
+    yield;
     if (K.arch) arch();
+    yield;
   } else if (theme === "harbour") {
     const white = ["#fbf8f0", "#f8f3e8", "#fdfbf6"], rows = streets(4.6, 7, 11.5, 7, 9.5, 5.2, 9, { every: 0.86 }).filter((b) => sea.side(b.x, b.z) > 42);
     for (const b of rows) B.house(b, "white", white[Math.floor(rnd() * 3)]);
+    yield;
     for (const p of beside(many(90), 18, 110, (x, z) => dry(x, z) && sea.side(x, z) > 42 && slope(x, z) < 0.5, { tries: 12 })) if (!rows.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 11)) (rows.push({ x: p.x, z: p.z, w: 9, d: 8 }), B.house({ x: p.x, z: p.z, y: p.y - 0.4, w: 7 + rnd() * 3, d: 7 + rnd() * 2, h: 3.6 + rnd() * 4, yaw: p.yaw, sd: p.sd }, "white", white[Math.floor(rnd() * 3)], { near: rnd() < 0.4 }));
+    yield;
     // chapels: a drum, a blue dome, a cross-less lantern, a bell gable
     const dome = join(...[paintGeo(lathe([[2.5, 0], [2.5, 1.5], [2.62, 1.56], [2.62, 1.72], [2.45, 1.76]], 40), "#fbf8f0"), paintGeo(new THREE.SphereGeometry(2.45, 40, 18, 0, 6.2832, 0, Math.PI / 2).translate(0, 1.74, 0), "#1c62b4"), paintGeo(lathe([[0.42, 4.1], [0.42, 4.75], [0.5, 4.8], [0.25, 5.1], [0, 5.25]], 16), "#fbf8f0")].map(strip));
     root.add(instanced(dome, vc({ roughness: 0.38 }), rows.filter((b) => b.h && rnd() < 0.12).map((b) => ({ x: b.x, y: b.y + b.h - 0.4, z: b.z, s: Math.min(b.w, b.d) * 0.17 })), { shadow: true }));
+    yield;
     for (const p of beside(5, 14, 60, (x, z) => heightAt(x, z) > 30 && slope(x, z) < 0.6, { tries: 60 })) windmill(p);
+    yield;
     fleet(launch(), many(22), () => [-280 + rnd() * 560, 58 + rnd() * 60], [0.9, 1.3], 0.05), fleet(sailboat(), many(18), () => [-420 + rnd() * 840, 80 + rnd() * 420], [0.9, 1.5]);
+    yield;
     grow("tree", "kingdom", beside(many(150), 4, 80)), grow("bush", "valley", beside(many(210), 2, 50));
+    yield;
     verge(3000, 1.6, 14, [["#6b7a38", "#c9c077"], ["#5f7a36", "#a9b960"]], { s: [0.45, 1.1], fit: (x, z) => dry(x, z) && slope(x, z) < 0.8 });
+    yield;
     rocks(150, 4, 80, "kingdom", [0.6, 3.6]);
+    yield;
     grove(beside(many(40), 3, 12, (x, z) => dry(x, z) && heightAt(x, z) < 9), [1.2, 1.7]);
+    yield;
   }
   B.finish(add);
   for (const kind of ["climber", "windowbox"]) {
+    yield;
     const l = B.grown.filter((q) => q.kind === kind).map((q) => ({ x: q.p[0], y: q.p[1], z: q.p[2], ry: q.ry, s: q.s }));
     if (l.length) big.plant(kind, l, { cell: 150, near: kind === "climber" ? 46 : 26, far: kind === "climber" ? 420 : 180, vary: 0.05 });
   }
-  if (planted) trees.finish();
+  if (planted) yield* trees.growing();
 
   // --- the set pieces ----------------------------------------------------------------------------------------------------------
   /** Boats on the sea, riding the swell. */

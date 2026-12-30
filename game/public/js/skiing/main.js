@@ -35,7 +35,8 @@ import { MACHINE_TINTS, RIDE_SEAT, machineModel } from "./motorview.js";
 import { HILL, createJump, judgeSeed, jumpFlags, jumpPoints, jumpStep, styleOf } from "./jump.js";
 import { RANGE, createLegs, createShooting, hitsOf, nordicStep, rangeStep, seedOf, shoot, swayAt } from "./nordic.js";
 import { createDown, faceDown, holdDown, isDownhill } from "./downhill.js";
-import { buildSkiScene } from "./scene.js";
+import { skiSteps } from "./scene.js";
+import { raise } from "../engine/breath.js";
 import { createEngine } from "../meta/engine.js";
 import { createCinema } from "../engine/cinema.js";
 import { createSkiSound } from "./sound.js";
@@ -171,27 +172,31 @@ lens();
 const snd = createSkiSound();
 
 // --- the course on screen ---------------------------------------------------------------------------------------------------
-let world = null, K = null, loading = null;
+let world = null, K = null, loading = null, turn = 0;
 // the helicopter and its drop on this course (heli.js), and the race whose drop you've skipped the film of
 let heli = null, plan = null, filmSkip = 0, filmOn = false;
-async function showCourse(id) {
-  if (K?.id === id || loading === id) return;
+// (in short steps, so that the preview over it plays; nothing's drawn of it till it stands: engine/breath.js, meta/engine.js until())
+const showCourse = async (id) => ((loading ?? K?.id) === id ? undefined : E.until(bring(id)));
+async function bring(id) {
+  const mine = ++turn, go = () => mine === turn; // (another one may be asked for before it stands)
   loading = id;
   el.loading.hidden = false;
   el.loading.textContent = `Loading ${courseOf(id).def.name}…`;
-  await new Promise((r) => setTimeout(r, 30)); // (the overlay first)
+  await E.aside(); // (the overlay first)
+  if (!go()) return;
   world?.dispose();
   world = null;
   stopSkiing();
   for (const o of others.values()) dropSkier(o);
   others.clear();
   K = courseOf(id);
-  world = buildSkiScene({ E, light, K });
+  const up = await raise(skiSteps({ E, light, K }), go);
+  if (!up) return;
+  world = up;
   plan = dropPlan(K, world.surfaceAt);
   heli ??= createHeli({ tier: TIER });
   if (!heli.root.parent) scene.add(heli.root);
   heli.root.visible = false;
-  await world.ready.catch(() => {});
   loading = null;
   camSet = false;
   el.loading.hidden = true;

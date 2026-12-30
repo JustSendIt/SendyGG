@@ -6,7 +6,7 @@
 //   the ranges   the country beyond, peaks and forest, paler with the miles of air before them
 // The ground you ski on is courses.js's own (K.heightAt); everything here past K's sides is only looked at.
 import * as THREE from "three";
-import { NOISE, ROCK, farLand, scan } from "../engine/land.js";
+import { NOISE, ROCK, farSteps, scan } from "../engine/land.js";
 import { hash2, pin as clamp, seedOf, smooth } from "../helpers.js";
 import { RULES } from "./courses.js";
 
@@ -168,7 +168,8 @@ export function lineOf(K) {
  * The course's snow, the valley's walls and the ranges round them, on `root`. lamps: [{ x, z }] floodlights.
  * → { mat, groundY, surfaceAt, rows, cols, tick(t) }
  */
-export function buildSnow({ K, TH, tier, root, keep, dir, lamps = [] }) {
+/** (a generator: engine/breath.js) */
+export function* buildSnow({ K, TH, tier, root, keep, dir, lamps = [] }) {
   const R = RULES, L = K.L, base = -K.drop - 210, low = tier === 1, ph = (seedOf(K.def.id) % 977) * 0.13;
   const Z0 = K.z0 - 330, Z1 = K.z1 + 720, IN = R.side, OUT = 640;
   const crest = (z, s) => 292 + 74 * fbm(z / 310 + ph + s * 7, s * 3.1);
@@ -237,7 +238,7 @@ export function buildSnow({ K, TH, tier, root, keep, dir, lamps = [] }) {
     return Math.min(1.35, k);
   };
   /** A sheet over the rows and columns: its triangles, its normals from the ground itself. */
-  function sheet(zs, us, yOf, name, material) {
+  function* sheet(zs, us, yOf, name, material) {
     const NR = zs.length, NC = us.length, pos = new Float32Array(NR * NC * 3), at = new Float32Array(NR * NC * 4), idx = new Uint32Array((NR - 1) * (NC - 1) * 6);
     for (let r = 0; r < NR; r++) {
       const z = zs[r], zc = clamp(z, K.z0, K.z1), c0 = K.cx(zc), w = K.halfAt(zc), out = z < K.z0 || z > K.z1, lx = line && !out ? line(z) : null;
@@ -246,6 +247,7 @@ export function buildSnow({ K, TH, tier, root, keep, dir, lamps = [] }) {
         pos.set([x, yOf(x, z, r, c, NR, NC), z], i * 3);
         at.set([u, lx == null ? 99 : x - lx, out ? 0 : (1 - smooth(w - 1.2, w + 1.6, Math.abs(u))) * (K.bumps && K.bumpAt(z) && Math.abs(u) < K.bumps.half + K.bumps.lane ? 0.3 : 1), litAt(x, z)], i * 4);
       }
+      if (r % 8 === 7) yield;
     }
     for (let r = 0, k = 0; r < NR - 1; r++) for (let c = 0; c < NC - 1; c++, k += 6) {
       const a = r * NC + c, b = a + 1, d = a + NC, e = d + 1;
@@ -253,17 +255,19 @@ export function buildSnow({ K, TH, tier, root, keep, dir, lamps = [] }) {
     }
     const g = keep(new THREE.BufferGeometry());
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3)), g.setAttribute("aSnow", new THREE.BufferAttribute(at, 4)), g.setIndex(new THREE.BufferAttribute(idx, 1));
+    yield;
     g.computeVertexNormals();
     const m = new THREE.Mesh(g, material);
     (m.receiveShadow = true), (m.name = name), (m.matrixAutoUpdate = false);
     root.add(m);
+    yield;
     return pos;
   }
   const mat = keep(snowMaterial(TH, { low, half: K.halfAt(L / 2), dir, sun: TH.mood[1].sun[2], tree: 9e4 }));
   mat.userData.uniforms.uK.value.y = 0; // (its forest is real trees)
   const NR = rows.length, NC = cols.length;
   // (its outermost columns tuck under the walls', the first and last rows drop away)
-  const pos = sheet(rows, cols, (x, z, r, c) => groundY(x, z) - (r === 0 || r === NR - 1 ? 420 : 0), "snow", mat);
+  const pos = yield* sheet(rows, cols, (x, z, r, c) => groundY(x, z) - (r === 0 || r === NR - 1 ? 420 : 0), "snow", mat);
 
   // --- the valley's walls ----------------------------------------------------------------------------------------------------
   const wz = [], wu = [IN - 5];
@@ -273,7 +277,7 @@ export function buildSnow({ K, TH, tier, root, keep, dir, lamps = [] }) {
   const W = {};
   for (const s of [-1, 1]) {
     const us = s > 0 ? wu : wu.map((u) => -u).reverse();
-    W[s] = { us, pos: sheet(wz, us, (x, z, r, c, nr, nc) => groundY(x, z) - (c === (s > 0 ? 0 : nc - 1) ? 2.2 : 0) - (r === 0 || r === nr - 1 ? 420 : 0), "walls", mat) };
+    W[s] = { us, pos: yield* sheet(wz, us, (x, z, r, c, nr, nc) => groundY(x, z) - (c === (s > 0 ? 0 : nc - 1) ? 2.2 : 0) - (r === 0 || r === nr - 1 ? 420 : 0), "walls", mat) };
   }
 
   // --- the surface, as it's drawn (between its rows and columns): what lies on the snow sits on this -------------------------
@@ -307,7 +311,7 @@ export function buildSnow({ K, TH, tier, root, keep, dir, lamps = [] }) {
       const D = Math.hypot(Math.max(0, Math.abs(x) - 560), Math.max(0, -z - 380, z - K.z1 - 700));
       return base + smooth(120, 2900, D) * (120 + H * peaks(x / 2100 + ph, z / 2100, 7) ** 1.25) + smooth(0, 500, D) * 60 * fbm(x / 330, z / 330);
     };
-    const m = farLand({ cx: 0, cz: L / 2, r0: 260, r1: 9800, heightAt: at, material: far, around: low ? 180 : tier === 2 ? 300 : 420, rings: low ? 40 : tier === 2 ? 66 : 96 });
+    const m = yield* farSteps({ cx: 0, cz: L / 2, r0: 260, r1: 9800, heightAt: at, material: far, around: low ? 180 : tier === 2 ? 300 : 420, rings: low ? 40 : tier === 2 ? 66 : 96 });
     keep(m.geometry), (m.name = "ranges"), (m.frustumCulled = false);
     root.add(m), tops.push(far);
   }

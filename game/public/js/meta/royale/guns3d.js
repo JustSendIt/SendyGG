@@ -35,6 +35,46 @@ export const HELD_AT = [0, 0.015, -0.05];
 const HAND = 1.6; // a gun's size in a Sendling's hand (the Universe's toy scale)
 const wrapKey = (w) => (typeof w === "string" && w ? w : null);
 
+/** Rays of light from one point, each [the way it goes, the way it's wide, how long, how wide]: hot along its middle, nothing at its edges (its light adds to what's behind). */
+function rays(list, hot = []) {
+  const pos = [], col = [];
+  const put = (p, k) => (pos.push(...p), col.push(k, k ** 1.35, k ** 2));
+  for (const [u, v, len, wide] of list) {
+    const at = (a, b) => u.map((n, i) => n * a + v[i] * b), c = at(0, 0), mid = at(len * 0.5, 0), tip = at(len, 0);
+    for (const s of [1, -1]) {
+      const edge = at(len * 0.24, wide * s);
+      put(c, 1), put(edge, 0), put(mid, 0.5), put(mid, 0.5), put(edge, 0), put(tip, 0);
+    }
+  }
+  for (const [p, k] of hot) put(p, k);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  return g;
+}
+
+/** A muzzle flash: rays of fire round the bore and a tongue of it along the barrel (+z): a burst from behind the gun as from beside it. */
+export function flashShape() {
+  const list = [[[0, 0, 1], [1, 0, 0], 0.5, 0.06], [[0, 0, 1], [0, 1, 0], 0.5, 0.06]], hot = [];
+  for (const [deg, len] of [[8, 0.25], [57, 0.16], [103, 0.22], [158, 0.15], [204, 0.24], [262, 0.17], [311, 0.2]]) {
+    const a = (deg * Math.PI) / 180;
+    list.push([[Math.cos(a), Math.sin(a), 0], [-Math.sin(a), Math.cos(a), 0], len, 0.034]);
+  }
+  for (let i = 0; i < 12; i++) for (const [r, n] of [[0, 0], [0.075, i], [0.075, i + 1]]) hot.push([[Math.cos((n * Math.PI) / 6) * r, Math.sin((n * Math.PI) / 6) * r, 0.01], r ? 0 : 1]);
+  return rays(list, hot);
+}
+
+/** A spark: fine rays every way from its point (each two crossed ones, so it's a spark from wherever you look). */
+export function sparkShape() {
+  const list = [], n = 13;
+  for (let i = 0; i < n; i++) {
+    const y = 1 - (2 * i + 1) / n, r = Math.sqrt(1 - y * y), a = i * 2.4, u = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
+    const v = new THREE.Vector3(0, 1, 0).cross(u).normalize(), w = u.clone().cross(v);
+    for (const side of [v, w]) list.push([u.toArray(), side.toArray(), 0.1 + 0.09 * ((i * 0.618) % 1), 0.017]);
+  }
+  return rays(list);
+}
+
 export function createGuns3d({ meta, scene }) {
   const mat = toy(undefined, { vertexColors: true, rough: 0.45, metal: 0.55, name: "royale-gun" });
   // the paint, in two tones: a wrap's skin takes the place of both (wrap.js makes each one's wrapped twin, once a skin)
@@ -227,16 +267,16 @@ export function createGuns3d({ meta, scene }) {
     scene.add(m);
     return { m, life: 0 };
   });
-  const flashGeo = new THREE.OctahedronGeometry(0.16, 0).scale(1, 1, 2.2);
+  const flashGeo = flashShape();
   const flashes = Array.from({ length: 24 }, () => {
-    const m = new THREE.Mesh(flashGeo, neon("#ffd27a", 3.2, { transparent: true, opacity: 0.95, depthWrite: false, additive: true }));
+    const m = new THREE.Mesh(flashGeo, neon("#ffcf80", 3.4, { transparent: true, opacity: 0.95, depthWrite: false, additive: true, vertexColors: true, side: THREE.DoubleSide }));
     m.visible = false;
     scene.add(m);
     return { m, life: 0 };
   });
-  const sparkGeo = new THREE.IcosahedronGeometry(0.12, 0);
+  const sparkGeo = sparkShape();
   const sparks = Array.from({ length: 40 }, () => {
-    const m = new THREE.Mesh(sparkGeo, neon("#fff1c4", 2.4, { transparent: true, opacity: 0.9, depthWrite: false, additive: true }));
+    const m = new THREE.Mesh(sparkGeo, neon("#ffe2a6", 3, { transparent: true, opacity: 0.95, depthWrite: false, additive: true, vertexColors: true, side: THREE.DoubleSide }));
     m.visible = false;
     scene.add(m);
     return { m, life: 0, max: 0.12 };
@@ -292,7 +332,8 @@ export function createGuns3d({ meta, scene }) {
       const F = flashes[fi++ % flashes.length];
       F.m.position.set(p.x, p.y, p.z);
       F.m.quaternion.setFromUnitVectors(Z, tmp.set(dir.x, dir.y, dir.z).normalize());
-      F.m.rotation.z = Math.random() * 6.28;
+      F.m.rotation.z = Math.random() * 6.28; // (no two alike: turned about the barrel, and a little bigger or smaller)
+      F.m.scale.setScalar(0.8 + Math.random() * 0.45);
       F.m.visible = true;
       F.life = 0.045;
       F.v = v && { x: v.x, y: v.y, z: v.z };
@@ -301,7 +342,8 @@ export function createGuns3d({ meta, scene }) {
       for (let k = 0; k < 3; k++) {
         const S = sparks[si++ % sparks.length];
         S.m.position.set(p.x + (Math.random() - 0.5) * 0.2, p.y + Math.random() * 0.2, p.z + (Math.random() - 0.5) * 0.2);
-        S.m.scale.setScalar(wall ? 0.7 : 1.1);
+        S.m.rotation.set(Math.random() * 6.28, Math.random() * 6.28, 0);
+        S.m.scale.setScalar(wall ? 0.8 : 1.2);
         S.m.visible = true;
         S.life = S.max = 0.1 + Math.random() * 0.08;
       }

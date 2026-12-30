@@ -18,7 +18,8 @@
 import { SEE } from "../vr/see.js";
 import * as THREE from "three";
 import { COURSES, COURSE_IDS, LAPS, courseOf, courseStep, ds } from "./courses.js";
-import { buildCourseScene } from "./scene.js";
+import { courseSteps } from "./scene.js";
+import { raise } from "../engine/breath.js";
 import { CARS, PAINTS, carById, cleanCar } from "../meta/circuit/cars.js";
 import { CAR_SEAT } from "../meta/circuit/cars.js";
 import { createCar, placeCar, speeds } from "../meta/circuit/physics.js";
@@ -137,21 +138,25 @@ const kick = createKickup({ scene, tier: TIER, light });
 const snd = createCarSound();
 
 // --- the course on screen ---------------------------------------------------------------------------------------------------
-let world = null, K = null, loading = null;
-async function showCourse(id) {
-  if (K?.id === id || loading === id) return;
+let world = null, K = null, loading = null, turn = 0;
+// (in short steps, so that the preview over it plays; nothing's drawn of it till it stands: engine/breath.js, meta/engine.js until())
+const showCourse = async (id) => ((loading ?? K?.id) === id ? undefined : E.until(bring(id)));
+async function bring(id) {
+  const mine = ++turn, go = () => mine === turn; // (another one may be asked for before it stands)
   loading = id;
   el.loading.hidden = false;
   el.loading.textContent = `Loading ${courseOf(id).def.name}…`;
-  await new Promise((r) => setTimeout(r, 30)); // (the overlay first)
+  await E.aside(); // (the overlay first)
+  if (!go()) return;
   world?.dispose();
   world = null;
   K = courseOf(id);
-  world = buildCourseScene({ E, light, K, tier: TIER });
+  const up = await raise(courseSteps({ E, light, K, tier: TIER }), go);
+  if (!up) return;
+  world = up;
   setNight(world.night); // (the cars' own lamps and screens)
   kick.course(world, K);
   flight.on = false;
-  await world.ready.catch(() => {});
   loading = null;
   el.loading.hidden = true;
   if (S.race && S.race.course !== id) showCourse(S.race.course);

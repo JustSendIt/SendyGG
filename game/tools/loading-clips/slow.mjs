@@ -2,8 +2,8 @@
 // still gets every picture of a server-run match (GET /film/rate?k=0.25), and it takes the filmed shots back from the
 // page (POST /film/save?name=…, written under $FILM_OUT). node --import …/slow.mjs <server>
 import http from "node:http";
-import { syncBuiltinESMExports } from "node:module";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { registerHooks, syncBuiltinESMExports } from "node:module";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { streamFile } from "../../gate/static.mjs";
 
@@ -30,6 +30,17 @@ const stop = (real) => (h) => (h && typeof h === "object" && "dead" in h ? ((h.d
 globalThis.clearInterval = stop(rCI);
 globalThis.clearTimeout = stop(rCT);
 
+// (Send Sports: an NPC plays the filmer's own place too, so a match goes on by itself while the camera is ours)
+registerHooks({
+  load(url, context, next) {
+    const r = next(url, context);
+    if (!url.endsWith("/game/meta/sports.mjs")) return r;
+    const s = String(r.source), a = '    R.phase = "live";\n    R.touched = t;';
+    if (!s.includes(a)) throw new Error("film: no place for the stand-ins");
+    return { ...r, source: s.replace(a, () => `${a}\n    for (const p of R.members) standIn(R, p);`) };
+  },
+});
+
 const create = http.createServer;
 http.createServer = (...args) => {
   const handler = args.pop();
@@ -40,6 +51,7 @@ http.createServer = (...args) => {
     if (media) return streamFile(res, path.join(import.meta.dirname, "../../public/media/loading", media[1]), req, { head: { "content-type": media[2] === "mp4" ? "video/mp4" : "image/webp", "cache-control": "public, max-age=86400", "accept-ranges": "bytes" }, cached: true, notFound: () => res.writeHead(404).end() });
     if (!req.url.startsWith("/film/")) return handler(req, res);
     if (url.pathname === "/film/rate") setRate(Math.min(8, Math.max(0.02, Number(url.searchParams.get("k")) || 1)));
+    if (url.pathname === "/film/get") return res.writeHead(200, { "content-type": "application/octet-stream" }).end(readFileSync(path.join(OUT, path.basename(url.searchParams.get("name")))));
     if (url.pathname === "/film/save") {
       const chunks = [];
       for await (const c of req) chunks.push(c);

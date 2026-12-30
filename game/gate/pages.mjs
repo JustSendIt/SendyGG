@@ -17,12 +17,16 @@
  *                                       wrong): send the file as it is
  *   importsOf(text)                     the files a module asks for before it runs (tests)
  *   askFor(first)                       the page's little script that asks for all of the files in its import map
+ *
+ * The game's one page has the loading screen in its head (js/meta/loading.js data-app). Where it loads a world it goes out with
+ * that world's name (js/routes.js worldName; one made with the World Kit names itself by its address), else without it.
  */
 import { createHash } from "node:crypto";
 import { open, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { gzip } from "node:zlib";
+import { isKitWord, worldName } from "../public/js/routes.js";
 import { inlineScriptHashes } from "./http.mjs";
 import { contentTag, stampOf } from "./static.mjs";
 
@@ -33,6 +37,8 @@ const ASKS = /(?:^|[\s;}])(?:import|export)\s*(?:[\w*{}\s,$]+?\s*from\s*)?["']([
 export const importsOf = (text) => [...new Set([...String(text).replace(/\/\*[\s\S]*?\*\/|(?:^|[ \t])\/\/.*$/gm, "").matchAll(ASKS)].map((m) => m[1]))];
 
 const MAP = /(<script type="importmap">)([\s\S]*?)(<\/script>)/, ENTRY = /<script\b[^>]*\btype="module"[^>]*>/g, SHEET = /<link\b[^>]*\brel="stylesheet"[^>]*>/g;
+/** A page's plain scripts of its own (the first things it runs), and the loading screen of the game's one page among them. */
+const PLAIN = /<script\b(?![^>]*\btype=)[^>]*\bsrc="\/js\/[^"?]+"[^>]*>/g, VEIL = /[ \t]*<script\b[^>]*\bdata-app\b[^>]*><\/script>\n?/;
 /** Sheets some code looks for by their address in the page, to add them where they aren't: these keep it as it is. */
 export const LOOKED_FOR = new Set(["/css/meta-social.css", "/css/meta-fun.css", "/css/cup.css"]);
 /** Right after the import map, which is right after the stylesheets: a script waits for those. The first so many come first. */
@@ -81,8 +87,8 @@ export function createPages({ root, at: elsewhere = {}, later = {}, fresh = Infi
     return out;
   }
 
-  async function make(file, then) {
-    const html = await readFile(file, "utf8"), had = MAP.exec(html);
+  async function make(file, then, name) {
+    const as = await readFile(file, "utf8"), html = as.replace(VEIL, (t) => (name == null ? "" : t.replace("data-app", `data-app data-where="${name}"`))), had = MAP.exec(html);
     if (!had) return null;
     const names = JSON.parse(had[2]).imports, bare = Object.keys(names);
     const resolve = (ask, from) => {
@@ -113,7 +119,13 @@ export function createPages({ root, at: elsewhere = {}, later = {}, fresh = Infi
       const href = attr(t, "href"), a = own(href);
       if (a && !href.includes("?") && !LOOKED_FOR.has(a)) sheets.set(t, t.replace(/\bhref="[^"]*"/, (await look(a))?.stamp ? `href="${a}?v=${(await look(a)).stamp}"` : "$&"));
     }
+    const plain = new Map();
+    for (const t of html.match(PLAIN) ?? []) {
+      const a = own(attr(t, "src")), s = (await look(a))?.stamp;
+      if (s) plain.set(t, t.replace(/\bsrc="[^"]*"/, `src="${a}?v=${s}"`));
+    }
     const text = html
+      .replace(PLAIN, (t) => plain.get(t) ?? t)
       .replace(MAP, (_, a, __, b) => `${a}${JSON.stringify({ imports })}${b}<script>${askFor(first)}</script>`)
       .replace(ENTRY, (t) => {
         const src = attr(t, "src"), a = own(src);
@@ -125,9 +137,10 @@ export function createPages({ root, at: elsewhere = {}, later = {}, fresh = Infi
   }
 
   const page = (file, word = "") => {
-    const then = later[word] ?? [], key = `${file} ${then.join(" ")}`, had = made.get(key);
+    // (one page for all the World Kit's worlds: any word may be one, and each page made stays)
+    const then = Object.hasOwn(later, word) ? later[word] : [], name = isKitWord(word) ? "" : worldName(word), key = `${file} ${then.join(" ")} ${name}`, had = made.get(key);
     if (had && Date.now() - had.at < fresh) return had.page;
-    const now = { at: Date.now(), page: make(file, then).catch((err) => (log(`page ${path.relative(root, file)}: sent as it is (${err?.message ?? err})`), null)) };
+    const now = { at: Date.now(), page: make(file, then, name).catch((err) => (log(`page ${path.relative(root, file)}: sent as it is (${err?.message ?? err})`), null)) };
     made.set(key, now);
     return now.page;
   };

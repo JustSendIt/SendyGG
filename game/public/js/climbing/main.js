@@ -21,7 +21,8 @@ import { CLIMBER_LEVELS, CLIMBER_LEVEL_IDS, climberInput, createBrain, sideWay }
 import { createHandholds } from "../engine/handholds.js";
 import { createEngine } from "../meta/engine.js";
 import { createCinema } from "../engine/cinema.js";
-import { buildWall } from "./scene.js";
+import { wallSteps } from "./scene.js";
+import { raise } from "../engine/breath.js";
 import { createClimberModel, createFollower } from "./climber3d.js";
 import { createClimbCam } from "./cam.js";
 import { createClimbSound } from "./sound.js";
@@ -117,7 +118,7 @@ const E = (() => {
     return createEngine(document.getElementById("climbing"), { quality: QUALITY });
   } catch {
     can3d = false;
-    return { canvas: document.getElementById("climbing"), scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(60, 1), tier: 1, pace: () => true, resize() {}, render() {}, stats: () => ({}) };
+    return { canvas: document.getElementById("climbing"), scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(60, 1), tier: 1, pace: () => true, resize() {}, render() {}, until: (up) => up, aside: () => new Promise((r) => setTimeout(r, 30)), stats: () => ({}) };
   }
 })();
 const { canvas, renderer, scene, camera } = E, TIER = E.tier, light = can3d ? createCinema(E, { mood: "day", reach: 26 }) : null;
@@ -129,18 +130,23 @@ lens();
 const snd = createClimbSound(), cam = createClimbCam(camera);
 
 // --- the wall on screen -----------------------------------------------------------------------------------------------------
-let world = null, wall = null, loading = null;
-async function showWall(id) {
-  if (wall?.id === id || loading === id) return;
+let world = null, wall = null, loading = null, turn = 0;
+// (in short steps, so that the preview over it plays; nothing's drawn of it till it stands: engine/breath.js, meta/engine.js until())
+const showWall = async (id) => ((loading ?? wall?.id) === id ? undefined : E.until(bring(id)));
+async function bring(id) {
+  const mine = ++turn, go = () => mine === turn; // (another one may be asked for before it stands)
   loading = id;
   el.loading.hidden = false;
   el.loading.textContent = `Walking in to ${specOf(id).name}…`;
-  await new Promise((r) => setTimeout(r, 30)); // (the overlay first)
-  if (loading !== id) return;
+  await E.aside(); // (the overlay first)
+  if (!go()) return;
   demoStop();
   world?.dispose();
+  world = null;
   wall = wallOf(id);
-  world = can3d ? buildWall({ E, light, wall, reduced }) : null;
+  const up = can3d ? await raise(wallSteps({ E, light, wall, reduced }), go) : null;
+  if (!go()) return;
+  world = up;
   loading = null;
   el.loading.hidden = true;
   if (S.race && S.race.wall !== id) return showWall(S.race.wall);
@@ -344,7 +350,7 @@ function onRace(v) {
 /** Everyone in the race on the wall (once the wall is here), whoever's gone off it. */
 function takePlaces() {
   const v = S.race;
-  if (!v || wall?.id !== v.wall) return;
+  if (!v || loading || wall?.id !== v.wall) return;
   demoStop();
   const mine = v.climbers.find((r) => r.id === S.seat && !r.left);
   if (mine && !me && !S.over && v.phase !== "over") startClimb(mine);

@@ -77,6 +77,7 @@ export function createPortalCard({ parent = document.body } = {}) {
     open(dest, { onGo = null, onStay = null } = {}) {
       if (cur) done("stay");
       cur = { dest, onGo, onStay };
+      window.SendyLoading?.warm?.(dest.word); // (its loading screen's preview, while you read where it goes)
       fill(dest);
       el.hidden = false;
       addEventListener("keydown", onKey, true);

@@ -17,6 +17,7 @@ import { rememberPlay } from "../lastplay.js";
 import { trapFocus } from "./focus.js";
 import "../tips.js"; // (the button tips on desktop, as in the app)
 import "../morebelow.js"; // (and "More below ↓" on a long card)
+import { warmAhead } from "./warm.js";
 
 const here = location.pathname.replace(/^\//, "").split("/")[0];
 
@@ -139,6 +140,7 @@ function install() {
   addEventListener("pointerdown", (e) => !panel.hidden && !panel.contains(e.target) && !btn.contains(e.target) && open(false), true);
   document.body.append(btn, panel);
   document.body.classList.add("pm-on");
+  warmAhead(); // (the sport pointed at: its loading screen opens on its clip)
   // the 🔊 beside the ☰ (music, game sounds, mute all), unless the page has its own in its row (golf's tools); and a
   // soft tap on every button
   uiClicks();

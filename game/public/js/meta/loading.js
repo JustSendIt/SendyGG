@@ -8,45 +8,120 @@
 //   SendyLoading.step(label, pct)        a stage: the bar to pct, its label; resolves once the browser has painted it
 //   SendyLoading.tick(pct)               mid-stage progress
 //   SendyLoading.done()                  fills the bar, "Send it!", fades out
+//   SendyLoading.drop()                  away at once, nothing said: another page came instead
 //   SendyLoading.fail(msg)               says what went wrong (and to reload)
 //   SendyLoading.hold(on)                out of sight while the launch pad shows over it (the pad shows its progress:
 //                                        .pct, .stage, .where), back if it's still loading once the pad goes
 //   SendyLoading.rename(where)           the world's own name, once it's known (a World Kit world's, from its document)
+//   SendyLoading.warm(word)              the preview of a page (its word), fetched ahead
 //
 // Every world names itself here (the owner, 2026-12-06: "make sure all worlds that users are entering into have their
 // name in the loading screen"): the app's worlds and lands by main.js, the realm's world3d pages by their loader, and a
 // page of its own (golf, a sport, racing, the Kingdom Realm's hub) by its <script src="/js/meta/loading.js"
 // data-where="…">: up at the first paint, named for the page (`data-names`: a name for each page word, a page that is
 // several: the sports), gone once the page has loaded and drawn. A game's page gives its own tips (`data-tips`, a JSON
-// list): those alone, never the world's keys (Space to fly is not racing's).
+// list): those alone, never the world's keys (Space to fly is not racing's). The game's one page has it in its head too
+// (`data-app`): where it loads a world it's sent with that world's name and is up at the first paint, and main.js goes on
+// with it; its other addresses are sent without it (gate/pages.mjs).
 //
-// Behind it all: clips of the game (the owner, 2026-12-29: "have video clips from all different features of Sendy.gg
-// playing on a loops as the background"): CUTS of them in each shape (media/loading/wide-0.mp4 and its still wide-0.webp …;
-// made by tools/loading-clips/), a loading screen each, the next one the next time. It must never make loading slower: the
-// still is one small picture, last in line; the clip (0.7 MB, played round and round) is asked for only on a line and a
-// device with plenty to spare, in a pause between the game's own files (else the still drifts slowly, by CSS alone, and with
-// reduced motion it stands still), and it's let go, with its decoder and its download, the moment loading is done.
+// Behind it all: the very place you're about to enter, in play (the owner, 2026-12-29: "If they are entering golf have it be
+// a preview of golfing, if its surfing be a preview of surfing"): CLIPS has each page's own, by its word (media/loading/
+// wide-golf.mp4 for a screen, tall-golf.mp4 for a phone held upright, and two stills of it, wide-golf.webp and wide-golf-2.webp;
+// made by tools/loading-clips/); a place with several shows the next one the next time. It must never make loading slower: the
+// still comes first, one small picture; the clip (2 MB at most, played round and round; wide-golf-s.mp4, a third of that, on a
+// middling line) only on a device and a line with room for it, a third of a second of the line at most: in a pause between the
+// world's own files; at once where it's half that, and on a game's own page, whose loading screen is gone before there is a
+// pause. (No room for it: the two stills turn over and drift slowly, by CSS alone; with reduced motion one stands still.) It's let
+// go, with its decoder and its download, the moment loading is done. warm(word) fetches a place's preview as somebody points at
+// the way in (engine/warm.js); that one, and any this browser still has from another time, plays from the first moment.
 (() => {
   if (window.SendyLoading) return;
   performance.setResourceTimingBufferSize?.(4000); // (the world is made of more files than the 250 a page keeps count of)
-  const FILM = '/media/loading/', CUTS = 14;
-  const TIPS = [
-    'Double-tap Space to fly. Space climbs, S dives forward and down.',
-    'Tap W twice for nitro. Flying or on a road, it never runs out.',
-    'Press V to switch between the free camera, over the shoulder and first person.',
-    'In over-the-shoulder and first person, everything you throw, swing or cast goes where the crosshair points.',
-    'A well-timed guard is a parry: the next hit is a riposte.',
-    'Double-tap A or D to dodge sideways.',
-    'The Menu (M or Tab) finds every place, feature and verb.',
-    'In the Sendlands, only the Citadel is safe. Bank your pack at the Vault before you head out.',
-    'Nobody who asks for your seed phrase is on your side.',
-    'A yield far higher than everywhere else usually means a higher risk.',
-    'Breathe in for four, hold for four, out for six. A calm hero reads the tell.',
-    'Risk only what you can afford to lose: in the wilds, and in markets.',
-    'Deep pools barely move on a big trade. Shallow ones slip.',
-    'Proof of work: finding the nonce is hard, checking it is easy.',
-    'Every item in the Sendlands is earned by play, then banked on the diamond.',
-  ];
+  const FILM = '/media/loading/';
+  // (its two typefaces at once, not when the stylesheet asks for them: its first words would stand there in another)
+  for (const f of document.currentScript ? ['luckiest-guy-latin-09b57828', 'rubik-latin-528204bd'] : [])
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous', href: `/fonts/${f}.woff2` }));
+  // (a page's word → its clips, the best first; a page that isn't here shows the Universe's: its places load into it)
+  const CLIPS = {
+    world: ['fly', 'palace', 'jetski', 'palace-night'],
+    golf: ['golf', 'golf-tee'],
+    tennis: ['tennis'],
+    volleyball: ['volleyball'],
+    baseball: ['baseball'],
+    football: ['football'],
+    basketball: ['basketball'],
+    soccer: ['soccer'],
+    hockey: ['hockey'],
+    bowling: ['bowling'],
+    racing: ['racing'],
+    skiing: ['skiing'],
+    surfing: ['surfing'],
+    climbing: ['climbing'],
+    skate: ['skate'],
+    royale: ['royale', 'royale-glide'],
+    arenas: ['arenas', 'arenas-port'],
+    colosseum: ['colosseum'],
+    colosseumstands: ['colosseum'],
+    // (every game in one table: a different one each time)
+    tournaments: ['racing', 'soccer', 'golf', 'surfing', 'basketball', 'bowling', 'skiing', 'tennis', 'football', 'climbing', 'hockey', 'baseball', 'volleyball'],
+    citadel: ['citadel'],
+    kingdomsea: ['sea'],
+    robinhoodworld: ['robinhoodworld'],
+    arbitrumworld: ['arbitrumworld'],
+  };
+  // (the realm's hub and the places in it)
+  for (const w of ['kingdomrealm', 'kingdomcity', 'kingdomfields', 'kingdomwoods', 'kingdomdocks', 'kingdomavenues', 'monsterlair', 'crystaltunnels', 'hollow', 'blacksmith', 'clubhouse']) CLIPS[w] = ['realm'];
+  // (each of the app's worlds has its own tips, by its word; a page that isn't here, the Universe's. Two of them: with a mouse and keys, on a touch screen)
+  const PARRY = 'A well-timed guard is a parry: the next hit is a riposte.';
+  const TIPS = {
+    world: [
+      ['Double-tap Space to fly. Space climbs, S dives forward and down.', 'Double-tap ⤒ to fly. Hold it to climb, ⤓ to come down.'],
+      ['Tap W twice for nitro. Flying or on a road, it never runs out.', 'Tap ⚡ for nitro. Flying or on a road, it never runs out.'],
+      ['Press V to switch between the free camera, over the shoulder and first person.'],
+      'In over-the-shoulder and first person, everything you throw, swing or cast goes where the crosshair points.',
+      PARRY,
+      ['Double-tap A or D to dodge sideways.'],
+      ['The Menu (M or Tab) finds every place, feature and verb.', 'The Menu finds every place, feature and verb.'],
+      'Nobody who asks for your seed phrase is on your side.',
+      'A yield far higher than everywhere else usually means a higher risk.',
+      'Risk only what you can afford to lose: in the wilds, and in markets.',
+      'Deep pools barely move on a big trade. Shallow ones slip.',
+      'Proof of work: finding the nonce is hard, checking it is easy.',
+    ],
+    royale: [
+      'A ride takes 100 damage for you. Once it burns, get out: it blows up in 30 seconds.',
+      'Outside the zone you lose health, faster the longer you stay.',
+      'A shot to the head counts far more. Look down your sights first.',
+      'One press of heal or shield keeps going until you are full.',
+      'Found a jetpack? Jump twice and you fly.',
+      'Put your glider away to fall faster, then open it again.',
+    ],
+    arenas: [
+      'Look down your sights for a tighter shot. To the head it counts far more.',
+      'Search and Destroy: plant the charge at A or B, or stop them. One life a round.',
+      'Capture the Flag: bring theirs home while yours is still there.',
+      'Hardpoint: the hill moves every minute. Be there first.',
+      'Domination: each flag you hold keeps scoring.',
+      'Gun Game: every takedown gives you the next gun. The last gun wins.',
+    ],
+    skate: [
+      'String tricks together: each one multiplies the whole line.',
+      'The same trick twice in one line counts for less. Mix them up.',
+      'Crouch longer before you jump and you go higher.',
+      'There are scooters and BMX bikes in the park, too.',
+      ['Tap W twice: the rocket on your board fires.'],
+    ],
+    colosseum: [PARRY, 'Nobody around to fight? Computer fighters step in.', 'Breathe in for four, hold for four, out for six. A calm hero reads the tell.', ['Double-tap A or D to dodge sideways.']],
+    citadel: [
+      'In the Sendlands, only the Citadel is safe. Bank your pack at the Vault before you head out.',
+      'Every item in the Sendlands is earned by play, then banked on the diamond.',
+      PARRY,
+      'Breathe in for four, hold for four, out for six. A calm hero reads the tell.',
+    ],
+  };
+  TIPS.colosseumstands = TIPS.colosseum;
+  /** A page's tips, as this device can use them (`t` alone in a list: only with keys). */
+  const tipsOf = (word, touch = matchMedia('(pointer: coarse)').matches) => (Object.hasOwn(TIPS, word) ? TIPS[word] : TIPS.world).map((t) => (Array.isArray(t) ? t[touch ? 1 : 0] : t)).filter(Boolean);
   const css = `
   .sl-load { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: end center; padding: 16px 16px max(4vh, calc(14px + env(safe-area-inset-bottom, 0px))); box-sizing: border-box; overflow: hidden; color: #fff;
     background: radial-gradient(120% 80% at 50% 110%, #f4f6f0 0%, #5d6b48 14%, #1b2511 34%, #090d06 64%, #040604 100%); transition: opacity 0.5s ease;
@@ -54,22 +129,25 @@
   .sl-load.gone { opacity: 0; pointer-events: none; }
   .sl-load.held { display: none; }
   .sl-load .sl-film, .sl-load .sl-film > *, .sl-load .sl-shade { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-  .sl-load .sl-film > * { opacity: 0; transition: opacity 0.9s ease; }
+  .sl-load .sl-film > * { opacity: 0; transition: opacity 0.3s ease; }
   .sl-load .sl-film > .on { opacity: 1; }
-  .sl-load .sl-film > .drift { animation: sl-slow 9s ease-out both; }
+  .sl-load .sl-film > .drift { animation: sl-slow 11s ease-in-out infinite alternate; }
   @keyframes sl-slow { from { transform: scale(1.01); } to { transform: scale(1.09) translate(-1.2%, 0.8%); } }
-  .sl-load .sl-shade { opacity: 0; transition: opacity 0.9s ease; background: linear-gradient(to top, rgba(4, 7, 4, 0.9) 0%, rgba(4, 7, 4, 0.78) 26%, rgba(4, 7, 4, 0.4) 44%, rgba(4, 7, 4, 0) 62%); }
+  .sl-load .sl-shade { opacity: 0; transition: opacity 0.3s ease; background: linear-gradient(to top, rgba(4, 7, 4, 0.9) 0%, rgba(4, 7, 4, 0.78) 26%, rgba(4, 7, 4, 0.4) 44%, rgba(4, 7, 4, 0) 62%); }
   @media (max-height: 520px) { .sl-load .sl-shade { background: linear-gradient(to top, rgba(4, 7, 4, 0.9) 0%, rgba(4, 7, 4, 0.74) 40%, rgba(4, 7, 4, 0.36) 62%, rgba(4, 7, 4, 0) 84%); } }
   .sl-load.filmed .sl-shade { opacity: 1; }
-  .sl-load.filmed .sl-stars, .sl-load.filmed .sl-sun, .sl-load.filmed .sl-grid { display: none; }
+  /* (stars, sun and grid stand in for a picture that's late: a quick one comes before them) */
+  .sl-load .sl-sun { animation: sl-late 0.5s; }
+  @keyframes sl-late { from, to { visibility: hidden; } }
+  .sl-load.filmed .sl-stars, .sl-load.filmed .sl-sun, .sl-load.filmed .sl-grid { opacity: 0; animation: none; transition: opacity 0.35s ease, visibility 0s 0.35s; visibility: hidden; }
   .sl-load.filmed .sl-step, .sl-load.filmed .sl-pct, .sl-load.filmed .sl-score { text-shadow: 0 1px 3px rgba(4, 7, 4, 0.9); }
   .sl-load .sl-grid { position: absolute; left: -50%; right: -50%; bottom: 0; height: 42%; transform: perspective(320px) rotateX(62deg); transform-origin: 50% 100%;
     background-image: linear-gradient(rgba(198, 240, 0, 0.55) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.5) 1px, transparent 1px);
-    background-size: 44px 44px; animation: sl-grid 1.6s linear infinite; mask-image: linear-gradient(transparent, #000 40%); -webkit-mask-image: linear-gradient(transparent, #000 40%); }
+    background-size: 44px 44px; animation: sl-grid 1.6s linear infinite, sl-late 0.5s; mask-image: linear-gradient(transparent, #000 40%); -webkit-mask-image: linear-gradient(transparent, #000 40%); }
   @keyframes sl-grid { to { background-position: 0 44px, 0 0; } }
   .sl-load .sl-stars { position: absolute; inset: 0 0 45% 0; background-image: radial-gradient(1.5px 1.5px at 12% 22%, #fff, transparent), radial-gradient(1.5px 1.5px at 72% 14%, #fff, transparent),
     radial-gradient(1px 1px at 38% 40%, #fff, transparent), radial-gradient(2px 2px at 86% 34%, #c6f000, transparent), radial-gradient(1px 1px at 22% 62%, #fff, transparent),
-    radial-gradient(1.5px 1.5px at 56% 8%, #ffffff, transparent), radial-gradient(1px 1px at 92% 66%, #fff, transparent); animation: sl-twinkle 3s ease-in-out infinite alternate; }
+    radial-gradient(1.5px 1.5px at 56% 8%, #ffffff, transparent), radial-gradient(1px 1px at 92% 66%, #fff, transparent); animation: sl-twinkle 3s ease-in-out infinite alternate, sl-late 0.5s; }
   @keyframes sl-twinkle { from { opacity: 0.55; } to { opacity: 1; } }
   .sl-load .sl-sun { position: absolute; left: 50%; bottom: 36%; width: min(54vw, 340px); aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%;
     background: repeating-linear-gradient(#ffb340 0 9%, #040604 9% 11%) , linear-gradient(#ffb340, #f4f6f0); opacity: 0.38; filter: blur(0.5px);
@@ -124,7 +202,7 @@
   `;
   let el = null, fill = null, rocket = null, stepEl = null, pctEl = null, tipEl = null, scoreEl = null, timers = [], caught = 0, boops = 0, pct = 0, closed = false, held = false, whereNow = '', stage = '';
   // --- the clips behind it ------------------------------------------------------------------------------------------
-  let film = null; // { box, shape, k, video, img, timer, turned }
+  let film = null; // { box, shape, name, n, own, id, asked, url, video, img, timer, turned }
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   /** A headset (its own browser, or VR carried over from the page before): the picture is its own there. */
   const headset = () => {
@@ -135,56 +213,86 @@
     }
   };
   /**
-   * How quick the line is, in Mbit/s: the quickest of the page's own bigger files, from its first byte to its last. (Not
-   * all the files over all the time: hundreds of small ones wait for each other, and a line of 100 looks like one of 13.)
-   * None came over the line: what it did the last time. Never measured, and the game's bigger files are all here from
-   * another visit: the line is as good as free, so the browser's own figure will do (it stops at 10; to a new visitor
-   * Chrome says 1.6, whatever the line). Null: nothing to say yet.
+   * How quick the line is, in Mbit/s: all that came while one of the page's bigger files was on its way, the best of those
+   * times. (The files share the line: by its own bytes alone a file says 2 on a line of 50, and with what came beside it
+   * 41 to 56. And not all the files over all the time: hundreds of small ones wait for each other, and a line of 100 looks
+   * like one of 13.) A file that came in a blink counts as a fortieth of a second, so a burst doesn't pass for a quick line.
+   * None came over the line: what it did the last time, taken at once if that was in the last half hour. Never measured, and
+   * the game's bigger files are all here from another visit: the line is as good as free, so the browser's own figure will do
+   * (it stops at 10; to a new visitor Chrome says 1.6, whatever the line). Null: nothing to say yet.
    */
-  function speed() {
-    let v = 0, had = 0;
-    for (const e of performance.getEntriesByType('resource')) {
-      if (e.name.includes(FILM) || !e.responseStart) continue;
-      if (e.transferSize > 100000) v = Math.max(v, (e.transferSize * 8) / Math.max(1, e.responseEnd - e.responseStart) / 1000);
-      else if (!e.transferSize && e.encodedBodySize > 100000) had++;
+  let rated = { n: -1, v: 0, had: 0 };
+  function rate(list) {
+    const came = [], r = { n: list.length, v: 0, had: 0 };
+    for (const e of list) {
+      const from = e.responseStart, bytes = e.transferSize;
+      if (from && bytes > 2000) came.push([from, e.responseEnd, bytes, e.name.includes(FILM)]);
+      else if (from && !bytes && e.encodedBodySize > 100000) r.had++;
     }
-    try {
-      if (v) localStorage.setItem('line.mbps', v.toFixed(1));
-      else if (document.readyState !== 'loading') v = Number(localStorage.getItem('line.mbps')) || 0;
-    } catch {}
-    return v || (had > 2 && navigator.connection?.downlink >= 10 ? 40 : null);
+    for (const [a, z, big, ours] of came) {
+      if (ours || big < 100000) continue;
+      const from = Math.min(a, z - 25);
+      let all = 0;
+      for (const [s, e, bytes] of came) if (s < z && e > from) all += bytes * Math.min(1, (Math.min(e, z) - Math.max(s, from)) / Math.max(1, e - s));
+      r.v = Math.max(r.v, (all * 8) / (z - from) / 1000);
+    }
+    return (rated = r);
   }
-  /** Is there room for a clip? A line with plenty to spare, nobody saving data, a device with memory to spare. */
-  function roomy() {
+  function speed() {
+    const list = performance.getEntriesByType('resource');
+    let { v, had } = rated.n === list.length ? rated : rate(list);
+    try {
+      if (v) localStorage.setItem('line.mbps', v.toFixed(1)), localStorage.setItem('line.at', String(Date.now()));
+      else if (document.readyState !== 'loading' || Date.now() - Number(localStorage.getItem('line.at')) < 18e5) v = Number(localStorage.getItem('line.mbps')) || 0;
+    } catch {}
+    return v || (had > 2 && navigator.connection?.downlink >= 10 ? 50 : null);
+  }
+  /** Can this device play one behind the page's own work? (Its own picture in a headset; memory to spare; motion wanted.) */
+  const able = () => !still() && !headset() && (navigator.deviceMemory ?? 8) >= 4;
+  /** …and is its line this quick (Mbit/s), nobody saving data? */
+  function roomy(least) {
     const c = navigator.connection;
-    if (still() || headset() || c?.saveData || (navigator.deviceMemory ?? 8) < 4) return false;
-    if (c?.effectiveType && c.effectiveType !== '4g') return false;
-    return speed() >= 40;
+    if (!able() || c?.saveData || (c?.effectiveType && c.effectiveType !== '4g')) return false;
+    return speed() >= least;
+  }
+  /** The clip there is room for, a third of a second of the line at most: '' the whole one, '-s' the small one, null none. */
+  const sizeNow = () => (roomy(45) ? '' : roomy(15) ? '-s' : null);
+  /** The clips this browser holds from another time, or fetched ahead: free, whatever the line (`now`: this one has just come). */
+  function have(id, now = false) {
+    let got = {};
+    try {
+      got = JSON.parse(localStorage.getItem('loading.have')) ?? {};
+      for (const k of Object.keys(got)) if (!(Date.now() - got[k] < 8e7)) delete got[k]; // (they're kept for a day)
+      if (now) (got[id] ??= Date.now()), localStorage.setItem('loading.have', JSON.stringify(got));
+    } catch {}
+    return Object.hasOwn(got, id);
   }
   /** A pause in the page's own files: the last one came in so many ms ago. */
   function quiet(ms) {
     if (document.readyState !== 'complete') return false;
     return performance.now() - performance.getEntriesByType('resource').reduce((n, e) => Math.max(n, e.responseEnd), 0) > ms;
   }
-  /** Which clip: the one after the last time's, so everybody sees them all. */
-  function nextClip() {
-    let k = Math.floor(Math.random() * CUTS);
+  const shapeNow = () => (innerHeight > innerWidth ? 'tall' : 'wide');
+  const wordNow = () => location.pathname.split('/')[1].toLowerCase();
+  /** Which of a page's clips: its first the first time, then the next one each time (`take`: this is that time). */
+  function clipOf(word, take = false) {
+    const key = Object.hasOwn(CLIPS, word) ? word : 'world', list = CLIPS[key];
+    let seen = {};
     try {
-      const was = localStorage.getItem('loading.clip');
-      if (was != null && was >= 0) k = (Number(was) + 1) % CUTS;
-      localStorage.setItem('loading.clip', String(k));
+      seen = JSON.parse(localStorage.getItem('loading.seen')) ?? {};
+      if (take) localStorage.setItem('loading.seen', JSON.stringify({ ...seen, [key]: ((seen[key] | 0) + 1) % list.length }));
     } catch {}
-    return k;
+    return list[(seen[key] | 0) % list.length];
   }
-  function putStill(k) {
+  function putStill() {
     const f = film, img = new Image();
     img.alt = '';
     img.decoding = 'async';
-    img.fetchPriority = 'low';
+    img.fetchPriority = 'high'; // (one small picture, and what the screen is about: last in line, it came as the screen went)
     img.onload = () => {
       if (film !== f || !f.box) return img.remove();
       const was = f.img;
-      if (!still() && !f.video) img.className = 'drift';
+      if (!still() && !f.video && sizeNow() == null) img.className = 'drift';
       f.box.prepend(img);
       if (was) f.box.append(was); // (the new one shows as the old one over it goes)
       f.img = img;
@@ -192,53 +300,94 @@
       requestAnimationFrame(() => (img.classList.add('on'), was?.classList.remove('on')));
       if (was) setTimeout(() => was.remove(), 1200);
     };
-    img.src = `${FILM}${f.shape}-${k}.webp`;
+    img.src = `${FILM}${f.shape}-${f.name}${f.n % 2 ? '-2' : ''}.webp`;
   }
-  function openFilm(box) {
-    film = { box, shape: innerHeight > innerWidth ? 'tall' : 'wide', k: nextClip(), video: null, img: null, turned: performance.now() };
-    putStill(film.k);
+  /**
+   * own: a game's own page, whose loading screen goes as the page's files are in: no pause to wait for. The others ask for
+   * hundreds of files, one after another for as long as the screen is up: on a line where the clip is under a fifth of a
+   * second it doesn't wait either, on the rest it comes in a pause.
+   */
+  function openFilm(box, own) {
+    film = { box, shape: shapeNow(), name: clipOf(wordNow(), true), n: 0, own, asked: null, url: null, video: null, img: null, turned: performance.now() };
+    putStill();
     if (still()) return;
-    film.timer = setInterval(() => {
-      if (!film?.img || film.video || held || closed || document.hidden) return;
-      if (roomy()) return void (quiet(250) && startFilm());
-      // (no room for a clip: the next still once this one has had its time, in a long pause)
-      if (performance.now() - film.turned > 5000 && quiet(700)) (film.turned = performance.now()), putStill((film.k = (film.k + 1) % CUTS));
-    }, 200);
+    const id = `${film.shape}-${film.name}`, here = able() ? ['', '-s'].find((s) => have(id + s)) : null;
+    if (here === '' || (here && !roomy(45))) return void startFilm(id + here);
+    const look = () => {
+      if (!film || film.video || held || closed || document.hidden) return;
+      const small = film.id?.endsWith('-s');
+      if (film.asked) return void ((speed() ?? 99) < (small ? 5 : 15) && (film.asked.abort(), (film.asked = null))); // (the line isn't what it was the last time)
+      const size = sizeNow(), now = own || quiet(250);
+      if (size != null && (now || speed() >= 25)) return void startFilm(id + (now || speed() >= 80 ? size : '-s'));
+      // (no room for a clip: the other still once this one has had its time, in a long pause)
+      if (film.img && performance.now() - film.turned > 5000 && quiet(700)) (film.turned = performance.now()), film.n++, putStill();
+    };
+    film.timer = setInterval(look, own ? 100 : 200);
+    look();
   }
-  function startFilm() {
-    const f = film, v = document.createElement('video');
+  async function startFilm(id) {
+    const f = film;
+    f.id = id;
+    f.asked = new AbortController();
+    let clip = null;
+    try {
+      // (fetched, not a <video src>: a video on its way holds back the page's load event, and with it the end of loading)
+      const r = await fetch(`${FILM}${id}.mp4`, { priority: 'low', signal: f.asked.signal });
+      if (r.ok) clip = await r.blob();
+    } catch {}
+    if (clip) have(id, true);
+    if (film !== f || !clip) return; // (loading was done first, or the line dropped: the still stays)
+    const v = document.createElement('video');
     f.video = v;
+    f.url = URL.createObjectURL(clip);
     v.muted = v.defaultMuted = v.loop = v.autoplay = v.playsInline = v.disableRemotePlayback = v.disablePictureInPicture = true;
-    for (const [k, x] of [['muted', ''], ['playsinline', ''], ['fetchpriority', 'low'], ['aria-hidden', 'true'], ['tabindex', '-1']]) v.setAttribute(k, x);
-    v.addEventListener('loadeddata', () => film === f && v.classList.add('on'), { once: true });
-    v.addEventListener('error', () => film === f && v.remove(), { once: true }); // (the still stays)
-    v.src = `${FILM}${f.shape}-${f.k}.mp4`; // (the clip whose still shows)
+    for (const [k, x] of [['muted', ''], ['playsinline', ''], ['aria-hidden', 'true'], ['tabindex', '-1']]) v.setAttribute(k, x);
+    // (it takes a few turns of the page to start: till then the game's builder makes its steps short, engine/breath.js)
+    api.starting = true;
+    const began = () => void (api.starting = false);
+    setTimeout(began, 1500);
+    v.addEventListener('playing', () => (began(), f.video && v.classList.add('on')), { once: true }); // (while the screen says "Send it!", too)
+    v.addEventListener('error', () => (began(), f.video && v.remove()), { once: true }); // (the still stays)
+    v.src = f.url;
     f.box.append(v);
-    v.play()?.catch(() => {});
+    if (!held) v.play()?.catch(() => {});
   }
-  /** The film stops for good: its last picture stays for the fade, its decoder and its download don't. */
+  /** Loading is over: nothing more is fetched. A clip that plays goes on till the screen has faded, then lets go of its decoder. */
   function endFilm() {
     const f = film, v = f?.video;
     film = null;
+    api.starting = false;
     if (!f) return;
     clearInterval(f.timer);
     speed(); // (kept for the next time: by now more of the game's files have come)
+    f.asked?.abort();
     if (!v) return;
-    try {
-      if (v.videoWidth && v.classList.contains('on')) {
-        const c = document.createElement('canvas');
-        c.width = v.videoWidth / 2;
-        c.height = v.videoHeight / 2;
-        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-        c.style.transition = 'none';
-        c.className = 'on';
-        f.box.append(c);
-      }
-    } catch {}
-    v.pause();
-    v.removeAttribute('src');
-    v.load();
-    v.remove();
+    return () => {
+      f.video = null;
+      v.pause();
+      v.removeAttribute('src');
+      v.load();
+      v.remove();
+      URL.revokeObjectURL(f.url);
+    };
+  }
+  // a preview fetched ahead: the stills for good (small), one clip at a time (pointing at the next way in lets go of the last)
+  const warmed = new Set();
+  let ahead = null;
+  function warm(word) {
+    if (!Object.hasOwn(CLIPS, word) || word === wordNow() || navigator.connection?.saveData || headset()) return;
+    const name = `${shapeNow()}-${clipOf(word)}`, size = sizeNow(), id = `${name}${size ?? ''}`;
+    if (warmed.has(id)) return;
+    warmed.add(id);
+    new Image().src = `${FILM}${name}.webp`;
+    ahead?.abort();
+    ahead = null;
+    if (size == null || have(name) || have(id)) return;
+    const mine = (ahead = new AbortController());
+    fetch(`${FILM}${id}.mp4`, { priority: 'low', signal: mine.signal })
+      .then((r) => (r.ok ? r.blob() : Promise.reject()))
+      .then(() => (have(id, true), ahead === mine && (ahead = null)))
+      .catch(() => warmed.delete(id));
   }
   const paint = () => new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 120); });
   function setPct(p) {
@@ -279,7 +428,7 @@
     s.addEventListener('animationend', (e) => e.animationName === 'sl-drift' && s.remove());
     el.append(s);
   }
-  function open({ where = "Sendy Universe", tips = [], only = false } = {}) {
+  function open({ where = "Sendy Universe", tips = [], only = false, own = false } = {}) {
     if (el) return api;
     closed = false; // (one after another on the same page: each from nought, and each can close)
     pct = caught = boops = 0;
@@ -343,8 +492,8 @@
     });
     sendy.addEventListener('animationend', (e) => e.animationName === 'sl-hop' && sendy.classList.remove('hop'));
     (document.body || document.documentElement).append(el);
-    openFilm(el.querySelector('.sl-film'));
-    const all = only && tips.length ? [...tips] : [...tips, ...TIPS]; // (a game's page: its own tips only, never the world's keys)
+    openFilm(el.querySelector('.sl-film'), own);
+    const all = only && tips.length ? [...tips] : [...tips, ...tipsOf(wordNow())]; // (a game's page: its own tips only, never the world's keys)
     let ti = Math.floor(Math.random() * all.length);
     const tip = () => {
       tipEl.style.opacity = '0';
@@ -358,6 +507,7 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const api = {
     open,
+    warm,
     get isOpen() { return Boolean(el) && !closed; },
     get pct() { return pct; },
     get where() { return whereNow; },
@@ -394,17 +544,25 @@
     done() {
       if (!el || closed) return;
       closed = true;
-      endFilm();
+      const letGo = endFilm();
       setPct(100);
       stepEl.textContent = 'Ready!';
       el.classList.add('done');
       timers.forEach((t) => clearInterval(t));
       setTimeout(() => el && el.classList.add('gone'), 450);
-      setTimeout(() => { el?.remove(); el = null; }, 1000);
+      setTimeout(() => { letGo?.(); el?.remove(); el = null; }, 1000);
+    },
+    drop() {
+      if (!el) return;
+      closed = true;
+      endFilm()?.();
+      timers.forEach((t) => clearInterval(t));
+      el.remove();
+      el = null;
     },
     fail(msg) {
       if (!stepEl) return;
-      endFilm();
+      endFilm()?.();
       // an error with a way forward: plain words, "Try again", the launch pad, and the raw message under "Details"
       stepEl.textContent = 'Something went wrong loading this. Your progress is safe.';
       stepEl.classList.add('bad');
@@ -429,19 +587,36 @@
     },
   };
   window.SendyLoading = api;
-  const me = document.currentScript;
-  if (me?.dataset.where) {
+  const me = document.currentScript, app = Boolean(me && 'app' in me.dataset);
+  if (me?.dataset.where && !app) {
     let where = me.dataset.where;
     try {
-      where = JSON.parse(me.dataset.names || '{}')[location.pathname.split('/')[1].toLowerCase()] ?? where;
+      where = JSON.parse(me.dataset.names || '{}')[wordNow()] ?? where;
     } catch {}
     let tips = [];
     try {
       tips = JSON.parse(me.dataset.tips || '[]').filter((t) => typeof t === 'string');
     } catch {}
-    open({ where, tips, only: tips.length > 0 });
-    const shut = () => requestAnimationFrame(() => requestAnimationFrame(() => api.done()));
+    open({ where, tips, only: tips.length > 0, own: true });
+    // its bar moves with the page's files, against as many as there were the last time
+    const files = () => performance.getEntriesByType('resource').length, key = `loading.files.${wordNow()}`;
+    let all = 0;
+    try {
+      all = Number(localStorage.getItem(key));
+    } catch {}
+    const bar = setInterval(() => api.tick(Math.min(95, (95 * files()) / (all || 150))), 150);
+    const shut = () => {
+      clearInterval(bar);
+      try {
+        localStorage.setItem(key, String(files()));
+      } catch {}
+      requestAnimationFrame(() => requestAnimationFrame(() => api.done()));
+    };
     if (document.readyState === 'complete') shut();
     else addEventListener('load', shut, { once: true });
+  } else if (app) {
+    // (a world made with the World Kit by its address, as routes.js landName, till its document names it)
+    const kit = /^([a-z]{3,20})world$/.exec(wordNow())?.[1], { where } = me.dataset;
+    if (where || (where === '' && kit)) open({ where: where || (kit === 'sandbox' ? 'Your sandbox' : `${kit[0].toUpperCase()}${kit.slice(1)} World`) });
   }
 })();

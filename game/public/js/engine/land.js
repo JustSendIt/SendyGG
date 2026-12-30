@@ -9,6 +9,7 @@
 //   tiles  a height field in tiles, fine near what matters and coarse far off, with skirts so no crack shows
 // A recipe's colors are its own; a photo gives only its grain (each is divided by its own mean).
 import * as THREE from "three";
+import { atOnce } from "./breath.js";
 
 const loader = new THREE.TextureLoader(), scans = new Map();
 /** A photo surface's picture ("c" color, "n" normal), loaded once for the page. */
@@ -337,9 +338,9 @@ export function waterMaterial({ c = ["#3f9aa6", "#0d3f5c"], depth = null, level 
 /**
  * A height field in tiles. heightAt(x, z) its height; nearAt(x, z) how far (m) from what matters (a road's edge): tiles
  * near it are fine, far ones coarse. Every `span` tiles are one mesh (so what's behind you isn't drawn).
- * Returns { group, heightAt } (heightAt: the drawn surface's own height, as cheap as a lookup).
+ * Returns { group, heightAt } (heightAt: the drawn surface's own height, as cheap as a lookup), a tile at a time (breath.js).
  */
-export function tiledLand({ x0, z0, size, heightAt, nearAt, material, tile = 48, span = 5, cells = [24, 12, 6], reach = [22, 110], skirt = 1.6 }) {
+export function* tiledLand({ x0, z0, size, heightAt, nearAt, material, tile = 48, span = 5, cells = [24, 12, 6], reach = [22, 110], skirt = 1.6 }) {
   const n = Math.ceil(size / tile), T = new Array(n * n), group = new THREE.Group();
   group.name = "land";
   for (let j = 0; j < n; j++)
@@ -350,6 +351,7 @@ export function tiledLand({ x0, z0, size, heightAt, nearAt, material, tile = 48,
       const c = d < reach[0] ? cells[0] : d < reach[1] ? cells[1] : cells[2], w = c + 3, st = tile / c, H = new Float32Array(w * w);
       for (let b = 0; b < w; b++) for (let a = 0; a < w; a++) H[b * w + a] = heightAt(tx + (a - 1) * st, tz + (b - 1) * st);
       T[j * n + i] = { tx, tz, c, w, st, H };
+      yield;
     }
   for (let J = 0; J < n; J += span)
     for (let I = 0; I < n; I += span) {
@@ -376,6 +378,7 @@ export function tiledLand({ x0, z0, size, heightAt, nearAt, material, tile = 48,
               g ? idx.push(p, q, s + k, q, s + k + 1, s + k) : idx.push(p, s + k, q, q, s + k, s + k + 1);
             }
           }
+          yield;
         }
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)), g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)), g.setAttribute("aRd", new THREE.Float32BufferAttribute(rd, 1));
@@ -397,9 +400,11 @@ export function tiledLand({ x0, z0, size, heightAt, nearAt, material, tile = 48,
 }
 
 /** The country beyond: rings from r0 to r1 round (cx, cz), closer together near you. heightAt(x, z, u) (u 0 … 1 outward). */
-export function farLand({ cx, cz, r0, r1, heightAt, material, around = 300, rings = 34 }) {
+export const farLand = (o) => atOnce(farSteps(o));
+/** It, a ring at a time. */
+export function* farSteps({ cx, cz, r0, r1, heightAt, material, around = 300, rings = 34 }) {
   const pos = [], rd = [], idx = [];
-  for (let j = 0; j <= rings; j++)
+  for (let j = 0; j <= rings; j++, yield)
     for (let i = 0; i <= around; i++) {
       const u = j / rings, r = r0 * (r1 / r0) ** u, a = ((i % around) / around) * Math.PI * 2, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
       pos.push(x, heightAt(x, z, u), z), rd.push(99);

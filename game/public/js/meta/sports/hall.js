@@ -2,7 +2,7 @@
 // webs, purlins between them, a catwalk ring, rows of high-bay lights aimed at the floor, and a scoreboard hung over the
 // middle, four screens and a ring of lights round its foot, on cables.
 //
-//   const H = createHall(st, { top, map, lamps, melt })   → { group, lampSpots }
+//   const H = yield* hallSteps(st, { top, map, melt })   → { group, lampSpots }
 //   `map`: the big screens' picture (gatehouse.js tex); `melt`: what's near the camera steps aside (venue.js)
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -15,7 +15,8 @@ function bar(out, a, b, r) {
   out.push(new THREE.CylinderGeometry(r, r, L, 7, 1, true).applyMatrix4(M.compose(A.clone().add(B).multiplyScalar(0.5), Q, ONE)));
 }
 
-export function createHall(st, { top, map, melt = (m) => m }) {
+/** In short steps (engine/breath.js). */
+export function* hallSteps(st, { top, map, melt = (m) => m }) {
   const b = st.bowl, g = new THREE.Group(), rx = b.ax + b.depth + 1.25, rz = b.az + b.depth + 1.25, rise = b.roof - top, steel = [], lampSpots = [];
   // how far out the deck is at height y (its plan is an oval)
   const reach = (y) => Math.sqrt(Math.max(0, 1 - ((y - top) / rise) ** 2));
@@ -37,9 +38,10 @@ export function createHall(st, { top, map, melt = (m) => m }) {
   const y0 = top + rise * 0.3, y1 = top + rise * 0.3 + 1.5, bays = Math.max(4, Math.round((rz * 1.7) / 5.5)), zs = [];
   for (let i = 0; i <= bays; i++) zs.push(-rz * 0.85 + (i / bays) * rz * 1.7);
   const spans = zs.map((z) => rx * Math.sqrt(Math.max(0, reach(y1) ** 2 - (z / rz) ** 2)));
-  zs.forEach((z, i) => {
+  for (const [i, z] of zs.entries()) {
+    yield;
     const X = spans[i] - 0.3;
-    if (X < 3) return;
+    if (X < 3) continue;
     bar(steel, [-X, y0, z], [X, y0, z], 0.075);
     bar(steel, [-X, y1, z], [X, y1, z], 0.075);
     const n = Math.max(4, Math.round((2 * X) / 1.9));
@@ -50,7 +52,8 @@ export function createHall(st, { top, map, melt = (m) => m }) {
     // a row of lights under every truss, over the floor and a little beyond it
     const W = Math.min(X - 1, b.ax + 3), c = Math.max(2, Math.round(W / 2.4));
     if (Math.abs(z) < b.az + 4) for (let k = -c; k <= c; k++) lampSpots.push([(k / c) * W, y0 - 0.42, z, (k / c) * W * 0.6, 0, z * 0.8]);
-  });
+  }
+  yield;
   // the purlins that tie them, and the catwalk's two rails down either side
   for (const f of [-0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75]) {
     const x = f * rx * 0.9, Z = rz * Math.sqrt(Math.max(0, reach(y1) ** 2 - (x / rx) ** 2)) - 0.4;
@@ -65,6 +68,7 @@ export function createHall(st, { top, map, melt = (m) => m }) {
   const metal = melt(new THREE.MeshStandardMaterial({ color: "#8d9a90", roughness: 0.45, metalness: 0.7 }), "hallSteel", 5);
   g.add(new THREE.Mesh(mergeGeometries(steel), metal), new THREE.Mesh(mergeGeometries(walk), melt(new THREE.MeshStandardMaterial({ color: "#1a241d", roughness: 0.8 }), "hallWalk", 5)));
 
+  yield;
   // the scoreboard over the middle: four screens in a dark case, lights round its foot, four cables
   const w = Math.min(6.4, b.ax * 0.42), h = w * 0.5, y = Math.max(top - 1.2, y0 - 4.6), cased = [], faces = [], ropes = [], glow = [];
   cased.push(new THREE.BoxGeometry(w + 0.3, 0.22, w + 0.3).translate(0, y + h / 2 + 0.11, 0), new THREE.BoxGeometry(w + 0.3, 0.22, w + 0.3).translate(0, y - h / 2 - 0.11, 0), new THREE.BoxGeometry(w - 0.1, h, w - 0.1).translate(0, y, 0));

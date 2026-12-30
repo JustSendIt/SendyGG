@@ -143,7 +143,7 @@ ws.onmessage = (m) => {
     // browser can measure a screen at several sizes (tools/fit-steps.js)
     const [w, h] = JSON.parse(msg.params.payload);
     const small = w < 700;
-    cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: small ? 2 : 1, mobile: small })
+    cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: Number(arg("dpr", 0)) || (small ? 2 : 1), mobile: small })
       .then(() => cdp("Emulation.setTouchEmulationEnabled", small ? { enabled: true, maxTouchPoints: 5 } : { enabled: false }))
       .catch(() => {});
   } else if (msg.method === "Runtime.bindingCalled" && msg.params.name === "__slow") {

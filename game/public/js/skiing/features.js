@@ -12,8 +12,8 @@ import { SHEET } from "./curling.js";
 import { iceMaterial } from "./snow.js";
 import { LIME, arch, banner, bare, dyeMaterial, fence, merge, snowCap, softBox, steel, surface, tube } from "./dressing.js";
 
-/** → { myTargets, stonePool, broomMark } (what the game moves). ground: buildSnow's; dress: dressHill's. */
-export function buildFeatures({ K, TH, tier, root, keep, ground, dress, night }) {
+/** → { myTargets, stonePool, broomMark } (what the game moves), by a generator (engine/breath.js). ground: buildSnow's; dress: dressHill's. */
+export function* buildFeatures({ K, TH, tier, root, keep, ground, dress, night }) {
   const R = RULES, L = K.L, { groundY, surfaceAt, rows, cols } = ground;
   /** Dye on the snow, from flat pieces. */
   const sprayed = (list, color) => {
@@ -25,6 +25,7 @@ export function buildFeatures({ K, TH, tier, root, keep, ground, dress, night })
     for (const q of list) q.dispose();
   };
 
+  yield;
   // --- a park event's features: rails and boxes on their legs, dye lines on the kickers' lips and the pipe's, flags beside each --
   if (K.event === "park") {
     const ink = "#10141f", lime = "#c6f000", dye = "#1f6fff";
@@ -114,6 +115,7 @@ export function buildFeatures({ K, TH, tier, root, keep, ground, dress, night })
     dress.sails(flags);
   }
 
+  yield;
   // --- a biathlon's ranges: a mat across the track to stop on, a sign, and beside the track beyond it a row of target ---------
   // boards, five black targets each, turned to the mat (the nearest board is yours: its targets go white as they fall)
   const myTargets = [];
@@ -177,6 +179,7 @@ export function buildFeatures({ K, TH, tier, root, keep, ground, dress, night })
     myTargets.white = white;
     myTargets.black = black;
   }
+  yield;
   // --- a jump hill: the two tracks down the in-run, the table's end, the K line (lime) and the hill-size line (red) across
   // the landing hill, a mark and its number every 10 m beside it, and the judges' tower by the knoll
   if (K.hill) {
@@ -246,6 +249,7 @@ export function buildFeatures({ K, TH, tier, root, keep, ground, dress, night })
     bm.castShadow = tier >= 2;
     root.add(bm);
   }
+  yield;
   // --- an ice track: the ice in its trough (on the snow's own rows and columns), a lime line down each lip, the block the
   // sleds start from, and a board every 200 m that says how far is left --------------------------------------------------------
   if (K.chute) {
@@ -317,6 +321,7 @@ export function buildFeatures({ K, TH, tier, root, keep, ground, dress, night })
     root.add(bm);
   }
 
+  yield;
   // --- a curling sheet: the ice, the house at its far end, the lines, the hack, the stones and your broom -----------------
   let stonePool = null, broomMark = null;
   if (K.curl) {
@@ -377,6 +382,7 @@ export function buildFeatures({ K, TH, tier, root, keep, ground, dress, night })
     root.add(broomMark, line);
   }
 
+  yield;
   // --- an ice oval: the ice, its lines, the pads round the outside, the blocks round the inside of each turn, the line and
   // the arch over it ---------------------------------------------------------------------------------------------------------
   if (K.rink && !K.track) {
@@ -437,6 +443,7 @@ export function buildFeatures({ K, TH, tier, root, keep, ground, dress, night })
     root.add(line);
   }
 
+  yield;
   // --- snow cross: the groomed track over the mountain's snow (its lips and banks as they're ridden), the fences, the
   // line and its arch, a dyed line on every lip ----------------------------------------------------------------------------
   if (K.track) {

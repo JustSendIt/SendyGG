@@ -8,6 +8,7 @@
 //   A.begin();   A.put(M, look);   …   A.end();        M: motion.js; look: { tint, kit, style, number, head, gear, feet, glove }
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { breath } from "../../engine/breath.js";
 import { fileUrl, getManifest, loadGLB } from "../assets.js";
 import { SKATE_LIFT, athleteParts, bladeGeometry, brimGeometry, cageGeometry, gearGeometry, limbGeometry, shoeGeometry, studsGeometry } from "./parts.js";
 
@@ -264,7 +265,8 @@ export function createAthletes(scene, { cap = 48, gltf: given = null, shadows = 
     const man = getManifest(), gltf = given ?? (man.avatar?.file ? await loadGLB(fileUrl(man.avatar.file)) : null);
     if (!gltf) return false;
     const parts = athleteParts(gltf, man.avatar?.height ?? 1.8);
-    const K = (kit = { tints: { ...parts.tints }, all: [], attr: {}, mesh: {} });
+    await breath();
+    const K = { tints: { ...parts.tints }, all: [], attr: {}, mesh: {} };
     for (const [slot, hex] of Object.entries(man.avatar?.tintDefaults ?? {})) K.tints[{ Tint_Primary: "primary", Tint_Secondary: "secondary", Tint_Accent: "accent" }[slot]] = hex;
     const mesh = (name, geo, mat, count = 1, matrix = null) => {
       const m = new THREE.InstancedMesh(geo, mat, cap * count);
@@ -286,11 +288,13 @@ export function createAthletes(scene, { cap = 48, gltf: given = null, shadows = 
     const body = mesh("body", parts.body, skinMaterial()), shell = parts.shell, head = mergeGeometries([shell.index ? shell.toNonIndexed() : shell, parts.dome.toNonIndexed()]);
     at(shell, "aShirt", a.shirt), at(shell, "aTrim", a.trim), at(shell, "aShort", a.short), at(shell, "aNum", a.num);
     at(head, "aShirt", (a.headA = inst(1, 3))), at(head, "aTrim", (a.headB = inst(1, 3))), at(head, "aKind", (a.headK = inst(1, 1)));
+    await breath();
     mesh("kit", shell, kitMaterial(digitsTexture()), 1, body.instanceMatrix);
     mesh("head", head, headMaterial());
     // the mittens (or gloves): a colour each
     const mittMat = new THREE.MeshPhysicalMaterial({ roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.4 });
     for (const i of [0, 1]) {
+      await breath();
       const g = parts.mitts[i];
       g.deleteAttribute("color");
       const m = mesh(`mitt${i}`, g, mittMat);
@@ -300,13 +304,15 @@ export function createAthletes(scene, { cap = 48, gltf: given = null, shadows = 
       for (const [k, name] of [["shoe", "aShoe"], ["stripe", "aStripe"], ["sole", "aSole"]]) at(s, name, (a[`${k}${i}`] = inst(1, 3)));
       mesh(`shoe${i}`, s, (K.shoeMat ??= shoeMaterial()));
     }
+    await breath();
     const steel = new THREE.MeshStandardMaterial({ color: "#dfe5ec", roughness: 0.18, metalness: 0.95 });
     mesh("studs", studsGeometry(), new THREE.MeshStandardMaterial({ color: "#e9ece6", roughness: 0.4 }), 2);
     mesh("blade", bladeGeometry(), steel, 2);
     const brim = mesh("brim", brimGeometry(), new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.DoubleSide }));
     brim.instanceColor = inst(1, 3);
     mesh("cage", cageGeometry(), steel);
-    for (const g of ["bat", "racket", "stick", "putter"]) mesh(g, gearGeometry(g), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.32, metalness: g === "putter" ? 0.7 : 0.05, clearcoat: 0.7, clearcoatRoughness: 0.2 }));
+    for (const g of ["bat", "racket", "stick", "putter"]) await breath(), mesh(g, gearGeometry(g), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.32, metalness: g === "putter" ? 0.7 : 0.05, clearcoat: 0.7, clearcoatRoughness: 0.2 }));
+    await breath();
     // the limbs: four an athlete
     const lg = limbGeometry(), lm = limbMaterials();
     for (const [k, size] of [["iA", 3], ["iB", 3], ["iC", 3], ["iR", 4], ["iCut", 2], ["iU", 3], ["iS", 3], ["iL", 3], ["iT", 3]]) at(lg, k, (a[k] = inst(4, size)));
@@ -317,6 +323,7 @@ export function createAthletes(scene, { cap = 48, gltf: given = null, shadows = 
     limbs.frustumCulled = false;
     limbs.castShadow = limbs.receiveShadow = shadows;
     root.add((K.limbs = limbs));
+    kit = K;
     return true;
   })().catch((e) => (console.warn("athletes: could not be built", e), false));
 

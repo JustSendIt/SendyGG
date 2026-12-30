@@ -94,7 +94,7 @@ export function destOf(target, { world = null, layout = null, back = () => null,
     // a land not open to this player (`closed`: the Sendlands and the Kingdom Realm for anyone but @send on the public
     // game, the owner 2026-12-15, world.js): "Coming soon", and the card's Go does nothing (portal-card.js)
     if (closed(word)) return { key: `page-${word}`, ...pick(P), soon: true, about: "Coming soon: this land isn't open yet.", lead: "Not open yet:", arrive: P.name ?? P.world };
-    const d = { key: `page-${word}`, ...pick(P), ...(doc?.about ? { about: doc.about } : {}) };
+    const d = { key: `page-${word}`, word, ...pick(P), ...(doc?.about ? { about: doc.about } : {}) };
     // a world that keeps your spot: back where you left it, and the view you had
     const b = P.back ? back(P.back) : null;
     if (b?.where) return { ...d, lead: "You'll be back where you left it,", arrive: b.where, ...(b.snap ? { snap: b.snap } : {}) };
@@ -102,7 +102,7 @@ export function destOf(target, { world = null, layout = null, back = () => null,
   }
   // a world made with the World Kit: its maker's own words, its start
   if (/^[a-z]{3,20}world$/.test(word ?? "")) {
-    return { key: `kit-${word}`, name: doc?.name ?? word, world: "World Kit world", about: doc?.about || "A world a player made with the World Kit.", arrive: "the world's start", img: null };
+    return { key: `kit-${word}`, word, name: doc?.name ?? word, world: "World Kit world", about: doc?.about || "A world a player made with the World Kit.", arrive: "the world's start", img: null };
   }
   // one of the game's places (its page over Sendy Universe)
   const pl = places[word];

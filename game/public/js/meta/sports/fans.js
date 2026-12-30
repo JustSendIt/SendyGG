@@ -5,6 +5,8 @@
 // GPU (up as one when it matters: `excite`), a wave goes round when it's quiet, and phones flash.
 //   const f = await createFans(renderer, spots, colors, { center });   f.mesh;   f.tick(dt, excite)
 import * as THREE from "three";
+import { breath } from "../../engine/breath.js";
+import { shadersFor } from "../../engine/patient.js";
 import { folkBakeSync, warmFolk } from "../folk.js";
 import { lightChip } from "../../vr/see.js";
 
@@ -12,24 +14,29 @@ const YAWS = 8, POSES = ["stand", "wave", "cheer"], SPAN = 2.16, LOW = -0.06;
 let atlas = null;
 
 /** The Sendling's two pictures (one set for every stadium): what each pixel is made of, and which way it faces. */
-async function photograph(renderer) {
-  if (atlas) return atlas;
+const photograph = (renderer) => (atlas ??= shoot(renderer).then((a) => a ?? (atlas = null), (e) => ((atlas = null), Promise.reject(e))));
+async function shoot(renderer) {
   if (!(await warmFolk())) return null;
-  if (atlas) return atlas; // (another crowd asked at the same moment)
   const cell = lightChip() ? 96 : 144, W = cell * YAWS, H = cell * POSES.length;
   const rt = () => new THREE.WebGLRenderTarget(W, H, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 4 });
   const made = rt(), facing = rt(), cam = new THREE.OrthographicCamera(-SPAN / 2, SPAN / 2, LOW + SPAN, LOW, 0.1, 10), scene = new THREE.Scene();
   const mat = (frag) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, toneMapped: false, vertexShader: "attribute float aSlot; attribute vec3 color; varying float vS; varying vec3 vC, vN; void main() { vS = aSlot; vC = color; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: `varying float vS; varying vec3 vC, vN; void main() { ${frag} }` });
+  // (each pose at full detail takes a while, and so do the two shaders: ahead, a step at a time, the page going on meanwhile)
+  const bodyOf = (p) => {
+    const s = folkBakeSync(p, "full").body, g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(s.pos, 3)), g.setAttribute("normal", new THREE.Float32BufferAttribute(s.nor, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(s.col, 3)), g.setAttribute("aSlot", new THREE.Float32BufferAttribute(s.slot, 1));
+    g.setIndex(s.index);
+    return new THREE.Mesh(g, A);
+  };
+  const A = mat("gl_FragColor = vec4(abs(vS - 1.0) < 0.5 ? 1.0 : 0.0, abs(vS - 2.0) < 0.5 ? 1.0 : 0.0, abs(vS - 3.0) < 0.5 ? 1.0 : 0.0, 1.0);");
+  const B = mat("vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0); gl_FragColor = vec4(n.xy * 0.5 + 0.5, sqrt(dot(vC, vec3(0.3, 0.5, 0.2))), 1.0);");
+  for (const p of POSES) folkBakeSync(p, "full"), await breath();
+  const sitter = bodyOf(POSES[0]), other = new THREE.Mesh(sitter.geometry, B);
+  await shadersFor(renderer, [sitter, other], cam, made);
+  sitter.geometry.dispose();
   function paint() {
-    const A = mat("gl_FragColor = vec4(abs(vS - 1.0) < 0.5 ? 1.0 : 0.0, abs(vS - 2.0) < 0.5 ? 1.0 : 0.0, abs(vS - 3.0) < 0.5 ? 1.0 : 0.0, 1.0);");
-    const B = mat("vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0); gl_FragColor = vec4(n.xy * 0.5 + 0.5, sqrt(dot(vC, vec3(0.3, 0.5, 0.2))), 1.0);");
-    const bodies = POSES.map((p) => {
-      const s = folkBakeSync(p, "full").body, g = new THREE.BufferGeometry();
-      g.setAttribute("position", new THREE.Float32BufferAttribute(s.pos, 3)), g.setAttribute("normal", new THREE.Float32BufferAttribute(s.nor, 3));
-      g.setAttribute("color", new THREE.Float32BufferAttribute(s.col, 3)), g.setAttribute("aSlot", new THREE.Float32BufferAttribute(s.slot, 1));
-      g.setIndex(s.index);
-      return new THREE.Mesh(g, A);
-    });
+    const bodies = POSES.map(bodyOf);
     const was = { rt: renderer.getRenderTarget(), auto: renderer.autoClear, clear: renderer.getClearColor(new THREE.Color()).clone(), a: renderer.getClearAlpha(), sh: renderer.shadowMap.autoUpdate };
     renderer.autoClear = false;
     renderer.shadowMap.autoUpdate = false;
@@ -52,12 +59,12 @@ async function photograph(renderer) {
       });
       target.viewport.set(0, 0, W, H), target.scissor.set(0, 0, W, H), (target.scissorTest = false);
     }
-    bodies.forEach((b) => b.geometry.dispose()), A.dispose(), B.dispose();
+    bodies.forEach((b) => b.geometry.dispose());
     renderer.setRenderTarget(was.rt), (renderer.autoClear = was.auto), renderer.setClearColor(was.clear, was.a), (renderer.shadowMap.autoUpdate = was.sh);
   }
   paint();
   renderer.domElement.addEventListener("webglcontextrestored", paint); // (new graphics, as when a headset's on another chip: every crowd's pictures are taken again)
-  return (atlas = { made: made.texture, facing: facing.texture });
+  return { made: made.texture, facing: facing.texture };
 }
 
 /** spots: [x, y, z, facing] each; colors(i) → { primary, secondary, accent }; scale: a fan's size next to an athlete. */
@@ -70,13 +77,14 @@ export async function createFans(renderer, spots, colors, { scale = 0.62 } = {})
   g.setIndex([0, 1, 2, 0, 2, 3]);
   const at = new Float32Array(n * 4), how = new Float32Array(n * 4), tint = [0, 1, 2].map(() => new Uint8Array(n * 3));
   const box = new THREE.Box3(), v = new THREE.Vector3();
-  spots.forEach(([x, y, z, f], i) => {
+  for (const [i, [x, y, z, f]] of spots.entries()) {
+    if (i % 512 === 511) await breath();
     at.set([x, y, z, f], i * 4);
     how.set([scale * (0.92 + 0.16 * Math.random()), Math.random(), Math.random(), Math.atan2(x, z) / (Math.PI * 2) + 0.5], i * 4);
     const t = colors(i);
     [t.primary, t.secondary, t.accent].forEach((hex, k) => (c.set(hex), tint[k].set([c.r * 255, c.g * 255, c.b * 255], i * 3)));
     box.expandByPoint(v.set(x, y, z));
-  });
+  }
   g.setAttribute("iAt", new THREE.InstancedBufferAttribute(at, 4));
   g.setAttribute("iHow", new THREE.InstancedBufferAttribute(how, 4));
   ["iP", "iS", "iA"].forEach((k, j) => g.setAttribute(k, new THREE.InstancedBufferAttribute(tint[j], 3, true)));

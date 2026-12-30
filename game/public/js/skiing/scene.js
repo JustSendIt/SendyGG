@@ -8,7 +8,8 @@
 // Here: the forest (Sendy Universe's own pines under their snow), the marker over your next gate, the tracks skis and
 // boards cut, and what flies: powder off your edges, falling snow, the northern lights, smoke from the hut.
 //
-//   const world = buildSkiScene({ E, light, K });   world.update(dt, t, camera, focus)
+//   const world = await raise(skiSteps({ E, light, K }));   in short steps (engine/breath.js); buildSkiScene(…): all at once
+//   world.update(dt, t, camera, focus)
 //   world.heightAt(x, z)  world.gate(i, "made" | "missed")  world.brush(x, z, vx, vz)  world.next(i)  world.wand(open)
 //   world.spray(x, y, z, vx, vz, n)  world.trail(key, x, z, yaw, on, board)  world.surfaceAt(x, z)  world.reset()
 //   world.night (0–1)  world.dispose()
@@ -23,23 +24,27 @@ import { canvasTex, col, std } from "../racing/build.js";
 import { scansIn } from "../engine/land.js";
 import { createPuffs } from "../engine/puffs.js";
 import { createAurora, createFall } from "../engine/weather.js";
-import { createTrees } from "../meta/trees.js";
+import { createTrees, leafSteps } from "../meta/trees.js";
 import { createWind } from "../meta/wind.js";
 import { createForest } from "../meta/ski/forest.js";
+import { atOnce, onto } from "../engine/breath.js";
 import { setNight } from "../meta/neon.js";
 import { pin as clamp, smooth, lehmer as rngOf, seedOf, hash2 } from "../helpers.js";
 
 export { THEMES };
 
-export function buildSkiScene({ E, light, K }) {
+export const buildSkiScene = (o) => atOnce(skiSteps(o));
+export const skiSteps = (o, root = new THREE.Group()) => onto(root, steps(o, root));
+function* steps({ E, light, K }, root) {
   const { scene, renderer, camera: eye, tier } = E, def = K.def, TH = THEMES[def.theme] ?? THEMES.noon, night = TH.night;
-  const root = new THREE.Group(), disposables = [], keep = (...xs) => (disposables.push(...xs), xs[0]), animated = [];
+  const disposables = [], keep = (...xs) => (disposables.push(...xs), xs[0]), animated = [];
   root.name = `ski-course-${def.id}`;
   scene.add(root), setNight(night);
   light.setMood(...TH.mood);
   [scene.fog.near, scene.fog.far] = TH.see;
 
-  const lamps = TH.lamps ? lampsOf(K) : [], ground = buildSnow({ K, TH, tier, root, keep, dir: light.dir, lamps }), { groundY, surfaceAt } = ground;
+  yield;
+  const lamps = TH.lamps ? lampsOf(K) : [], ground = yield* buildSnow({ K, TH, tier, root, keep, dir: light.dir, lamps }), { groundY, surfaceAt } = ground;
 
   // --- where the forest stands: the course's own trees (the ones you can hit), and more up the valley's walls ---------------
   const stand = K.trees.map((t) => ({ x: t.x, z: t.z, s: t.s, own: true })), density = def.trees?.density ?? 0.5, steep = (x, z) => Math.hypot(groundY(x + 2, z) - groundY(x - 2, z), groundY(x, z + 2) - groundY(x, z - 2)) / 4;
@@ -53,10 +58,14 @@ export function buildSkiScene({ E, light, K }) {
           stand.push({ x, z: zz, s: sc });
         }
   }
-  const dress = dressHill({ K, TH, tier, root, keep, renderer, ground, animated, night, stand }), { gates } = dress;
-  const { myTargets, stonePool, broomMark } = buildFeatures({ K, TH, tier, root, keep, ground, dress, night });
+  yield;
+  const dress = yield* dressHill({ K, TH, tier, root, keep, renderer, ground, animated, night, stand }), { gates } = dress;
+  const { myTargets, stonePool, broomMark } = yield* buildFeatures({ K, TH, tier, root, keep, ground, dress, night });
+  yield;
   const { wand, smoke } = buildStart({ K, TH, tier, root, keep, ground, dress, night });
+  yield;
   buildFinish({ K, TH, tier, root, keep, ground, dress, night });
+  yield;
 
   let forest = null, wind = null, pines = null;
   if (stand.length) {
@@ -64,6 +73,7 @@ export function buildSkiScene({ E, light, K }) {
     still.needsUpdate = true;
     wind = createWind({ x0: -730, z0: K.z0 - 330, x1: 730, z1: K.z1 + 720 });
     const shared = { ...wind.uniforms, uPush: { value: still }, uPushWin: { value: new THREE.Vector4(0, 0, 1 / 64, 0) }, uTipGlow: { value: 0.02 }, uGlow: { value: 0.3 }, uPetal: { value: 0.15 } };
+    yield* leafSteps();
     pines = createTrees({ root, flora: { shared }, colliders: { circle() {} } });
     forest = createForest({ group: root, list: stand.map((t) => ({ x: t.x, y: surfaceAt(t.x, t.z) - 0.35 - 0.9 * t.s * Math.min(1, steep(t.x, t.z)), z: t.z, s: t.s * PINE, k: hash2(Math.round(t.x * 3), Math.round(t.z * 5)), area: "course" })), trees: pines, snow: TH.flakes ? 0.62 : 0.5, clumps: true, fir: true });
     // (its far stand-ins as snowed-on as the pines they stand for: this scene's own copy of their colors, lighter)
@@ -76,6 +86,7 @@ export function buildSkiScene({ E, light, K }) {
     });
   }
 
+  yield;
   // --- the marker over the next gate: a soft lime arrow, down at the gap -----------------------------------------------------
   const marker = new THREE.Group();
   {

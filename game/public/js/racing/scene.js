@@ -3,7 +3,8 @@
 // stands round it (dressing.js), its weather. Placed by the course's own seed, so every player sees the same place, and
 // built to a device's `tier` (1 phones, 2, 3).
 //
-//   const w = buildCourseScene({ E, light, K, tier });
+//   const w = await raise(courseSteps({ E, light, K, tier }));       in short steps (engine/breath.js), seen once it stands
+//   const w = buildCourseScene({ E, light, K, tier });               all at once
 //   w.heightAt(x, z)   w.lights[k].color   w.night   w.ready   w.knock(i, nx, nz, v)   w.update(dt, t, camera, focus)
 //   w.reset()   w.dispose()
 import * as THREE from "three";
@@ -14,22 +15,29 @@ import { buildTrackside, surface, meters } from "./trackside.js";
 import { dressCourse } from "./dressing.js";
 import { acc, instanced } from "./build.js";
 import { createAurora, createFall } from "../engine/weather.js";
+import { atOnce, onto } from "../engine/breath.js";
 
 export { THEMES };
 
-export function buildCourseScene({ E, light, K, tier = 2 }) {
-  const { scene, renderer, camera } = E, def = K.def, TH = THEMES[def.theme] ?? THEMES.city, T = K.T, half = T.half, night = TH.night, root = new THREE.Group();
+export const buildCourseScene = (o) => atOnce(courseSteps(o));
+export const courseSteps = (o, root = new THREE.Group()) => onto(root, steps(o, root));
+function* steps({ E, light, K, tier = 2 }, root) {
+  const { scene, renderer, camera } = E, def = K.def, TH = THEMES[def.theme] ?? THEMES.city, T = K.T, half = T.half, night = TH.night;
   root.name = `course-${def.id}`;
   scene.add(root);
 
   light.setMood(...TH.mood);
   (scene.fog.near = TH.see[0]), (scene.fog.far = TH.see[1]);
 
+  // (real light in the tunnel: a warm glow, so cars aren't black in there. First of all, as every shader is made for the lights there are)
+  if (K.tunnel) for (const o of tier >= 2 ? [-0.32, 0, 0.32] : [0]) { const p = T.at(K.tunnel.s + o * K.tunnel.len, {}), l = new THREE.PointLight("#ffd9a0", 130, 34, 1.6); l.position.set(p.x, p.y + 5.6, p.z), root.add(l); }
   const lit = TH.rain && tier >= 2 ? glows(tier >= 3 ? 16 : 8) : null;
-  const G = buildGround({ K, TH, tier, root, lit });
-  const TS = buildTrackside({ K, TH, G, tier, root, renderer, night });
-  const D = dressCourse({ K, TH, G, TS, tier, root, light, renderer, night });
+  yield;
+  const G = yield* buildGround({ K, TH, tier, root, lit });
+  const TS = yield* buildTrackside({ K, TH, G, tier, root, renderer, night });
+  const D = yield* dressCourse({ K, TH, G, TS, tier, root, light, renderer, night });
   lit?.add(D.litSigns);
+  yield;
 
   // --- the tunnel through the headland: a lined bore, its lamps, its portals ------------------------------------------------
   if (G.tun) {
@@ -51,8 +59,6 @@ export function buildCourseScene({ E, light, K, tier = 2 }) {
     const lamps = [];
     for (let s = s0 + 5; s < s1 - 2; s += 8) for (const sd of [-1, 1]) { const p = at(s, Math.PI / 2 - sd * 0.62, -0.18); T.at(s, f); lamps.push({ x: p[0], y: p[1], z: p[2], ry: f.yaw, rz: -sd * 0.4 }); }
     root.add(instanced(new THREE.BoxGeometry(0.34, 0.07, 1.9), new THREE.MeshBasicMaterial({ color: new THREE.Color(4.6, 3.9, 2.7) }), lamps));
-    // (real light in the bore: a warm glow, so cars aren't black in there)
-    for (const o of tier >= 2 ? [-0.32, 0, 0.32] : [0]) { const p = T.at((s0 + s1) / 2 + o * (s1 - s0), {}), l = new THREE.PointLight("#ffd9a0", 130, 34, 1.6); l.position.set(p.x, p.y + 5.6, p.z), root.add(l); }
   }
 
   // --- the weather: rain in streaks, snow drifting (all of it moved by the card) --------------------------------------------

@@ -10,23 +10,24 @@ let pictures = 0, clock = 1000;
 Object.defineProperty(performance, "now", { configurable: true, value: () => clock });
 globalThis.requestAnimationFrame = (fn) => setImmediate(() => ((clock = Math.max(clock, (Math.floor(clock / 16) + 1) * 16)), pictures++, fn(clock)));
 globalThis.document ??= { hidden: false, createElement: () => ({ getContext: () => null, style: {} }), documentElement: { classList: { contains: () => false } } };
-const { breath, building, curtain, STEP } = await import("../../public/js/engine/breath.js");
+const { atOnce, breath, building, curtain, inSteps, onto, raise, STEP } = await import("../../public/js/engine/breath.js");
 const { SEE } = await import("../../public/js/vr/see.js");
 const THREE = await import("three");
 const { liteOf, liteSteps } = await import("../../public/js/meta/stream.js");
 const read = (f) => readFileSync(new URL(`../../public/js/${f}`, import.meta.url), "utf8");
 const spin = (ms) => void (clock += ms);
-/** Builds `n` things of `ms` each: → the pictures drawn meanwhile, the longest time without one. */
+/** Builds `n` things of `ms` each: → the pictures drawn meanwhile, the longest time without one, how many steps it took. */
 async function build(n, ms) {
   const from = pictures;
-  let longest = 0, t = performance.now(), seen = pictures;
+  let longest = 0, t = performance.now(), seen = pictures, steps = 1;
   for (let i = 0; i < n; i++) {
     if (pictures !== seen) (seen = pictures), (t = performance.now());
     spin(ms);
     longest = Math.max(longest, performance.now() - t);
-    await breath();
+    const rest = breath();
+    if (rest) steps++, await rest;
   }
-  return { drawn: pictures - from, longest };
+  return { drawn: pictures - from, longest, steps };
 }
 
 test("a long job lets a picture through every few milliseconds", async () => {
@@ -55,11 +56,15 @@ test("several builders take turns, and all of them get done", async () => {
 });
 test("under the loading screen a step may be longer (less so with the launch pad over it), and unseen nothing waits", async () => {
   globalThis.SendyLoading = { isOpen: true };
+  await breath();
   const under = await build(80, 2);
+  globalThis.SendyLoading.starting = true;
+  const starting = await build(80, 2);
   globalThis.SendyLoading.held = true;
   const held = await build(80, 2);
   delete globalThis.SendyLoading;
-  assert.ok(under.drawn >= 1 && under.drawn <= 3, `${under.drawn} pictures`);
+  assert.ok(under.steps >= 5 && under.steps <= 7, `${under.steps} steps for 160 ms of work`);
+  assert.ok(starting.steps >= 18 && starting.steps <= 24, `${starting.steps} while its clip starts`);
   assert.ok(held.drawn >= 5 && held.longest <= STEP.held + 2 + 16, `${held.drawn} pictures, ${held.longest} ms`);
   document.hidden = true;
   const from = pictures;
@@ -74,6 +79,38 @@ test("in a headset's waiting room it's the headset's picture that's waited for",
   await breath(), await breath();
   assert.equal(rested, 1, "once a step");
   Object.assign(SEE, { on: false, room: false, rest: null });
+});
+
+test("a builder in steps gives what it gives at once, waits for what it asks for, and leaves nothing when it's given up", async () => {
+  const say = [];
+  function* house(root) {
+    for (let i = 0; i < 3; i++) root.add(new THREE.Object3D()), say.push(i), yield;
+    say.push(yield new Promise((ok) => setTimeout(() => (say.push("photos"), ok()), 5)));
+    return { rooms: root.children.length, dispose: () => root.removeFromParent() };
+  }
+  const scene = new THREE.Scene(), site = () => { const g = new THREE.Group(); scene.add(g); return g; };
+  assert.equal((await inSteps(house(site()))).rooms, 3);
+  assert.deepEqual(say.splice(0), [0, 1, 2, "photos", undefined], "it went on once they were in");
+  assert.equal(atOnce(house(site())).rooms, 3);
+  await new Promise((ok) => setTimeout(ok, 10));
+  scene.clear(), say.splice(0);
+  // given up halfway: it stops there, and its half-built root goes
+  let left = 2;
+  const a = site();
+  assert.equal(await raise(onto(a, house(a)), () => left-- > 0), null);
+  assert.deepEqual([say.splice(0), scene.children.length], [[0, 1, 2], 0]);
+  // a mistake on the way: the root goes, whoever waits hears of it
+  const b = site();
+  await assert.rejects(raise(onto(b, (function* () { yield; throw new Error("no wall"); })())), /no wall/);
+  assert.equal(scene.children.length, 0);
+  // done, its own photos waited for; and given up while they come: taken away again
+  let ready = false, wanted = true;
+  const c = site(), one = (g, then) => onto(g, (function* () { yield; return { ready: new Promise((ok) => setTimeout(() => (then(), ok()), 5)), dispose: () => g.removeFromParent() }; })());
+  const w = await raise(one(c, () => (ready = true)));
+  assert.ok(w && ready), assert.equal(scene.children.length, 1);
+  const d = site();
+  assert.equal(await raise(one(d, () => (wanted = false)), () => wanted), null);
+  assert.equal(scene.children.length, 1);
 });
 
 test("a stand-in made a mesh at a time is the one that was made at once, however its pieces move on meanwhile", () => {

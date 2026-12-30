@@ -28,6 +28,7 @@ export const SEE = {
   map: false, // the page's map can be seen (your wrist's, the hologram's: screen.js); while it can't it's drawn once a second
   words: null, // a key as it's written ("E", "Space") → your controllers' own button for it now, or null (vr/words.js)
   engine: null, // the engine that drew last (meta/engine.js); .film: its light is the cinematic one (engine/cinema.js)
+  rising: null, // the one whose place is still going up: you wait for it in the room (meta/engine.js until())
   world: null, // the world on this page (meta/world.js): { api, cam, player, controls, avatar }
   // a game's own page, each part optional:
   //   eyes(on)   its own view from your eyes, asked for and given back

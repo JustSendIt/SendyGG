@@ -7,6 +7,7 @@
 //   const P = patienceOf(renderer)     its own (made by engine/keepshaders.js, which asks it with every draw)
 //   P.picture(paint)                   a picture that waits for nothing. All others wait, as ever: a photo, a stand-in drawn once
 //   P.meet(o)                          something has joined the scene (engine/lean.js hears of it)
+//   P.look(scene)                      all that has joined one that isn't drawn yet
 //   P.ahead(scene, camera, target)     between two pictures
 //   await P.whole(ms)                  until a picture has come out with nothing left out, or that long
 
@@ -32,12 +33,22 @@ const STUCK = 6000; // ms: a chip that hasn't said a word about one by then is w
 
 const now = () => performance.now(), all = new WeakMap();
 // (a renderer that isn't asked: whatever it draws waits, as ever)
-const NONE = { on: false, left: 0, dark: 0, old: 0, pics: 0, missed: 0, eager: false, pending: 0, queued: 0, picture: (paint) => paint(), meet() {}, ahead: () => 0, whole: async () => true };
+const NONE = { on: false, left: 0, dark: 0, old: 0, pics: 0, missed: 0, eager: false, pending: 0, queued: 0, busy: 0, picture: (paint) => paint(), meet() {}, look() {}, ahead: () => 0, whole: async () => true };
 export const patienceOf = (r) => all.get(r) ?? NONE;
+
+/** The shaders these things are drawn with, onto `target`: asked for at once, and waited for (`ms` at most) while the page goes on. */
+export async function shadersFor(r, things, camera, target = null, ms = 2500) {
+  const was = r.getRenderTarget(), mats = new Set(things.flatMap((o) => o.material));
+  r.setRenderTarget(target);
+  r.compile({ traverse: (fn) => things.forEach(fn), traverseVisible() {} }, camera);
+  r.setRenderTarget(was);
+  const there = () => [...mats].every((m) => r.properties.get(m).currentProgram?.isReady() !== false);
+  for (const end = now() + ms; !there() && now() < end; ) await new Promise((ok) => setTimeout(ok, 4));
+}
 
 /** A renderer's own, made once: by engine/keepshaders.js, which knows what to do when a shader isn't there. */
 export function patience(r) {
-  const waits = new Set(), queue = [], lights = new Set(), asked = new WeakMap(), pending = new Set();
+  const waits = new Set(), queue = [], lights = new Set(), asked = new WeakMap(), pending = new Set(), met = new WeakSet();
   let list = null, pic = 0, spent = 0, most = MOST;
 
   /** Whether the chip has made it (asked once a picture: both eyes get the same answer). */
@@ -130,8 +141,13 @@ export function patience(r) {
     /** While nobody sees it yet (a loading screen is over it): more time for new shaders in each picture. */
     eager: true,
     meet(o) {
+      met.add(o);
       if (o.isLight) lights.add(o);
       else if (drawn(o)) queue.push(o);
+    },
+    /** All that has joined a scene nobody draws yet (a place that's still going up). */
+    look(scene) {
+      scene.traverse((o) => met.has(o) || P.meet(o));
     },
     /**
      * A few of the shaders for what has joined since. target: what the scene is drawn onto (a shader is made for that).
@@ -140,9 +156,7 @@ export function patience(r) {
     ahead(scene, camera, target, draws = (fn) => fn()) {
       if (!queue.length || P.on) return 0;
       listen();
-      for (const p of pending) if (p.isReady()) p.done = true;
-      let busy = 0;
-      for (const p of pending) if (!p.done) busy++;
+      const busy = P.busy;
       if (busy >= AT_ONCE) return 0;
       const t = now(), some = [];
       // (what's gone again by now needs none. A tenth of a millisecond for the looking)
@@ -173,6 +187,12 @@ export function patience(r) {
     },
     get queued() {
       return queue.length;
+    },
+    /** How many of those the chip is still at. */
+    get busy() {
+      let n = 0;
+      for (const p of pending) if (!(p.done ||= p.isReady())) n++;
+      return n;
     },
   };
   listen(), all.set(r, P);

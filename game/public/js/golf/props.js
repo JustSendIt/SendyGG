@@ -20,8 +20,10 @@ export function golfBall(r) {
   for (let i = 0; i < N; i++) { const y = 1 - (2 * i + 1) / N, a = i * 2.399963, k = Math.sqrt(1 - y * y); d.push([Math.cos(a) * k, y, Math.sin(a) * k]); }
   for (let i = 0; i < P.count; i++) {
     v.fromBufferAttribute(P, i).normalize();
+    // (they wind down from the top, so the ones that can reach it are a few rows of the list)
     let near = -1;
-    for (const [x, y, z] of d) near = Math.max(near, v.x * x + v.y * y + v.z * z);
+    const row = ((1 - v.y) * N - 1) / 2;
+    for (let k = Math.max(0, Math.floor(row - 0.1 * N)), end = Math.min(N - 1, Math.ceil(row + 0.1 * N)); k <= end; k++) near = Math.max(near, v.x * d[k][0] + v.y * d[k][1] + v.z * d[k][2]);
     const u = Math.acos(Math.min(1, near)) / 0.092;
     v.multiplyScalar(r * (1 - (u < 1 ? 0.03 * (1 - u * u) : 0)));
     P.setXYZ(i, v.x, v.y, v.z);

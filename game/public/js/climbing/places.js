@@ -1,7 +1,7 @@
 // The ten places of Send Climbing round their walls, in the shared look (UNIVERSE.md §4): the cliff the climb is part of,
 // the ground at its foot, what grows, stands and floats there, and how far you can see. Placed by the wall's own seed, so
 // every player climbs in the same place. The climb's own face is face.js; what the race adds (mats, bell, ropes) scene.js.
-//   const P = buildPlace({ E, light, wall, L, face });   P.group   P.update(dt, t, camera)   P.dispose()
+//   const P = yield* placeSteps({ E, light, wall, L, face });   (engine/breath.js)   P.group   P.update(dt, t, camera)   P.dispose()
 import * as THREE from "three";
 import { landMaterial, waterMaterial } from "../engine/land.js";
 import { createBigTrees } from "../engine/bigtrees.js";
@@ -12,7 +12,7 @@ import { createGrandstands } from "../engine/grandstand.js";
 import { createJungle } from "../engine/jungle.js";
 import { createAurora, createFall } from "../engine/weather.js";
 import { createFans } from "../meta/sports/fans.js";
-import { createTrees } from "../meta/trees.js";
+import { createTrees, leafSteps } from "../meta/trees.js";
 import { createForest } from "../meta/ski/forest.js";
 import { createWind } from "../meta/wind.js";
 import { fbm as fbm3, plantNature } from "../meta/nature.js";
@@ -24,25 +24,29 @@ import { archway, heap, stack } from "../surfing/crag.js";
 import { lehmer as rngOf, pin, seedOf, smooth } from "../helpers.js";
 
 const PI = Math.PI;
-export function buildPlace({ E, light, wall, L, face }) {
+/** (root: what it goes up in, from the start) */
+export function* placeSteps({ E, light, wall, L, face, root }) {
   const { renderer, tier } = E, group = new THREE.Group(), id = wall.id, H = wall.H, half = wall.half, rnd = rngOf(seedOf(`${id} place`) % 2147483646 || 7), R = (a, b) => a + (b - a) * rnd();
   const animated = [], culls = [], kept = [], ready = [], keep = (o) => (kept.push(o), o), T1 = tier >= 3 ? 1 : tier === 2 ? 0.6 : 0.25, many = (n) => Math.round(n * T1), night = L.night ?? 0, s0 = (seedOf(id) % 90) + 3;
   let gone = false;
-  group.name = `climbing-place-${id}`;
+  (group.name = `climbing-place-${id}`), root.add(group);
   const add = (g, m, name, { shadow = true } = {}) => { const o = new THREE.Mesh(g, m); (o.castShadow = shadow), (o.receiveShadow = true), (o.name = name), (o.matrixAutoUpdate = false); return group.add(o), o; };
   const N = (x, z, k = 0.01, o = 4) => fbm3(x * k + s0, 0.5, z * k, 5, o); // (−1 … 1, about)
   const landM = landMaterial(L.land, { low: tier === 1 });
 
   // --- the ground: a height field, fine near the wall; behind it the same again, for where the cliffs beside the climb curve away ---------------------------------------------------------------------------
   let ground = () => 0;
-  function lay(h, { x1 = 1500, z0 = -480, z1 = 2200, mat = landM, rd = 99, name = "ground" } = {}) {
+  function* lay(h, { x1 = 1500, z0 = -480, z1 = 2200, mat = landM, rd = 99, name = "ground" } = {}) {
     ground = h;
     const q = tier >= 3 ? 1 : tier === 2 ? 1.5 : 2.4, xs = [0], zs = [];
     for (let x = 0; x < x1; ) xs.push((x += Math.min(60, 1.6 + x * 0.045) * q));
     for (let z = -3; z < z1; ) zs.push(z), (z += Math.min(64, 1.6 + Math.max(0, z) * 0.045) * q);
     for (let z = -3; z > z0; ) (z -= Math.min(40, 4 - z * 0.12) * q), zs.unshift(z);
     const all = [...xs.slice(1).reverse().map((x) => -x), ...xs], W = all.length, P = new Float32Array(W * zs.length * 3), I = [];
-    zs.forEach((z, j) => all.forEach((x, i) => P.set([x, z < -3 ? Math.min(h(x, -z), H * 0.6) : h(x, z), z], (j * W + i) * 3)));
+    for (const [j, z] of zs.entries()) {
+      all.forEach((x, i) => P.set([x, z < -3 ? Math.min(h(x, -z), H * 0.6) : h(x, z), z], (j * W + i) * 3));
+      if (j % 6 === 5) yield;
+    }
     for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < W - 1; i++) { const a = j * W + i, b = a + W; I.push(a, b, a + 1, a + 1, b, b + 1); }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(P, 3)), g.setIndex(I), g.computeVertexNormals(), g.setAttribute("aRd", new THREE.BufferAttribute(new Float32Array(P.length / 3).fill(rd), 1));
@@ -56,13 +60,14 @@ export function buildPlace({ E, light, wall, L, face }) {
    * A sheet of the wall's own stone to both sides of the climb and back over its top. reach m each way; low: where its foot
    * is; top(x): its height; bend(x): how far forward of the climb's plane it stands (m); rough: how broken it is.
    */
-  function cliff({ reach = 260, low = -6, top = () => H, bend = (x) => -((Math.abs(x) - half) ** 2) * 0.0016, rough = 9, mat = face.material, back = 260, c = 1.3 } = {}) {
+  function* cliff({ reach = 260, low = -6, top = () => H, bend = (x) => -((Math.abs(x) - half) ** 2) * 0.0016, rough = 9, mat = face.material, back = 260, c = 1.3 } = {}) {
     const q = tier >= 3 ? 1 : tier === 2 ? 1.5 : 2.6, edge = half + 1.15, xs = [];
     for (let x = edge; x < reach; ) xs.push(x), (x += Math.min(11, c + (x - edge) * 0.05) * q);
     const rows = Math.max(8, Math.round((H - low) / (1.9 * q))), over = [0.6, 1.6, 3.4, 6, 10, 16, 25, 38, 56, 82, 120, 180, back];
     for (const s of [-1, 1]) {
       const P = [], Q = [], I = [], W = rows + 1 + over.length;
       for (const x0 of xs) {
+        yield;
         const x = s * x0, T = top(x), d = x0 - edge, k = smooth(0, 26, d);
         for (let j = 0; j <= rows; j++) {
           const v = j / rows, y = low + (T - low) * v, e = smooth(0, 1, (v - 0.94) / 0.06);
@@ -87,15 +92,20 @@ export function buildPlace({ E, light, wall, L, face }) {
    * Mountains all round, from r0 to r1 m out: h(angle, u) their height; from, to: the bearings they stand on (rad; 0 straight
    * out from the wall). look: { rock, shade, low (what grows on it), tree (up to where, 0 … 1), snow (from where, 0 … 1), beds (m a band) }.
    */
-  function range({ r0, r1, h, from = -PI, to = PI, around = 420, rings = 42, y0 = 0, look = {} }) {
+  function* range({ r0, r1, h, from = -PI, to = PI, around = 420, rings = 42, y0 = 0, look = {} }) {
     const q = tier >= 3 ? 1 : 0.6, n = Math.round(around * q), m = Math.round(rings * q), P = [], I = [], full = to - from > 6.2;
     let top = 1;
-    for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const u = j / m, v = i / n, a = from + (to - from) * v, r = r0 + (r1 - r0) * u, y = h(a, u, r) * (full ? 1 : smooth(0, 0.12, v) * smooth(1, 0.88, v)); (top = Math.max(top, y)), P.push(Math.sin(a) * r, y0 + y, Math.cos(a) * r); }
+    for (let j = 0; j <= m; j++) {
+      for (let i = 0; i <= n; i++) { const u = j / m, v = i / n, a = from + (to - from) * v, r = r0 + (r1 - r0) * u, y = h(a, u, r) * (full ? 1 : smooth(0, 0.12, v) * smooth(1, 0.88, v)); (top = Math.max(top, y)), P.push(Math.sin(a) * r, y0 + y, Math.cos(a) * r); }
+      if (j % 6 === 5) yield;
+    }
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)), g.setIndex(I), g.computeVertexNormals();
+    yield;
     const NN = g.attributes.normal, C3 = new Float32Array(P.length), c = new THREE.Color(), rock = new THREE.Color(look.rock ?? L.land.rock[0]), shade = new THREE.Color(look.shade ?? L.land.rock[1]), low = new THREE.Color(look.low ?? shade), white = new THREE.Color("#f3f7fc");
     for (let i = 0; i < P.length / 3; i++) {
+      if (i % 3000 === 2999) yield;
       const x = P[i * 3], y = P[i * 3 + 1] - y0, z = P[i * 3 + 2], e = y / top, f = fbm3(x * 0.006, y * 0.012 + s0, z * 0.006, 4, 6), up = NN.getY(i);
       c.lerpColors(shade, rock, pin(0.55 + f * 0.9 + (look.beds ? 0.35 * Math.sin(y / look.beds + f * 2) : 0), 0, 1));
       if (look.tree) c.lerp(low, smooth(look.tree + 0.12, look.tree - 0.1, e + f * 0.25) * smooth(0.45, 0.72, up));
@@ -122,8 +132,9 @@ export function buildPlace({ E, light, wall, L, face }) {
   let big = null;
   const trees = () => { if (!big) (big = createBigTrees(group, { tier, light })), culls.push(big), animated.push((t) => big.update(t)); return big; };
   const stand = (sort, list, [a, b], o = {}) => list.length && trees().plant(sort, list.map((p) => ({ x: p.x, y: p.y - 0.3, z: p.z, s: R(a, b), ry: p.ry ?? rnd() * 6.28 })), { far: 1500, near: tier >= 3 ? 55 : 0, cell: 120, shadow: false, ...o });
-  function firs(list, size, snow = 0) {
+  function* firs(list, size, snow = 0) {
     if (!list.length) return;
+    yield* leafSteps();
     const still = keep(new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1));
     still.needsUpdate = true;
     const wind = createWind({ x0: -900, z0: -200, x1: 900, z1: 1400 }), shared = { ...wind.uniforms, uPush: { value: still }, uPushWin: { value: new THREE.Vector4(0, 0, 1 / 64, 0) }, uTipGlow: { value: 0.02 }, uGlow: { value: 0.3 }, uPetal: { value: 0.15 } };
@@ -150,206 +161,341 @@ export function buildPlace({ E, light, wall, L, face }) {
   /** People watching from the ground: n of them in a loose half ring, r0 … r1 m out. */
   const watchers = (n, r0, r1, a0 = -1.1, a1 = 1.1) => crowd(Array.from({ length: many(n) }, () => { const a = R(a0, a1), r = R(r0, r1), x = Math.sin(a) * r * 1.3, z = Math.cos(a) * r; return [x, ground(x, z), z, a + PI + R(-0.2, 0.2)]; }));
 
-  ({
-    arena() {
+  const up = {
+    *arena() {
       const hill = (x, z) => { const d = Math.hypot(x, z - 10); return -0.12 + smooth(80, 190, d) * (3 + 5 * N(x, z, 0.014)) - 3.5 * smooth(230, 330, d); };
-      lay(hill, { x1: 640, z0: -640, z1: 640 });
+      yield;
+      yield* lay(hill, { x1: 640, z0: -640, z1: 640 });
+      yield;
       // the tower the wall is the front of: its sides and back in the same panels, a steel mast at each corner, a gantry over it
       const w = half + 0.5, D = 11, mats = [];
+      yield;
       const side = (pts, name) => { const P = [], Q = [], I = [], n = 40; for (let j = 0; j <= n; j++) { const y = -1 + ((H + 1) * j) / n; pts.forEach(([x, z, u, lean], i) => { P.push(x, y, z + (lean ? wall.out(x > 0 ? half : -half, y) : 0)), Q.push(u, y); }); } for (let j = 0; j < n; j++) for (let i = 0; i < pts.length - 1; i++) { const a = j * pts.length + i, b = a + pts.length; I.push(a, a + 1, b, a + 1, b + 1, b); } const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)), g.setAttribute("uv", new THREE.Float32BufferAttribute(Q, 2)), g.setIndex(I), g.computeVertexNormals(), add(g, face.material, name); };
+      yield;
       side([[w, 0.05, half + 1, 1], [w, -D, half + 1 + D, 0]], "tower side"), side([[-w, -D, -half - 1 - D, 0], [-w, 0.05, -half - 1, 1]], "tower side"), side([[w, -D, 40, 0], [-w, -D, 40 + 2 * w, 0]], "tower back");
+      yield;
       for (const x of [-1, 1]) for (const z of [1.2, -D - 1]) {
         const X = x * (w + 1.1), rod = (a, b, r) => mats.push(tube([a, b], r, 1, 8)), W = 0.55;
         for (const [i, k] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) rod([X + i * W, 0, z + k * W], [X + i * W, H + 3, z + k * W], 0.07);
         for (let y = 0, e = 0; y < H + 2; y += 2.1, e++) { const s = e % 2 ? 1 : -1; rod([X - W * s, y, z - W], [X + W * s, y + 2.1, z - W], 0.035), rod([X - W * s, y, z + W], [X + W * s, y + 2.1, z + W], 0.035), rod([X - W, y, z - W * s], [X - W, y + 2.1, z + W * s], 0.035), rod([X + W, y, z - W * s], [X + W, y + 2.1, z + W * s], 0.035); }
       }
+      yield;
       for (const z of [1.7, 0.7]) mats.push(tube([[-w - 1.6, H + 3, z], [w + 1.6, H + 3, z]], 0.08, 1, 8), tube([[-w - 1.6, H + 4.3, z], [w + 1.6, H + 4.3, z]], 0.08, 1, 8));
+      yield;
       for (let x = -w; x < w; x += 1.6) mats.push(tube([[x, H + 3, 1.7], [x + 1.6, H + 4.3, 1.7]], 0.035, 1, 6));
+      yield;
       add(merge(mats), darkSteel(), "truss", { shadow: tier >= 3 });
+      yield;
       const tex = keep(banner("SEND CLIMBING", "#0e3b1c", "#c6f000")), sign = keep(std({ map: tex, emissive: "#ffffff", emissiveMap: tex, emissiveIntensity: 0.85 }));
+      yield;
       for (const k of [-1, 0, 1]) add(new THREE.PlaneGeometry(9.4, 1.76).translate(k * 9.6, H + 5.2, 1.75), sign, "sign", { shadow: false });
+      yield;
       add(merge([-1, 1].map((x) => softBox(0.16, H, 0.16, 0.05).translate(x * (w + 0.35), H / 2, wall.out(half, H / 2) + 0.4))), lamp("#c6f000", 3.2), "edge light", { shadow: false });
+      yield;
       // the stands round it, its lights, and the beams they throw up the wall
       const G = createGrandstands({ tier, night: 1 });
+      yield;
       G.stand({ x: 0, z: 46, yaw: PI, len: 74, rows: 16, name: "SEND CLIMBING" });
+      yield;
       for (const s of [-1, 1]) G.stand({ x: s * 47, z: 21, yaw: s > 0 ? -PI / 2 - 0.32 : PI / 2 + 0.32, len: 44, rows: 12, name: "SEND IT" });
+      yield;
       const F = G.finish((g, m, o = {}) => add(g, m, "stand", o), keep);
+      yield;
       if (F.mesh) group.add(F.mesh);
+      yield;
       crowd(F.seats.filter(() => rnd() < (tier >= 3 ? 0.62 : 0.3)));
+      yield;
       const fr = [], lp = [];
       for (const [x, z] of [[-62, 44], [62, 44], [-58, -16], [58, -16]]) { const T = floodTower(34), a = Math.atan2(-x, -z + 6); for (const [src, dst] of [[T.frame, fr], [T.lamps, lp]]) dst.push(...src.map((g) => g.rotateY(a).translate(x, 0, z))); }
       add(merge(fr.map(strip)), keep(std({ vertexColors: true, roughness: 0.4, metalness: 0.5 })), "flood towers"), add(merge(lp.map(strip)), lamp("#fff4de", 16), "lamps", { shadow: false });
+      yield;
       beams([[-31, 3, 30, 0.2], [31, 3, 30, -0.2], [-20, 1, 38, 0.1], [20, 1, 38, -0.1]]);
+      yield;
       // the floor: green matting, white lines, and the town's hills beyond
       add(softBox(2 * half + 20, 0.1, 19, 0.04).translate(0, -0.07, 9), keep(std({ color: "#136b34", roughness: 0.75 })), "floor", { shadow: false });
+      yield;
       add(merge([[2 * half + 19, 0.16, 18.2], [2 * half + 19, 0.16, 11]].map(([w2, d, z]) => new THREE.BoxGeometry(w2, 0.02, d).translate(0, -0.008, z))), keep(std({ color: "#f4f7f0", roughness: 0.6 })), "lines", { shadow: false });
+      yield;
       add(new THREE.CircleGeometry(84, 96).rotateX(-PI / 2).scale(1, 1, 0.86).translate(0, -0.09, 12), surface("concrete", { tint: "#5b635e" }), "plaza", { shadow: false });
+      yield;
       const wood = [], st = tier >= 3 ? 9 : 14;
       for (let x = -330; x < 330; x += st) for (let z = -330; z < 330; z += st) { const X = x + (rnd() - 0.5) * st, Z = z + (rnd() - 0.5) * st, d = Math.hypot(X, Z - 10); if (d > 94 && d < 320 && N(X, Z, 0.018) + 0.35 * smooth(94, 150, d) > 0.02) wood.push({ x: X, y: hill(X, Z) - 0.8, z: Z, s: R(3.2, 5.6) }); }
       culls.push(createJungle(group, wood, { colors: ["#1d4a22", "#2f6a2c", "#4d7d34"], tier }));
+      yield;
       const B = createBuildings(1, rnd), D3 = ["#2a2f3c", "#343a4a", "#20242f", "#2c3040"];
+      yield;
       for (let k = 0; k < 96; k++) { const a = (k / 96) * 6.283 + R(-0.02, 0.02), r = R(360, 520), tall = R(22, 60) * (1 + 1.3 * (rnd() < 0.22)); B.house({ x: Math.sin(a) * r, y: -2, z: Math.cos(a) * r, w: R(20, 32), d: R(20, 32), h: tall, yaw: a, sd: 1 }, "glass", D3[k % 4], { near: false }); }
       B.finish((q, m, o) => add(q, m, "town", { ...o, shadow: false }));
-      range({ r0: 620, r1: 1500, y0: -10, look: { rock: "#2a3a44", shade: "#17222a" }, h: (a, u) => 170 * u * (0.25 + 0.9 * ridge(a * 1.6, u * 1.2)) });
+      yield;
+      yield* range({ r0: 620, r1: 1500, y0: -10, look: { rock: "#2a3a44", shade: "#17222a" }, h: (a, u) => 170 * u * (0.25 + 0.9 * ridge(a * 1.6, u * 1.2)) });
+      yield;
     },
-    canyon() {
+    *canyon() {
       const bed = (x) => 96 + 34 * Math.sin(x * 0.0085 + 0.6), h = apron((x, z) => { const d = Math.abs(z - bed(x)); return -34 + 30 * smooth(16, 74, d) + 7 * N(x, z, 0.016) + 26 * smooth(150, 420, z) * (0.5 + 0.8 * Math.max(0, N(x, z, 0.004))); }, 14, 34);
-      lay(h);
-      cliff({ reach: 420, top: (x) => H + (Math.abs(x) - half) * 0.06 + 13 * fbm3(x * 0.02, 2, s0, 3, 3) * smooth(half + 3, half + 40, Math.abs(x)), bend: (x) => (x < 0 ? 0.1 * (-x - half) ** 1.18 : -((x - half) ** 2) * 0.0024), rough: 12 });
+      yield;
+      yield* lay(h);
+      yield;
+      yield* cliff({ reach: 420, top: (x) => H + (Math.abs(x) - half) * 0.06 + 13 * fbm3(x * 0.02, 2, s0, 3, 3) * smooth(half + 3, half + 40, Math.abs(x)), bend: (x) => (x < 0 ? 0.1 * (-x - half) ** 1.18 : -((x - half) ** 2) * 0.0024), rough: 12 });
+      yield;
       water(-31.5, { c: ["#5fae9c", "#1f6664"], wave: 0.22, flow: [1.2, 0.1] }, 1600, [0, 60]);
+      yield;
       // mesas and buttes standing out over the plain, an arch by the river
       const S = [];
       for (const [x, z, r, t] of [[190, 420, 46, 118], [-250, 520, 62, 150], [420, 640, 80, 170], [60, 760, 54, 190], [-520, 820, 110, 210], [320, 980, 60, 230], [-120, 1180, 130, 200], [700, 1050, 120, 260], [-820, 640, 100, 180]]) S.push(stack(x, z, r, t, { rnd, top: 0.96, cuts: 11, rough: 0.7, notch: 0, low: -40, around: tier >= 3 ? 72 : 36, up: tier >= 3 ? 52 : 24, squash: R(0.6, 1) }));
+      yield;
       S.push(archway([96, 150], [150, 128], 40, 8));
+      yield;
       add(heap(S), landM, "buttes", { shadow: false });
-      range({ r0: 1200, r1: 2500, y0: -40, from: -1.9, to: 1.9, around: 560, look: { beds: 13 }, h: (a, u) => { const m = ridge(a * 2.6 + 3, u * 0.9), k = smooth(0.36, 0.43, m) * 0.42 + smooth(0.52, 0.57, m) * 0.36 + smooth(0.7, 0.74, m) * 0.22; return smooth(0, 0.2, u) * (46 + 40 * m + 270 * k); } });
+      yield;
+      yield* range({ r0: 1200, r1: 2500, y0: -40, from: -1.9, to: 1.9, around: 560, look: { beds: 13 }, h: (a, u) => { const m = ridge(a * 2.6 + 3, u * 0.9), k = smooth(0.36, 0.43, m) * 0.42 + smooth(0.52, 0.57, m) * 0.36 + smooth(0.7, 0.74, m) * 0.22; return smooth(0, 0.2, u) * (46 + 40 * m + 270 * k); } });
+      yield;
       rocks([...spots(many(150), 15, 90), ...spots(many(120), 80, 420)], "frontier", [0.5, 4.2]);
+      yield;
       if (tier > 1) rocks(spots(many(130), 18, 260, { fit: (x, z, y) => y > -26 }), "frontier", [1, 2], { kind: "cactus", sink: 0.02, near: 60, far: 420 });
+      yield;
       dust("#e8a878", 0.5);
+      yield;
       watchers(26, 17, 24);
+      yield;
     },
-    seacliff() {
-      cliff({ reach: 420, low: -12, top: (x) => H + 9 * fbm3(x * 0.018, 2, s0, 3, 3) * smooth(half + 3, half + 40, Math.abs(x)) - 0.05 * Math.max(0, x - half), bend: (x) => (x < 0 ? 0.16 * (-x - half) ** 1.16 : -((x - half) ** 2) * 0.0026), rough: 13 });
+    *seacliff() {
+      yield* cliff({ reach: 420, low: -12, top: (x) => H + 9 * fbm3(x * 0.018, 2, s0, 3, 3) * smooth(half + 3, half + 40, Math.abs(x)) - 0.05 * Math.max(0, x - half), bend: (x) => (x < 0 ? 0.16 * (-x - half) ** 1.16 : -((x - half) ** 2) * 0.0026), rough: 13 });
+      yield;
       ground = () => -0.1;
+      yield;
       water(-2.4, { c: ["#5fd6cf", "#0c5a86"], wave: 1.1, foam: 1 });
+      yield;
       // the rocks along its foot, stacks and an arch out in the bay
       const S = [], near = tier >= 3 ? { around: 60, up: 44 } : { around: 30, up: 20 };
       for (let k = 0; k < 15; k++) S.push(stack((k % 2 ? 1 : -1) * R(half + 12, half + 150), R(4, 34), R(3, 8), R(2, 11), { rnd, top: 0.7, notch: 0.3, ...near }));
+      yield;
       for (const [x, z, r, t] of [[92, 130, 15, 62], [138, 190, 20, 84], [-170, 260, 26, 74], [250, 330, 30, 96], [60, 420, 22, 58], [-330, 480, 44, 90], [420, 260, 36, 104]]) S.push(stack(x, z, r, t, { rnd, top: 0.6, notch: 0.24, ...near, lean: [R(-5, 5), R(-4, 4)] }));
+      yield;
       S.push(archway([176, 96], [232, 128], 58, 10));
+      yield;
       add(heap(S), landM, "stacks");
-      range({ r0: 1500, r1: 2900, y0: -30, from: -1.7, to: -0.35, look: { low: "#5f7f45", tree: 0.7 }, h: (a, u) => 190 * smooth(0, 0.4, u) * (0.3 + ridge(a * 4, u)) });
+      yield;
+      yield* range({ r0: 1500, r1: 2900, y0: -30, from: -1.7, to: -0.35, look: { low: "#5f7f45", tree: 0.7 }, h: (a, u) => 190 * smooth(0, 0.4, u) * (0.3 + ridge(a * 4, u)) });
+      yield;
       const top = []; for (let k = 0; k < many(60); k++) { const s = k % 2 ? 1 : -1; top.push({ x: s * R(half + 3, 190), y: H - 1, z: R(-60, -9) }); }
       stand("umbrella", top, [0.8, 1.5]);
+      yield;
       pontoon();
+      yield;
       const f = afloat(group, sailboat(), Array.from({ length: many(9) + 3 }, () => ({ x: R(-500, 700), y: -2.4, z: R(120, 900), ry: rnd() * 6.28, s: R(1.1, 1.8) })));
+      yield;
       (f.mesh.frustumCulled = false), animated.push((t) => f.update(t));
+      yield;
       lighthouse(group, { x: 420, z: 262, y: 100 });
+      yield;
       surf(26);
+      yield;
     },
-    temple() {
+    *temple() {
       const h = apron((x, z) => -5 + 9 * N(x, z, 0.012) + 90 * smooth(240, 900, Math.hypot(x, z)) * (0.35 + ridge(x * 0.0016, z * 0.0016)), 18, 40);
-      lay(h);
+      yield;
+      yield* lay(h);
+      yield;
       // the pyramid: the climb is its great stair; its terraces step back to both sides, each with a carved lip
       const P = [], Q = [], I = [], quad = (a, b, c, d, u0, v0, w, t) => { const n = P.length / 3; P.push(...a, ...b, ...c, ...d), Q.push(u0, v0, u0 + w, v0, u0 + w, v0 + t, u0, v0 + t), I.push(n, n + 1, n + 2, n, n + 2, n + 3); };
       const steps = 8, sh = H / steps, edge = half + 1;
+      yield;
       for (let k = 0; k < steps; k++) for (const s of [-1, 1]) {
         const y = k * sh - (k ? 0 : 3), t = sh + (k ? 0 : 3), out = 74 - k * 8.6, x0 = s * edge, x1 = s * (edge + out), z = -1.9 - k * 2.6, zb = z - 2.6, u = s * (half + 3 + 60 * k), F = (a, b, c, d, ...m) => (s > 0 ? quad(a, b, c, d, ...m) : quad(b, a, d, c, ...m));
         F([x0, y, z], [x1, y, z], [x1, y + t, z], [x0, y + t, z], u, y, s * out, t), F([x1, y, z], [x1, y, -90], [x1, y + t, -90], [x1, y + t, z], u + s * out, y, 90, t), F([x0, y + t, z], [x1, y + t, z], [x1, y + t, zb], [x0, y + t, zb], u, y + t, s * out, 2.6), F([x1 - s * 8.6, y + t, z], [x1, y + t, z], [x1, y + t, -90], [x1 - s * 8.6, y + t, -90], u, y + t, 8.6, 90);
         F([x0, y + t - 0.9, z + 0.55], [x1, y + t - 0.9, z + 0.55], [x1, y + t, z + 0.55], [x0, y + t, z + 0.55], u, y + t - 0.9, s * out, 0.9), F([x0, y + t, z + 0.55], [x1, y + t, z + 0.55], [x1, y + t, z], [x0, y + t, z], u, y + t, s * out, 0.55), F([x0, y + t - 0.9, z], [x1, y + t - 0.9, z], [x1, y + t - 0.9, z + 0.55], [x0, y + t - 0.9, z + 0.55], u, y, s * out, 0.55);
       }
+      yield;
       // the climb's own flanks, and the shrine on the top
       for (const s of [-1, 1]) { const n = 24; for (let j = 0; j < n; j++) { const y = (H * j) / n - (j ? 0 : 3), y1 = (H * (j + 1)) / n, x = s * (half + 0.7), z = (v) => wall.out(s * half, Math.max(0, v)) - 0.2, a = [[x, y, z(y)], [x, y, -40], [x, y1, -40], [x, y1, z(y1)]]; s > 0 ? quad(...a, half + 2, y, 40, y1 - y) : quad(a[1], a[0], a[3], a[2], -half - 42, y, 40, y1 - y); } }
       const box = (x, y, z, w, t, d) => { const X = w / 2, Z = d / 2; quad([x - X, y, z + Z], [x + X, y, z + Z], [x + X, y + t, z + Z], [x - X, y + t, z + Z], 200 + x, y, w, t), quad([x + X, y, z + Z], [x + X, y, z - Z], [x + X, y + t, z - Z], [x + X, y + t, z + Z], 230 + x, y, d, t), quad([x - X, y, z - Z], [x - X, y, z + Z], [x - X, y + t, z + Z], [x - X, y + t, z - Z], 260 + x, y, d, t), quad([x - X, y + t, z + Z], [x + X, y + t, z + Z], [x + X, y + t, z - Z], [x - X, y + t, z - Z], 290 + x, y, w, d), quad([x + X, y, z - Z], [x - X, y, z - Z], [x - X, y + t, z - Z], [x + X, y + t, z - Z], 320 + x, y, w, t); };
+      yield;
       for (const x of [-9, -5, 5, 9]) box(x, H, -9, 1.5, 6.5, 1.5), box(x, H, -19, 1.5, 6.5, 1.5);
+      yield;
       box(0, H + 6.5, -14, 24, 1.3, 14), box(0, H + 7.8, -14, 19, 1.2, 10.5), box(0, H + 9, -14, 13, 1.2, 7), box(0, H + 10.2, -14, 7, 1.4, 4);
+      yield;
       const g = new THREE.BufferGeometry();
+      yield;
       g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)), g.setAttribute("uv", new THREE.Float32BufferAttribute(Q, 2)), g.setIndex(I), g.computeVertexNormals(), add(g, face.material, "pyramid");
+      yield;
       add(new THREE.PlaneGeometry(2 * edge, 60).rotateX(-PI / 2).translate(0, H - 0.02, -30), surface("stone"), "terrace", { shadow: false });
+      yield;
       add(merge([-7, 7].flatMap((x) => [paintGeo(new THREE.CylinderGeometry(0.9, 0.5, 0.7, 20).translate(x, H + 0.95, -5), "#c79a35"), paintGeo(new THREE.CylinderGeometry(0.35, 0.6, 0.6, 20).translate(x, H + 0.3, -5), "#8f8a70")]).map(strip)), keep(std({ vertexColors: true, roughness: 0.4, metalness: 0.6 })), "braziers");
+      yield;
       flames([[-7, H + 1.4, -5, 1.2], [7, H + 1.4, -5, 1.2], [-half - 4, 1.6, 5, 1], [half + 4, 1.6, 5, 1]]);
+      yield;
       // the jungle, close in and up the hills, and mist lying in it
       const list = [], st = 9 * (tier >= 3 ? 1 : 1.6);
       for (let x = -620; x < 620; x += st) for (let z = 26; z < 760; z += st) { const X = x + (rnd() - 0.5) * st, Z = z + (rnd() - 0.5) * st, d = Math.hypot(Math.max(0, Math.abs(X) - half - 20), Z); if (d > 40 && rnd() < 0.96 * smooth(36, 70, d)) list.push({ x: X, y: ground(X, Z) - 0.8, z: Z, s: R(4.2, 7.6) }); }
       culls.push(createJungle(group, list, { colors: ["#2c6424", "#4a852e", "#7d9f3a"], tier }));
+      yield;
       stand("canopy", spots(many(44), 34, 90, { fit: (x) => Math.abs(x) > half + 8 }), [0.8, 1.3]), stand("kapok", spots(many(20), 44, 150, { fit: (x) => Math.abs(x) > half + 14 }), [0.8, 1.25]), stand("banana", spots(many(70), 19, 60, { fit: (x) => Math.abs(x) > half + 4 }), [0.9, 1.7]);
+      yield;
       const terr = []; for (let k = 0; k < many(110); k++) { const j = Math.floor(rnd() * steps), s = rnd() < 0.5 ? -1 : 1; terr.push({ x: s * (edge + R(1, 72 - j * 8.6)), y: (j + 1) * sh, z: -1.9 - j * 2.6 - 1.4 }); }
       stand("banana", terr, [0.45, 0.95], { far: 260 });
+      yield;
       const hang = []; for (let k = 0; k < many(90); k++) { const j = Math.floor(rnd() * steps), s = rnd() < 0.5 ? -1 : 1; hang.push({ x: s * (edge + R(1, 70 - j * 8.6)), y: (j + 1) * sh - R(4, 7), z: -1.8 - j * 2.6 + 0.6, ry: 0 }); }
       stand("climber", hang, [0.9, 1.6], { far: 300 });
+      yield;
       rocks(spots(many(60), 17, 70), "keep", [0.5, 2.6]);
+      yield;
       vines(), watchers(22, 18, 24);
+      yield;
     },
-    icefall() {
+    *icefall() {
       const h = apron((x, z) => -9 - 26 * smooth(40, 260, z) + 7 * N(x, z, 0.014) + 200 * smooth(300, 1200, Math.hypot(x, z)) * ridge(x * 0.0013, z * 0.0013), 15, 46);
-      lay(h);
+      yield;
+      yield* lay(h);
+      yield;
       const rock = keep(landMaterial({ ...L.land, steep: [0.46, 0.66] }, { low: tier === 1 }));
-      cliff({ reach: 430, mat: rock, low: -8, top: (x) => H + 5 + 24 * smooth(half, half + 70, Math.abs(x)) + 16 * fbm3(x * 0.02, 2, s0, 3, 3) * smooth(half + 3, half + 40, Math.abs(x)), bend: (x) => 0.2 * (Math.abs(x) - half) ** 1.18 * (x < 0 ? 1 : 0.55), rough: 12 });
+      yield;
+      yield* cliff({ reach: 430, mat: rock, low: -8, top: (x) => H + 5 + 24 * smooth(half, half + 70, Math.abs(x)) + 16 * fbm3(x * 0.02, 2, s0, 3, 3) * smooth(half + 3, half + 40, Math.abs(x)), bend: (x) => 0.2 * (Math.abs(x) - half) ** 1.18 * (x < 0 ? 1 : 0.55), rough: 12 });
+      yield;
       // great icicles down both its flanks, and shrouds of ice on the rock beside it
       const g = [];
       for (let k = 0; k < many(150) + 24; k++) { const s = k % 2 ? 1 : -1, y = R(6, H), l = R(2, 13) * (0.4 + 0.6 * rnd()), x = s * (half + 0.3 + 11 * rnd() ** 1.6), r = l * R(0.05, 0.1) + 0.05, c = new THREE.ConeGeometry(r, l, 9, 10, true).rotateX(PI), p = c.attributes.position; for (let i = 0; i < p.count; i++) { const v = p.getY(i), w = 1 + 0.18 * Math.sin(v * 5 + k) + 0.12 * Math.sin(v * 11 + k * 2); p.setXYZ(i, p.getX(i) * w, v, p.getZ(i) * w); } g.push(c.translate(x, y - l / 2, wall.out(s * half, pin(y, 0, H)) - 0.6 + 0.2 * (Math.abs(x) - half) ** 1.18 * 0.5 + R(0.2, 1.4))); }
       add(merge(g.map(strip)), keep(new THREE.MeshPhysicalMaterial({ color: "#cfeafa", roughness: 0.12, transparent: true, opacity: 0.86, envMapIntensity: 1.3, emissive: "#3f93c4", emissiveIntensity: 0.12 })), "icicles");
+      yield;
       // the pool it froze over, fir woods, and the mountains round
       add(new THREE.CircleGeometry(1, 64).rotateX(-PI / 2).scale(half + 15, 1, 19).translate(0, -0.06, 4), keep(new THREE.MeshPhysicalMaterial({ color: "#9fd4ee", roughness: 0.1, envMapIntensity: 1.1, clearcoat: 1, clearcoatRoughness: 0.05 })), "ice", { shadow: false });
-      firs(spots(Math.max(240, many(1300)), 30, 520, { bias: 1.1, fit: (x, z, y) => y < 40 && Math.hypot(x / 1.6, z) > 26 }), [1.2, 2.7], 0.8);
-      range({ r0: 900, r1: 2700, y0: -60, from: -2.2, to: 2.2, around: 560, rings: 64, look: { rock: "#8d95a3", shade: "#525a6a", snow: 0.16 }, h: (a, u) => 1050 * smooth(0, 0.6, u) * (0.12 + ridge(a * 2.1, u * 1.1)) });
+      yield;
+      yield* firs(spots(Math.max(240, many(1300)), 30, 520, { bias: 1.1, fit: (x, z, y) => y < 40 && Math.hypot(x / 1.6, z) > 26 }), [1.2, 2.7], 0.8);
+      yield;
+      yield* range({ r0: 900, r1: 2700, y0: -60, from: -2.2, to: 2.2, around: 560, rings: 64, look: { rock: "#8d95a3", shade: "#525a6a", snow: 0.16 }, h: (a, u) => 1050 * smooth(0, 0.6, u) * (0.12 + ridge(a * 2.1, u * 1.1)) });
+      yield;
       rocks(spots(many(60), 17, 120), "heights", [0.6, 3.4]);
+      yield;
       snowing(1), watchers(22, 18, 24);
+      yield;
     },
-    granite() {
+    *granite() {
       const h = apron((x, z) => { const d = Math.hypot(x * 0.5, z), slope = -150 * smooth(20, 420, d), river = Math.abs(z - 560 - 60 * Math.sin(x * 0.004)); return slope + 12 * N(x, z, 0.008) - 6 * smooth(40, 8, river) + 620 * smooth(760, 1900, z) * (0.35 + ridge(x * 0.0011, z * 0.0011)); }, 14, 60);
-      lay(h, { x1: 2000, z1: 2300 });
-      cliff({ reach: 640, low: -60, c: 1.5, top: (x) => H + (x < 0 ? 0.42 * smooth(half, half + 160, -x) * 160 : -0.1 * (x - half)) + 18 * fbm3(x * 0.014, 2, s0, 3, 3) * smooth(half + 3, half + 40, Math.abs(x)), bend: (x) => (x < 0 ? 0.34 * (-x - half) ** 1.14 : -((x - half) ** 2) * 0.0019), rough: 15 });
+      yield;
+      yield* lay(h, { x1: 2000, z1: 2300 });
+      yield;
+      yield* cliff({ reach: 640, low: -60, c: 1.5, top: (x) => H + (x < 0 ? 0.42 * smooth(half, half + 160, -x) * 160 : -0.1 * (x - half)) + 18 * fbm3(x * 0.014, 2, s0, 3, 3) * smooth(half + 3, half + 40, Math.abs(x)), bend: (x) => (x < 0 ? 0.34 * (-x - half) ** 1.14 : -((x - half) ** 2) * 0.0019), rough: 15 });
+      yield;
       water(-157, { c: ["#5f9fa6", "#17465a"], wave: 0.4, flow: [0.9, 0.1] }, 2600, [0, 200]);
-      firs(spots(Math.max(300, many(3000)), 40, 820, { a0: -1.35, a1: 1.35, bias: 1, fit: (x, z, y) => y > -150 && y < 80 }), [1.5, 3.2]);
-      range({ r0: 1600, r1: 3900, y0: -160, from: -1.9, to: 1.9, around: 560, rings: 64, look: { low: "#4d6a3c", tree: 0.34, snow: 0.6 }, h: (a, u) => 1150 * smooth(0, 0.55, u) * (0.2 + ridge(a * 2.3, u * 1.3)) });
+      yield;
+      yield* firs(spots(Math.max(300, many(3000)), 40, 820, { a0: -1.35, a1: 1.35, bias: 1, fit: (x, z, y) => y > -150 && y < 80 }), [1.5, 3.2]);
+      yield;
+      yield* range({ r0: 1600, r1: 3900, y0: -160, from: -1.9, to: 1.9, around: 560, rings: 64, look: { low: "#4d6a3c", tree: 0.34, snow: 0.6 }, h: (a, u) => 1150 * smooth(0, 0.55, u) * (0.2 + ridge(a * 2.3, u * 1.3)) });
+      yield;
       rocks([...spots(many(110), 15, 80), ...spots(many(50), 80, 260)], "heights", [0.6, 5]);
+      yield;
       camp(), clouds(), watchers(16, 17, 23);
+      yield;
     },
-    skyline() {
-      lay(() => -0.12, { x1: 700, z1: 900 });
+    *skyline() {
+      yield* lay(() => -0.12, { x1: 700, z1: 900 });
+      yield;
       // the tower: the climb is its front; its corners, its back, and a crown over it with the city's biggest sign
       const D = 26, X = half + 6, P = [], Q = [], I = [], n = Math.round(H / 4), quad = (a, b, c, d, u0, v0, w, t) => { const k = P.length / 3; P.push(...a, ...b, ...c, ...d), Q.push(u0, v0, u0 + w, v0, u0 + w, v0 + t, u0, v0 + t), I.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+      yield;
       for (const s of [-1, 1]) { const f = (a, b, w) => (s > 0 ? quad([a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], H, b[1]], [a[0], H, a[1]], half + 0.8, 0, w, H) : quad([b[0], 0, b[1]], [a[0], 0, a[1]], [a[0], H, a[1]], [b[0], H, b[1]], -half - 0.8 - w, 0, w, H)); f([s * (half - 0.1), -0.45], [s * X, -0.45], X - half), f([s * X, -0.45], [s * X, -D], D); }
       quad([X, 0, -D], [-X, 0, -D], [-X, H, -D], [X, H, -D], 60, 0, 2 * X, H);
+      yield;
       const g = new THREE.BufferGeometry();
+      yield;
       g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)), g.setAttribute("uv", new THREE.Float32BufferAttribute(Q, 2)), g.setIndex(I), g.computeVertexNormals(), add(g, face.material, "tower");
+      yield;
       add(new THREE.BoxGeometry(2 * X, 0.5, D - 0.6).translate(0, H - 0.27, -D / 2 - 0.4), surface("concrete", { tint: "#6a6f7c" }), "roof");
+      yield;
       const tex = keep(banner("SEND IT", "#07140b", "#c6f000")), sign = keep(new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.7, 1.7, 1.7), side: THREE.DoubleSide }));
+      yield;
       add(new THREE.PlaneGeometry(24, 4.5).translate(0, H + 8.6, -9), sign, "sign", { shadow: false });
+      yield;
       add(merge([-10, -4, 4, 10].flatMap((x) => [tube([[x, H, -9.3], [x, H + 11, -9.3]], 0.12, 1, 8), tube([[x, H, -13], [x, H + 7, -9.3]], 0.09, 1, 8)])), darkSteel(), "sign frame");
+      yield;
       add(merge([-1, 1].flatMap((s) => [softBox(0.18, H, 0.18, 0.06).translate(s * (half + 0.35), H / 2, 0.3), softBox(0.14, H, 0.14, 0.05).translate(s * X, H / 2, -0.3)])), lamp("#c6f000", 3), "neon", { shadow: false });
+      yield;
       add(softBox(2 * X, 0.16, 0.16, 0.05).translate(0, H + 0.1, -0.5), lamp("#36d1ff", 3), "neon top", { shadow: false });
+      yield;
       // the town: blocks of towers either side of the avenue the wall looks down
       const B = createBuildings(1, rnd), D3 = ["#2a2f3c", "#343a4a", "#20242f", "#2c3040"], near = [];
+      yield;
       for (let z = -40; z < 760; z += 42) for (const s of [-1, 1]) for (let c = 0; c < 6; c++) { const w = R(22, 32), d = R(24, 34), x = s * (48 + c * 44 + R(-3, 3)); if (z < 6 && c === 0) continue; const tall = R(26, 74) * (1 + 0.9 * (rnd() < 0.24)) * (1 + 0.0011 * z), b = { x, y: 0, z: z + R(-2, 2), w: d, d: w, h: tall, yaw: 0, sd: -s }; B.house(b, "glass", D3[Math.floor(rnd() * 4)], { near: false }), near.push(b); }
       for (let c = -5; c <= 5; c++) B.house({ x: c * 46, y: 0, z: 800 + R(0, 40), w: 34, d: 34, h: R(110, 230), yaw: 0, sd: 1 }, "glass", D3[(c + 10) % 4], { near: false });
+      yield;
       B.finish((q, m, o) => add(q, m, "town", { ...o, shadow: false }));
+      yield;
       const tubes = [[], [], [], []];
+      yield;
       for (const b of near) if (b.z < 420 && rnd() < 0.62) { const k = Math.floor(rnd() * 4), side = Math.sign(-b.x), x = b.x + side * (b.d / 2 + 0.3), y = R(6, b.h - 4), t = R(3, 9); rnd() < 0.5 ? tubes[k].push(softBox(0.3, t * 1.6, 1.1, 0.1).translate(x, y, b.z + R(-7, 7))) : tubes[k].push(softBox(b.d + 0.6, 0.3, b.w + 0.6, 0.1).translate(b.x, b.h - R(0.4, 3), b.z)); }
       ["#c6f000", "#36d1ff", "#ffb300", "#ff7a3d"].forEach((c, k) => tubes[k].length && add(merge(tubes[k]), lamp(c, 2.6), "neon", { shadow: false }));
+      yield;
       traffic(), beams([[-30, 0, 40, 0.16], [30, 0, 40, -0.16]]), watchers(34, 17, 26);
+      yield;
     },
-    volcano() {
+    *volcano() {
       // a black shelf at the wall's foot, then the lake of fire, and the crater's far rim
       const h = (x, z) => -0.12 - 34 * smooth(21 + 5 * N(x, 3, 0.05), 40 + 8 * N(x, 9, 0.04), z + 0.0009 * x * x) + 2.4 * N(x, z, 0.06) * smooth(15, 26, z + Math.max(0, Math.abs(x) - half));
-      lay(h, { x1: 700, z1: 520 });
-      cliff({ reach: 460, low: -34, top: (x) => H + 14 * fbm3(x * 0.02, 2, s0, 3, 3) * smooth(half + 3, half + 40, Math.abs(x)), bend: (x) => 0.0021 * (Math.abs(x) - half) ** 2, rough: 9 });
+      yield;
+      yield* lay(h, { x1: 700, z1: 520 });
+      yield;
+      yield* cliff({ reach: 460, low: -34, top: (x) => H + 14 * fbm3(x * 0.02, 2, s0, 3, 3) * smooth(half + 3, half + 40, Math.abs(x)), bend: (x) => 0.0021 * (Math.abs(x) - half) ** 2, rough: 9 });
+      yield;
       lava(-15);
-      range({ r0: 400, r1: 900, y0: -34, from: -1.75, to: 1.75, look: { rock: "#4a4144", shade: "#1f1a1d", beds: 11 }, h: (a, u) => (140 + 90 * ridge(a * 2.4, 0.3)) * smooth(0, 0.5, u) * (1 - 0.35 * smooth(0.7, 1, u)) });
+      yield;
+      yield* range({ r0: 400, r1: 900, y0: -34, from: -1.75, to: 1.75, look: { rock: "#4a4144", shade: "#1f1a1d", beds: 11 }, h: (a, u) => (140 + 90 * ridge(a * 2.4, 0.3)) * smooth(0, 0.5, u) * (1 - 0.35 * smooth(0.7, 1, u)) });
+      yield;
       const S = []; for (let k = 0; k < 11; k++) S.push(stack(R(-260, 260), R(60, 330), R(5, 16), R(-6, 24), { rnd, top: 0.7, cuts: 13, notch: 0, low: -34, around: 40, up: 26 }));
       add(heap(S), landM, "islands", { shadow: false });
+      yield;
       rocks([...spots(many(90), 15, 24), ...spots(many(30), 17, 26)], "basalt", [0.4, 2.2]);
+      yield;
       embers(), smoke(), watchers(12, 15.5, 19, -0.8, 0.8);
+      yield;
     },
-    crystal() {
+    *crystal() {
       const h = (x, z) => -0.12 + 6.5 * smooth(13, 30, Math.hypot(x, z - 10)) * (0.4 + 0.9 * ridge(x * 0.03, z * 0.03)) - 1.6 * smooth(9, 2, Math.hypot((x - 13) / 1.4, z - 19));
-      lay(h, { x1: 90, z0: -8, z1: 90 });
+      yield;
+      yield* lay(h, { x1: 90, z0: -8, z1: 90 });
+      yield;
       water(-0.75, { c: ["#38e0d8", "#12246e"], wave: 0.12, flow: [0.02, 0.03], foam: 0 }, 26, [13, 66]);
+      yield;
       // the hollow: a great bell of rock round you that opens to the night over the wall's top
       const nA = tier >= 3 ? 150 : 80, nY = tier >= 3 ? 90 : 46, P = [], Q = [], I = [], Yt = H + 16;
+      yield;
       for (let j = 0; j <= nY; j++) for (let i = 0; i <= nA; i++) {
         const v = j / nY, a = -PI / 2 - 0.42 + (PI + 0.84) * (i / nA), y = -4 + (Yt + 4) * v;
         P.push(...hollow(a, y)), Q.push(half + 6 + (a + 2.2) * 38, y);
       }
+      yield;
       for (let j = 0; j < nY; j++) for (let i = 0; i < nA; i++) { const a = j * (nA + 1) + i, b = a + nA + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
       const g = new THREE.BufferGeometry();
+      yield;
       g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)), g.setAttribute("uv", new THREE.Float32BufferAttribute(Q, 2)), g.setIndex(I), g.computeVertexNormals(), add(g, face.material, "hollow", { shadow: false });
-      cliff({ reach: 62, low: -5, top: () => H + 1, bend: (x) => 0.02 * (Math.abs(x) - half) ** 2, rough: 6, back: 70 });
+      yield;
+      yield* cliff({ reach: 62, low: -5, top: () => H + 1, bend: (x) => 0.02 * (Math.abs(x) - half) ** 2, rough: 6, back: 70 });
+      yield;
       giants(), motes("#a8f0ff", 0.5);
+      yield;
       crowd([]);
+      yield;
     },
-    moon() {
+    *moon() {
       const holes = Array.from({ length: 46 }, () => ({ x: R(-900, 900), z: R(40, 1500), r: 8 * (1 + 12 * rnd() ** 3) }));
+      yield;
       const h = apron((x, z) => { let y = -16 * smooth(20, 220, z) + 5 * N(x, z, 0.01) + 160 * smooth(700, 1500, Math.hypot(x, z)) * ridge(x * 0.0018, z * 0.0018); for (const c of holes) { const d = Math.hypot(x - c.x, z - c.z) / c.r; if (d < 1.7) y += c.r * 0.2 * (d < 1 ? (d * d - 1) * 0.9 + 0.32 * smooth(0.6, 1, d) : 0.32 * (1 - smooth(1, 1.7, d))); } return y; }, 15, 40);
-      lay(h, { x1: 1700, z1: 2200 });
-      cliff({ reach: 620, low: -24, c: 1.6, top: (x) => H + 22 * fbm3(x * 0.012, 2, s0, 3, 3) * smooth(half + 3, half + 50, Math.abs(x)) - 0.04 * Math.abs(x), bend: (x) => 0.0012 * (Math.abs(x) - half) ** 2, rough: 17 });
+      yield;
+      yield* lay(h, { x1: 1700, z1: 2200 });
+      yield;
+      yield* cliff({ reach: 620, low: -24, c: 1.6, top: (x) => H + 22 * fbm3(x * 0.012, 2, s0, 3, 3) * smooth(half + 3, half + 50, Math.abs(x)) - 0.04 * Math.abs(x), bend: (x) => 0.0012 * (Math.abs(x) - half) ** 2, rough: 17 });
+      yield;
       rocks([...spots(many(160), 16, 120), ...spots(many(120), 90, 520)], "regolith", [0.4, 5]);
+      yield;
       const e = createEarth({ sun: light.dir, r: 330, at: [1150, 900, 2300] });
+      yield;
       group.add(e.mesh), animated.push((t) => e.update(t)), kept.push(e);
+      yield;
       lander(), watchers(18, 17, 24);
+      yield;
     },
-  })[id]?.();
+  }[id];
+  yield;
+  if (up) yield* up();
+  yield;
 
   // --- pieces ------------------------------------------------------------------------------------------------------------------------------
   /** Soft beams of light up into the air: [x, y, z, lean]. */

@@ -37,6 +37,7 @@ import { createClubhead, standOf } from "./hands.js";
 import { createClub, createGolfer } from "./golfer.js";
 import { WIND, createBoard, createGallery, createMarker, createPin, createSpray, golfBall, golfWear } from "./props.js";
 import { flag, hide, mark } from "../onpage.js";
+import { breath } from "../engine/breath.js";
 
 const Q = (() => {
   try {
@@ -70,9 +71,13 @@ const coarse = lightChip(); // (how much to build)
 // shadows and the film's grade over it are engine/cinema.js, the look every core game shares)
 const E = createEngine(document.getElementById("golf"), { quality: new URLSearchParams(location.search).get("quality") }), { canvas, renderer, scene, camera } = E;
 (camera.fov = 52), (camera.near = 0.05), (camera.far = 5000);
+// (the course goes up in short steps, with turns in between for the preview you watch meanwhile: engine/breath.js, engine.js until())
+let stands = null;
+E.until(new Promise((ok) => (stands = ok)));
 const cinema = createCinema(E, { mood: "golden", reach: 60, turn: 2.6 });
 cinema.setMood("golden", { sun: [-58, 31, "#ffdcae", 4.2], cover: 0.41, exposure: 1.1 });
 scene.fog.far = 2700; // (late in the day: long shadows down the fairways)
+await breath();
 const turf = createTurf({ C, coarse });
 const sea = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000).rotateX(-Math.PI / 2), turf.water({ pond: false }));
 sea.position.y = -6;
@@ -83,12 +88,14 @@ const groundMesh = turf.mesh;
 scene.add(turf.blades.mesh);
 // the island under it all, and every corridor at 4 m (the hole you're on comes in finer)
 scene.add(groundMesh(BOUNDS.x0 - 60, BOUNDS.z0 - 60, BOUNDS.x1 + 60, BOUNDS.z1 + 60, 12, -0.25));
-const corridors = C.holes.map((h) => {
+const corridors = [];
+for (const h of C.holes) {
+  await breath();
   const [z0, z1] = h.row === 0 ? [ROW[0] - 15, ROW[1] + 15] : [-ROW[1] - 15, -ROW[0] + 15];
   const m = groundMesh(h.cx - CORRIDOR / 2, z0, h.cx + CORRIDOR / 2, z1, 4, -0.02);
   scene.add(m);
-  return m;
-});
+  corridors.push(m);
+}
 let detail = null, greenMesh = null;
 function detailFor(h) {
   for (const m of [detail, greenMesh]) if (m) scene.remove(m), m.geometry.dispose();
@@ -113,9 +120,10 @@ for (const h of C.holes)
     scene.add(m);
   }
 // the Universe's own trees, shrubs, grass and wind on the course; clouds, hills, rippling water (nature.js)
-const nature = createNature({ scene, C });
-const boards = [];
-const flags = C.holes.map((h) => {
+const nature = await createNature({ scene, C });
+const boards = [], flags = [];
+for (const h of C.holes) {
+  await breath();
   const g = createPin(h.n), dir = h.segs[0], board = createBoard(h), side = -6;
   g.position.set(h.pin.x, C.heightAt(h.pin.x, h.pin.z), h.pin.z);
   board.position.set(h.tee.x + dir.uz * side - dir.ux * 3, C.heightAt(h.tee.x, h.tee.z) + 1.8, h.tee.z - dir.ux * side - dir.uz * 3);
@@ -127,8 +135,9 @@ const flags = C.holes.map((h) => {
     m.position.set(x, C.heightAt(x, z), z);
     scene.add(m);
   }
-  return g;
-});
+  flags.push(g);
+}
+await breath();
 
 // --- the ball and its trail -----------------------------------------------------------------------------------------
 const ballMesh = golfBall(0.045);
@@ -1351,6 +1360,7 @@ function resize() {
 addEventListener("resize", resize);
 resize();
 requestAnimationFrame(frame);
+stands();
 
 // a round going on in this tab comes back; else the lobby
 (async () => {

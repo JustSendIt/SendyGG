@@ -4,7 +4,7 @@
 //   roof     a membrane canopy on trusses with its light rig along the edge (open grounds), or a hall's truss roof
 //   ground   real turf (mown stripes that change with where you look from, blades up close), boards, ice or court
 //   edge     LED boards round the field, goals with nets that catch the ball (goalnet.js), corner flags
-//   const V = await createVenue({ stadium, sport, renderer, scene, size });   V.update(dt, camera, { ball })   V.cheer(k)   V.size(n)
+//   const V = await createVenue({ stadium, sport, renderer, size });   V.update(dt, camera, { ball })   V.cheer(k)   V.size(n)   await V.ready
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { PAINT, coreSamples } from "./scene.js";
@@ -13,8 +13,9 @@ import { fanColors } from "../folk.js";
 import { PAL } from "../mats.js";
 import { createFans } from "./fans.js";
 import { createGates, gapsOf } from "./gatehouse.js";
-import { createHall } from "./hall.js";
-import { createCourtware } from "./courtware.js";
+import { hallSteps } from "./hall.js";
+import { wareSteps } from "./courtware.js";
+import { inSteps, onto } from "../../engine/breath.js";
 import { createGoal } from "./goalnet.js";
 import { field as soccerField } from "./rules/soccer.js";
 import { lightChip } from "../../vr/see.js";
@@ -103,7 +104,7 @@ function meshOf(o, mat, { smooth = true } = {}) {
 }
 
 // --- the stands -----------------------------------------------------------------------------------------------------
-function standsOf(st, { coarse }) {
+function* standsOf(st, { coarse }) {
   const g = new THREE.Group(), R = roundsOf(st, coarse ? 10 : 18), { b } = R, tiers = Math.ceil(b.depth / b.step), top = standsTop(st), look = st.look;
   // where the stairs go: about every 13 m round the front
   let round = 0;
@@ -124,10 +125,12 @@ function standsOf(st, { coarse }) {
   for (let k = 0; k < tiers; k++) {
     const d0 = k * b.step, y = (k + 1) * b.rise, cut = (f) => !R.open(f, d0 + b.step / 2);
     sweep(con, R, [[0, y - b.rise - 0.02], [0, y - 0.03], [0.012, y - 0.008], [0.04, y], [b.step + 0.01, y]], { d0, cut });
+    yield;
   }
   const conMat = new THREE.MeshStandardMaterial({ map: scan("Concrete034", "c"), normalMap: scan("Concrete034", "n"), roughness: 0.88, color: "#b9beb6" });
   for (const t of [conMat.map, conMat.normalMap]) t.repeat.set(1 / 3.2, 1 / 3.2);
   g.add(meshOf(con, conMat, { smooth: false }));
+  yield;
   // the gates' sides
   const sides = bag();
   for (let i = 0; i < R.n; i++)
@@ -140,6 +143,7 @@ function standsOf(st, { coarse }) {
         sides.idx.push(at, at + 1, at + 2, at, at + 2, at + 3);
       }
     }
+  yield;
   if (sides.idx.length) g.add(meshOf(sides, new THREE.MeshStandardMaterial({ map: conMat.map, color: "#8d938a", roughness: 0.9, side: THREE.DoubleSide }), { smooth: false }));
 
   // --- the seats: a moulded row between two stairs, cut into seats in the shader; and a place for each fan ---
@@ -148,6 +152,7 @@ function standsOf(st, { coarse }) {
   for (let k = 0; k < tiers; k++) {
     const d0 = k * b.step, y = (k + 1) * b.rise, last = k === tiers - 1;
     for (const [q, f] of stairs.entries()) {
+      yield;
       if (R.open(f, d0 + 0.4)) steps.push([f, d0, y]);
       const f1 = stairs[(q + 1) % count] + (q + 1 === count ? R.n : 0);
       // (the stretch's own length at this row, so its seats are centred in it)
@@ -194,7 +199,9 @@ function standsOf(st, { coarse }) {
       diffuseColor.rgb *= 0.55 + 0.45 * smoothstep(0.02, 0.4, vU.y);`,
     },
   });
+  yield;
   if (seats.idx.length) g.add(meshOf(seats, seatMat));
+  yield;
 
   // --- the stairs: two half-steps a row, their edges marked ---
   const stair = new THREE.BoxGeometry(1.1, b.rise / 2, b.step * 0.5), nose = new THREE.BoxGeometry(1.1, 0.02, 0.05);
@@ -210,6 +217,7 @@ function standsOf(st, { coarse }) {
   });
   box.receiveShadow = true;
   g.add(box, edge);
+  yield;
 
   // --- the front wall, its rail; the back wall, its ribs and ribbon board ---
   const face = bag(), wallH = top + b.wall, cut = (d) => (f) => !R.open(f, d);
@@ -219,6 +227,7 @@ function standsOf(st, { coarse }) {
     vpars: "varying vec2 vU; varying vec3 vL;", fpars: "varying vec2 vU; varying vec3 vL;", vert: { begin_vertex: "vU = uv; vL = position;" },
     frag: { color_fragment: "float rib = abs(fract(vU.x / 1.5) - 0.5), rw = fwidth(vU.x / 1.5); diffuseColor.rgb *= mix(0.45, 1.0, smoothstep(0.01, 0.01 + rw + 0.008, rib)) * (0.8 + 0.35 * step(0.5, fract(vU.x / 3.0)));" },
   }), { smooth: false }));
+  yield;
   const rail = bag();
   for (const y of [1.1, 1.32]) sweep(rail, R, [[-0.1, y], [-0.075, y + 0.025], [-0.05, y], [-0.075, y - 0.025], [-0.1, y]], { cut: cut(0.1) });
   g.add(meshOf(rail, new THREE.MeshStandardMaterial({ color: "#d9dfd8", roughness: 0.25, metalness: 0.85, side: THREE.DoubleSide })));
@@ -300,7 +309,7 @@ function lampsOf(list, k) {
   });
   return [housing, glass];
 }
-function canopyOf(st, S, lit) {
+function* canopyOf(st, S, lit) {
   const { R, wallH } = S, b = R.b, g = new THREE.Group(), out = b.depth + 2.6, inn = 5, lift = (d) => wallH + 3.2 + 4.6 * Math.sqrt(Math.max(0, (out - d) / (out - inn)));
   const skin = bag(), sec = [];
   for (let k = 0; k <= 10; k++) sec.push([out + (inn - out) * (k / 10), lift(out + (inn - out) * (k / 10))]);
@@ -308,6 +317,7 @@ function canopyOf(st, S, lit) {
   const mem = meshOf(skin, melt(new THREE.MeshPhysicalMaterial({ color: "#f3f6ef", roughness: 0.55, side: THREE.DoubleSide, emissive: "#dfeede", emissiveIntensity: lit ? 0.2 : 0.3 }), "venueSkin"));
   mem.castShadow = false;
   g.add(mem);
+  yield;
   // the trusses: a pair of chords and the web between them, every few places round; the rings that tie them
   const rods = [], rod = (a, c, r) => {
     const d = c.clone().sub(a), L = d.length();
@@ -332,6 +342,7 @@ function canopyOf(st, S, lit) {
       }
       rod(P(f, out, 0), P(f, out, lift(out)), 0.24);
       next += round / N;
+      yield;
     }
     acc += L;
   }
@@ -349,15 +360,18 @@ function canopyOf(st, S, lit) {
   const rims = bag();
   for (const [d, y, r] of [[inn, lift(inn) - 0.06, 0.16], [inn + 0.1, lift(inn) - 1.05, 0.07], [out, lift(out), 0.2]]) sweep(rims, R, [...Array(9).keys()].map((k) => [Math.cos((k / 8) * Math.PI * 2) * r, y + Math.sin((k / 8) * Math.PI * 2) * r]), { d0: d });
   const steel = melt(new THREE.MeshStandardMaterial({ color: "#e6ebe4", roughness: 0.35, metalness: 0.5, side: THREE.DoubleSide }), "venueSteel");
+  yield;
   const web = new THREE.Mesh(mergeGeometries(rods), steel);
+  yield;
   g.add(web, meshOf(rims, steel), ...lampsOf(lamps, lit ? 9 : 4.5));
   g.traverse((o) => (o.castShadow = false));
   return g;
 }
 /** Four lattice masts with a bank of lamps each (a ground without a canopy). */
-function mastsOf(st, S, lit) {
+function* mastsOf(st, S, lit) {
   const b = st.bowl, H = S.wallH + 13, lamps = [], rods = [];
   for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    yield;
     const r = b.rc + b.depth + 2.4, x = sx * (b.ax - b.rc + r * 0.72), z = sz * (b.az - b.rc + r * 0.72), o = new THREE.Object3D();
     const leg = (y0, y1, dx, dz, ex, ez, k) => rods.push(new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(x + dx, y0, z + dz), new THREE.Vector3(x + ex, y1, z + ez)), 1, k, 8));
     for (const [i, j] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) leg(0, H, i * 0.9, j * 0.9, i * 0.35, j * 0.35, 0.09);
@@ -519,13 +533,24 @@ function bladesOf(ground, coarse) {
 }
 
 // --- all of it ------------------------------------------------------------------------------------------------------
-export async function createVenue({ stadium, sport, renderer, size = 11, lit = false }) {
-  const { st, g: home, parts } = stadium, coarse = lightChip(), g = new THREE.Group(), kind = OPEN[sport] ?? {};
+const lies = (sport) => sport !== "putt" && sport !== "bowling"; // (its ground is this one's own)
+/** What of the simple stadium (scene.js) this one stands in for: that much needn't be made. */
+export const standsIn = (st, sport) => ["bowl", "lights", "crowd", ...(lies(sport) ? ["floor", ...(st.bowl.roof ? ["roof"] : []), "props"] : [])];
+/** In short steps (engine/breath.js); in the stadium from the start, and gone again if it can't be made. */
+export async function createVenue(o) {
+  const g = new THREE.Group();
   g.name = "venue";
-  const S = standsOf(st, { coarse });
+  o.stadium.g.add(g);
+  return inSteps(onto(g, steps(o, g)));
+}
+function* steps({ stadium, sport, renderer, size = 11, lit = false }, g) {
+  const { st, g: home, parts } = stadium, coarse = lightChip(), kind = OPEN[sport] ?? {};
+  const S = yield* standsOf(st, { coarse });
   g.add(S.g);
-  const ground = sport === "putt" || sport === "bowling" ? null : groundOf(st, sport, { coarse, size });
+  yield;
+  const ground = lies(sport) ? groundOf(st, sport, { coarse, size }) : null;
   if (ground) g.add(ground.mesh);
+  yield;
   const led = ledTexture(WORDS), ribbon = bag(), gaps = gapsOf(S.R);
   // the ribbon board round the top of the stands
   sweep(ribbon, S.R, [[S.R.b.depth - 0.12, S.top + S.R.b.wall - 1.35], [S.R.b.depth - 0.12, S.top + S.R.b.wall - 0.25]], { cut: (f) => !S.R.open(f, S.R.b.depth + 0.6) && !gaps.some((x) => f > x.from && f < x.to) }); // (on over the gates)
@@ -533,16 +558,21 @@ export async function createVenue({ stadium, sport, renderer, size = 11, lit = f
   const band = meshOf(ribbon, ledMaterial(led, 1.5));
   band.castShadow = false;
   g.add(band);
+  yield;
   if (kind.boards) g.add(boardsOf(kind.boards, led));
+  yield;
   const gates = createGates(S.R, { wallH: S.wallH });
   g.add(gates.group);
+  yield;
   if (st.bowl.roof && sport !== "bowling") {
-    const hall = createHall(st, { top: S.wallH, map: gates.tex, melt });
+    const hall = yield* hallSteps(st, { top: S.wallH, map: gates.tex, melt });
     g.add(hall.group, ...lampsOf(hall.lampSpots, 6));
   }
-  if (!st.bowl.roof) g.add(kind.canopy ? canopyOf(st, S, lit) : mastsOf(st, S, lit));
+  if (!st.bowl.roof) g.add(yield* (kind.canopy ? canopyOf : mastsOf)(st, S, lit));
+  yield;
   const blades = ground && TURF.has(sport) ? bladesOf(ground, coarse) : null;
   if (blades) g.add(blades.mesh);
+  yield;
 
   // the goals, and the flags at the corners
   let goals = [], flags = null, now = size;
@@ -573,28 +603,30 @@ export async function createVenue({ stadium, sport, renderer, size = 11, lit = f
     g.add(flags);
   }
   furnish(size);
+  yield;
   // the other sports' equipment (hockey's goals join the ones above)
-  const ware = createCourtware(sport);
-  if (ware) g.add(ware.group), goals.push(...ware.goals);
+  const ware = yield* wareSteps(sport, g);
+  if (ware) goals.push(...ware.goals);
 
-  // the house: nearly every seat (fewer on a phone), in the ground's colours
+  // the house: nearly every seat (fewer on a phone), in the ground's colours. They're in as soon as their pictures are taken
   const spots = S.fans.filter(() => Math.random() < 0.9), most = coarse ? 5000 : 16000, house = spots.length > most ? spots.filter(() => Math.random() < most / spots.length) : spots;
   const coats = [st.look.trim, st.look.trim, PAL.white, PAL.white, "#c6f000", "#1f9447", "#1f9447", "#0f5c2b", "#eaf6d8", "#141a12"];
-  const fans = await createFans(renderer, house, (i) => fanColors(coats[Math.floor(Math.random() * coats.length)], i));
-  if (fans) g.add(fans.mesh);
+  let fans = null;
+  const ready = createFans(renderer, house, (i) => fanColors(coats[Math.floor(Math.random() * coats.length)], i)).then((f) => f && g.add((fans = f).mesh)).catch((e) => console.warn("the stadium: its fans", e));
 
   // the simple stadium steps aside (its sign and island stay)
   if (stadium.screen?.mesh) stadium.screen.mesh.visible = false; // (the big screens tell the score)
-  for (const k of ["bowl", "lights", ...(ground && st.bowl.roof ? ["roof"] : []), ...(ground ? ["floor"] : []), ...(sport === "soccer" || ware ? ["props"] : [])]) if (parts[k]) parts[k].visible = false;
+  for (const k of standsIn(st, sport)) if (parts[k]) parts[k].visible = false;
   parts.lights = null; // (nor does its distance rule bring it back)
-  if (sport === "soccer" || ware) parts.props = null;
-  if (fans && stadium.crowd) stadium.crowd.mesh.visible = false;
-  home.add(g);
+  if (lies(sport)) parts.props = null;
+  if (stadium.crowd?.mesh) stadium.crowd.mesh.visible = false;
 
   const inv = new THREE.Matrix4(), B = new THREE.Vector3(), eye = new THREE.Vector3(), way = new THREE.Vector3();
   let excite = 0;
   return {
     group: g,
+    /** Its fans are in their seats. */
+    ready,
     goals: () => goals,
     cheer: (k) => (excite = Math.max(excite, k)),
     /** The match on the big screens over the gates (engine/broadcast.js bugOf's model, or null). */

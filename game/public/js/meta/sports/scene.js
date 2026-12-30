@@ -12,6 +12,7 @@
 //   const scene = buildStadiums(meta.scene, stream, { only, as });   scene.update(dt, t, camera)   (as: the sport its field is painted for)   scene.screen(id, lines)   scene.cheer(id, k)
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { atOnce } from "../../engine/breath.js";
 import { neon, paint, toy, PAL } from "../mats.js";
 import { STADIUMS, bowlDist, inGate, islandIn, standsTop, toWorld } from "./stadiums.js";
 import { bed } from "../ambience.js";
@@ -28,7 +29,17 @@ const ROMAN_STOREYS = [[0, 4.4], [4.4, 7.8], [7.8, 11.2]], ROMAN_GATE_H = 4.4;
 const roman = (st) => st.style === "colosseum";
 const SHOW = 330; // m: a stadium's crowd and detail show this close
 
-export function buildStadiums(scene, stream = null, { only = null, as = null, list = STADIUMS } = {}) {
+/** Each part of a stadium: made by itself. */
+const PARTS = {
+  island: islandMesh, bowl: bowlMesh, floor: floorMesh, props: propsOf,
+  roof: (st) => (st.bowl.roof ? roofMesh(st) : null),
+  lights: (st) => (st.bowl.roof ? null : roman(st) ? braziers(st) : floodlights(st)),
+  sign: signMesh,
+};
+
+export const buildStadiums = (...o) => atOnce(stadiumSteps(...o));
+/** The very same in short steps (engine/breath.js). but: the parts left out, as a stadium in full stands in for them (venue.js; `whole()` makes them after all). */
+export function* stadiumSteps(scene, stream = null, { only = null, as = null, list = STADIUMS, but = [] } = {}) {
   const root = new THREE.Group();
   root.name = "send-sports";
   scene.add(root);
@@ -41,13 +52,18 @@ export function buildStadiums(scene, stream = null, { only = null, as = null, li
     g.rotation.y = st.ry;
     root.add(g);
     const kind = as ?? st.sport ?? st.style;
-    const parts = { island: islandMesh(st), bowl: bowlMesh(st), floor: floorMesh(st, kind), props: propsOf(st, kind), roof: st.bowl.roof ? roofMesh(st) : null, lights: st.bowl.roof ? null : roman(st) ? braziers(st) : floodlights(st), sign: signMesh(st) };
-    for (const p of Object.values(parts)) if (p) g.add(p);
+    const parts = {};
+    for (const [k, make] of Object.entries(PARTS)) {
+      parts[k] = but.includes(k) ? null : make(st, kind);
+      if (parts[k]) g.add(parts[k]);
+      yield;
+    }
     const screen = screenOf(st);
     g.add(screen.mesh);
-    const crowd = crowdOf(st);
-    if (crowd) g.add(crowd.mesh);
-    out.set(st.id, { st, g, parts, screen, crowd, near: true });
+    const crowd = but.includes("crowd") ? unseen() : crowdOf(st);
+    if (crowd?.mesh) g.add(crowd.mesh);
+    out.set(st.id, { st, g, kind, parts, screen, crowd, near: true });
+    yield;
   }
   // the distance streamer (stream.js): a stadium in full only within 150 m of its island (its crowd and furniture with
   // it); further out one merged stand-in of its island, stands, field and floodlights (its sign, screen and neon trim
@@ -104,11 +120,17 @@ export function buildStadiums(scene, stream = null, { only = null, as = null, li
         if (near !== s.near) {
           s.near = near;
           for (const k of ["props", "lights"]) if (s.parts[k]) s.parts[k].visible = near;
-          if (s.crowd) s.crowd.mesh.visible = near;
+          if (s.crowd?.mesh) s.crowd.mesh.visible = near;
           s.screen.mesh.visible = near;
         }
         if (s.crowd && near) s.crowd.tick(dt, t);
       }
+    },
+    /** What was left out for a stadium in full, after all: it couldn't be made. */
+    whole(id) {
+      const s = out.get(id);
+      for (const [k, make] of Object.entries(PARTS)) if (!s.parts[k] && (s.parts[k] = make(s.st, s.kind))) s.g.add(s.parts[k]);
+      if (s.crowd && !s.crowd.mesh && (s.crowd = crowdOf(s.st))) s.g.add(s.crowd.mesh);
     },
     /** The big screen's lines (a match's names, score, clock, odds), or null for the stadium's own card. */
     screen(id, lines) {
@@ -815,6 +837,8 @@ function screenOf(st) {
 }
 
 // --- the crowd ------------------------------------------------------------------------------------------------------
+/** One that's only heard: a stadium in full seats its own. */
+const unseen = () => ({ mesh: null, excite: 0, tick(dt) { this.excite = Math.max(0, this.excite - dt * 0.25); } });
 function crowdOf(st) {
   const want = CROWD[st.sport ?? st.id] ?? 400, b = st.bowl, S = coreSamples(b, 12), spots = [];
   const tiers = Math.ceil(b.depth / b.step);

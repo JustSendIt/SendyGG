@@ -31,6 +31,7 @@ import { biomeOf } from "./biomes.js";
 import { Chip } from "./sounds.js";
 import { smooth, mix3 as lerp3 } from "../helpers.js";
 import { lightChip } from "../vr/see.js";
+import { atOnce, inSteps } from "../engine/breath.js";
 
 const TAU = Math.PI * 2;
 const CELL = 48; // m: one instanced mesh per species per cell
@@ -57,16 +58,31 @@ export const CELLS = {
 const AW = 512, AH = 640;
 const uvOf = (cell, u, v) => [(cell[0] + u * cell[2]) / AW, (cell[1] + v * cell[3]) / AH];
 
-let atlas = null;
+let atlas = null, painting = null;
 /** The leaf atlas (made once): colour in rgb, the cut-out in alpha (colours bled under the cut so edges never fringe). */
 export function leafAtlas() {
-  if (atlas) return atlas;
+  while (!atlas) (painting ??= paintLeaves()).next();
+  return atlas;
+}
+/** The same a few leaves at a time (engine/breath.js inSteps()): awaited before whoever needs it at once. */
+export function* leafSteps() {
+  while (!atlas) (painting ??= paintLeaves()).next(), yield;
+}
+/** Each dot of `out`: the color of one picture, and for its alpha the other one's red. */
+function joined(out, color, cut) {
+  const c = new Uint32Array(color.buffer), m = new Uint32Array(cut.buffer);
+  for (let i = 0; i < out.length; i++) out[i] = (c[i] & 0xffffff) | (m[i] << 24);
+}
+/** (whoever needs it meanwhile finishes it: leafAtlas()) */
+function* paintLeaves() {
   const col = document.createElement("canvas"), msk = document.createElement("canvas");
   // (drawn three times as fine as it's laid out, twice on a phone: each leaf keeps its veins and its edge close up)
   const SS = lightChip() ? 2 : 3, PW = AW * SS, PH = AH * SS;
   col.width = msk.width = PW;
   col.height = msk.height = PH;
   const C = col.getContext("2d", { willReadFrequently: true }), M = msk.getContext("2d", { willReadFrequently: true });
+  // (a browser only notes down what's drawn and paints it as somebody looks: all of it at the first look, 0.2 s in one go)
+  const dry = () => (C.getImageData(0, 0, 1, 1), M.getImageData(0, 0, 1, 1), undefined);
   C.scale(SS, SS), M.scale(SS, SS);
   M.fillStyle = "#000";
   M.fillRect(0, 0, AW, AH);
@@ -144,6 +160,7 @@ export function leafAtlas() {
       const t = i / 150, a = r() * TAU, d = Math.sqrt(r()) * 96, cx = x0 + 128 + Math.cos(a) * d, cy = y0 + 132 + Math.sin(a) * d;
       const way = Math.atan2(cy - y0 - 190, cx - x0 - 128) + (r() - 0.5) * 1.5, len = 26 + r() * 15;
       leaf(cx, cy, way, len, len * (0.46 + r() * 0.12), hsl(82 + r() * 26, 42 + r() * 20, 25 + t * 14 + r() * 14), hsl(76, 36, 58));
+      if (i % 8 === 7) yield dry();
     }
   }
   // needles: a sprig of twigs, each thick with needles
@@ -171,7 +188,8 @@ export function leafAtlas() {
       }
     };
     sprig(x0 + 128, y0 + 252, -Math.PI / 2, 236, 44);
-    for (const [y, a, len] of [[215, -0.8, 120], [200, 0.8, 120], [170, -0.75, 115], [150, 0.75, 115], [120, -0.7, 100], [100, 0.7, 100], [72, -0.65, 80], [55, 0.65, 72]]) sprig(x0 + 128, y0 + y, -Math.PI / 2 + a, len, Math.round(len / 6));
+    yield dry();
+    for (const [y, a, len] of [[215, -0.8, 120], [200, 0.8, 120], [170, -0.75, 115], [150, 0.75, 115], [120, -0.7, 100], [100, 0.7, 100], [72, -0.65, 80], [55, 0.65, 72]]) sprig(x0 + 128, y0 + y, -Math.PI / 2 + a, len, Math.round(len / 6)), yield dry();
   }
   // small round leaves (birch, boxwood): a dense spray
   {
@@ -182,6 +200,7 @@ export function leafAtlas() {
       const a = r() * TAU, d = Math.sqrt(r()) * 112;
       const cx = x0 + 128 + Math.cos(a) * d, cy = y0 + 130 + Math.sin(a) * d * 1.05;
       leaf(cx, cy, r() * TAU, 16 + r() * 10, 11.5 + r() * 6, hsl(74 + r() * 26, 40 + r() * 22, 25 + (i / 260) * 14 + r() * 14), hsl(68, 36, 60), 0.85);
+      if (i % 8 === 7) yield dry();
     }
   }
   // blossom: leaves under five-petalled flowers
@@ -201,6 +220,7 @@ export function leafAtlas() {
         g.arc(fx, fy, pr * 0.26, 0, TAU);
         g.fill();
       }
+      if (i % 4 === 3) yield dry();
     }
   }
   // the falling ones: a broad leaf, a small round one, a petal, a golden one
@@ -212,14 +232,13 @@ export function leafAtlas() {
   leaf(CELLS.onePetal[0] + 18, CELLS.onePetal[1] + 64, 0, 92, 70, hsl(330, 80, 82), null, 0.95);
   bg(CELLS.oneGold, hsl(42, 80, 52));
   leaf(CELLS.oneGold[0] + 14, CELLS.oneGold[1] + 64, 0, 100, 56, hsl(40, 85, 54), hsl(30, 70, 40));
-  // colour + cut-out → one texture
-  const cd = C.getImageData(0, 0, PW, PH).data, md = M.getImageData(0, 0, PW, PH).data;
-  const data = new Uint8Array(PW * PH * 4);
-  for (let i = 0; i < PW * PH; i++) {
-    data[i * 4] = cd[i * 4];
-    data[i * 4 + 1] = cd[i * 4 + 1];
-    data[i * 4 + 2] = cd[i * 4 + 2];
-    data[i * 4 + 3] = md[i * 4];
+  yield dry();
+  // colour + cut-out → one texture, a band at a time
+  const data = new Uint8Array(PW * PH * 4), BAND = 64;
+  for (let y = 0; y < PH; y += BAND) {
+    const tall = Math.min(BAND, PH - y);
+    joined(new Uint32Array(data.buffer, y * PW * 4, PW * tall), C.getImageData(0, y, PW, tall).data, M.getImageData(0, y, PW, tall).data);
+    yield;
   }
   const tex = new THREE.DataTexture(data, PW, PH, THREE.RGBAFormat);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -229,8 +248,7 @@ export function leafAtlas() {
   tex.anisotropy = 4;
   tex.name = "leafAtlas";
   tex.needsUpdate = true;
-  atlas = tex;
-  return tex;
+  (atlas = tex), (painting = null);
 }
 
 // --- building a plant -----------------------------------------------------------------------------------------------------
@@ -1006,11 +1024,14 @@ export function createTrees({ root, flora, colliders }) {
     list.push({ kind, sp, region, x, y, z, yaw, sx: sc, sy, sz: sc, cy, cr, mesh: null, inside: 0, at: -9, ghost: 0, kept });
   }
 
-  function finish() {
+  /** finish() a step at a time (engine/breath.js inSteps()). */
+  function* growing() {
     const shared = flora?.shared ?? {};
+    yield* leafSteps();
     leafU.uMap.value = leafAtlas();
     for (const sp of Object.keys(SPECIES)) {
       if (!list.some((t) => t.sp === sp)) continue;
+      yield;
       geos[sp] = speciesGeometry(sp);
       const push = Boolean(SPECIES[sp].bush);
       const key = push ? "bush" : "tree";
@@ -1027,6 +1048,7 @@ export function createTrees({ root, flora, colliders }) {
     }
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(), col = new THREE.Color();
     for (const [k, ts] of cells) {
+      yield;
       const [region, sp] = k.split("|");
       const S = SPECIES[sp];
       const n = ts.length;
@@ -1332,7 +1354,9 @@ export function createTrees({ root, flora, colliders }) {
   const api = {
     group,
     plant,
-    finish,
+    finish: () => atOnce(growing()),
+    growing,
+    grow: () => inSteps(growing()),
     update,
     cull,
     /** The hiding bush a body standing at (x, y, z) is in, or null (entities.js: another player's name hides with them). */

@@ -120,6 +120,13 @@ export const placeOf = (word) => {
   const w = String(word).toLowerCase();
   return PLACE_OF.get(w) ?? (Object.hasOwn(MOVED, w) ? PLACE_OF.get(MOVED[w]) : null) ?? null;
 };
+/** What each land is called where it loads (its loading screen, its tab). */
+const LAND_NAMES = { citadel: "The Sendlands", royale: "Send Royale", arenas: "Send Royale Arenas", skate: "Send Skate Park", ...Object.fromEntries(Object.entries(REALM_AREA_NAMES).map(([a, n]) => [REALM_AREAS[a], n])), [REALM_AREAS.arena]: "The Send Colosseum", [REALM_AREAS.stands]: "The Send Colosseum" };
+/** A land's name: its own, or a World Kit world's from its address until its document names it (kit/land.js renames the
+ *  loading screen): /pixelparkworld → "Pixelpark World". */
+export const landName = (word) => LAND_NAMES[word] ?? (isKitWord(word) ? (word === "sandboxworld" ? "Your sandbox" : `${word[0].toUpperCase()}${word.slice(1, -5)} World`) : "a Sendy world");
+/** The world the game's one page loads at a word, by name (a place's page opens over Sendy Universe); null: a page with none (the front page, the map, the guide, the World Kit's desks). */
+export const worldName = (word) => (word === "world" || placeOf(word) ? "Sendy Universe" : word === "playground" ? "Playground" : LANDS.includes(word) || isKitWord(word) ? landName(word) : null);
 /** A realm area's address (an unknown area is the fields, as the realm itself reads it). */
 export const realmAreaPath = (area) => `/${REALM_AREAS[area] ?? REALM_AREAS.fields}`;
 /** The realm area behind a path (/monsterlair → cave), or null. */

@@ -22,7 +22,8 @@ import { SURFER_LEVELS, SURFER_LEVEL_IDS, createSurfer, surferInput } from "./np
 import { MOVES, fmtTotal } from "./tricks.js";
 import { createEngine } from "../meta/engine.js";
 import { createCinema } from "../engine/cinema.js";
-import { buildSpot, shoreOf } from "./scene.js";
+import { spotSteps, shoreOf } from "./scene.js";
+import { raise } from "../engine/breath.js";
 import { BOARD_COLOURS, BOARD_NAMES, createSurferModel } from "./surfer3d.js";
 import { createSurfCam } from "./cam.js";
 import { createSurfSound } from "./sound.js";
@@ -109,7 +110,7 @@ const E = (() => {
     return createEngine(document.getElementById("surfing"), { quality: QUALITY });
   } catch {
     can3d = false;
-    return { canvas: document.getElementById("surfing"), scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(64, 1), tier: 1, pace: () => true, resize() {}, render() {}, stats: () => ({}) };
+    return { canvas: document.getElementById("surfing"), scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(64, 1), tier: 1, pace: () => true, resize() {}, render() {}, until: (up) => up, aside: () => new Promise((r) => setTimeout(r, 30)), stats: () => ({}) };
   }
 })();
 const { canvas, renderer, scene, camera } = E, TIER = E.tier, light = can3d ? createCinema(E, { mood: "day", reach: 34 }) : null;
@@ -121,17 +122,22 @@ lens();
 const snd = createSurfSound(), sc = createSurfCam(camera);
 
 // --- the spot on screen -----------------------------------------------------------------------------------------------------
-let world = null, spot = null, loading = null;
-async function showSpot(id) {
-  if (spot?.id === id || loading === id) return;
+let world = null, spot = null, loading = null, turn = 0;
+// (in short steps, so that the preview over it plays; nothing's drawn of it till it stands: engine/breath.js, meta/engine.js until())
+const showSpot = async (id) => ((loading ?? spot?.id) === id ? undefined : E.until(bring(id)));
+async function bring(id) {
+  const mine = ++turn, go = () => mine === turn; // (another one may be asked for before it stands)
   loading = id;
   el.loading.hidden = false;
   el.loading.textContent = `Paddling out to ${spotOf(id).name}…`;
-  await new Promise((r) => setTimeout(r, 30)); // (the overlay first)
-  if (loading !== id) return;
+  await E.aside(); // (the overlay first)
+  if (!go()) return;
   world?.dispose();
+  world = null;
   spot = spotOf(id);
-  world = can3d ? buildSpot({ E, light, spot, reduced }) : null;
+  const up = can3d ? await raise(spotSteps({ E, light, spot, reduced }), go) : null;
+  if (!go()) return;
+  world = up;
   loading = null;
   el.loading.hidden = true;
   if (S.heat && S.heat.spot !== id) return showSpot(S.heat.spot);

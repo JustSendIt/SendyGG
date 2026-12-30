@@ -2,12 +2,13 @@
 // the horizon, the road itself, its kerbs, zones and pads, and its water. The surfaces are engine/land.js's; the shapes
 // are themes.js's relief over the track's own heights.
 import * as THREE from "three";
-import { landMaterial, roadMaterial, waterMaterial, tiledLand, farLand, scan, NOISE } from "../engine/land.js";
+import { landMaterial, roadMaterial, waterMaterial, tiledLand, farSteps, scan, NOISE } from "../engine/land.js";
 import { fbm } from "./themes.js";
 import { acc, std } from "./build.js";
 import { pin as clamp, smooth, lerp } from "../helpers.js";
 
-export function buildGround({ K, TH, tier, root, lit = null }) {
+/** (a generator: engine/breath.js) */
+export function* buildGround({ K, TH, tier, root, lit = null }) {
   const T = K.T, def = K.def, half = T.half, L = T.length, low = tier === 1, f = {}, g = {};
   const S = [];
   for (let i = 0; i < T.N; i++) S.push({ x: T.X[i], z: T.Z[i], y: T.Y[i] });
@@ -17,7 +18,7 @@ export function buildGround({ K, TH, tier, root, lit = null }) {
 
   // --- the road near a point: exact close by, from a net of 30 m squares far off -----------------------------------------
   const NET = 30, NN = Math.ceil((SPAN * 1.3) / NET) + 2, nx0 = cx - (NN * NET) / 2, nz0 = cz - (NN * NET) / 2, netD = new Float32Array(NN * NN), netY = new Float32Array(NN * NN);
-  for (let j = 0; j < NN; j++)
+  for (let j = 0; j < NN; j++, yield)
     for (let i = 0; i < NN; i++) {
       const x = nx0 + i * NET, z = nz0 + j * NET;
       let d = Infinity, w = 0, y = 0;
@@ -129,18 +130,18 @@ export function buildGround({ K, TH, tier, root, lit = null }) {
 
   const land = landMaterial(TH.land, { low, lit });
   const cells = low ? [12, 6, 3] : tier === 2 ? [18, 9, 5] : [24, 12, 6];
-  const tiles = tiledLand({ x0, z0, size: SPAN, heightAt: groundAt, nearAt: (x, z) => road(x, z, far).d - half, material: land, cells });
+  const tiles = yield* tiledLand({ x0, z0, size: SPAN, heightAt: groundAt, nearAt: (x, z) => road(x, z, far).d - half, material: land, cells });
   root.add(tiles.group);
-  const horizon = farLand({ cx, cz, r0: SPAN * 0.46, r1: low ? 2400 : 4200, heightAt: beyond, material: land, around: low ? 160 : 360, rings: low ? 18 : 40 });
+  const horizon = yield* farSteps({ cx, cz, r0: SPAN * 0.46, r1: low ? 2400 : 4200, heightAt: beyond, material: land, around: low ? 160 : 360, rings: low ? 18 : 40 });
   root.add(horizon);
   const heightAt = tiles.heightAt;
 
   // --- water ----------------------------------------------------------------------------------------------------------------
   const waters = [];
   /** The land's height as a picture, for the water's shallows. */
-  const bed = () => {
+  const bed = function* () {
     const n = 320, data = new Float32Array(n * n);
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) data[j * n + i] = heightAt(x0 + ((i + 0.5) / n) * SPAN, z0 + ((j + 0.5) / n) * SPAN);
+    for (let j = 0; j < n; j++, yield) for (let i = 0; i < n; i++) data[j * n + i] = heightAt(x0 + ((i + 0.5) / n) * SPAN, z0 + ((j + 0.5) / n) * SPAN);
     const h = new Uint16Array(n * n);
     for (let i = 0; i < data.length; i++) h[i] = THREE.DataUtils.toHalfFloat(data[i]);
     const t = new THREE.DataTexture(h, n, n, THREE.RedFormat, THREE.HalfFloatType);
@@ -154,7 +155,7 @@ export function buildGround({ K, TH, tier, root, lit = null }) {
     waters.push(m.userData.U.uT), root.add(w);
     return w;
   };
-  const depth = sea || river.length || oasis ? bed() : null;
+  const depth = sea || river.length || oasis ? yield* bed() : null;
   if (sea) pool(new THREE.PlaneGeometry(9000, 9000), cx, sea.level, cz, { c: sea.c, depth, wave: 1.1 });
   for (const c of canals) pool(new THREE.PlaneGeometry(16, 300), c.x, 0.55, c.z, { c: ["#56705c", "#243c38"], wave: 0.55, foam: 0.3, flow: [0.1, 0.06] }).rotation.y = Math.atan2(-c.fz, c.fx);
   if (river.length) {
@@ -190,7 +191,8 @@ export function buildGround({ K, TH, tier, root, lit = null }) {
     for (let k = 0; k < 26; k++) ahead = Math.max(ahead, Math.abs(kn[(i + k) % N]));
     wear[i] = clamp(Math.abs(kn[i]) * 32 + Math.max(0, ahead - Math.abs(kn[i])) * 26, 0, 1);
   }
-  const ways = () => {
+  yield;
+  const ways = function* () {
     const across = [-half - 0.75], cut = low ? 6 : 10;
     for (let k = 0; k <= cut; k++) across.push(-half - 0.75 + ((2 * half + 1.5) * k) / cut);
     across.push(half + 0.75);
@@ -200,17 +202,19 @@ export function buildGround({ K, TH, tier, root, lit = null }) {
         edge(i * T.step, o, p);
         pos.push(p.x, p.y + (k === 0 || k === W - 1 ? (deck ? -1.1 : -0.7) : 0.03), p.z), way.push(o, i * T.step), we.push(line[i % N], wear[i % N]);
       });
+    yield;
     for (let i = 0; i < N; i++) for (let k = 0; k < W - 1; k++) { const a = i * W + k; idx.push(a, a + 1, a + W, a + 1, a + W + 1, a + W); }
     const q = new THREE.BufferGeometry();
     q.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)), q.setAttribute("aWay", new THREE.Float32BufferAttribute(way, 2)), q.setAttribute("aWear", new THREE.Float32BufferAttribute(we, 2));
     q.setIndex(idx);
     q.computeVertexNormals();
+    yield;
     // (the deck's own edge is lit as the deck, not as its side)
     const nn = q.attributes.normal;
     for (let i = 0; i <= N; i++) for (const [a, b] of [[1, 2], [W - 2, W - 3]]) nn.setXYZ(i * W + a, nn.getX(i * W + b), nn.getY(i * W + b), nn.getZ(i * W + b));
     return q;
   };
-  const roadM = roadMaterial(TH.road, { half, len: L, low, lit }), deckMesh = new THREE.Mesh(ways(), roadM);
+  const roadM = roadMaterial(TH.road, { half, len: L, low, lit }), deckMesh = new THREE.Mesh(yield* ways(), roadM);
   deckMesh.receiveShadow = true;
   deckMesh.name = "road";
   root.add(deckMesh);
@@ -227,6 +231,7 @@ export function buildGround({ K, TH, tier, root, lit = null }) {
       }
   }
 
+  yield;
   // --- kerbs: a saw-toothed lip of green and white blocks round every corner of a hard road --------------------------------
   if (TH.road === "asphalt" || TH.road === "wet") {
     const A = acc();
@@ -250,6 +255,7 @@ export function buildGround({ K, TH, tier, root, lit = null }) {
               }
             }
         run = null;
+        yield;
       }
     }
     if (!A.empty) {
@@ -258,6 +264,7 @@ export function buildGround({ K, TH, tier, root, lit = null }) {
       root.add(m);
     }
   }
+  yield;
   // --- the grid's boxes ----------------------------------------------------------------------------------------------------
   {
     const A = acc();
@@ -269,6 +276,7 @@ export function buildGround({ K, TH, tier, root, lit = null }) {
   }
   // --- the zones: ice, mud, sand, a ford, their edges ragged ----------------------------------------------------------------
   for (const z of K.zones) {
+    yield;
     const A = acc();
     strip(A, z.s0 - 1.5, z.s1 + 1.5, Math.max(-half - 0.6, z.o0 - 0.8), Math.min(half + 0.6, z.o1 + 0.8), 0.05, "#ffffff", 6);
     const m = spill(z.k, z.s1 - z.s0 + 3);
