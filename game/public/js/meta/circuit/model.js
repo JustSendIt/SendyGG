@@ -825,7 +825,7 @@ function bake(group, keep = null) {
     if (!o.isMesh || o.material.map || o.material.transparent) return;
     for (let p = o; p && p !== group; p = p.parent) if (/^fire/.test(p.name)) return;
     mtx.multiplyMatrices(inv, o.matrixWorld);
-    const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(mtx);
+    const g = (o.geometry.index ? o.geometry.toNonIndexed() : new THREE.BufferGeometry().copy(o.geometry)).applyMatrix4(mtx); // (a plain copy: a cut shape's clone() builds a default one first)
     for (const k of Object.keys(g.attributes)) if (k !== "position" && k !== "normal") g.deleteAttribute(k);
     if (!g.attributes.normal) g.computeVertexNormals();
     let key = o.material;

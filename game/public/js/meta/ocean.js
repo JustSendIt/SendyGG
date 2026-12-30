@@ -15,16 +15,16 @@
 // swimmer who's gone far out (sea/dolphins.js, sea/hud.js). Near the shores lily pads float, paths of them between
 // islands, with frogs on them (sea/lilies.js).
 //
-//   const ocean = createOcean({ scene, eng, layout, colliders, player, avatar, bus, controls, camera, cam, layer, labels, interact, entities, bumps });
+//   const ocean = await inSteps(oceanInSteps({ scene, eng, layout, colliders, player, avatar, bus, controls, camera, cam, layer, labels, interact, entities, bumps }));
 //   ocean.surfaceAt(x, z); ocean.update(dt, t, reduced) (every frame, after the camera)
 import * as THREE from "three";
 import { P, save } from "../state.js";
 import { toast } from "../ui.js";
 import * as Sky from "./sky.js";
 import { Chip } from "./sounds.js";
-import { createSealife } from "./sealife.js";
+import { sealifeInSteps } from "./sealife.js";
 import { createSwim, SWIM } from "./swim.js";
-import { deepMap, scubaNext } from "./sea/deep.js";
+import { deepSteps, scubaNext } from "./sea/deep.js";
 import { createScuba } from "./sea/scuba.js";
 import { createCreatures } from "./sea/creatures.js";
 import { createReefs } from "./sea/reefs.js";
@@ -54,10 +54,12 @@ function segDist(px, pz, ax, az, bx, bz) {
   return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
 }
 
-export function createOcean({ scene, eng, layout, colliders, player, avatar, bus, controls, camera, cam, layer, labels, interact, entities, bumps = null }) {
+/** (a step at a time: engine/breath.js inSteps(); nothing of it is drawn before all of it is there) */
+export function* oceanInSteps({ scene, eng, layout, colliders, player, avatar, bus, controls, camera, cam, layer, labels, interact, entities, bumps = null }) {
   const renderer = eng.renderer;
   const group = new THREE.Group();
   group.name = "ocean";
+  group.visible = false;
   scene.add(group);
   const T = { value: 0 }; // the sea's clock (waves, ripples, caustics share it)
   let ampK = 1; // the waves' strength (eases to 0 on tier 1, for the swimmer too)
@@ -99,7 +101,7 @@ export function createOcean({ scene, eng, layout, colliders, player, avatar, bus
   // the deep: how far every spot is from the islands, and the floor that drops away past their shelf (sea/deep.js);
   // bedAt is the sea floor everywhere (swimming, the sea life, the seabed's mesh)
   const [dx0, dz0, dx1, dz1] = layout.bounds;
-  const deep = deepMap([dx0 - 420, dz0 - 420, dx1 + 420, dz1 + 420], (x, z) => fieldMin(x, z) < 0, RC);
+  const deep = yield* deepSteps([dx0 - 420, dz0 - 420, dx1 + 420, dz1 + 420], (x, z) => fieldMin(x, z) < 0, RC);
   const bedAt = deep.bedAt;
 
   // the shore map: the islands' field baked at 2 m a texel over the world (foam on the rock, shallow colour)
@@ -108,11 +110,13 @@ export function createOcean({ scene, eng, layout, colliders, player, avatar, bus
   SB.w = Math.ceil((bx1 + 48 - SB.x0) / SB.res);
   SB.h = Math.ceil((bz1 + 48 - SB.z0) / SB.res);
   const shoreData = new Uint8Array(SB.w * SB.h);
-  for (let j = 0; j < SB.h; j++)
+  for (let j = 0; j < SB.h; j++) {
+    if (j % 64 === 0) yield;
     for (let i = 0; i < SB.w; i++) {
       const f = fieldMin(SB.x0 + (i + 0.5) * SB.res, SB.z0 + (j + 0.5) * SB.res);
       shoreData[j * SB.w + i] = Math.round(Math.max(0, Math.min(1, (f + 6) / 36)) * 255);
     }
+  }
   const shoreTex = new THREE.DataTexture(shoreData, SB.w, SB.h, THREE.RedFormat, THREE.UnsignedByteType);
   shoreTex.unpackAlignment = 1;
   shoreTex.magFilter = shoreTex.minFilter = THREE.LinearFilter;
@@ -124,7 +128,7 @@ export function createOcean({ scene, eng, layout, colliders, player, avatar, bus
   };
 
   // --- the small chop: a tiling normal map of summed sines (RG the slopes, A a foam noise) ------------------------
-  const normTex = (() => {
+  const normTex = yield* (function* () {
     const N = 256, data = new Uint8Array(N * N * 4);
     const rnd = (() => {
       let a = 9127;
@@ -142,7 +146,8 @@ export function createOcean({ scene, eng, layout, colliders, player, avatar, bus
     }
     const fx = new Float32Array(N * N), fz = new Float32Array(N * N);
     let mx = 0;
-    for (let j = 0; j < N; j++)
+    for (let j = 0; j < N; j++) {
+      if (j % 64 === 0) yield;
       for (let i = 0; i < N; i++) {
         const u = (i / N) * Math.PI * 2, v = (j / N) * Math.PI * 2;
         let dx = 0, dz = 0;
@@ -155,6 +160,8 @@ export function createOcean({ scene, eng, layout, colliders, player, avatar, bus
         fz[j * N + i] = -dz;
         mx = Math.max(mx, Math.abs(dx), Math.abs(dz));
       }
+    }
+    yield;
     // a tiling value noise for the foam's breakup
     const G = 16, grid = new Float32Array(G * G).map(() => rnd());
     const vn = (x, y) => {
@@ -674,12 +681,15 @@ ${SHORE_GLSL}`}
       }`,
   });
   bedMat.name = "Seabed";
-  const bed = (() => {
+  yield;
+  const bed = yield* (function* () {
     // (finer than the dunes alone need: the drop to the deep is steep)
     const M = 420, x0 = bx0 - M, x1 = bx1 + M, z0 = bz0 - M, z1 = bz1 + M, n = eng.tier >= 3 ? 220 : eng.tier === 2 ? 160 : 120;
     const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, n, n).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
     const p = g.attributes.position;
+    yield;
     for (let i = 0; i < p.count; i++) p.setY(i, bedAt(p.getX(i), p.getZ(i)));
+    yield;
     g.computeVertexNormals();
     const m = new THREE.Mesh(g, bedMat);
     m.name = "seabed";
@@ -723,6 +733,7 @@ ${SHORE_GLSL}`}
     return m;
   })();
   group.add(skirt);
+  yield;
 
   // --- under the water: a dome of sea round the camera, light shafts, drifting motes ----------------------------
   const UW = { top: new THREE.Color("#1c6f8c"), mid: new THREE.Color("#0b3550"), bot: new THREE.Color("#020a18") };
@@ -1093,14 +1104,18 @@ ${SHORE_GLSL}`}
   });
 
   // --- sea life and the talking sea NPCs ---------------------------------------------------------------------
-  const sealife = createSealife({ scene, eng, layout, colliders, ocean: Object.assign(api, { surfaceAt, seabedAt: bedAt, rockAt, fieldMin, shoreAt, addRock: (r) => rocks.push(r), bubbles, splash, ripple, WATER_Y }), player, bus, camera, labels, interact, entities });
+  const sealife = yield* sealifeInSteps({ scene, eng, layout, colliders, ocean: Object.assign(api, { surfaceAt, seabedAt: bedAt, rockAt, fieldMin, shoreAt, addRock: (r) => rocks.push(r), bubbles, splash, ripple, WATER_Y }), player, bus, camera, labels, interact, entities });
   // the deep's 19 creatures and the helper pod (sea/creatures.js), and the pod's controls on the HUD (sea/hud.js)
+  yield;
   const creatures = createCreatures({ scene, eng, ocean: api, deep, layout, camera, bumps });
   // coral reefs, the reef fish, bait balls and the deep's lanternfish (sea/reefs.js)
+  yield;
   const reefs = createReefs({ scene, eng, ocean: api, deep, layout, camera });
   // the shipwrecks on the deep floor (sea/wrecks.js, sea/wreckspec.js): solid, drawn only near you
+  yield;
   const wrecks = createWrecks({ scene, ocean: api, deep });
   // lily pads on the water near the shores, paths of them between islands, and their frogs (sea/lilies.js, sea/lilyplan.js)
+  yield;
   const lilies = createLilies({ scene, eng, ocean: api, layout, player, avatar, bus, camera, entities });
   // the dive light on your mask (sea/torch.js): L or 🔦 under the water
   const torch = createTorch({ scene, camera, layer, bedU, scuba, bus });
@@ -1407,6 +1422,8 @@ ${SHORE_GLSL}`}
     under: { get: () => underNow, enumerable: true },
     swimming: { get: () => swim.swimming, enumerable: true },
   });
+  yield;
+  group.visible = true;
   if (!SEE.room) captureSky();
   // the Menu's "🌊 The Sea" (three clicks to the water and the sea folk)
   import("./seapanel.js").then((m) => (api.panel = m.registerSeaPanel(window.meta, api))).catch((e) => console.error("the sea's Menu entry could not load", e));

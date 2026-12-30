@@ -237,14 +237,15 @@ export const chimney = (D, x, z, y, h = 1.8, w = 0.9, d = 0.6, mat = "brick") =>
 export const isEdge = (def) => { const [w, d] = def.size; return (b) => b[0] >= w / 2 - 0.01 || b[2] <= -w / 2 + 0.01 || b[1] >= d / 2 - 0.01 || b[3] <= -d / 2 + 0.01; };
 /**
  * Houses along an edge of the map ("N" the wall at −z, "S" +z, "W" −x, "E" +x), their fronts on its line, facing in: each
- * w[0] … w[1] wide and h[0] … h[1] tall. look(F, seed, lot) dresses each; roof(lot box, seed) tops it. gap: places along it left open.
+ * w[0] … w[1] wide and h[0] … h[1] tall. look(F, seed, lot) dresses each; roof(lot box, seed) tops it. (A house at a time: yield* row(…).) gap: places along it left open.
  */
-export function row(D, side, { w = [8, 13], h = [9, 13], mats = ["plaster"], deep = 9, look = null, roof = null, seed = 1, from = null, to = null, back = 0, off = 0 }) {
+export function* row(D, side, { w = [8, 13], h = [9, 13], mats = ["plaster"], deep = 9, look = null, roof = null, seed = 1, from = null, to = null, back = 0, off = 0 }) {
   const [W, Z] = D.def.size, len = side === "N" || side === "S" ? W : Z, a0 = from ?? -len / 2 - 3, a1 = to ?? len / 2 + 3, lots = [];
   for (let a = a0, i = 0; a < a1 - 0.5; i++) {
     let q = w[0] + (w[1] - w[0]) * h1(i, seed);
     if (a1 - a - q < w[0] * 0.7) q = a1 - a;
     const tall = h[0] + (h[1] - h[0]) * h1(i, seed + 1), set = back * h1(i, seed + 3), X = W / 2 + off, Y = Z / 2 + off, b = { N: [a, -Y - deep, a + q, -Y - set], S: [a, Y + set, a + q, Y + deep], W: [-X - deep, a, -X - set, a + q], E: [X + set, a, X + deep, a + q] }[side];
+    yield;
     const box = [...b, 0, tall], mat = mats[Math.floor(h1(i, seed + 2) * mats.length)];
     D.def.boxes.push([...box, MATS.indexOf(mat)]);
     const F = front(D, box, { N: "z1", S: "z0", W: "x1", E: "x0" }[side]);
@@ -256,10 +257,11 @@ export function row(D, side, { w = [8, 13], h = [9, 13], mats = ["plaster"], dee
  * A long block of the layout as the houses it would be: its box left out, and in its size lots w[0] … w[1] wide, each of its
  * own wall and height (never under the block's), look(F, seed, side) on the sides named, its own roof.
  */
-export function terrace(D, b, sides, { w = [7, 10], mats = ["plaster"], up = 1.4, look = null, roof = null, seed = 1, y0 = b[4] } = {}) {
+export function* terrace(D, b, sides, { w = [7, 10], mats = ["plaster"], up = 1.4, look = null, roof = null, seed = 1, y0 = b[4] } = {}) {
   D.skip({ box: (q) => q === b });
   const ax = b[2] - b[0] > b[3] - b[1], a0 = ax ? b[0] : b[1], L = ax ? b[2] - b[0] : b[3] - b[1], n = Math.max(1, Math.round((L * 2) / (w[0] + w[1]))), cuts = Array.from({ length: n + 1 }, (_, i) => a0 + (L * (i + (i && i < n ? (h1(i, seed) - 0.5) * 0.4 : 0))) / n);
   for (let i = 0; i < n; i++) {
+    yield;
     const [p, q] = [cuts[i], cuts[i + 1]], tall = b[5] + up * h1(i, seed + 1), mat = mats[Math.floor(h1(i, seed + 2) * mats.length) % mats.length], box = [...(ax ? [p, b[1], q, b[3]] : [b[0], p, b[2], q]), y0, tall];
     D.def.boxes.push([...box, MATS.indexOf(mat)]);
     for (const s of sides) if (ax ? s[0] === "z" || (s === "x0" && !i) || (s === "x1" && i === n - 1) : s[0] === "x" || (s === "z0" && !i) || (s === "z1" && i === n - 1)) look?.(front(D, box, s), seed * 13 + i, s);

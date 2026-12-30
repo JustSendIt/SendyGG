@@ -8,7 +8,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { PAINT, coreSamples } from "./scene.js";
-import { inGate, standsTop } from "./stadiums.js";
+import { inGate, standsTop, toWorld } from "./stadiums.js";
 import { fanColors } from "../folk.js";
 import { PAL } from "../mats.js";
 import { createFans } from "./fans.js";
@@ -104,9 +104,10 @@ function meshOf(o, mat, { smooth = true } = {}) {
 }
 
 // --- the stands -----------------------------------------------------------------------------------------------------
-function* standsOf(st, { coarse }) {
-  const g = new THREE.Group(), R = roundsOf(st, coarse ? 10 : 18), { b } = R, tiers = Math.ceil(b.depth / b.step), top = standsTop(st), look = st.look;
-  // where the stairs go: about every 13 m round the front
+const PER = (coarse) => (coarse ? 10 : 18);
+/** Where the stairs go: about every 13 m round the front (places round the ground, as R.at's f). */
+function stairsOf(R) {
+  const { b } = R;
   let round = 0;
   const along = [0];
   for (let i = 0; i < R.n; i++) {
@@ -120,6 +121,26 @@ function* standsOf(st, { coarse }) {
     while (along[i + 1] < want) i++;
     stairs.push(i + (want - along[i]) / (along[i + 1] - along[i] || 1));
   }
+  return stairs;
+}
+/**
+ * A place on the stairs among the crowd, `row` rows up: the one nearest to that bearing from the middle of the ground (rad,
+ * from its +z toward +x), in the world: { x, y (the step you stand on), z }.
+ */
+export function onStairs(st, bearing, row = 4) {
+  const R = roundsOf(st, PER(lightChip())), d = (row - 0.5) * st.bowl.step;
+  let best = null;
+  for (const f of stairsOf(R)) {
+    if (!R.open(f, d)) continue;
+    const [lx, lz] = R.at(f, d), a = Math.atan2(lx, lz) - bearing, off = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+    if (!best || off < best.off) best = { off, lx, lz };
+  }
+  const [x, z] = toWorld(st, best.lx, best.lz);
+  return { x, y: row * st.bowl.rise, z };
+}
+function* standsOf(st, { coarse }) {
+  const g = new THREE.Group(), R = roundsOf(st, PER(coarse)), { b } = R, tiers = Math.ceil(b.depth / b.step), top = standsTop(st), look = st.look;
+  const stairs = stairsOf(R), count = stairs.length;
   // --- the concrete: a step a row, its nose rounded off, cut at the gates (their sides closed) ---
   const con = bag();
   for (let k = 0; k < tiers; k++) {

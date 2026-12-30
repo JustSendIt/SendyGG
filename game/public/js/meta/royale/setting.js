@@ -12,7 +12,7 @@ import { seedOf, smooth } from "../../helpers.js";
 import { PLAZA, STREET } from "./map.js";
 import { createOrbit } from "./orbit.js";
 import { GREENS } from "./wild.js";
-import { PITCH, planOf, REACH, RING } from "./streets.js";
+import { PITCH, planSteps, REACH, RING } from "./streets.js";
 
 const HOURS = ["day", "golden", "day", "golden", "sunset"];
 /** The match's hour. */
@@ -100,8 +100,8 @@ const LAID = /* glsl */ `
       diffuseColor.rgb = c;`;
 
 /** The island's ground for a level of the streamed land. */
-export function royaleGround(map, { low = false } = {}) {
-  const P = planOf(map, low ? 1024 : 2048), plan = new THREE.DataTexture(P.data, P.n, P.n, THREE.RGBAFormat, THREE.UnsignedByteType);
+export function* groundSteps(map, { low = false } = {}) {
+  const P = yield* planSteps(map, low ? 1024 : 2048), plan = new THREE.DataTexture(P.data, P.n, P.n, THREE.RGBAFormat, THREE.UnsignedByteType);
   (plan.minFilter = plan.magFilter = THREE.LinearFilter), (plan.generateMipmaps = false), (plan.needsUpdate = true);
   const R = { a: ["Grass004", 0.4, GREENS.a, GREENS.b], b: ["Ground054", 0.36, "#8b7756"], rock: ["#a39c90", "#585349"], beds: 0.35, bedsM: 6, steep: [0.2, 0.36], bare: 0.34, sheen: 0.3, snow: 112, shore: map.SEA_Y, beach: "#e2cf9f" };
   const towns = map.places.filter((p) => p.kind === "city"), city = [0, 1].map((i) => { const p = towns[i]; return new THREE.Vector4(p?.x ?? -9e3, p?.z ?? -9e3, p?.ang ?? 0, p?.r ?? 0); });

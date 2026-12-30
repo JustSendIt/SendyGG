@@ -5,7 +5,7 @@
 // out of sight in it (world.js hides you, entities.js draws others the same way: their anim, CAR_ANIM). Its driver
 // shoots out of the window: over the shoulder or first person, the crosshair works as on foot (leanout.js).
 //
-//   const cars = createCars({ meta, map, spots, free, groundAt, wallAt, ui, lean })   lean: leanout.js; spots: [{ id, x, y, z, yaw }] (kept live)
+//   const cars = await createCars({ meta, map, spots, free, groundAt, wallAt, ui, lean })   lean: leanout.js; spots: [{ id, x, y, z, yaw }] (kept live)
 //   cars.update(dt, t, reduced)   every frame;   hullAt(i), rideIndex(), getOff(), dispose()   as the other rides' (rides.js)
 import * as THREE from "three";
 import { createCar, placeCar, speeds, steerKeys, stepCar, wearOff } from "../circuit/physics.js";
@@ -16,13 +16,15 @@ import { openDeck } from "./deck.js";
 import { nitroStep } from "../rocket.js";
 import { mountWrap, unmountWrap } from "../wrap.js";
 import { hash01 } from "../layout.js";
+import { breath } from "../../engine/breath.js";
 import { pin as clamp } from "../../helpers.js";
 
 /** The car's top speed here (m/s): a little under the match's own cap for one (RIDE.car 45), so the server never balks. */
 export const CAR_TOP = 43;
 const REACH = 3.4, FAR = 420;
 
-export function createCars({ meta, map, spots, free = () => true, groundAt, wallAt = () => false, ui = null, lean = null }) {
+/** (a car at a time: engine/breath.js) */
+export async function createCars({ meta, map, spots, free = () => true, groundAt, wallAt = () => false, ui = null, lean = null }) {
   const { player, bus, interact, scene } = meta;
   const pos = player.pos, vel = player.vel, s = player.state;
   const group = new THREE.Group();
@@ -32,15 +34,17 @@ export function createCars({ meta, map, spots, free = () => true, groundAt, wall
   // the open ground as the Circuit's physics asks of a track: all of it deck, its slope its grade (deck.js); no barriers
   // (walls: wallAt, below)
   const T = openDeck(groundAt);
-  const cars = spots.map((m, i) => {
+  const cars = [];
+  for (const [i, m] of spots.entries()) {
+    await breath();
     const paint = Math.floor(hash01(m.id, 3) * PAINTS.length) % PAINTS.length; // (carModel takes its index)
     const root = carModel("driftline", paint);
     root.userData.color = paint; // (its inside, painted as it is: leanout.js)
     root.rotation.order = "YXZ";
     group.add(root);
     const c = createCar(spec, { x: m.x, y: groundAt(m.x, m.z), z: m.z, yaw: m.yaw });
-    return { i, m, root, c, off: null };
-  });
+    cars.push({ i, m, root, c, off: null });
+  }
   const snd = createCarSound();
   let ride = null, told = false;
   const set = new THREE.Vector3();

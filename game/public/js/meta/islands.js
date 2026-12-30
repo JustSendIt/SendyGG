@@ -12,7 +12,7 @@ import { DISTRICTS } from "./worlds.js";
 import { WATER_Y } from "./waves.js";
 import { biomeOf } from "./biomes.js";
 import { starGates } from "./stargate.js";
-import { DASH_Y, ROAD_W, ROAD_Y, roadDashes, roadSurface } from "./road-surface.js";
+import { DASH_Y, ROAD_W, ROAD_Y, roadDashes, roadSteps } from "./road-surface.js";
 import { setRoads } from "./roadcharge.js";
 import { ETHER, roadGlow } from "./roadglow.js";
 import { plainGeo as strip } from "../helpers.js";
@@ -269,10 +269,12 @@ export function* islandsInSteps(root, layout, colliders) {
     // the top slab: its top cap is the walkable ground, to the centimetre (with a beach, layout-spiral.js: its flat,
     // `in` m inside the edge, deep enough to meet the first tier; the sand slopes on from there into the water)
     const shore = layout.beach ? layout.shoreOf?.(r) : null;
+    yield;
     const top = contours(g, shore ? -layout.beach.in : 0, { smooth: 2, tol: 0.2 });
     const slabTop = shore ? slab(top, 0, 3.3, 0.05) : slab(top, 0, TOP_DEPTH, TOP_BEVEL);
     // (under a beach the slab's lip is hidden but for a hair's breadth at the sand's top: the lawn's colour there)
     if (slabTop) solid.push(colourSlab(slabTop, { top: L.top, lip: shore ? L.top : L.lip, side: shore ? L.top : L.lip, deep: L.rock, topY: 0, bottomY: -TOP_DEPTH - 2 * TOP_BEVEL }));
+    yield;
     // the rock tiers under it
     let lowest = top;
     for (const t of TIERS) {
@@ -286,7 +288,9 @@ export function* islandsInSteps(root, layout, colliders) {
         glowColors.push(L.trim2);
       }
     }
+    yield;
     if (shore) solid.push(beachGeo(g, shore, layout.beach, L));
+    yield;
     // the neon trim just under the lip (a beach has none)
     if (!shore) for (const loop of top) {
       glow.push(band(loop, TOP_BEVEL + 0.04, -1.45, -1.15));
@@ -344,7 +348,7 @@ export function* islandsInSteps(root, layout, colliders) {
   // join or run on into the next district (they flickered: the owner, 2026-12-08, "Fix the roads so none overlap and
   // glitch out"); a few cm proud of the ground (road-surface.js ROAD_Y: clear of it in the depth buffer as far off as
   // the city is seen, the Ascension Deck's 250 m) ---------------------------------------------------------------------
-  const roadShapes = roadSurface(segs, { w: ROAD_W });
+  const roadShapes = yield* roadSteps(segs, { w: ROAD_W });
   yield;
   let energy = null;
   if (roadShapes.length) {
@@ -357,6 +361,7 @@ export function* islandsInSteps(root, layout, colliders) {
       g.translate(0, 0.01, 0);
       geos.push(strip(g));
     }
+    yield;
     const g = mergeGeometries(geos, false);
     // dark glass under the energy (in the Playground each island's roads keep their own colour)
     const pos = g.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color();
@@ -370,6 +375,7 @@ export function* islandsInSteps(root, layout, colliders) {
     roads.name = "roads";
     roads.receiveShadow = true;
     root.add(roads);
+    yield;
     // and the energy over them (roadglow.js): a flowing lane of light down each, a glow in from every edge
     root.add((energy = roadGlow(segs, roadShapes, ROAD_W)));
   }

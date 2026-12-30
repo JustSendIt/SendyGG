@@ -20,6 +20,7 @@
 //   rides.shield   what's left of its shield (0 … 100);  rides.dispose()
 import { CENTER } from "./map.js";
 import { HULL, VEHICLE } from "./rules.js";
+import { breath } from "../../engine/breath.js";
 
 /** The rides by kind: where each module lives and what makes them. */
 const MODS = {
@@ -64,20 +65,22 @@ export function createRides({ meta, map, send, me, can = () => true, ui = null, 
   const groups = []; // { kind, list (its spots, live), mod }
   const where = new Map(); // id → { g, i }
   const waiting = []; // what the server said before a kind had loaded
-  let on = null, dead = false;
+  let on = null, dead = false, before = null; // (before: the kind that's being built. One after the other, each in a step of its own)
 
   for (const [kind, [path, make]] of Object.entries(MODS)) {
     const list = map.rides.filter((r) => r.kind === kind).map((r) => ({ id: r.id, x: r.x, y: r.y, z: r.z, yaw: r.yaw }));
     if (!list.length) continue;
     const free = (i) => can() && !taken.has(list[i]?.id) && !broken.has(list[i]?.id); // (and you in a state to ride: not out of the match)
-    import(path).then((M) => {
+    before = Promise.all([import(path), before?.catch(() => {})]).then(async ([M]) => {
+      await breath();
       if (dead) return;
       const mod =
         kind === "jetski"
           ? M[make]({ scene: meta.scene, layout: { groundAt, land: true }, player: meta.player, avatar: meta.avatar, bus: meta.bus, interact: meta.interact, ocean: OCEAN, bumps: meta.bumps, stream: meta.stream, spots: list, course: false, free, waterY: SEA })
           : kind === "car"
-            ? M[make]({ meta, map, spots: list, free, groundAt, wallAt, ui, lean })
+            ? await M[make]({ meta, map, spots: list, free, groundAt, wallAt, ui, lean })
             : M[make]({ meta, M: ISLAND_M, R: { treeAt: wallAt }, groundAt, ui, spots: list, free, waterY: SEA, edge: false });
+      if (dead) return void mod.dispose?.();
       const g = { kind, list, mod };
       groups.push(g);
       list.forEach((r, i) => where.set(r.id, { g, i }));

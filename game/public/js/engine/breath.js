@@ -19,6 +19,8 @@ let from = -1e9, asked = false, ran = 0, spent = 0; // (when this step began; wh
 
 const under = () => !SEE.on && Boolean(globalThis.SendyLoading?.isOpen) && !globalThis.SendyLoading.held;
 const most = () => (SEE.on ? (SEE.room ? STEP.room : STEP.headset) : globalThis.SendyLoading?.isOpen ? (globalThis.SendyLoading.held ? STEP.held : globalThis.SendyLoading.starting ? STEP.clip : STEP.loading) : STEP.screen);
+/** Is this step over? (In a headset's waiting room it lasts till shortly before a picture's due, vr/session.js: cut shorter, the headset and the builder would only wait for one another.) */
+const full = () => (SEE.on && SEE.room && SEE.till ? now() >= SEE.till : now() - from >= most());
 /** The next step, once a picture has been drawn (or 100 ms on: a page that draws none). */
 function ask() {
   if (asked) return;
@@ -34,7 +36,7 @@ if (port) {
     if (ran) (spent += Math.min(now() - ran, most())), (ran = 0); // (it's done, or waits for something else)
     if (e.data === 0) (asked = false), (from = now());
     if (!line.length) return;
-    if (e.data === 1 && now() - from >= most()) return ask();
+    if (e.data === 1 && full()) return ask();
     ran = now();
     line.shift()(), port.port2.postMessage(1);
   };
@@ -43,7 +45,7 @@ if (port) {
 
 /** Awaited in between: nothing to wait for while this step is short. */
 export function breath() {
-  if (!port || now() - from < most()) return;
+  if (!port || !full()) return;
   if (ran) (spent += now() - ran), (ran = 0);
   if (SEE.on && SEE.room && SEE.rest) return SEE.rest().then(() => void (from = now()));
   if (document.hidden && !SEE.on) return;
@@ -56,7 +58,7 @@ export function breath() {
 export async function inSteps(steps, go = () => true) {
   let r = steps.next();
   for (; !r.done; r = steps.next()) {
-    await (r.value ?? breath());
+    await (typeof r.value?.then === "function" ? r.value : breath()); // (a step may also say how far it is)
     if (!go()) return void steps.return();
   }
   return r.value;

@@ -1,7 +1,9 @@
 // Makes one clip of the loading screen from a piece of a take (join.mjs runs it), with the Mac's own H.264 encoder, held
 // to one quality from the first picture to the last (a browser's, held to a rate, leaves water and crowds in blocks), and
 // the index at the front of the file.
-//   encode <piece.mp4> <first picture> <pictures> <width> <height> <most bytes> <out.mp4>
+//   encode <piece.mp4> <first picture> <pictures> <width> <height> <most bytes> <out.mp4> [pictures to fade over]
+// (fade: a stretch that doesn't end as it began: its last pictures turn into the ones from before its first, so it goes
+// round without a jump; it needs that many more of the piece)
 // It looks for the best quality that fits, and no more than it takes to be as good as the take to the eye.
 // Prints its size, its likeness to the take (SSIM, 1 = the same) and how much its 16-pixel squares show (1 = not at all).
 import AVFoundation
@@ -9,22 +11,25 @@ import Accelerate
 import VideoToolbox
 
 let a = CommandLine.arguments
-guard a.count == 8, let first = Int(a[2]), let count = Int(a[3]), let W = Int(a[4]), let H = Int(a[5]), let most = Int(a[6]) else { print("encode <piece.mp4> <first> <pictures> <width> <height> <most bytes> <out.mp4>"); exit(1) }
+guard a.count == 8 || a.count == 9, let first = Int(a[2]), let count = Int(a[3]), let W = Int(a[4]), let H = Int(a[5]), let most = Int(a[6]) else { print("encode <piece.mp4> <first> <pictures> <width> <height> <most bytes> <out.mp4> [fade]"); exit(1) }
+let fade = a.count == 9 ? Int(a[8]) ?? 0 : 0
 let out = URL(fileURLWithPath: a[7]), NV12 = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange, FPS: Int32 = 30
 
-func pictures(_ url: URL, _ from: Int, _ n: Int) -> [CVPixelBuffer] {
+/// Hands over a film's pictures from there on, one after the other, and says how many there were.
+@discardableResult
+func each(_ url: URL, _ from: Int, _ n: Int, _ take: (Int, CVPixelBuffer) -> Void) -> Int {
   let asset = AVURLAsset(url: url), reader = try! AVAssetReader(asset: asset)
   let track = AVAssetReaderTrackOutput(track: asset.tracks(withMediaType: .video)[0], outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: NV12])
   reader.add(track)
   reader.startReading()
-  var all: [CVPixelBuffer] = [], i = 0
-  while all.count < n, let s = track.copyNextSampleBuffer() {
+  var had = 0, i = 0
+  while had < n, let s = track.copyNextSampleBuffer() {
     guard let p = CMSampleBufferGetImageBuffer(s) else { continue }
-    if i >= from { all.append(p) }
+    if i >= from { autoreleasepool { take(had, p) }; had += 1 }
     i += 1
   }
   reader.cancelReading()
-  return all
+  return had
 }
 
 /// A plane of a picture, as vImage reads it.
@@ -77,6 +82,37 @@ func compare(_ p: CVPixelBuffer, _ q: CVPixelBuffer) -> (Double, Double) {
   return (sum / n, jumps(y, rb) / jumps(x, ra))
 }
 
+/// A picture part of the way (k: 0 … 1) from p to q.
+func between(_ p: CVPixelBuffer, _ q: CVPixelBuffer, _ k: Double) -> CVPixelBuffer {
+  var made: CVPixelBuffer?
+  CVPixelBufferCreate(nil, W, H, NV12, [kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any]()] as CFDictionary, &made)
+  let o = made!, m = Int((k * 256).rounded())
+  for b in [p, q] { CVPixelBufferLockBaseAddress(b, .readOnly) }
+  CVPixelBufferLockBaseAddress(o, [])
+  for n in 0..<2 {
+    let x = plane(p, n), y = plane(q, n), z = plane(o, n), wide = Int(x.width) * (n + 1)
+    for j in 0..<Int(x.height) {
+      let u = x.data.advanced(by: j * x.rowBytes).assumingMemoryBound(to: UInt8.self), v = y.data.advanced(by: j * y.rowBytes).assumingMemoryBound(to: UInt8.self)
+      let w = z.data.advanced(by: j * z.rowBytes).assumingMemoryBound(to: UInt8.self)
+      for i in 0..<wide { w[i] = UInt8((Int(u[i]) * (256 - m) + Int(v[i]) * m + 128) >> 8) }
+    }
+  }
+  for b in [p, q] { CVPixelBufferUnlockBaseAddress(b, .readOnly) }
+  CVPixelBufferUnlockBaseAddress(o, [])
+  return o
+}
+
+/// A picture that says what its colors are: sRGB, as the page drew them. The film takes that over (the settings below name no
+/// colors of their own: this writer can't be told sRGB there). Marked as television's, or not at all, the writer or a browser
+/// turns them into something else, and the film plays darker, or lighter, than its still.
+func marked(_ p: CVPixelBuffer) -> CVPixelBuffer {
+  CVBufferRemoveAllAttachments(p)
+  for (key, value) in [(kCVImageBufferColorPrimariesKey, kCVImageBufferColorPrimaries_ITU_R_709_2), (kCVImageBufferTransferFunctionKey, kCVImageBufferTransferFunction_sRGB), (kCVImageBufferYCbCrMatrixKey, kCVImageBufferYCbCrMatrix_ITU_R_709_2)] {
+    CVBufferSetAttachment(p, key, value, .shouldPropagate)
+  }
+  return p
+}
+
 func time(_ i: Int) -> CMTime { CMTime(value: CMTimeValue(i * 1000), timescale: FPS * 1000) }
 
 func encode(_ pics: [CVPixelBuffer], _ quality: Double, _ to: URL) {
@@ -89,7 +125,6 @@ func encode(_ pics: [CVPixelBuffer], _ quality: Double, _ to: URL) {
   ]
   let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
     AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: W, AVVideoHeightKey: H, AVVideoCompressionPropertiesKey: how,
-    AVVideoColorPropertiesKey: [AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2, AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2, AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2],
   ])
   input.expectsMediaDataInRealTime = false
   input.mediaTimeScale = FPS * 1000
@@ -112,8 +147,13 @@ func encode(_ pics: [CVPixelBuffer], _ quality: Double, _ to: URL) {
   if writer.status != .completed { print("\(to.lastPathComponent): \(String(describing: writer.error))"); stop(4) }
 }
 
-let take = pictures(URL(fileURLWithPath: a[1]), first, count).map(scaled)
-if take.count != count { print("\(a[1]): only \(take.count) pictures"); exit(2) }
+var take: [CVPixelBuffer] = []
+each(URL(fileURLWithPath: a[1]), first, count + fade) { take.append(marked(scaled($1))) }
+if take.count != count + fade { print("\(a[1]): only \(take.count) pictures"); exit(2) }
+if fade > 0 {
+  let end = (0..<fade).map { marked(between(take[count + $0], take[$0], Double($0 + 1) / Double(fade + 1))) }
+  take = Array(take[fade..<count]) + end
+}
 // (tried in a folder of its own: the writer leaves files of its own beside what it writes)
 let den = FileManager.default.temporaryDirectory.appendingPathComponent("clip-\(UUID().uuidString)"), trial = den.appendingPathComponent("trial.mp4")
 try! FileManager.default.createDirectory(at: den, withIntermediateDirectories: true)
@@ -124,10 +164,15 @@ for _ in 0..<7 {
   encode(take, quality, trial)
   let bytes = (try! FileManager.default.attributesOfItem(atPath: trial.path)[.size] as! NSNumber).intValue
   if bytes > most { hi = quality; continue }
-  let back = pictures(trial, 0, count), gate = DispatchQueue(label: "sum")
-  if back.count != count { print("\(out.lastPathComponent): \(back.count) pictures came back"); stop(5) }
+  // (a few at a time: two whole films of 4K pictures side by side are gigabytes)
+  let gate = DispatchQueue(label: "sum"), sums = DispatchGroup(), few = DispatchSemaphore(value: 12)
   var like = 0.0, squares = 0.0
-  DispatchQueue.concurrentPerform(iterations: count) { i in let r = compare(take[i], back[i]); gate.sync { like += r.0 / Double(count); squares += r.1 / Double(count) } }
+  let back = each(trial, 0, count) { i, p in
+    few.wait()
+    DispatchQueue.global().async(group: sums) { let r = compare(take[i], p); gate.sync { like += r.0 / Double(count); squares += r.1 / Double(count) }; few.signal() }
+  }
+  sums.wait()
+  if back != count { print("\(out.lastPathComponent): \(back) pictures came back"); stop(5) }
   best = (like, squares, bytes, quality)
   try? FileManager.default.removeItem(at: out)
   try! FileManager.default.copyItem(at: trial, to: out)

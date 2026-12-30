@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
-import { CUTS, SECONDS, SIZES } from "../../tools/loading-clips/cuts.mjs";
+import { CUTS, ROUND, ROUNDS, SECONDS, SIZES } from "../../tools/loading-clips/cuts.mjs";
 import * as R from "../../public/js/routes.js";
 
 const pub = (p) => new URL(`../../public/${p}`, import.meta.url);
@@ -29,6 +29,7 @@ function page({ reduced = false, connection = { effectiveType: "4g", downlink: 1
     append(...n) { for (const x of n) if (x instanceof El) (x.gone = false), (x.parent = this), this.kids.push(x); }
     prepend(...n) { this.append(...n); }
     after() {}
+    replaceChildren() { for (const k of [...this.kids]) k.remove(); }
     remove() { this.gone = true; if (this.parent) this.parent.kids = this.parent.kids.filter((k) => k !== this); }
     play() { S.log.push("play"); return Promise.resolve(); }
     pause() { S.log.push("pause"); }
@@ -109,6 +110,19 @@ test("the clips and their stills are there, in both shapes and both sizes: light
       for (const n of ["", "-2"]) assert.ok(statSync(pub(`media/loading/${shape}-${name}${n}.webp`)).size <= 105e3, `${shape}-${name}${n}.webp`);
       for (const x of [".mp4", "-s.mp4", ".webp", "-2.webp"]) want.add(`${shape}-${name}${x}`);
     }
+  }
+  // …and a headset's, all round you: one for each place
+  const { L } = page(), rounds = [...new Set([...Object.keys(CLIPS).map((w) => L.round(w).name), ...CLIPS.tournaments])].sort();
+  assert.deepEqual(Object.keys(ROUNDS).sort(), rounds, "every place has been filmed all the way round (tools/loading-clips/round.js)");
+  assert.deepEqual(ROUND.sizes, { "": [3840, 2160, 5e6], "-s": [1920, 1080, 1.5e6] }, "as js/vr/surround.js reads them");
+  for (const name of rounds) {
+    for (const [small, [w, h, most]] of Object.entries(ROUND.sizes)) {
+      const id = `round-${name}${small}`, f = pub(`media/loading/${id}.mp4`), m = film(f);
+      assert.ok(statSync(f).size <= most, `${id}: ${statSync(f).size} bytes`);
+      assert.deepEqual([m.w, m.h, m.fast, m.sound, m.count, m.keys[0]], [w, h, true, false, Math.round(ROUND.seconds * 30), 1], id);
+    }
+    assert.ok(statSync(pub(`media/loading/round-${name}.webp`)).size <= 400e3, `round-${name}.webp`);
+    for (const x of [".mp4", "-s.mp4", ".webp"]) want.add(`round-${name}${x}`);
   }
   assert.deepEqual(readdirSync(pub("media/loading/")).filter((f) => !want.has(f) && !f.startsWith(".")), [], "and nothing else");
 });
@@ -250,7 +264,7 @@ test("a clip this browser has already plays from the first moment, whatever the 
   store.set("loading.seen", '{"golf":0}');
   const went = (o = {}) => { const p = page({ path: "/golf", tag, store, mbps: 6, ...o }); p.run(300); return p.S.asked.map((a) => a.url); };
   assert.deepEqual(went(), ["/media/loading/wide-golf.mp4"]);
-  for (const o of [{ memory: 2 }, { reduced: true }, { vr: { on: true } }, { tall: true }]) store.set("loading.seen", '{"golf":0}'), assert.deepEqual(went(o), [], JSON.stringify(o));
+  for (const o of [{ memory: 2 }, { reduced: true }, { tall: true }]) store.set("loading.seen", '{"golf":0}'), assert.deepEqual(went(o), [], JSON.stringify(o));
   store.set("loading.seen", '{"golf":0}');
   store.set("loading.have", JSON.stringify({ "wide-golf": 1.7e12 - 9e7 }));
   assert.deepEqual(went(), []);
@@ -301,8 +315,8 @@ test("reduced motion: one still, and it stays", () => {
   assert.ok(!p.imgs()[0].classList.contains("drift"));
 });
 
-test("a slow line, data saved, little memory or a headset: the place's two stills turn over, never the clip", () => {
-  const slow = { "3g": { connection: { effectiveType: "3g", downlink: 1.4 } }, "a slow 4g": { mbps: 3 }, "save data": { connection: { saveData: true, effectiveType: "4g", downlink: 10 } }, "little memory": { memory: 2 }, "measured slow, a browser that doesn't say": { connection: undefined, mbps: 3 }, "a Quest": { ua: "OculusBrowser/38" }, "VR carried over": { vr: { on: true } } };
+test("a slow line, data saved or little memory: the place's two stills turn over, never the clip", () => {
+  const slow = { "3g": { connection: { effectiveType: "3g", downlink: 1.4 } }, "a slow 4g": { mbps: 3 }, "save data": { connection: { saveData: true, effectiveType: "4g", downlink: 10 } }, "little memory": { memory: 2 }, "measured slow, a browser that doesn't say": { connection: undefined, mbps: 3 } };
   for (const [name, o] of Object.entries(slow)) {
     const p = loaded({ path: "/royale", ...o }), [c] = CLIPS.royale;
     for (let i = 0; i < 4; i++) p.run(8000), p.imgs().at(-1).onload();
@@ -310,6 +324,9 @@ test("a slow line, data saved, little memory or a headset: the place's two still
     assert.deepEqual(p.imgs().slice(0, 3).map((i) => i.src), ["", "-2", ""].map((n) => `/media/loading/wide-${c}${n}.webp`), name);
     assert.ok(p.imgs()[0].className.includes("drift"), name);
   }
+  const quest = loaded({ ua: "OculusBrowser/38" });
+  quest.run(1500);
+  assert.equal(quest.S.asked.length, 1, "a headset's browser, out of VR, is a screen like any other");
   const quick = loaded({ connection: null, mbps: 60 });
   quick.run(1500);
   assert.equal(quick.S.asked.length, 1, "a quick line on a browser that doesn't say");
@@ -383,11 +400,9 @@ test("fetched ahead as somebody points at the way in: that page's still, its cli
   a.L.warm("golf");
   const b = page({ path: "/golf", tag: { where: "Golf" }, store });
   assert.equal(b.S.asked[0].url, a.S.asked[0].url);
-  for (const o of [{ connection: { saveData: true } }, { vr: { on: true } }]) {
-    const q = page({ path: "/", store: quick(), ...o });
-    q.L.warm("golf");
-    assert.deepEqual([q.imgs().length, q.S.asked.length], [0, 0]);
-  }
+  const saving = page({ path: "/", store: quick(), connection: { saveData: true } });
+  saving.L.warm("golf");
+  assert.deepEqual([saving.imgs().length, saving.S.asked.length], [0, 0]);
   const slow = page({ path: "/", store: new Map([["line.mbps", "6"], ["line.at", String(1.7e12)]]) });
   slow.L.warm("golf");
   assert.deepEqual([slow.imgs().length, slow.S.asked.length], [1, 0], "a slow line: the still alone");
@@ -398,6 +413,88 @@ test("fetched ahead as somebody points at the way in: that page's still, its cli
   await mid.S.asked[0].come();
   await new Promise(setImmediate);
   assert.ok(JSON.parse(mid.box.localStorage.getItem("loading.have"))["wide-golf-s"], "and the page that opens knows it has it");
+});
+
+// --- in a headset: each place's film stands all round you (js/vr/surround.js shows what round() hands it) ---
+const LINE = (mbps) => new Map([["line.mbps", String(mbps)], ["line.at", String(1.7e12)]]);
+const urls = (p) => p.S.asked.map((a) => a.url.replace("/media/loading/", ""));
+/** A game's page opened in VR (carried over from the page before: SendyVR is there before anything else). */
+const worn = (o = {}) => page({ path: "/golf", tag: { where: "Golf" }, vr: 12, store: LINE(90), ...o });
+
+test("in a headset: the place's still all round, then its film; the flat ones never", async () => {
+  const p = worn();
+  assert.deepEqual([urls(p), p.S.asked[0].priority], [["round-golf.webp"], "high"]);
+  assert.deepEqual(p.imgs().map((i) => [i.src, i.fetchPriority]), [["/media/loading/wide-golf.webp", "low"]], "the flat one, after it, for when VR doesn't come after all");
+  p.S.on["vr:on"]();
+  await p.S.asked[0].come();
+  assert.deepEqual([urls(p), p.S.asked[1].priority], [["round-golf.webp", "round-golf.mp4"], "low"], "the clip once the still is here");
+  await p.S.asked[1].come();
+  const r = p.L.round();
+  assert.deepEqual([r.name, (await r.still()).of, (await r.clip()).of], ["golf", "/media/loading/round-golf.webp", "/media/loading/round-golf.mp4"]);
+  p.run(20000);
+  assert.deepEqual([p.S.asked.length, p.videos().length, p.imgs().length], [2, 0, 1], "each fetched once, whoever asks; no flat one more");
+  // known from the page before, too, before that page has been told (padgate.js)
+  assert.deepEqual(urls(worn({ vr: null, store: new Map([...LINE(90), ["send.vr.on", "1"]]) })), ["round-golf.webp"]);
+});
+
+test("a headset's film by its line and its memory; the still whatever they are", async () => {
+  const went = async (o = {}, then) => {
+    const p = worn(o);
+    await p.S.asked[0].come();
+    await then?.(p);
+    return urls(p).slice(1);
+  };
+  assert.deepEqual(await went(), ["round-golf.mp4"]);
+  assert.deepEqual(await went({ store: LINE(40) }), ["round-golf-s.mp4"]);
+  assert.deepEqual(await went({ store: LINE(9) }), []);
+  assert.deepEqual(await went({ memory: 6 }), ["round-golf-s.mp4"], "less memory: the small one, however quick the line");
+  for (const o of [{ memory: 2 }, { reduced: true }, { connection: { saveData: true } }]) assert.deepEqual(await went(o), [], JSON.stringify(o));
+  // nothing known of the line yet: the page's own files say it
+  assert.deepEqual(await went({ store: new Map(), mbps: 30 }, async (p) => {
+    p.run(400), await new Promise(setImmediate);
+    assert.equal(p.S.asked.length, 1);
+    p.file();
+    p.run(400), await new Promise(setImmediate);
+  }), ["round-golf-s.mp4"]);
+  // one it has from another time is free
+  assert.deepEqual(await went({ store: new Map([...LINE(6), ["loading.have", JSON.stringify({ "round-golf": 1.7e12 - 1000 })]]) }), ["round-golf.mp4"]);
+});
+
+test("which film a page has in a headset: its own; the Universe's for the Universe and its places; none where nothing loads", () => {
+  const at = (path) => page({ path }).L.round().name;
+  assert.deepEqual(["/golf", "/royale", "/world", "/forge", "/kingdomcity", "/kingdomsea", "/colosseumstands", "/robinhoodworld", "/constructor"].map(at), ["golf", "royale", "world", "world", "realm", "sea", "colosseum", "robinhoodworld", "world"]);
+  const { L } = page({ path: "/world" });
+  assert.equal(L.round("surfing").name, "surfing");
+  assert.ok(CLIPS.tournaments.includes(L.round("tournaments").name));
+  for (const w of ["about", "forge", "", "toString"]) assert.equal(L.round(w), null, w);
+});
+
+test("pointing at a way in, in a headset: its still, then its film, so they stand there from the first moment", async () => {
+  const p = page({ path: "/world", vr: 12, store: LINE(90) });
+  p.L.warm("golf");
+  assert.deepEqual([urls(p), p.imgs().length], [["round-golf.webp"], 0]);
+  await p.S.asked[0].come();
+  p.L.warm("golf");
+  assert.deepEqual(urls(p), ["round-golf.webp", "round-golf.mp4"], "once");
+  p.L.warm("world"), p.L.warm("about");
+  assert.equal(p.S.asked.length, 2, "not the page you're on, nor one without a film");
+});
+
+test("VR begins while a world loads: the flat film goes, with all it held; VR ends: it's back", async () => {
+  const p = loaded(), v = await playing(p);
+  p.S.log.length = 0;
+  p.box.SendyVR = 5;
+  p.S.on["vr:on"]();
+  assert.ok(v.gone && !v.src && p.S.log.some((x) => x.startsWith("revoke ")), "its decoder and its picture are let go");
+  p.run(9000);
+  assert.equal(p.S.asked.length, 1, "and no other is fetched");
+  p.box.SendyVR = null;
+  const n = p.imgs().length;
+  p.S.on["vr:off"]();
+  assert.equal(p.imgs().length, n + 1);
+  p.L.done();
+  p.S.on["vr:on"](), p.S.on["vr:off"]();
+  assert.equal(p.imgs().length, n + 1, "loading is over: nothing comes back");
 });
 
 test("one loading screen everywhere: every page that loads a game has this one", () => {

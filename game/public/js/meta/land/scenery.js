@@ -22,10 +22,11 @@ import { FIELDS, fieldAt } from "/realm/citadel/ground.js";
 import { createFarTrees } from "./far-trees.js";
 import { createLawn, floorsNear, onFloor } from "./lawn.js";
 import { createVillages } from "./villages.js";
-import { createTrees, SPECIES, speciesGeometry } from "../trees.js";
+import { SPECIES, createTrees, leafSteps, speciesGeometry } from "../trees.js";
 import { clumpGeo } from "../grass.js";
 import { createWind, WIND_GLSL } from "../wind.js";
 import { neon } from "../mats.js";
+import { breath, inSteps } from "../../engine/breath.js";
 import { fairDice, NOISE } from "../../engine/land.js";
 import { fileUrl, getManifest, loadGLB, loadManifest } from "../assets.js";
 import { createLandmarks } from "./landmarks.js";
@@ -200,13 +201,15 @@ export async function createScenery({ scene, meta, A, stream, ground, colliders,
     grass: () => (phone ? 22 : tier() >= 3 ? 36 : 28),
   };
 
+  await inSteps(leafSteps());
   const landmarks = createLandmarks({ group, MATS, colliders, phone, camps: A.camps, ...build });
 
   /* ---------- the shapes ---------- */
   const KIT = {};
   // (wild-props.js builds them; rocks and small plants are nature.js's, by way of kit.js; the dunes are the ground's own)
   const NATURAL = new Set(["fern", "mushroom", "log", "stone", "reeds", "boulder", "rockspire", "pebbles", "mesa", "redrock", "drybush", "cliff", "deadtree", "succulent", "dunerock", "darkrock", "stump", "reefrock"]);
-  for (const list of Object.values(RECIPES)) for (const { k } of list) if (k !== "dune") KIT[k] ??= [...(NATURAL.has(k) ? kitOf((b) => BUILD[k](b, 0.5)) : []), ...build.kits.prop(k)];
+  for (const list of Object.values(RECIPES)) for (const { k } of list) if (k !== "dune" && !KIT[k]) await breath(), (KIT[k] = [...(NATURAL.has(k) ? kitOf((b) => BUILD[k](b, 0.5)) : []), ...build.kits.prop(k)]);
+  await breath();
   KIT["glb:rock"] = kitOf((b) => BUILD.rock(b)); // (the Universe's rocks: js/meta/nature.js's boulder, in the land's stone)
   { const P = palmParts("light"); KIT["glb:neonPalm"] = [["toon", mergeGeometries([partGeometry(P.trunk), partGeometry(P.frond)])]]; }
   // the Universe's trees: its species' geometry and material (trees.js), swaying in the land's own wind
@@ -345,6 +348,7 @@ export async function createScenery({ scene, meta, A, stream, ground, colliders,
   }
 
   /* ---------- the far forest: the same trees as pictures of themselves, from each 512 m tile, out to the haze ---------- */
+  await breath();
   const farTrees = createFarTrees({ renderer, group, trees, uMask: stream.maskUniform, chunk: CHUNK, chunks: Math.ceil(G.LAND.size[0] / CHUNK) });
   const farJobs = new Map(), FAR_KEEP = phone ? 0.4 : 0.8; // tile key → generator; the share of the trees it shows
 
@@ -375,6 +379,7 @@ gl_Position = projectionMatrix * mvPosition;`,
       );
   };
   grassMat.customProgramCacheKey = () => "landGrass3";
+  await breath();
   const lawn = !phone && tier() >= 2 ? createLawn({ group, shared, tier: tier(), ground, paving, villages: A.villages }) : null; // (then the clumps are the fields' crops alone)
   const GCAP = phone ? 2600 : lawn ? 5600 : tier() >= 3 ? 8000 : 4800;
   const PCAP = phone ? 700 : 2200, POPPY = [new THREE.Color("#466a30"), new THREE.Color("#e2331f")];
@@ -495,7 +500,7 @@ gl_Position = projectionMatrix * mvPosition;`,
     else if (state === "ready") farJobs.set(piece.key, { piece, job: A.treesJob(piece.x0, piece.z0, piece.L.size, FAR_KEEP) });
     else { farJobs.delete(piece.key); farTrees.remove(piece.key); }
   });
-  for (const p of stream.built()) if (p.L.level === 2) { const j = chunkJob(p); while (!j.next().done); } else farJobs.set(p.key, { piece: p, job: A.treesJob(p.x0, p.z0, p.L.size, FAR_KEEP) });
+  for (const p of [...stream.built()]) if (p.L.level === 2) await inSteps(chunkJob(p)); else farJobs.set(p.key, { piece: p, job: A.treesJob(p.x0, p.z0, p.L.size, FAR_KEEP) });
 
   let slow = 0, vilT = 0, building = 0;
   const sun = new THREE.Vector3(0.4, 0.8, 0.3);

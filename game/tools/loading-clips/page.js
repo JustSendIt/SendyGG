@@ -1,9 +1,10 @@
-// Put in a page before its own scripts while filming (tools/loading-clips/README.md): the page's clock is ours, so
-// every picture is a true 1/30 s apart however slow the computer is, and the camera can be held where a shot wants it.
+// Put in a page before its own scripts while filming (tools/loading-clips/README.md): the page's clock is ours, and the test
+// server's goes with it (slow.mjs), so every picture is a true 1/30 s apart however slow the computer is, with everybody in it
+// where they'd be by then, and the camera can be held where a shot wants it. One page at a time on one server.
 (() => {
   if (window.FILM) return;
   const realNow = performance.now.bind(performance), realDate = Date.now.bind(Date);
-  const rRAF = window.requestAnimationFrame.bind(window), rST = window.setTimeout.bind(window), rSI = window.setInterval.bind(window);
+  const rRAF = window.requestAnimationFrame.bind(window), rST = window.setTimeout.bind(window), rCT = window.clearTimeout.bind(window);
   const d0 = realDate(), p0 = realNow();
   let rate = 1, locked = false, vBase = p0, rBase = p0;
   const vnow = () => (locked ? vBase : vBase + (realNow() - rBase) * rate);
@@ -23,9 +24,49 @@
   };
   const pump = () => { if (!locked) run(); rRAF(pump); };
   rRAF(pump);
-  window.setTimeout = (fn, ms, ...a) => rST(fn, (ms || 0) / rate, ...a);
-  window.setInterval = (fn, ms, ...a) => rSI(fn, (ms || 0) / rate, ...a);
+  // the page's timers, on that clock too
+  const timers = new Map();
+  const arm = (t) => {
+    rCT(t.h);
+    t.h = locked ? 0 : rST(() => ring(t), Math.max(0, (t.due - vnow()) / rate));
+  };
+  const ring = (t) => {
+    if (timers.get(t.id) !== t) return;
+    if (t.every) (t.due = Math.max(t.due + t.ms, vnow())), arm(t);
+    else timers.delete(t.id);
+    try { t.fn(...t.a); } catch (e) { console.warn("timer", e?.stack ?? e); }
+  };
+  const timer = (every) => (fn, ms, ...a) => {
+    const t = { id: ++ids, fn, a, every, ms: Math.max(every ? 4 : 0, Number(ms) || 0) };
+    (t.due = vnow() + t.ms), timers.set(t.id, t), arm(t);
+    return t.id;
+  };
+  window.setTimeout = timer(false);
+  window.setInterval = timer(true);
+  window.clearTimeout = window.clearInterval = (id) => { rCT(timers.get(id)?.h), timers.delete(id); };
+  /** The clock on by ms, standing still: the timers due till then, in their order. */
+  const pass = (ms) => {
+    const to = vBase + ms;
+    for (;;) {
+      let next = null;
+      for (const t of timers.values()) if (t.due <= to + 1e-6 && (!next || t.due < next.due)) next = t;
+      if (!next) break;
+      (vBase = Math.max(vBase, next.due)), ring(next);
+    }
+    vBase = to;
+  };
   const pause = (ms) => new Promise((r) => rST(r, ms));
+  // (what the server says is counted, to know when it's all here)
+  let heard = 0;
+  const sockets = [];
+  const Socket = window.WebSocket;
+  window.WebSocket = class extends Socket {
+    constructor(...a) {
+      super(...a);
+      sockets.push(this);
+      this.addEventListener("message", () => heard++);
+    }
+  };
 
   const FILM = (window.FILM = { main: null, cam: null, saved: null, T: null });
   FILM.hide = (o) => (o.isSprite ? Boolean(o.material.map?.isCanvasTexture) && Math.abs(o.scale.x) > 1.8 * Math.abs(o.scale.y) : Boolean(o.isMesh && o.material?.fog === false && o.material.emissiveIntensity === 0.55));
@@ -66,10 +107,34 @@
     if (s && c) c.position.copy(s.p), c.quaternion.copy(s.q), (c.fov = s.fov), c.updateProjectionMatrix();
     FILM.saved = null;
   };
+  const setClock = (k, still) => {
+    (vBase = vnow()), (rBase = realNow()), (rate = k), (locked = still);
+    for (const t of timers.values()) arm(t);
+  };
   /** The server's clock and this page's, k times as fast as the wall's. */
   FILM.rate = async (k) => {
     await fetch(`/film/rate?k=${k}`);
-    (vBase = vnow()), (rBase = realNow()), (rate = k);
+    setClock(k, false);
+  };
+  /** Both clocks standing still (on), to be moved on by FILM.tick, or running again. */
+  FILM.lock = async (on) => {
+    await fetch(on ? "/film/hold" : `/film/rate?k=${rate}`);
+    setClock(rate, on);
+  };
+  /**
+   * The page's next picture, ms after the last. The server goes first, a few ms at a time, and what it says is in before
+   * the page's own clock follows, so all of it comes at the moment it would. (FILM.alone: the server stands still, for a
+   * match played again from what it said before: FILM.sockets are where it said it.)
+   */
+  FILM.tick = async (ms, parts = 4) => {
+    for (let i = 0; i < parts; i++) {
+      if (!FILM.alone) {
+        await fetch(`/film/step?ms=${ms / parts}`);
+        for (let n = -1; n !== heard; ) (n = heard), await pause(1);
+      }
+      pass(ms / parts);
+    }
+    run();
   };
   const save = (name, body) => fetch(`/film/save?name=${name}`, { method: "POST", body });
   const webp = async (canvas, max) => {
@@ -116,9 +181,19 @@
    *   o.at()                   what it's about, [x, y, z] in the world: the phone's strip keeps it in the middle
    *   o.note()                 what's going on (a word): its changes and their times come back
    *   o.stop(i)                true: enough
-   *   o.k                      a server-run match: film at this share of the wall clock (0: as fast as it can)
    */
   FILM.save = save;
+  // (what round.js films with, too)
+  Object.assign(FILM, {
+    encoder,
+    pack,
+    unpack,
+    webp,
+    restore,
+    real: realNow,
+    pause,
+    sockets,
+  });
   FILM.take = async (name, o = {}) => {
     await FILM.hook();
     const src = FILM.main.renderer.domElement, N = Math.round((o.seconds ?? 3.2) * 30), every = Math.round((o.every ?? 0.5) * 30);
@@ -130,17 +205,14 @@
     const thumbs = [], notes = [], up = { wide: 0.42, tall: 0.42, ...(o.up ?? {}) };
     let mid = null;
     FILM.cam = o.cam ?? (() => {}); // (the game's own camera, through our square)
-    if (o.k) await FILM.rate(o.k);
-    (vBase = vnow()), (locked = true);
+    await FILM.lock(true);
     const step = 1000 / 30, start = realNow();
     try {
       for (let i = 0; i < N; i++) {
-        if (o.k) { const wait = start + (i * step) / o.k - realNow(); if (wait > 1) await pause(wait); }
         restore();
         (FILM.i = i), (FILM.k = i / (N - 1));
         o.each?.(i, FILM.k);
-        vBase += step;
-        run();
+        await FILM.tick(step);
         const w = src.width, h = src.height, p = o.at?.(), cam = FILM.main.camera;
         let at = [0.5, 0.5];
         if (p) {
@@ -177,8 +249,7 @@
     } finally {
       restore();
       FILM.cam = null;
-      (rBase = realNow()), (locked = false);
-      if (o.k) await FILM.rate(1);
+      await FILM.rate(1);
     }
     for (const c of cuts) {
       c.enc.close();
@@ -187,7 +258,7 @@
     const cols = 6, sheet = Object.assign(document.createElement("canvas"), { width: cols * 302, height: Math.ceil(thumbs.length / cols) * 130 }), g = sheet.getContext("2d");
     thumbs.forEach((t, n) => g.drawImage(t, (n % cols) * 302, Math.floor(n / cols) * 130));
     await save(`${name}.jpg`, await new Promise((r) => sheet.toBlob(r, "image/jpeg", 0.8)));
-    return { name, from: `${src.width}x${src.height}`, real: +((realNow() - start) / 1000).toFixed(1), late: +((realNow() - start) / 1000 - (o.k ? cuts[0].chunks.length / 30 / o.k : 0)).toFixed(1), notes: notes.slice(0, 60) };
+    return { name, from: `${src.width}x${src.height}`, real: +((realNow() - start) / 1000).toFixed(1), notes: notes.slice(0, 60) };
   };
   /**
    * A clip's stills out of a take: its first picture and one from its middle, in both shapes (<as>-wide.webp,

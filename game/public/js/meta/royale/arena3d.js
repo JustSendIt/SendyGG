@@ -6,13 +6,14 @@
 import * as THREE from "three";
 import { glows } from "../../engine/land.js";
 import { ARENA_DRESS, dressed } from "./arena-dress.js";
-import { createBeyond } from "./arena-beyond.js";
+import { beyondSteps } from "./arena-beyond.js";
 import { createGrit } from "./arena-grit.js";
-import { createArenaGround } from "./arena-ground.js";
+import { groundInSteps } from "./arena-ground.js";
 import { arenaKit } from "./arena-parts.js";
 import { raise, surfaces, turnAll } from "./placed.js";
 
-export function createArena3d({ scene, map, phone = false, tier = 3, light = null }) {
+/** An arena's map, a step at a time (engine/breath.js inSteps(), or atOnce()). */
+export function* arenaSteps({ scene, map, phone = false, tier = 3, light = null }) {
   const root = new THREE.Group(), [W, D] = map.size, look = map.look ?? {}, low = phone || tier < 2, night = light?.night ?? 0;
   root.name = `arena-${map.id}`;
   scene.add(root);
@@ -20,16 +21,20 @@ export function createArena3d({ scene, map, phone = false, tier = 3, light = nul
   const mid = new THREE.Group();
   mid.position.set(W / 2, 0, D / 2), root.add(mid), mid.updateMatrixWorld(true);
   const S = surfaces({ low, wear: look.indoor ? 0.22 : 1 }), def = dressed(map.def), K = arenaKit(def, { phone });
-  ARENA_DRESS[map.id]?.(K, { night, low, tier });
+  yield;
+  if (ARENA_DRESS[map.id]) yield* ARENA_DRESS[map.id](K, { night, low, tier });
+  yield;
   const lit = !low && light?.wet ? glows(10, 90) : null; // (lamps seen again in the wet)
   lit?.add(map.lights.map((l) => ({ x: l.x, y: l.y, z: l.z, w: 0.5, h: 0.5, color: l.color ?? "#ffd9a0", k: 5 })));
-  const ground = createArenaGround({ root, map, low, lit });
-  const it = raise({ def, D: K, S, g: mid, phone, lid: look.indoor ?? 1e9, alive: () => Boolean(root.parent) });
-  let r = it.next();
-  while (!r.done) r = it.next();
-  const movers = r.value, beyond = createBeyond({ root, map, ground, plants: K.plants, low, tier, night, light });
+  const ground = yield* groundInSteps({ root, map, low, lit });
+  yield;
+  const movers = yield* raise({ def, D: K, S, g: mid, phone, lid: look.indoor ?? 1e9, alive: () => Boolean(root.parent) });
+  yield;
+  const beyond = yield* beyondSteps({ root, map, ground, plants: K.plants, low, tier, night, light });
+  yield;
   const grit = map.floorAt ? createGrit({ root, map, phone }) : null;
 
+  yield;
   // ---- the lamps: real light only after dark, and only from the few nearest you; each one's pool on the ground is drawn ----
   const pools = night > 0.3 ? map.lights.filter((l) => !look.indoor) : [], lamps = [];
   if (pools.length) {

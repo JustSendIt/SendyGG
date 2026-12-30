@@ -7,15 +7,16 @@
 //   the rocks    meta/nature.js's own: boulders, slabs, outcrops, with stones and pebbles strewn round them
 //   underfoot    low bushes at the trees' feet, wildflowers through the meadows
 //
-//   const W = createWild({ group, map, stream, plan, tier, phone, light })     plan: royale/streets.js planOf's { data, n }
+//   const W = yield* wildSteps({ group, map, stream, plan, tier, phone, light })     (createWild: all at once)     plan: royale/streets.js planOf's { data, n }
 //   W.update(dt, t, x, z, camera)     W.stats()     W.dispose()
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { atOnce } from "../../engine/breath.js";
 import { createSward } from "../../engine/sward.js";
 import { formOf, paintGeo } from "../../racing/build.js";
 import { createPool } from "../land/pool.js";
 import { formAt, natureMaterial, rockLook, rockSet, ROCK_FORMS } from "../nature.js";
-import { createTrees, speciesGeometry, SPECIES } from "../trees.js";
+import { createTrees, leafSteps, speciesGeometry, SPECIES } from "../trees.js";
 import { createWind } from "../wind.js";
 
 export const GREENS = { a: "#547a38", b: "#87994d", dry: 0.8 };
@@ -51,7 +52,10 @@ function flowers(n = 9) {
 }
 const BLOOMS = ["#f6f3ea", "#f3c14a", "#8c6fd6", "#e8573f", "#5f8fe0", "#f6f3ea"];
 
-export function createWild({ group, map, stream, plan, tier = 3, phone = false, light = null }) {
+export const createWild = (o) => atOnce(wildSteps(o));
+/** …in short steps (engine/breath.js). */
+export function* wildSteps({ group, map, stream, plan, tier = 3, phone = false, light = null }) {
+  yield* leafSteps();
   const wind = createWind({ x0: 0, z0: 0, x1: map.size[0], z1: map.size[1] });
   const still = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
   still.needsUpdate = true;
@@ -61,6 +65,8 @@ export function createWild({ group, map, stream, plan, tier = 3, phone = false, 
   const TM = { 0: trees.materials(0), 1: trees.materials(0.6) }, geos = {}, geoOf = (sp) => (geos[sp] ??= speciesGeometry(sp));
   /** Grass, by the ground's plan (streets.js): 0 on what's laid, 1 well clear of it. */
   const clear = (x, z) => { const P = plan, i = Math.round((x / map.size[0]) * P.n), j = Math.round((z / map.size[1]) * P.n); if (i < 0 || j < 0 || i >= P.n || j >= P.n) return -9; const k = (j * P.n + i) * 4; return Math.min((P.data[k + 1] / 255 - 0.5) * -32, (P.data[k] / 255 - 0.5) * 16); };
+
+  yield;
 
   /* ---------- the trees ---------- */
   const pools = new Map(), DEPTH = { 0: TM[0].depth, 1: TM[1].depth };
@@ -147,6 +153,7 @@ export function createWild({ group, map, stream, plan, tier = 3, phone = false, 
     }
   }
 
+  yield;
   /* ---------- a piece of ground: what stands and lies on it ---------- */
   const flowerPool = createPool(group, "royale-flowers", flowers(phone ? 5 : 9), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide, name: "royale-flowers" }), { color: true });
   const held = new Map(); // a chunk's "i,j" → { piece, close, pools }
@@ -215,6 +222,7 @@ export function createWild({ group, map, stream, plan, tier = 3, phone = false, 
     return true;
   }
 
+  yield;
   /* ---------- the lawn: a window on the field round you, worked out a strip at a time ---------- */
   const N = 128, M = 2, fields = [0, 1].map(() => { const t = new THREE.DataTexture(new Float32Array(N * N * 2), N, N, THREE.RGFormat, THREE.FloatType); return (t.needsUpdate = true), { map: t, box: new THREE.Vector4(-1e5, -1e5, 1 / M, N) }; });
   const lawn = tier >= 2 && !phone ? createSward(group, { field: fields[0], look: GREENS, shared, tier, height: 1.05, fair: true }) : null;

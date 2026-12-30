@@ -6,6 +6,7 @@
 // meet, at a height of its own over the ground (ROAD_Y), the centre dashes at a height over that (DASH_Y), and no
 // dash where another road crosses. Pure: the tests build it in Node (meta/test/road-surface.test.mjs).
 import { contours, segDist } from "./layout.js";
+import { atOnce } from "../engine/breath.js";
 
 /** A road's width (m), the road's top over the ground, and the centre dashes' over the road: never two at one height. */
 export const ROAD_W = 4.6;
@@ -98,7 +99,9 @@ const area = (loop) => {
  * holes: [[[x, z], …], …] }], each outer outline with the holes inside it (a block ringed by streets). Traced on a
  * `res` m grid from the exact distance to the nearest road, so a junction is one smooth face.
  */
-export function roadSurface(segs, { w = ROAD_W, res = 0.35 } = {}) {
+export const roadSurface = (segs, o) => atOnce(roadSteps(segs, o));
+/** The same a step at a time (engine/breath.js inSteps()). */
+export function* roadSteps(segs, { w = ROAD_W, res = 0.35 } = {}) {
   if (!segs.length) return [];
   const half = (s) => (typeof s[6] === "number" ? s[6] : w) / 2; // (Sendy Universe's lanes on the Flower of Life's arcs are narrower)
   const pad = Math.max(...segs.map(half)) + 3 * res;
@@ -107,7 +110,8 @@ export function roadSurface(segs, { w = ROAD_W, res = 0.35 } = {}) {
   (x0 -= pad), (z0 -= pad), (x1 += pad), (z1 += pad);
   const gw = Math.ceil((x1 - x0) / res) + 1, gh = Math.ceil((z1 - z0) / res) + 1;
   const f = new Float32Array(gw * gh).fill(3 * res); // (as far off as every piece is measured, below)
-  for (const sg of segs) {
+  for (const [n, sg] of segs.entries()) {
+    if (n % 400 === 0) yield;
     const [ax, az, bx, bz] = sg, r = half(sg), dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
     const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - pad - x0) / res)), i1 = Math.min(gw - 1, Math.ceil((Math.max(ax, bx) + pad - x0) / res));
     const j0 = Math.max(0, Math.floor((Math.min(az, bz) - pad - z0) / res)), j1 = Math.min(gh - 1, Math.ceil((Math.max(az, bz) + pad - z0) / res));
@@ -122,11 +126,14 @@ export function roadSurface(segs, { w = ROAD_W, res = 0.35 } = {}) {
   }
   // (traced raw, then thinned with a hard bound on how far the outline may move: layout.js's own smoothing and thinning
   // suit a coast, but along a road they let a 10 m chord cut a junction's corner off)
-  const loops = contours({ w: gw, h: gh, f, x0, z0, res }, 0, { smooth: 0, tol: 0, steep: res })
-    .map((l) => thin(l, 0.04))
-    .filter((l) => l.length >= 3 && area(l) > 0.5);
+  yield;
+  const raw = contours({ w: gw, h: gh, f, x0, z0, res }, 0, { smooth: 0, tol: 0, steep: res });
+  yield;
+  const loops = raw.map((l) => thin(l, 0.04)).filter((l) => l.length >= 3 && area(l) > 0.5);
+  yield;
   // nesting: a loop inside an even number of others is an outline, inside an odd number a hole (of the smallest outline round it)
   const depth = loops.map((l, a) => loops.reduce((n, o, b) => n + (a !== b && inLoop(o, l[0][0], l[0][1]) ? 1 : 0), 0));
+  yield;
   const shapes = loops.map((l, a) => (depth[a] % 2 ? null : { outer: l, holes: [], area: area(l) }));
   loops.forEach((l, a) => {
     if (!(depth[a] % 2) || area(l) < HOLE) return;

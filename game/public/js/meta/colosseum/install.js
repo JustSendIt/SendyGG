@@ -25,8 +25,9 @@ import { hit as fightSound } from "../combat/sounds.js";
 import { createPresence } from "../land/presence.js";
 import { createRealmState } from "../land/realm-state.js";
 import { arrivalOf } from "../land/colosseum.js";
-import { buildStadium } from "./stadium.js";
-import { createGrounds } from "./grounds.js";
+import { breath, inSteps } from "../../engine/breath.js";
+import { stadiumSteps } from "./stadium.js";
+import { groundSteps } from "./grounds.js";
 import { createLight } from "./light.js";
 import { createPuffs } from "../../engine/puffs.js";
 import { createLobby } from "./lobby.js";
@@ -48,11 +49,17 @@ export async function install({ meta, hud, layer, sky, lights, spec }) {
   const phone = lightChip();
   for (const href of ["/realm/citadel/ui.css", "/css/meta-realm.css", "/css/colosseum.css"]) css(href);
 
+  // --- you, at your place already while it goes up ---
+  const place = (x, y, z, ry) => (meta.snapTo([x, y + 0.6, z], ry), meta.cam.snap(player));
+  const arr = arrivalOf(spec.word);
+  place(arr.x, arr.y, arr.z, arr.ry);
+
   // --- the stadium ---
   step("Raising the Colosseum", 90);
   const light = createLight({ meta, lights, sky });
-  const stadium = buildStadium({ scene, phone, tier: meta.engine?.tier ?? 3, light: light.light, night: light.night });
-  const grounds = createGrounds({ scene, phone, light: light.light, night: light.night, tier: meta.engine?.tier ?? 3 });
+  const stadium = await inSteps(stadiumSteps({ scene, phone, tier: meta.engine?.tier ?? 3, light: light.light, night: light.night }));
+  const grounds = await inSteps(groundSteps({ scene, phone, light: light.light, night: light.night, tier: meta.engine?.tier ?? 3 }));
+  await breath();
   // the sand underfoot: every fighter's prints, and what a run, a landing or a fall throws up
   const puffs = createPuffs(scene, { n: phone ? 220 : 600, sparks: 60 }), sunC = new THREE.Color(light.light.key.color).multiplyScalar(light.night > 0.5 ? 0.35 : 1), feet = new Map();
   const dust = (x, z, n, k = 1) => { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = (0.4 + Math.random()) * k; puffs.puff(x + Math.cos(a) * 0.15, 0.08, z + Math.sin(a) * 0.15, Math.cos(a) * v, 0.3 + Math.random() * 0.7 * k, Math.sin(a) * v, { life: 0.7 + Math.random() * 0.8, from: 0.14, to: 0.55 + 0.6 * k, color: "#cfa871", a: 0.34, drag: 2.6, g: 0.5 }); } };
@@ -69,9 +76,6 @@ export async function install({ meta, hud, layer, sky, lights, spec }) {
     (f.x = x), (f.z = z), (f.at = now);
   }
   const fallen = (x, z) => inSand(x, z) && (stadium.trail.scuff(x - CENTER.x, z - CENTER.z, 1.5), dust(x, z, phone ? 10 : 26, 1.5));
-  const place = (x, y, z, ry) => (meta.snapTo([x, y + 0.6, z], ry), meta.cam.snap(player));
-  const arr = arrivalOf(spec.word);
-  place(arr.x, arr.y, arr.z, arr.ry);
   const gateSpot = () => ({ x: CENTER.x - SAND.a - 3, y: 0, z: CENTER.z, ry: Math.PI / 2 });
   let seatN = Math.floor(Math.random() * 40);
   const toStands = () => {

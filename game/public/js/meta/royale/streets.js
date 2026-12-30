@@ -3,6 +3,7 @@
 // of distances, which the ground's shader reads (royale/setting.js): sharp edges at your feet from a texel every 2 m.
 // Pure (node tests import it): it reads the map (royale/map.js) and changes nothing in it.
 import { LOT, PLAZA, SQUARE, STREET } from "./map.js";
+import { atOnce } from "../../engine/breath.js";
 import { pin } from "../../helpers.js";
 
 export const PITCH = 2 * LOT + STREET; // m from one of a city's streets to the next
@@ -68,8 +69,9 @@ export const REACH = { ROAD, YARD, BODY: 16 };
 /**
  * The picture, n × n texels of four bytes: r the nearest asphalt's edge (− on it, ±8 m), g the edge of what's laid
  * (+ inside it, ±16 m), b the nearest building (0 … 16 m), a the place (80 a city, 160 a town, 240 a yard).
+ * Worked out in short steps (engine/breath.js); planOf: all at once.
  */
-export function planOf(map, n = 2048) {
+export function* planSteps(map, n = 2048) {
   const S = map.size[0], m = S / n, D = new Uint8Array(n * n * 4), at = (i) => (i + 0.5) * m, cell = (v) => pin(Math.floor(v / m), 0, n - 1);
   for (let i = 0; i < n * n; i++) (D[i * 4] = 255), (D[i * 4 + 2] = 255);
   const each = (x0, z0, x1, z1, fn) => { for (let j = cell(z0); j <= cell(z1); j++) for (let i = cell(x0); i <= cell(x1); i++) fn((j * n + i) * 4, at(i), at(j)); };
@@ -77,6 +79,7 @@ export function planOf(map, n = 2048) {
   const alongSeg = (seg, pad, fn) => each(Math.min(seg[0], seg[2]) - pad, Math.min(seg[1], seg[3]) - pad, Math.max(seg[0], seg[2]) + pad, Math.max(seg[1], seg[3]) + pad, (k, x, z) => fn(k, segDist(x, z, seg), x, z));
   const cities = map.places.filter((p) => p.kind === "city"), inCity = (x, z) => cities.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + RING);
   for (const p of map.places) {
+    yield;
     const kind = p.kind === "city" ? 80 : p.kind === "town" ? 160 : 240, pad = p.r + YARD / 2;
     each(p.x - pad, p.z - pad, p.x + pad, p.z + pad, (k, x, z) => {
       const d = Math.hypot(x - p.x, z - p.z);
@@ -87,14 +90,18 @@ export function planOf(map, n = 2048) {
       low(k, code(e, ROAD)), high(k + 1, code(Math.max(WALK - e, PLAZA + 1.5 - d), YARD));
     });
   }
+  yield;
   for (const R of map.roads) for (let s = 0; s < R.pts.length - 1; s++) alongSeg([...R.pts[s], ...R.pts[s + 1]], R.w / 2 + ROAD / 2, (k, d, x, z) => inCity(x, z) || low(k, code(d - R.w / 2, ROAD)));
+  yield;
   for (const p of map.places) if (p.kind === "town") for (const seg of townStreets(p)) alongSeg(seg, STREET / 2 + YARD / 2, (k, d) => high(k + 1, code(STREET / 2 - 0.5 - d, YARD)));
   for (const { seg } of lanesOf(map)) alongSeg(seg, LANE_IN + YARD / 2, (k, d) => high(k + 1, code(LANE_IN - d, YARD)));
   const kindOf = new Map(map.places.map((p) => [p.id, p.kind])), apron = { city: 4.6, town: 3.4 };
-  for (const b of map.buildings) {
+  for (const [i, b] of map.buildings.entries()) {
+    if (i % 12 === 0) yield;
     const [x0, x1, z0, z1] = b.body, R = Math.hypot(Math.max(-x0, x1), Math.max(-z0, z1)) + 16, a = apron[kindOf.get(b.place)] ?? 5.5;
     each(b.x - R, b.z - R, b.x + R, b.z + R, (k, x, z) => { const d = bodyDist(b, x, z); low(k + 2, pin(Math.round((d / 16) * 255), 0, 255)), high(k + 1, code(a - d, YARD)); });
   }
+  yield;
   for (const o of map.solids) { // (a place to fight over: worn ground round all that stands low in it)
     if (!o.poi || o.y0 > (map.places.find((p) => p.id === o.poi)?.y ?? 0) + 1.5) continue;
     const R = Math.hypot(Math.max(-o.x0, o.x1), Math.max(-o.z0, o.z1)) + 14;
@@ -102,3 +109,4 @@ export function planOf(map, n = 2048) {
   }
   return { data: D, n };
 }
+export const planOf = (map, n) => atOnce(planSteps(map, n));

@@ -24,6 +24,7 @@ import { RES, fillHoles, hash01, segDist, smin } from "./layout.js";
 import { stairPath } from "./palace-stair.js";
 import { DISTRICTS } from "./worlds.js";
 import { kitWordOf } from "../routes.js";
+import { atOnce } from "../engine/breath.js";
 
 const D2R = Math.PI / 180;
 const S3 = Math.sqrt(3);
@@ -123,7 +124,9 @@ export function flowerFigure({ cx, cz, R, turn = 0 }) {
  * @param json      public/meta/universe3d.json
  * @param locations LOCATIONS (engine/locations.js)
  */
-export function buildSpiral(json, locations) {
+export const buildSpiral = (json, locations) => atOnce(spiralSteps(json, locations));
+/** The same a step at a time (engine/breath.js inSteps()): the page builds it under its loading screen. */
+export function* spiralSteps(json, locations) {
   const [cx, cz] = json.center;
   const at = (b, r) => [cx + Math.sin(b * D2R) * r, cz - Math.cos(b * D2R) * r];
   const bearingOf = (x, z) => deg(Math.atan2(x - cx, -(z - cz)) / D2R);
@@ -167,7 +170,7 @@ export function buildSpiral(json, locations) {
   const half = 3 * FL.R + REACH;
   const gx0 = Math.floor(cx - half), gz0 = Math.floor(cz - half);
   const gw = Math.round((2 * half) / RES) + 1, gh = gw;
-  const landOf = (kd, ob, oc) => {
+  const landOf = function* (kd, ob, oc) {
     const land = new Float32Array(gw * gh).fill(1e9);
     const stamp = (bx0, bz0, bx1, bz1, dist) => {
       const i0 = Math.max(0, Math.floor((bx0 - REACH - gx0) / RES)), i1 = Math.min(gw - 1, Math.ceil((bx1 + REACH - gx0) / RES));
@@ -191,8 +194,10 @@ export function buildSpiral(json, locations) {
         if (d < SHORE_OFF + REACH) land[k] = Math.max(land[k], SHORE_OFF - d);
         if (oc && land[k] < (oc.clear ?? 10)) land[k] = Math.max(land[k], (oc.clear ?? 10) - ob(x, z));
       }
+      if (j % 100 === 99) yield;
     }
     fillHoles(land, gw, gh);
+    yield;
     // (a pond left inside, or a hollow in the ground the sand would dip into, the sea nowhere near: level ground)
     const seen = new Uint8Array(gw * gh), stack = [];
     for (let i = 0; i < gw; i++) stack.push(i, (gh - 1) * gw + i);
@@ -210,7 +215,8 @@ export function buildSpiral(json, locations) {
     for (let k = 0; k < land.length; k++) if (!seen[k] && land[k] > -BEACH.in - 0.5) land[k] = -BEACH.in - 1.5;
     return land;
   };
-  const land = landOf(keepDistOf(K), outByOf(O), O.boxes ? O : null);
+  const land = yield* landOf(keepDistOf(K), outByOf(O), O.boxes ? O : null);
+  yield;
   const sample = (f) => (x, z) => {
     const fx = (x - gx0) / RES, fz = (z - gz0) / RES;
     if (fx < 0 || fz < 0 || fx >= gw - 1 || fz >= gh - 1) return 99;
@@ -402,6 +408,7 @@ export function buildSpiral(json, locations) {
   });
   const islands = {};
   for (const r of regionIds) {
+    yield;
     const b = box[r];
     const x0 = Math.max(gx0, b[0] - 4), z0 = Math.max(gz0, b[1] - 4), x1 = Math.min(gx0 + (gw - 1) * RES, b[2] + 4), z1 = Math.min(gz0 + (gh - 1) * RES, b[3] + 4);
     const w = Math.round((x1 - x0) / RES) + 1, h = Math.round((z1 - z0) / RES) + 1, di = Math.round((x0 - gx0) / RES), dj = Math.round((z0 - gz0) / RES);
@@ -507,6 +514,7 @@ export function buildSpiral(json, locations) {
   /** Inside a ring (it carries an arc's lane on round what stands in it). */
   const within = (x, z) => Math.hypot(x - cx, z - cz) < PROM || rounds.some((q) => (x - q.x) ** 2 + (z - q.z) ** 2 < q.r * q.r);
   for (const c of [...fig.circles, ...fig.outer]) {
+    yield;
     const raw = (t) => [c.x + Math.sin(t) * FL.R, c.z - Math.cos(t) * FL.R], on = (t) => onLand(...raw(t));
     const STEP = 2 * D2R;
     for (let k = 0; k < 180; k++) {
@@ -570,7 +578,11 @@ export function buildSpiral(json, locations) {
   };
   {
     const segs = lanes();
-    for (const p of list) doorPath(p.front.x, p.front.z, p.ry, segs, `door:${p.id}`);
+    for (const [k, p] of list.entries()) {
+      if (k % 16 === 0) yield;
+      doorPath(p.front.x, p.front.z, p.ry, segs, `door:${p.id}`);
+    }
+    yield;
   }
   const laneSegs = lanes();
   const offLanes = (x, z) => {
@@ -606,6 +618,7 @@ export function buildSpiral(json, locations) {
     arrivals[D.id] = { x: ax, z: az, ry, ring: { x: rx, z: rz } };
   }
 
+  yield;
   // --- portals: the Deck's (one to every district, and out to worlds of their own), the Fun Fair's, the Sendlands' ----
   const portals = [];
   const deckRing = deck.r * 0.5; // (an inner ring round the spire: the rim is left clear for the view)
@@ -767,7 +780,8 @@ export function buildSpiral(json, locations) {
   };
   // ys: the beach's height (drawn, past its foot too); lim: how far past its foot (> 0: open water, no ground)
   const ys = new Float32Array(gw * gh), lim = new Float32Array(gw * gh).fill(-99);
-  for (let j = 0; j < gh; j++)
+  for (let j = 0; j < gh; j++) {
+    if (j % 100 === 0) yield;
     for (let i = 0; i < gw; i++) {
       const k = j * gw + i, f = land[k], out = BEACH.wide;
       if (f <= -BEACH.in) continue; // (flat: 0)
@@ -780,6 +794,7 @@ export function buildSpiral(json, locations) {
       const kd = keepGap(gx0 + i * RES, gz0 + j * RES);
       ys[k] = Math.min(drop(Math.min(f, -BEACH.in + Math.max(0, kd - 0.6)), out), -BEACH.deep * Math.max(0, Math.min(1, (f + 0.8) / (out + 0.8))));
     }
+  }
   /** Region r's stretch of it on its own grid, for islands.js (own: the 1 m squares that are its to draw). */
   const shores = {};
   const shoreOf = (r) => {

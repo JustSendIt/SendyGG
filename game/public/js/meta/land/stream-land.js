@@ -12,9 +12,9 @@
 // levels and rivers falling down their valleys (water-shapes.js: each vertex its shore, depth and current), the sea all
 // round, foam at every shore, the sky and the hills in it; lava glowing, bogs murky.
 //
-//   const S = createStreamLand({ scene, meta, A, ground, phone, terrain })   (ground: ground-core.js createLandGround;
+//   const S = yield* streamLandSteps({ scene, meta, A, ground, phone, terrain })   (ground: ground-core.js createLandGround;
 //                          terrain: the land's own, SENDLANDS_TERRAIN's shape; Send Royale passes its island's, royale/map.js)
-//   S.prime(x, z)          builds the pieces under (x, z) at once (install: the first frame isn't bare)
+//   S.prime(x, z)          builds the pieces under (x, z), in short steps (engine/breath.js; install: the first frame isn't bare)
 //   S.update(dt, t, x, z)  every frame: what to build and drop round (x, z), a slice of building, the water's ripples
 //   S.on(fn)               fn({ type: 'near' | 'mid', state: 'ready' | 'drop', piece }) (scenery.js, art.js)
 //   S.stats()              pieces, builds, the slowest slice, bytes held, draw calls
@@ -117,7 +117,7 @@ function groundMaterial(level, mask, T, CW) {
   m.customProgramCacheKey = () => `landGround${level}:${T.id}`;
   return m;
 }
-export function createStreamLand({ scene, meta, A, ground, phone = false, terrain = SENDLANDS_TERRAIN }) {
+export function* streamLandSteps({ scene, meta, A, ground, phone = false, terrain = SENDLANDS_TERRAIN }) {
   const T = terrain;
   const [W, H] = T.size;
   const FAR = { ...LEVELS.far, size: W }; // (the whole land at 32 m)
@@ -311,12 +311,8 @@ export function createStreamLand({ scene, meta, A, ground, phone = false, terrai
   }
 
   /* ---------- the far land: the whole of it at 32 m, built once (with an apron down into the sea past its edge) ---------- */
-  function buildFar() {
-    const t0 = clock(), n = vertsOf(FAR);
-    const job = surfaceJob(0, 0, FAR, 1e9);
-    let r = job.next();
-    while (!r.done) r = job.next();
-    const s = r.value, S = n * n, verts = S + 4 * n;
+  function* buildFar() {
+    const t0 = clock(), n = vertsOf(FAR), s = yield* surfaceJob(0, 0, FAR, 4), S = n * n, verts = S + 4 * n;
     const pos = new Float32Array(verts * 3), nor = new Float32Array(verts * 3), col = new Uint8Array(verts * 3);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const o = (j * n + i) * 3;
@@ -344,7 +340,8 @@ export function createStreamLand({ scene, meta, A, ground, phone = false, terrai
     stat.farMs = Math.round(clock() - t0);
     return { mesh, grid: s.grid, col: s.col, n };
   }
-  const far = buildFar();
+  const far = yield* buildFar();
+  yield;
 
   /* ---------- the water: the Universe's sea's look (land-water.js) on the lakes, rivers, bogs and the sea ---------- */
   const WU = { uWT: { value: 0 } }; // (the lava's own clock)
@@ -394,6 +391,7 @@ export function createStreamLand({ scene, meta, A, ground, phone = false, terrai
     meshOfShape(shapes.bog, look.material({ key: "bog", chop: 0.25, foam: 0.35, refl: 0.4, opacity: 1.02 }), "land-bog");
     meshOfShape(shapes.lava, lava, "land-lava");
   }
+  yield;
   { // the sea: one sheet out to the horizon, cut away wherever the land is and shaded by its depth (both from the far
     // land's own grid: R where it's sea (never in a rift: a drop with no water in it), G its depth from −4 to 28 m)
     const n = far.n, sea = new Uint8Array(n * n), m = n + 2;
@@ -441,14 +439,15 @@ export function createStreamLand({ scene, meta, A, ground, phone = false, terrai
       if (Math.max(Math.abs(p.i - fi), Math.abs(p.j - fj)) > r) (p.built ? dropping.add(p) : drop(p));
     }
   }
-  /** Builds everything under (x, z) now (no slices): the chunk you stand in, its neighbours, their tile. */
-  function prime(x, z) {
+  /** Builds everything under (x, z) before anything's shown: the chunk you stand in, its neighbours, their tile. */
+  function* prime(x, z) {
     plan(x, z);
     for (const p of wanted) {
       if (p.built) continue;
       const near = p.L === NEAR ? Math.max(Math.abs(p.i - focus.ci), Math.abs(p.j - focus.cj)) <= 1 : Math.max(Math.abs(p.i - focus.ti), Math.abs(p.j - focus.tj)) <= 1;
       if (!near) continue;
-      while (!step(p, 1e9));
+      while (!step(p, 8)) yield;
+      yield;
     }
     for (const p of dropping) drop(p);
     dropping.clear();

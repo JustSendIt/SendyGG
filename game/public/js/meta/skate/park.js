@@ -428,6 +428,21 @@ export function slabDepth(S, x, z) {
   if (S.walk) join(Math.abs(boxFar(x, z, S.walk)) - S.walk[5]);
   return -d;
 }
+/**
+ * How deep in a land's slab every dot of a picture of it is, n across and m down: put(i, j, d). Only by its edge, `edge` m to
+ * either side, is that worked out dot by dot: from one spot to another it changes by no more than how far they are apart, so
+ * a square of dots further off is all in or all out, and gets what its middle has. (A step a row of squares: engine/breath.js.)
+ */
+export function* slabOver(park, n, m, edge, put, [w, h] = LAND_SIZE) {
+  const square = (i0, j0, s) => {
+    const i1 = Math.min(n, i0 + s), j1 = Math.min(m, j0 + s), far = Math.hypot(((i1 - i0 - 1) / 2 / n) * w, ((j1 - j0 - 1) / 2 / m) * h);
+    const d = park.slabAt(((i0 + i1) / 2 / n) * w, ((j0 + j1) / 2 / m) * h);
+    if (Math.abs(d) > edge + far + 1e-6) for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) put(i, j, d);
+    else if (s <= 4) for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) put(i, j, park.slabAt(((i + 0.5) / n) * w, ((j + 0.5) / m) * h));
+    else for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) i0 + (a * s) / 2 < n && j0 + (b * s) / 2 < m && square(i0 + (a * s) / 2, j0 + (b * s) / 2, s / 2);
+  };
+  for (let j = 0; j < m; j += 32, yield) for (let i = 0; i < n; i += 32) square(i, j, 32);
+}
 /** What stands on the lawns inside the fence, where the board and the drawing both find it: trees, lamps by the paths, benches. */
 function gardenOf(S, F) {
   let a = 77;

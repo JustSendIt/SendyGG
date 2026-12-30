@@ -45,7 +45,7 @@ export function leave(why = "") {
   setTimeout(() => S === s && stop(), 3000); // (a headset that has let go of VR may never say it's over: the page is its own again all the same)
 }
 /** What it's doing (tests, and the playtest's own headset). */
-export const state = () => S?.view && { layout: S.layout, mode: S.mode, kind: S.view.kind, yaw: S.view.yaw, look: S.view.look(S.head), pad: S.pad, screen: S.screen.stats, where: S.screen.where, visor: S.visor.stats, frames: S.n, drawn: S.drawn, two: S.drawer.two, clock: S.drawer.clock, best: S.best && { sharp: S.drawer.sharp, less: S.best.g.less, level: S.best.level, hz: headset.hz, steady: S.best.g.steady, seen: { ...S.best.g.seen } }, floats: S.floats.count, pinned: S.floats.list, engine: S.drawer.engine === S.lobby ? "lobby" : S.drawer.engine ? "game" : null, rig: S.view.rig.position.toArray(), acts: S.acts.isOpen };
+export const state = () => S?.view && { layout: S.layout, mode: S.mode, kind: S.view.kind, yaw: S.view.yaw, look: S.view.look(S.head), pad: S.pad, screen: S.screen.stats, where: S.screen.where, visor: S.visor.stats, frames: S.n, drawn: S.drawn, two: S.drawer.two, clock: S.drawer.clock, best: S.best && { sharp: S.drawer.sharp, less: S.best.g.less, level: S.best.level, hz: headset.hz, steady: S.best.g.steady, seen: { ...S.best.g.seen } }, floats: S.floats.count, pinned: S.floats.list, film: S.lobby?.film.stats ?? null, engine: S.drawer.engine === S.lobby ? "lobby" : S.drawer.engine ? "game" : null, rig: S.view.rig.position.toArray(), acts: S.acts.isOpen };
 
 const YHOLD = 0.55; // s: Y held this long is the ☰ (let go sooner, it's the game's own Y)
 const REACH = 0.055; // m from the wrist's button: a hand is at it
@@ -69,7 +69,8 @@ export async function warm() {
   try {
     if (E) await fit(E.renderer.domElement, E.renderer.getContext());
     if (S) return;
-    const L = createLobby(E?.renderer);
+    const L = createLobby(E?.renderer, { bare: Boolean(E), say: tells });
+    if (E) globalThis.SendyLoading?.round?.()?.still().catch(() => {}); // (what stands round you till the place itself does)
     await prepare(L, () => Boolean(S)).then(() => (L.madeReady = true), () => {});
     if (S) return void (S.lobby !== L && L.dispose());
     spare?.dispose();
@@ -83,11 +84,17 @@ export async function warm() {
     warming = false;
   }
 }
+const tells = (what) => S?.report.at(what); // (when its film was there, and when it moved)
+/** The film round you in the room: of the place you're on your way to, or this page's own while it loads or is made ready. Null: nothing to wait for, so its deck. */
+function filmNow() {
+  const L = globalThis.SendyLoading;
+  return S?.way?.film ?? (L?.isOpen || SEE.engine ? (L?.round?.() ?? null) : null);
+}
 /** The room to stand in now: the one made ahead, else one made on the spot. */
 function room() {
   const s = S, dead = (L) => !L || L.renderer.getContext().isContextLost?.();
   if (!dead(s.lobby)) return s.lobby;
-  const L = dead(spare) ? createLobby(isFit(SEE.engine?.renderer) ? SEE.engine.renderer : null) : spare;
+  const L = dead(spare) ? createLobby(isFit(SEE.engine?.renderer) ? SEE.engine.renderer : null, { bare: Boolean(filmNow()), say: tells }) : spare;
   spare = null;
   return (s.lobby = L);
 }
@@ -135,6 +142,7 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
     sure: 0, // s with it: how long it has told where your head is
     close: 1, // s to go of drawing what's right at your eyes (closeBy())
     onto: null, // the place the headset shows from its next frame on: it's on another 3D, with a surface of its own (picture())
+    way: null, // you're on your way to another page: { film, till } (leads())
     lobby: null,
     n: 0,
     drawn: 0,
@@ -281,6 +289,10 @@ const usedLast = () => {
   }
 };
 
+/** How often the waiting room is drawn while a place goes up, ms: every other beat of a Quest's 72. (Its film has 30 pictures a second, and the headset itself keeps it still as your head turns; the rest of the time is the place's.) */
+const EVERY = 28;
+/** The next of those, by one drawn now: till then what's being built goes on (engine/breath.js). */
+const due = (now, beat = 1000 / (headset.hz || 72)) => now + Math.max(1, Math.round(EVERY / beat)) * beat - 2;
 /** SEE.rest: one after another, however many ask at once, and only while you stand in the waiting room. */
 let resting = Promise.resolve();
 const rest = () => (resting = resting.then(() => (SEE.room && S?.session.visibilityState !== "hidden" ? breather() : null)));
@@ -363,7 +375,7 @@ function govern(E, ms, own, chip) {
  */
 const SOON = 300; // ms
 function picture() {
-  const s = S, D = s.drawer, up = Boolean(SEE.engine) && SEE.rising === SEE.engine, E = up ? null : SEE.engine;
+  const s = S, D = s.drawer, up = Boolean(SEE.engine) && SEE.rising === SEE.engine, E = up || away() ? null : SEE.engine;
   if (up) D.anew(SEE.engine); // (half a place is never shown)
   if (E) steer(E);
   let now = E && D.prepared(E, dark) ? E : null;
@@ -379,6 +391,25 @@ function picture() {
   if (D.ready() && !D.shows(now)) return (s.onto = now), D.engine;
   return change(now) ? now : null;
 }
+/** On your way to another page: its film is round you from the moment it's there, and the page before you is gone. Nothing came of it: back where you were. */
+function away() {
+  const s = S, w = s.way;
+  if (!w) return false;
+  if (performance.now() > w.till) return (s.way = null), false;
+  const L = room();
+  L.film.show(w.film), L.film.update(0, V.set(0, 1.6, 0));
+  return s.drawer.prepared(L, (e) => s.report.oops("room", e)) && L.film.up;
+}
+/** You've picked another page: its film is asked for at once (a page's own steps, a new tab, a download are none). */
+const LEAD = 8000; // ms: a page that hasn't come by then won't
+function leads(e) {
+  const to = e.destination, L = globalThis.SendyLoading;
+  if (!S || !L?.round || to.sameDocument || e.hashChange || e.downloadRequest != null) return;
+  try {
+    const at = new URL(to.url), film = at.origin === location.origin ? L.round(at.pathname.split("/")[1].toLowerCase()) : null;
+    if (film) film.still().catch(() => {}), (S.way = { film, till: performance.now() + LEAD });
+  } catch {}
+}
 /** The headset's picture is of there from now on. */
 function change(now) {
   const s = S;
@@ -390,6 +421,7 @@ function change(now) {
     return false;
   }
   s.report.at(now === s.lobby ? "room" : "world");
+  if (now !== s.lobby) s.lobby?.film.show(null); // (its decoder and its picture go at once: the place needs the room)
   if (now !== s.lobby && s.lobby?.own) {
     // (out of the waiting room for good: its own small 3D goes once the headset has let go of it)
     const old = s.lobby;
@@ -478,6 +510,8 @@ function take() {
   const st = SEE.world?.controls.state;
   if (st?.touch) (st.touch = false), S.undo.push(() => (st.touch = true));
   S.undo.push(onPref(() => S && (middle(), S.arms.reset())));
+  globalThis.navigation?.addEventListener("navigate", leads);
+  S.undo.push(() => globalThis.navigation?.removeEventListener("navigate", leads));
 }
 /** You, as you are now, in the middle, and what stands before you with you. */
 const middle = () => S && (S.view.recenter(), S.screen.recenter());
@@ -665,6 +699,7 @@ function tick(t, frame) {
   if (!s.n++) s.report.at("frame");
   s.report.came();
   const began = performance.now(), away = s.done ? began - s.done : 0, chip = s.drawer.clock.next();
+  SEE.till = due(began);
   woken();
   let pose = null, E = null;
   try {
@@ -1006,14 +1041,17 @@ function wear(w, name, main) {
 /** What's to be drawn, and where in it you stand. */
 function placed(dt, head, eyes) {
   const E = picture();
+  S.screen.root.visible = !(S.way && E === S.lobby); // (the page you're leaving says nothing any more)
   if (E && E === S.lobby) inLobby(dt, head);
   else if (E && E === SEE.engine) S.view.after(dt, head, eyes, S.sure < SETTLE ? calm : S.visor.blink);
   return E; // (else where you were, as it stood)
 }
 /** In the room: a page with nothing in 3D of its own (the launch pad, a party's lobby), or one that's being made ready. */
 function inLobby(dt, head) {
-  S.lobby.update(dt, SEE.engine ? S.drawer.far(SEE.engine) : null);
   S.view.stand(head);
+  S.lobby.film.show(filmNow());
+  // (a loading screen says itself how far it is)
+  S.lobby.update(dt, SEE.engine && !S.way && !globalThis.SendyLoading?.isOpen ? S.drawer.far(SEE.engine) : null, V.copy(head.p).applyMatrix4(S.view.rig.matrixWorld));
 }
 
 function stop() {
@@ -1022,6 +1060,7 @@ function stop() {
   S = null;
   SEE.on = SEE.room = headset.on = false;
   SEE.rest = null;
+  SEE.till = 0;
   SEE.cam = SEE.gun = SEE.held = SEE.body = SEE.words = HANDS.words = SEE.feel = SEE.hum = null;
   s.feel?.stop();
   SEE.eyes = SEE.arms = false;

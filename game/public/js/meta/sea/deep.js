@@ -7,6 +7,7 @@
 // drowned feet meet the sand as they always have. Channels between islands closer than about 60 m stay shallow.
 import { SEABED_Y, WATER_Y, seabedAt } from "../waves.js";
 import { clamp, smooth } from "../../helpers.js";
+import { atOnce } from "../../engine/breath.js";
 
 export const DEEP = {
   shelf: 30, // m out from an island's edge: the shelf ends
@@ -36,10 +37,13 @@ export function floorAt(x, z, k) {
  * `res` m grid; island(x, z) says land) and how deep the floor is there. centre: the world's middle (the mountains' ring).
  * Returns { offAt(x, z), kAt(x, z), bedAt(x, z), depthAt(x, z) } (depth: m from the sea's rest level down to the floor).
  */
-export function deepMap([x0, z0, x1, z1], island, centre = [(x0 + x1) / 2, (z0 + z1) / 2], res = DEEP.res) {
+export const deepMap = (...a) => atOnce(deepSteps(...a));
+/** The same a step at a time (engine/breath.js inSteps()). */
+export function* deepSteps([x0, z0, x1, z1], island, centre = [(x0 + x1) / 2, (z0 + z1) / 2], res = DEEP.res) {
   const w = Math.ceil((x1 - x0) / res) + 1, h = Math.ceil((z1 - z0) / res) + 1, n = w * h;
   const d = new Float32Array(n);
   for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < w; i++, k++) d[k] = island(x0 + i * res, z0 + j * res) ? 0 : 1e9;
+  yield;
   const a = res, b = res * Math.SQRT2;
   for (let j = 0; j < h; j++)
     for (let i = 0; i < w; i++) {
@@ -65,10 +69,12 @@ export function deepMap([x0, z0, x1, z1], island, centre = [(x0 + x1) / 2, (z0 +
       }
       d[k] = v;
     }
+  yield;
   // the deepness, blurred a little (where two islands' slopes meet, the crease between them softens)
   let kk = new Float32Array(n);
   for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < w; i++, k++) kk[k] = deepK(Math.min(d[k], 1e4), Math.hypot(x0 + i * res - centre[0], z0 + j * res - centre[1]));
   for (let p = 0; p < DEEP.blur; p++) {
+    yield;
     const o = new Float32Array(n);
     for (let j = 0; j < h; j++)
       for (let i = 0; i < w; i++) {

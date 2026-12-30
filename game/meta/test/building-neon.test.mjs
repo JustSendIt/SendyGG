@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { real, clientUrl } from "./client-harness.mjs";
 
-real("engine/locations.js", "engine/art/layout.js", "meta/layout.js", "meta/layout-spiral.js", "meta/palace-stair.js", "meta/worlds.js", "meta/building-neon.js");
+real("engine/locations.js", "engine/art/layout.js", "meta/layout.js", "meta/layout-spiral.js", "meta/palace-stair.js", "meta/worlds.js", "meta/building-neon.js", "engine/breath.js", "vr/see.js");
 const rd = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
 const { buildLayout } = await import(clientUrl("meta/layout.js"));
 const { buildSpiral } = await import(clientUrl("meta/layout-spiral.js"));

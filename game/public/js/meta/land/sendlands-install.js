@@ -4,20 +4,21 @@
 // crossings, its weather leaning the Universe's day and night), the land on the minimap and the Menu's map (map.js),
 // and its systems, players and combat through the host adapter (host.js). Returns the land hook world.js runs each
 // frame: afterPlayer (the fight), update, escape (Esc), dispose.
-import { seeing, lightChip } from "../../vr/see.js";
+import { SEE, seeing, lightChip } from "../../vr/see.js";
 import * as THREE from "three";
 import { LAND } from "/realm/citadel/geo.js";
 import { AVENUE_HALF, PLAZA_R, RING_STREET } from "/realm/citadel/land.js";
 import { naturalTones } from "/realm/citadel/kit.js";
 import { installLandMap } from "./map.js";
 import { startHost } from "./host.js";
-import { SENDLANDS_TERRAIN, createStreamLand } from "./stream-land.js";
+import { breath, inSteps } from "../../engine/breath.js";
+import { SENDLANDS_TERRAIN, streamLandSteps } from "./stream-land.js";
 import { sendlandsGround } from "./sendlands-ground.js";
 import { createSendlandsLight } from "./sendlands-light.js";
 import { createScenery } from "./scenery.js";
 import { landMats } from "./builders.js";
-import { createPaving } from "./citadel-paving.js";
-import { createTown } from "./citadel-town.js";
+import { pavingSteps } from "./citadel-paving.js";
+import { townSteps } from "./citadel-town.js";
 import { createWildKits } from "./wild-kits.js";
 import { warmFolk } from "../folk.js";
 
@@ -42,11 +43,12 @@ export async function install({ meta, hud, layer, lights, sky, A, cat, ground })
   const s = meta.layout.launchpad.spawn;
   const placeFromSave = Math.hypot(player.pos.x - s.x, player.pos.z - s.z) < 1.5;
   // the ground under you first (the chunk you stand in and its neighbours, at once), then the rest as you go
-  const low = phone || (eng.tier ?? 3) < 2, M = sun.light.mood, paving = createPaving(A.plan, LAND.center), mats = landMats({ low }), build = { low, mats, sun: { dir: sun.light.dir, color: M.sun[2], k: Math.min(0.85, M.sun[3] * 0.22) } };
+  const low = phone || (eng.tier ?? 3) < 2, M = sun.light.mood, paving = await inSteps(pavingSteps(A.plan, LAND.center)), mats = landMats({ low }), build = { low, mats, sun: { dir: sun.light.dir, color: M.sun[2], k: Math.min(0.85, M.sun[3] * 0.22) } };
   build.kits = createWildKits(build);
   const look = sendlandsGround({ low, paving, town: { ...SENDLANDS_TERRAIN.town, plaza: PLAZA_R, avenue: AVENUE_HALF, ring: RING_STREET } });
-  const land = createStreamLand({ scene, meta, A, ground, phone, terrain: { ...SENDLANDS_TERRAIN, material: look.material } });
-  land.prime(player.pos.x, player.pos.z);
+  await breath();
+  const land = await inSteps(streamLandSteps({ scene, meta, A, ground, phone, terrain: { ...SENDLANDS_TERRAIN, material: look.material } }));
+  await inSteps(land.prime(player.pos.x, player.pos.z));
   meta.mountainAt = (x, z) => Math.max(0, ground.groundAt(x, z)); // (the sky's thin air and space go by your height over the land)
   meta.altBase = (x, z) => ground.groundAt(x, z); // (the altimeter too)
   meta.landGround = ground;
@@ -58,22 +60,23 @@ export async function install({ meta, hud, layer, lights, sky, A, cat, ground })
   meta.landScenery = scenery;
   const artMod = await import("/realm/citadel/art.js");
   let citadel = null;
-  const town = (o) => ((citadel = createTown({ ...o, ...build, paving, night: sun.night })), scenery.plant("citadel", citadel.trees), citadel);
+  const town = async (o) => ((citadel = await inSteps(townSteps({ ...o, ...build, paving, night: sun.night }))), scenery.plant("citadel", citadel.trees), citadel);
   // (fullMap false: no M key of its own, the Universe's M opens the Menu on the land's map)
   const art = await artMod.startArt({ scene, camera, renderer: eng.renderer, PHONE: phone, A, P: player.pos, hemi: sun.hemi, sun: sun.key, town, kits: build.kits, bloom: null, labelsEl, toScreen, fullMap: false, land, ground, colliders, scenery, airK: AIR_K });
   meta.landArt = art;
-  { // every program the land draws with, compiled now (behind the loading) rather than in a long frame later: the
-    // main pass at once, the shadow pass on the first frames (the specks stay a moment, then go)
-    const warm = scenery.warm(player.pos.x, player.pos.y - 3, player.pos.z);
-    eng.renderer.compile(scene, camera);
-    setTimeout(() => warm.parent?.remove(warm), 1500);
-  }
+  // every program the land draws with, compiled now (behind the loading) rather than in a long frame later: the main pass
+  // at once, for what the picture is drawn onto, the shadow pass on the first frames (the specks stay a moment, then go).
+  // A headset has its own made, a few at a time (vr/draw.js prepare)
+  const warm = scenery.warm(player.pos.x, player.pos.y - 3, player.pos.z);
+  if (!SEE.on) eng.renderer.setRenderTarget(eng.composer.renderTarget1), eng.renderer.compile(scene, camera), eng.renderer.setRenderTarget(null);
+  await breath();
   const map = installLandMap({ hud, art, size: LAND.size, portals: meta.layout.portals });
   const host = await startHost({ meta, hud, layer, A, art, artHooks: artMod.art, cat, map, placeFromSave, ground });
   meta.landHost = host; // (tests: host.sys is realm/citadel/index.js's api, host.ctx the adapter)
   // the buildings' insides and their daily loops (rooms-3d.js), and the town's open-air ones
   const rooms = (await import("./rooms-3d.js")).createRooms({ meta, scene, player, colliders, ground, host, low, sun });
   meta.landRooms = rooms;
+  setTimeout(() => warm.parent?.remove(warm), 1500);
 
   // no swimming in the Sendlands, and nobody stands in a chasm: a hero who comes down on water or a drop's floor is put
   // back on the nearest ground (the last safe spot if there's none close)

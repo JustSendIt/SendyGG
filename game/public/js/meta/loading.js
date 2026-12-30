@@ -14,6 +14,7 @@
 //                                        .pct, .stage, .where), back if it's still loading once the pad goes
 //   SendyLoading.rename(where)           the world's own name, once it's known (a World Kit world's, from its document)
 //   SendyLoading.warm(word)              the preview of a page (its word), fetched ahead
+//   SendyLoading.round(word)             the same for a headset, a film all round you (js/vr/surround.js): { name, still(), clip() }
 //
 // Every world names itself here (the owner, 2026-12-06: "make sure all worlds that users are entering into have their
 // name in the loading screen"): the app's worlds and lands by main.js, the realm's world3d pages by their loader, and a
@@ -34,6 +35,7 @@
 // pause. (No room for it: the two stills turn over and drift slowly, by CSS alone; with reduced motion one stands still.) It's let
 // go, with its decoder and its download, the moment loading is done. warm(word) fetches a place's preview as somebody points at
 // the way in (engine/warm.js); that one, and any this browser still has from another time, plays from the first moment.
+// In VR nothing of this screen is before you but its card: the place's own film stands all round you instead (round()).
 (() => {
   if (window.SendyLoading) return;
   performance.setResourceTimingBufferSize?.(4000); // (the world is made of more files than the 250 a page keeps count of)
@@ -59,7 +61,7 @@
     climbing: ['climbing'],
     skate: ['skate'],
     royale: ['royale', 'royale-glide'],
-    arenas: ['arenas', 'arenas-port'],
+    arenas: ['arenas-rush', 'arenas-docks'],
     colosseum: ['colosseum'],
     colosseumstands: ['colosseum'],
     // (every game in one table: a different one each time)
@@ -193,6 +195,11 @@
   @keyframes sl-send { 0% { opacity: 0; transform: scale(0.5); } 40% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1.4); } }
   @media (prefers-reduced-motion: reduce) { .sl-load *, .sl-load { animation: none !important; transition: none !important; } }
   @media (max-height: 520px) { .sl-load .sl-tip { display: none; } .sl-load .sl-sendy { width: 92px; } }
+  /* in a headset the place itself is all round you, and this is only its card, low before it */
+  .in-vr .sl-load { background: none; padding-bottom: 6vh; }
+  .in-vr .sl-load :is(.sl-film, .sl-shade, .sl-stars, .sl-sun, .sl-grid, .sl-spark) { display: none; }
+  .in-vr .sl-load .sl-card { box-sizing: border-box; padding: 16px 28px 20px; border-radius: 28px; background: rgba(4, 14, 8, 0.72); }
+  .in-vr .sl-load .sl-score { display: none; }
   .sl-load .sl-fail { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; pointer-events: auto; }
   .sl-load .sl-retry, .sl-load .sl-out { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; cursor: pointer; text-decoration: none;
     font: 800 max(var(--text-floor, 14px), 15px)/1 'Rubik', system-ui, sans-serif; color: #0a0c08; background: #f4f6f0; }
@@ -204,10 +211,10 @@
   // --- the clips behind it ------------------------------------------------------------------------------------------
   let film = null; // { box, shape, name, n, own, id, asked, url, video, img, timer, turned }
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  /** A headset (its own browser, or VR carried over from the page before): the picture is its own there. */
-  const headset = () => {
+  /** In VR, or on the way there from the page before: the picture is all round you then (round()), and nobody sees this one. */
+  const inVR = () => {
     try {
-      return window.SendyVR != null || /OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent) || sessionStorage.getItem('send.vr.on') === '1';
+      return window.SendyVR != null || sessionStorage.getItem('send.vr.on') === '1';
     } catch {
       return false;
     }
@@ -247,8 +254,8 @@
     } catch {}
     return v || (had > 2 && navigator.connection?.downlink >= 10 ? 50 : null);
   }
-  /** Can this device play one behind the page's own work? (Its own picture in a headset; memory to spare; motion wanted.) */
-  const able = () => !still() && !headset() && (navigator.deviceMemory ?? 8) >= 4;
+  /** Can this device play one behind the page's own work? (Memory to spare; motion wanted.) */
+  const able = () => !still() && !inVR() && (navigator.deviceMemory ?? 8) >= 4;
   /** …and is its line this quick (Mbit/s), nobody saving data? */
   function roomy(least) {
     const c = navigator.connection;
@@ -288,7 +295,9 @@
     const f = film, img = new Image();
     img.alt = '';
     img.decoding = 'async';
-    img.fetchPriority = 'high'; // (one small picture, and what the screen is about: last in line, it came as the screen went)
+    // (one small picture, and what the screen is about: last in line, it came as the screen went. On the way into VR it's only for
+    // when VR doesn't come: the one all round you goes first)
+    img.fetchPriority = inVR() ? 'low' : 'high';
     img.onload = () => {
       if (film !== f || !f.box) return img.remove();
       const was = f.img;
@@ -371,11 +380,47 @@
       URL.revokeObjectURL(f.url);
     };
   }
+  // --- the same in a headset ----------------------------------------------------------------------------------------
+  // (each place's film the whole way round, made in the place itself: tools/loading-clips/round.js. Its still weighs what three
+  // of the flat ones do; the clip comes in two sizes, the whole one for a headset with memory to spare and a quick line)
+  const rounds = new Map(), later = (ms) => new Promise((r) => setTimeout(r, ms));
+  const file = (name, priority) => fetch(FILM + name, { priority }).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${name}: ${r.status}`))));
+  async function roundClip(id) {
+    const memory = navigator.deviceMemory ?? 8;
+    if (still() || memory < 4 || navigator.connection?.saveData) return null;
+    let size = (memory < 8 ? ['-s'] : ['', '-s']).find((s) => have(id + s));
+    // (nothing is known of the line yet: a file or two of the page's own says it)
+    for (let i = 0; size == null && i < 40; i++) {
+      const v = speed();
+      if (v != null) size = v >= 80 && memory >= 8 ? '' : v >= 15 ? '-s' : null;
+      if (size == null) await later(200);
+    }
+    if (size == null) return null;
+    const clip = await file(`${id}${size}.mp4`, 'low');
+    have(id + size, true);
+    return clip;
+  }
+  /** A page's film for a headset (no word: this page's; one with no loading screen of its own has none: null). Each file is asked for once, when it's first wanted. */
+  function round(word) {
+    if (word != null && !Object.hasOwn(CLIPS, word)) return null;
+    const key = Object.hasOwn(CLIPS, (word ??= wordNow())) ? word : 'world', name = key === 'tournaments' ? clipOf(key) : key === 'world' ? key : CLIPS[key][0].split('-')[0], id = `round-${name}`;
+    let r = rounds.get(id);
+    if (!r) {
+      let pic = null, film = null;
+      rounds.set(id, (r = { name, still: () => (pic ??= file(`${id}.webp`, 'high')), clip: () => (film ??= roundClip(id)) }));
+    }
+    return r;
+  }
+  // (VR begins, or ends, while the page loads)
+  addEventListener('vr:on', () => film && putAway());
+  addEventListener('vr:off', () => el && !closed && !film && openFilm(el.querySelector('.sl-film'), false));
+
   // a preview fetched ahead: the stills for good (small), one clip at a time (pointing at the next way in lets go of the last)
   const warmed = new Set();
   let ahead = null;
   function warm(word) {
-    if (!Object.hasOwn(CLIPS, word) || word === wordNow() || navigator.connection?.saveData || headset()) return;
+    if (!Object.hasOwn(CLIPS, word) || word === wordNow() || navigator.connection?.saveData) return;
+    if (inVR()) return void [round(word)].forEach((r) => r.still().then(r.clip).catch(() => {}));
     const name = `${shapeNow()}-${clipOf(word)}`, size = sizeNow(), id = `${name}${size ?? ''}`;
     if (warmed.has(id)) return;
     warmed.add(id);
@@ -492,6 +537,7 @@
     });
     sendy.addEventListener('animationend', (e) => e.animationName === 'sl-hop' && sendy.classList.remove('hop'));
     (document.body || document.documentElement).append(el);
+    if (inVR()) [round()].forEach((r) => r.still().then(r.clip).catch(() => {}));
     openFilm(el.querySelector('.sl-film'), own);
     const all = only && tips.length ? [...tips] : [...tips, ...tipsOf(wordNow())]; // (a game's page: its own tips only, never the world's keys)
     let ti = Math.floor(Math.random() * all.length);
@@ -504,10 +550,17 @@
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) timers.push(setInterval(spark, 900));
     return api;
   }
+  /** Nobody sees the film any more: it's gone at once, with all it held. */
+  function putAway() {
+    endFilm()?.();
+    el?.querySelector('.sl-film')?.replaceChildren();
+    el?.classList.remove('filmed');
+  }
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const api = {
     open,
     warm,
+    round,
     get isOpen() { return Boolean(el) && !closed; },
     get pct() { return pct; },
     get where() { return whereNow; },

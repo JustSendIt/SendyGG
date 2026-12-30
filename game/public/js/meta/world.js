@@ -48,11 +48,11 @@ import { islandsInSteps, LOOKS, patternOf } from "./islands.js";
 import { starGates } from "./stargate.js";
 import { surfaceOf } from "./surface.js";
 import { buildPalace } from "./palace.js";
-import { buildArenas } from "./sports/arenas-draw.js";
+import { arenasInSteps } from "./sports/arenas-draw.js";
 import { createRooms } from "./rooms-in.js";
 import { loadTwins, skyFor } from "./twins.js";
 import { createLabels } from "./labels.js";
-import { worldLayout } from "./world-layout.js";
+import { layoutSteps } from "./world-layout.js";
 import { BASE_WORLD, WORLDS, worldOfRegion } from "./worlds.js";
 import { PAL, glowColor, neon, setWhiteNeon, tintNeon, toy, whitenNeon } from "./mats.js";
 import { buildingNeon, glowRGB } from "./building-neon.js";
@@ -78,7 +78,7 @@ import { rememberPlay } from "../lastplay.js";
 import { EMOTE } from "./social/emote-list.js";
 import { liveEmotes } from "./social/emote-picks.js";
 import { round2 as round, escHtml as esc } from "../helpers.js";
-import { breath, curtain } from "../engine/breath.js";
+import { breath, curtain, inSteps } from "../engine/breath.js";
 import { linesWithin } from "./road-surface.js";
 
 let Music = null;
@@ -151,18 +151,11 @@ async function mount(LAND = null, WORLD = null) {
   // the buildings: the Crystal Palace's world has the new ones (walk-in doorways, window rooms, roof parts); the
   // islands (the Playground, and Sendy Universe until worlds.js's switch) keep theirs as they were
   const LANDMARKS = classic ?? getManifest().landmarks ?? {};
-  const layout = LAND ? LAND.layout : worldLayout(WORLD.layout, json, LOCATIONS, art?.MAP ?? null, REGIONS); // (world-layout.js: as the server builds it)
-  if (!LAND) layout.world = WORLD.id;
   // (a picture between one heavy part and the next, in a headset and on a page: nothing stands still for all of them.
   // engine/breath.js)
   const rested = async (m) => (await breath(), m);
-  const inSteps = async (steps) => {
-    for (;;) {
-      const r = steps.next();
-      if (r.done) return r.value;
-      await breath();
-    }
-  };
+  const layout = LAND ? LAND.layout : await inSteps(layoutSteps(WORLD.layout, json, LOCATIONS, art?.MAP ?? null, REGIONS)); // (world-layout.js: as the server builds it)
+  if (!LAND) layout.world = WORLD.id;
   await loadStep("Reading the map", 18);
   const colliders = createColliders(layout);
   LAND?.colliders?.(colliders); // its walls, water and drops
@@ -211,13 +204,14 @@ async function mount(LAND = null, WORLD = null) {
   const isl = LAND ? (() => { const time = { value: 0 }, rings = starGates(land, (layout.portals ?? []).map((p) => ({ ...p, to: p.id })), { time }); return { rings, regions: {}, pad: null, update(t) { time.value = t; } }; })() : await inSteps(islandsInSteps(land, layout, colliders));
   // the sports' stadiums on the Flower of Life (sports/arenas-draw.js): a portal on each field to its sport's page
   await rested();
-  if (!LAND && layout.arenas?.length) isl.rings.push(...buildArenas(land, layout, colliders).rings);
+  if (!LAND && layout.arenas?.length) isl.rings.push(...(await inSteps(arenasInSteps(land, layout, colliders))).rings);
   await rested();
   const places = new Map();
   // every building's neon in one colour of its own, no two neighbours alike, all at one glow (building-neon.js)
   const NEON = buildingNeon(layout.places.values());
   const glowOf = (id) => NEON.has(id) && glowRGB(NEON.get(id));
   for (const p of layout.places.values()) {
+    await breath();
     const sb = buildStandin(p);
     tintNeon(sb.group, glowOf(p.id));
     const grp = new THREE.Group();
@@ -1720,9 +1714,8 @@ async function mount(LAND = null, WORLD = null) {
     (l.name = "dive-torch"), scene.add(l, l.target);
   }
   if (!LAND && params.get("sky") !== "0") scene.add(createFireLight()); // (the same for the fire you fall in from space with: peak/reentry.js)
-  renderer.setRenderTarget(eng.composer.renderTarget1);
-  renderer.compile(scene, camera);
-  renderer.setRenderTarget(null);
+  // (a headset has its own made, a few at a time, vr/draw.js: all of these at once and its waiting room would stand still)
+  if (!SEE.on) renderer.setRenderTarget(eng.composer.renderTarget1), renderer.compile(scene, camera), renderer.setRenderTarget(null);
   await loadStep("Lighting the sky", 88);
 
   // every vehicle in the world is solid to every other (bump.js): other riders' first, the jet skis and sleds add theirs
@@ -1929,7 +1922,8 @@ async function mount(LAND = null, WORLD = null) {
   const seaUp = SEA_ON
     ? import("./ocean.js")
         .then(rested)
-        .then((m) => (ocean = api.ocean = m.createOcean({ scene, eng, layout, colliders, player, avatar, bus, controls, camera, cam, layer, labels, interact, entities, bumps })))
+        .then((m) => inSteps(m.oceanInSteps({ scene, eng, layout, colliders, player, avatar, bus, controls, camera, cam, layer, labels, interact, entities, bumps })))
+        .then((o) => (ocean = api.ocean = o))
         .catch((e) => console.error("the sea could not start", e))
     : Promise.resolve(null);
   api.seaReady = seaUp.then(async (o) => {
@@ -2026,7 +2020,8 @@ async function mount(LAND = null, WORLD = null) {
       ? Promise.all([api.seaReady, api.skiReady])
           .then(() => import("./skate/island.js"))
           .then(rested)
-          .then((m) => (skateHook = api.skateIsland = m.installSkateIsland({ meta: api, hud })))
+          .then((m) => m.installSkateIsland({ meta: api, hud }))
+          .then((h) => (skateHook = api.skateIsland = h))
           .catch((e) => console.error("Skate Island could not start", e))
       : Promise.resolve(null);
   // --- a land's own (land/: its art, weather, foes, systems, its players): after the sky, which sets its light ---

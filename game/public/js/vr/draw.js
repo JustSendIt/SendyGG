@@ -7,6 +7,7 @@ import { FILM } from "../engine/film.js";
 import { LEAN, leanOf } from "../engine/lean.js";
 import { patienceOf } from "../engine/patient.js";
 import { createClock } from "./clock.js";
+import { NO_FIRSTS, firstUses } from "./firsts.js";
 import { ways } from "./govern.js";
 import { chipOf } from "./report.js";
 import { TWO_SHEETS, createSheets, keptSheets, onTrial, pairOf, paired, tryPair } from "./pair.js";
@@ -193,9 +194,10 @@ const farOf = (e) => Math.max(1000, Math.min(4e4, e.camera.far));
  * and closer only while something may be right at your eyes: it would be cut open.
  */
 const nearOf = (e, close) => (close ? 0.1 : Math.max(0.1, Math.min(0.2, e.camera.near)));
+const OURS = new WeakSet(); // (the shaders made in here: a material has the page's too)
 /** What fn draws or compiles is the headset's own: its target, and the game's grade in every shader. Then all as it was. */
-function dressed(e, target, fn) {
-  const r = e.renderer, blend = r.state.setMaterial, was = { rt: r.getRenderTarget(), tone: r.toneMapping, light: r.toneMappingExposure, auto: r.autoClear };
+export function dressed(e, target, fn) {
+  const r = e.renderer, made = r.info?.programs ?? [], had = made.length, blend = r.state.setMaterial, was = { rt: r.getRenderTarget(), tone: r.toneMapping, light: r.toneMappingExposure, auto: r.autoClear };
   Object.assign(THREE.ShaderChunk, { tonemapping_pars_fragment: HEAD + TONE, tonemapping_fragment: AIRED, colorspace_fragment: LAID, fog_fragment: "" });
   (r.toneMapping = THREE.CustomToneMapping), (r.toneMappingExposure = toneOf(e)), (r.autoClear = true);
   Object.assign(THREE.Material.prototype, { onBeforeCompile: finishing, customProgramCacheKey: naming });
@@ -207,6 +209,7 @@ function dressed(e, target, fn) {
     return fn(r);
   } finally {
     heard();
+    for (let i = had; i < made.length; i++) OURS.add(made[i]);
     r.state.setMaterial = blend;
     Object.assign(THREE.Material.prototype, { onBeforeCompile: PLAINLY, customProgramCacheKey: NAME });
     Object.assign(THREE.ShaderChunk, { tonemapping_pars_fragment: PARS, tonemapping_fragment: CURVE, colorspace_fragment: SHOWN, fog_fragment: HAZE });
@@ -225,6 +228,7 @@ async function forBoth(next, r) {
   const g = r.getContext(), why = APART.has(next) ? "shader" : onTrial.doubt() || (ways.pick(chipOf(g), placeOf(next)) === "one" && "slower") || (!(await tryPair(r)) && "chip");
   return why ? (WHY.set(next, why), false) : WHY.delete(next) || true;
 }
+let smooth = true; // whether a headset's own surface has its edges smoothed (till one has said)
 const OFTEN = 512; // pictures from one look at whether both eyes are still drawn well to the next
 /**
  * An engine made ready for the headset, a few ms at a time, so what the headset shows meanwhile never stands still: its
@@ -253,13 +257,49 @@ export async function prepare(next, gone = () => false, { so = () => {}, easy = 
     await turn();
     t = performance.now();
   };
+  // (what's heavy in it is sorted meanwhile, while the chip has the shaders to make: the first picture's as light as any)
+  const thin = only ? null : leanOf(next).thin;
+  /** A material's pictures, one by one. */
+  const pictures = async (k) => {
+    for (const x of [...Object.values(k), ...Object.values(k.uniforms ?? {}).map((u) => u?.value)]) {
+      if (gone()) return;
+      if (x?.isTexture && !x.isRenderTargetTexture && !x.isVideoTexture && x.version > 0 && x.image && x.image.complete !== false) r.initTexture(x), await breathe();
+    }
+  };
+  // (each of them once: the chip makes the last of a shader with its first use, firsts.js. One whose shader isn't there after
+  // all, a shadow's say, has asked for it now: once more later. Not while the page is on the screen: it would stumble. And
+  // whatever goes wrong with it, the place opens without)
+  const late = [];
+  let first = NO_FIRSTS;
+  const tried = (fn) => {
+    try {
+      return fn();
+    } catch (e) {
+      return first.stop(), (first = NO_FIRSTS), oops(e), true;
+    }
+  };
+  if (!easy) tried(() => (first = firstUses(next, still, (fn) => dressed(next, still, fn), { two, smooth, ours: (p) => OURS.has(p) })));
+  /** Until these have their shaders (what's heavy is sorted meanwhile). */
+  const made = async (some) => {
+    while (!gone() && performance.now() < end && some.some((k) => r.properties.get(k).currentProgram?.isReady() === false)) await nap(), thin?.work(easy ? 2 : 4);
+  };
+  const use = async (part, some) => {
+    for (const k of some) await pictures(k);
+    first.lit();
+    for (const o of part) {
+      if (gone() || performance.now() > end) return;
+      tried(() => first.draw(o)) || late.push(o);
+      // (one that takes a while, as on somebody's first visit: never two of those between two of the headset's pictures)
+      for (const from = performance.now(); !first.done() && !gone() && performance.now() < end; ) await (performance.now() - from < 8 ? turn() : nap());
+      await breathe();
+    }
+  };
+  let ready = [[], []]; // the lot whose shaders are in, and what they're for
   // (looked at again until nothing new has joined meanwhile)
   // (a sign or a light marked toneMapped: false has no curve from three.js, but on the page the composer's is over it as over
   // all else, haze and all: so it is here. The mark does nothing there. What's VR's own stays as it is)
   const graded = (o) => ([o.material].flat().forEach((m) => (m.toneMapped = true)), o);
   const all = () => [...own.flatMap((o) => pieces(o, seen)), ...(only ? [] : pieces(next.scene, seen).map(graded))];
-  // (what's heavy in it is sorted meanwhile, while the chip has the shaders to make: the first picture's as light as any)
-  const thin = only ? null : leanOf(next).thin;
   // (a world's late parts count too: let in before the race circuit, you'd stand still in front of it while it's put up)
   const due = new Set((!only && !easy && SEE.world?.api.engine === next && SEE.world.api.parts) || []);
   for (const p of due) p.then(() => due.delete(p));
@@ -273,25 +313,26 @@ export async function prepare(next, gone = () => false, { so = () => {}, easy = 
     const some = [...dressed(next, still, () => r.compile({ traverse: (fn) => part.forEach(fn), traverseVisible() {} }, next.camera, next.scene))].filter((k) => !mats.has(k));
     // (a few at a time, each lot in before the next is asked for: a headset's chip makes them one by one, and the place
     // you stand in meanwhile, the page before you, even the headset's own picture would wait behind all of them)
-    while (!gone() && performance.now() < end && some.some((k) => r.properties.get(k).currentProgram?.isReady() === false)) await nap(), thin?.work(easy ? 2 : 4);
+    // (and while it's at it, the lot before gets its first use)
+    await use(...ready);
+    await made(some);
     for (const k of some) mats.add(k), r.properties.get(k).currentProgram?.getUniforms(), thin?.read(k), await breathe();
+    ready = [part, some];
     so((i + part.length) / list.length);
     if (some.length && performance.now() < end) end = Math.min(last, performance.now() + stuck);
     if (easy) await wait(some.length ? 60 : 0);
   }
-  still.dispose();
+  await use(...ready);
+  for (let k = 0; late.length && !gone() && k < 60; k++) await nap(), await use(late.splice(0), []);
+  first.stop(), still.dispose();
   for (const k of two ? [...r.info.programs] : []) {
     if (gone()) return;
     if (!k.cacheKey.includes(TWO_SHEETS) || !k.isReady() || g.getProgramParameter(k.program, g.LINK_STATUS) || g.isContextLost()) continue;
     APART.add(next), WHY.set(next, "shader"), oops(new Error(`both eyes at once: ${k.name || k.type} doesn't link`));
     return prepare(next, gone, { so, easy, own, only, two: false });
   }
-  for (const k of mats) {
-    for (const x of [...Object.values(k), ...Object.values(k.uniforms ?? {}).map((u) => u?.value)]) {
-      if (gone()) return;
-      if (x?.isTexture && !x.isRenderTargetTexture && !x.isVideoTexture && x.version > 0 && x.image && x.image.complete !== false) r.initTexture(x), await breathe();
-    }
-  }
+  for (const k of mats) await pictures(k); // (one that has come meanwhile)
+  if (gone()) return;
   for (const till = performance.now() + 15000; thin && !gone() && performance.now() < till && thin.work(5); ) await (easy ? wait(40) : turn());
   return two;
 }
@@ -355,6 +396,7 @@ export function createDrawer(session, oops = () => {}, { carried = false, sharp:
     made0 = plain ? 0.7 : PLAIN;
     const own = new globalThis.XRWebGLLayer(session, g, { antialias: !plain, alpha: true, depth: true, stencil: false, framebufferScaleFactor: made0 });
     if ("fixedFoveation" in own && !plain) own.fixedFoveation = soft = softOf(1);
+    if (!plain) smooth = Boolean(own.antialias);
     session.updateRenderState({ baseLayer: own, depthNear: near, depthFar: far });
     leave(), rt?.dispose();
     rt = targetOf(own.framebufferWidth, own.framebufferHeight);
@@ -405,7 +447,9 @@ export function createDrawer(session, oops = () => {}, { carried = false, sharp:
       if (had) return had.ok;
       const m = { ok: Boolean(next.madeReady), own: false, far: 0, two: false }, gone = () => over || made.get(next) !== m; // (.madeReady: a room made ahead)
       made.set(next, m);
-      if (m.ok) Promise.race([prepare(next, gone, { own: adds, only: true }), wait(3000)]).catch(() => {}).then(() => (m.own = true));
+      const dress = () => Promise.race([prepare(next, gone, { own: adds, only: true }), wait(3000)]).catch(() => {}).then(() => (m.own = true));
+      if (m.ok) dress();
+      else if (next.room) prepare(next, gone).then(() => gone() || ((m.ok = true), dress()), (e) => gone() || fail(e)); // (a room has a picture before it has your hands)
       else prepare(next, gone, { own: adds, so: (k) => (m.far = Math.max(m.far, k)), two: !flat && !plain, oops }).then((two) => gone() || ((m.two = Boolean(two)), (m.ok = m.own = true)), (e) => gone() || fail(e));
       return m.ok;
     },

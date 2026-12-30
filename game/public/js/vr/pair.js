@@ -21,7 +21,8 @@ import { bothEyes } from "./prefs.js";
 export const TWO_SHEETS = "srgb-both-eyes";
 THREE.ColorManagement.define({ [TWO_SHEETS]: THREE.ColorManagement.spaces[THREE.SRGBColorSpace] });
 
-const HAS = new WeakMap(), SMOOTH = 4; // (each dot's edge taken from so many places, as the headset's own plain surface does)
+const HAS = new WeakMap();
+export const SMOOTH = 4; // (each dot's edge taken from so many places, as the headset's own plain surface does)
 export const pairOf = (gl) => HAS.get(gl)?.pair ?? null;
 
 /** A vertex shader for both eyes: where its points go is worked out for each of the two. */
@@ -39,7 +40,7 @@ export function paired(text) {
 }
 
 /** Color and depth of both sheets laid on the surface that's bound. */
-function lay(gl, ext, color, depth) {
+export function layOn(gl, ext, color, depth) {
   ext.framebufferTextureMultisampleMultiviewOVR(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, color, 0, SMOOTH, 0, 2);
   ext.framebufferTextureMultisampleMultiviewOVR(gl.DRAW_FRAMEBUFFER, gl.DEPTH_ATTACHMENT, depth, 0, SMOOTH, 0, 2);
 }
@@ -132,7 +133,7 @@ async function trial(r, gl) {
     gl.bindVertexArray(null);
     gl.bindFramebuffer(gl.FRAMEBUFFER, look), gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, flat, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, onto);
-    lay(gl, ext, color, depth);
+    layOn(gl, ext, color, depth);
     const whole = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
     if (whole) {
       const I = new THREE.Matrix4().elements;
@@ -214,7 +215,7 @@ export function keptSheets(session, gl, { ext, it }, size = 1) {
       };
       (at.color = sheet(gl.RGBA8)), (at.depth = sheet(gl.DEPTH_COMPONENT24));
       state.bindTexture(gl.TEXTURE_2D_ARRAY, null);
-      lay(gl, ext, at.color, at.depth);
+      layOn(gl, ext, at.color, at.depth);
     },
     /** Drawn: out it goes on the headset's surface, every dot solid. */
     done(r) {
@@ -262,7 +263,7 @@ export function createSheets(session, gl, { ext }, size = 1) {
         own = gl.createTexture();
         state.bindTexture(gl.TEXTURE_2D_ARRAY, own), gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.DEPTH_COMPONENT24, layer.textureWidth, layer.textureHeight, 2);
       }
-      lay(gl, ext, at.color, at.depth ?? own);
+      layOn(gl, ext, at.color, at.depth ?? own);
     },
     /** Drawn: how deep things are needn't leave the chip, unless the headset uses it. */
     done() {

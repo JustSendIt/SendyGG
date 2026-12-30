@@ -4,6 +4,7 @@
 //   S.stand({ x, z, y, yaw, len, rows, name })   (yaw: the way the seats look; x, z the middle of the front rail)
 //   S.finish(add) → { seats: [[x, y, z, facing], …] for fans.js, mesh: every seat }     (add(geometry, material, { shadow }))
 import * as THREE from "three";
+import { atOnce } from "./breath.js";
 import { acc, canvasTex, instanced, std } from "../racing/build.js";
 import { darkSteel, meters, steel, surface } from "../racing/trackside.js";
 import { banner, merge, softBox, tube } from "../skiing/dressing.js";
@@ -69,21 +70,25 @@ export function createGrandstands({ tier = 3, night = 0 } = {}) {
     // its name along the front
     faces.push({ name, at: V(0, tip - 0.34, y1 + 0.98), yaw, w: len + 1.2 });
   }
-  return {
-    stand,
-    finish(add, keep = (x) => x) {
-      if (A.empty) return { seats: [] };
-      add(A.geometry(), surface("concrete")), add(under.geometry(), keep(std({ vertexColors: true, roughness: 0.6 })), { shadow: false });
-      add(roof.geometry(), keep(std({ vertexColors: true, roughness: 0.42, metalness: 0.35, side: THREE.DoubleSide, name: "Stand roof" })));
-      add(merge(dark), darkSteel()), add(merge(pale), steel(), { shadow: tier >= 3 });
-      add(merge(lit), keep(new THREE.MeshBasicMaterial({ color: new THREE.Color("#fff4dc").multiplyScalar(night > 0.3 ? 4 : 1.1) })), { shadow: false });
-      for (const f of faces) {
-        const n = Math.max(1, Math.round(f.w / 13)), t = keep(banner(f.name, "#0e3b1c", "#c6f000")), M = keep(std({ map: t, roughness: 0.55, emissive: "#ffffff", emissiveMap: t, emissiveIntensity: night > 0.3 ? 0.75 : 0.04 }));
-        for (let k = 0; k < n; k++) { const a = ((k + 0.5) / n - 0.5) * f.w; add(new THREE.PlaneGeometry(f.w / n, 0.95).rotateY(f.yaw).translate(f.at[0] + a * Math.cos(f.yaw), f.at[1], f.at[2] - a * Math.sin(f.yaw)), M, { shadow: false }); }
-      }
-      const S = new THREE.Group(), seat = keep(seatGeometry(tier)), M = keep(std({ roughness: 0.38, side: THREE.DoubleSide, name: "Seats" }));
-      for (let b = 0; b < blocks; b++) { const m = instanced(seat, M, seats.filter((q) => q.block === b), { shadow: tier >= 3 }); m.computeBoundingSphere(), S.add(m); }
-      return { seats: fans, mesh: S };
-    },
-  };
+  /** finish() a step at a time (breath.js inSteps()). */
+  function* finishing(add, keep = (x) => x) {
+    if (A.empty) return { seats: [] };
+    add(A.geometry(), surface("concrete")), add(under.geometry(), keep(std({ vertexColors: true, roughness: 0.6 })), { shadow: false });
+    yield;
+    add(roof.geometry(), keep(std({ vertexColors: true, roughness: 0.42, metalness: 0.35, side: THREE.DoubleSide, name: "Stand roof" })));
+    yield;
+    add(merge(dark), darkSteel());
+    yield;
+    add(merge(pale), steel(), { shadow: tier >= 3 });
+    add(merge(lit), keep(new THREE.MeshBasicMaterial({ color: new THREE.Color("#fff4dc").multiplyScalar(night > 0.3 ? 4 : 1.1) })), { shadow: false });
+    for (const f of faces) {
+      yield;
+      const n = Math.max(1, Math.round(f.w / 13)), t = keep(banner(f.name, "#0e3b1c", "#c6f000")), M = keep(std({ map: t, roughness: 0.55, emissive: "#ffffff", emissiveMap: t, emissiveIntensity: night > 0.3 ? 0.75 : 0.04 }));
+      for (let k = 0; k < n; k++) { const a = ((k + 0.5) / n - 0.5) * f.w; add(new THREE.PlaneGeometry(f.w / n, 0.95).rotateY(f.yaw).translate(f.at[0] + a * Math.cos(f.yaw), f.at[1], f.at[2] - a * Math.sin(f.yaw)), M, { shadow: false }); }
+    }
+    const S = new THREE.Group(), seat = keep(seatGeometry(tier)), M = keep(std({ roughness: 0.38, side: THREE.DoubleSide, name: "Seats" }));
+    for (let b = 0; b < blocks; b++) { yield; const m = instanced(seat, M, seats.filter((q) => q.block === b), { shadow: tier >= 3 }); m.computeBoundingSphere(), S.add(m); }
+    return { seats: fans, mesh: S };
+  }
+  return { stand, finishing, finish: (add, keep) => atOnce(finishing(add, keep)) };
 }

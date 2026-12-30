@@ -179,7 +179,7 @@ test("arenas: drawn as one set of merged meshes (a handful of draws for all nine
 
 test("arenas: world.js builds them in the Universe, their gates join its portals, flora and decorations keep off them", () => {
   const world = read("public/js/meta/world.js");
-  assert.match(world, /if \(!LAND && layout\.arenas\?\.length\) isl\.rings\.push\(\.\.\.buildArenas\(land, layout, colliders\)\.rings\)/);
+  assert.match(world, /if \(!LAND && layout\.arenas\?\.length\) isl\.rings\.push\(\.\.\.\(await inSteps\(arenasInSteps\(land, layout, colliders\)\)\)\.rings\)/);
   assert.match(world, /for \(const a of layout\.arenas \?\? \[\]\) if \(\(a\.x - x\) \*\* 2/);
   assert.match(read("public/js/meta/xmas.js"), /layout\.arenas/);
   assert.match(read("public/js/meta/fun/world.js"), /layout\.arenas/);

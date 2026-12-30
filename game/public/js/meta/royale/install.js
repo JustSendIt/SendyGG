@@ -1,10 +1,11 @@
 // Send Royale's land in the page (land/royale.js's install): the island's ground streamed round you, its buildings,
 // trees and Crystal Palace features (island3d.js), and a hand back onto dry land if you end up stuck off it (never in
 // the sea: you swim there, and the server agrees).
-import { createStreamLand } from "../land/stream-land.js";
-import { createIsland3d } from "./island3d.js";
+import { breath, inSteps } from "../../engine/breath.js";
+import { streamLandSteps } from "../land/stream-land.js";
+import { islandSteps } from "./island3d.js";
 import { createPois3d } from "./poi3d.js";
-import { createRoyaleLight, royaleGround } from "./setting.js";
+import { createRoyaleLight, groundSteps } from "./setting.js";
 import { createRooms } from "../rooms-in.js";
 import { archetypeOf } from "../rooms-kinds.js";
 import { haptic } from "./haptics.js";
@@ -25,15 +26,20 @@ export async function install({ meta, spec, hud, layer, lights, sky }) {
   const { scene, player, colliders } = meta;
   const phone = lightChip();
   const { map, T, ground, catalogue } = spec;
-  const light = createRoyaleLight({ meta, lights, sky, seed: spec.seed, map, low: phone || (meta.engine?.tier ?? 3) < 2 }), floor = royaleGround(map, { low: phone || (meta.engine?.tier ?? 3) < 2 });
+  // (in short steps, engine/breath.js: nothing of the island shows till all of it is there, and what does show meanwhile, the
+  // loading screen's film, goes on moving)
+  const light = createRoyaleLight({ meta, lights, sky, seed: spec.seed, map, low: phone || (meta.engine?.tier ?? 3) < 2 });
+  await breath();
+  const floor = await inSteps(groundSteps(map, { low: phone || (meta.engine?.tier ?? 3) < 2 }));
   T.material = floor.material; // (the photo-textured ground, its roads and paving: setting.js)
-  const land = createStreamLand({ scene, meta, A: T, ground, phone, terrain: T });
-  land.prime(player.pos.x, player.pos.z);
+  const land = await inSteps(streamLandSteps({ scene, meta, A: T, ground, phone, terrain: T }));
+  await inSteps(land.prime(player.pos.x, player.pos.z));
   meta.mountainAt = (x, z) => Math.max(0, ground.groundAt(x, z)); // (the sky's thin air and space go by your height over the land)
   meta.altBase = (x, z) => ground.groundAt(x, z); // (the altimeter too)
   meta.landGround = ground;
   meta.landStream = land;
-  const island = createIsland3d({ scene, map, catalogue, stream: land, plan: floor.plan, light: light.light, tier: meta.engine?.tier ?? 3, phone });
+  const island = await inSteps(islandSteps({ scene, map, catalogue, stream: land, plan: floor.plan, light: light.light, tier: meta.engine?.tier ?? 3, phone }));
+  await breath();
   const pois = createPois3d({ scene, map, phone, tier: meta.engine?.tier ?? 3 }); // (the thirty places to fight over: royale/pois.js)
   // walking into the buildings, as in the Universe (rooms-in.js): the nearest two have their furnished room, closed all
   // round, so nothing of outside shows from in there; their doors slide open as you come up (the whole model swapped in
@@ -43,6 +49,7 @@ export async function install({ meta, spec, hud, layer, lights, sky }) {
   const byKey = new Map(catalogue.map((c) => [c.key, c]));
   for (const b of map.buildings) {
     if (!b.room) continue;
+    await breath();
     const R = b.room, [rx0, rx1, rz0, rz1] = R.box, V = R.vest ?? [rx0, rx1, rz1, b.body[3]], L = island.look(b);
     rooms.house({
       id: b.id, name: map.places.find((p) => p.id === b.place)?.name ?? "Send Royale", kind: archetypeOf(b.key, byKey.get(b.key)?.category),
@@ -51,6 +58,7 @@ export async function install({ meta, spec, hud, layer, lights, sky }) {
     });
   }
   meta.landWalkIn = rooms; // (world.js: the camera indoors, and their update)
+  await breath();
   const game = createRoyaleGame({ meta, hud, layer, map, seed: spec.seed });
   meta.royale = { map, island, pois, rooms, land, spec, game, light };
   Menu.setLand({

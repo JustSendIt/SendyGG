@@ -4,6 +4,7 @@
 // the bowls are sunk in the slab; copings, rails on their posts, guard rails round the high decks; and your skateboard
 // (deck.js's graphic under it, your grip, trucks and wheels). Nothing here moves the board: physics.js does.
 import * as THREE from "three";
+import { atOnce } from "../../engine/breath.js";
 import { drawDeck, normLook } from "./deck.js";
 import { crisp } from "../../crisp.js";
 import { rocketOne } from "../rocket.js";
@@ -200,7 +201,9 @@ function guardOf(G, P) {
  * The whole park: the slab over `size` (open where the bowls are sunk), every piece, the copings and rails. look: what
  * surfaces.js paints with ({ low, mask, art }). → a group to add to the scene (and dispose()).
  */
-export function buildParkMeshes(park, { size = null, origin = [0, 0], cell = 8, look = {} } = {}) {
+export const buildParkMeshes = (park, o) => atOnce(parkInSteps(park, o));
+/** The same a step at a time (engine/breath.js inSteps()). */
+export function* parkInSteps(park, { size = null, origin = [0, 0], cell = 8, look = {} } = {}) {
   const mats = parkMaterials(look), G = gather(), root = new THREE.Group(), holes = [], pipes = [], ribs = [];
   let murals = 0;
   root.name = "skatepark";
@@ -208,6 +211,7 @@ export function buildParkMeshes(park, { size = null, origin = [0, 0], cell = 8, 
     // (the ground leaves each bowl's box out, grown to whole cells)
     const b = P.box, lo = (v, o) => Math.floor((v - o - 0.2) / cell) * cell + o, hi = (v, o) => Math.ceil((v - o + 0.2) / cell) * cell + o, box = [lo(b[0], origin[0]), lo(b[1], origin[1]), hi(b[2], origin[0]), hi(b[3], origin[1])];
     holes.push(box), bowlOf(G, P, box);
+    yield;
   }
   if (size) for (let z = 0; z < size[1]; z += cell) for (let x = 0; x < size[0]; x += cell) {
     const X = origin[0] + x, Z = origin[1] + z;
@@ -216,6 +220,7 @@ export function buildParkMeshes(park, { size = null, origin = [0, 0], cell = 8, 
   }
   for (const P of park.pieces) {
     const p = P.p;
+    yield;
     if (p.kind === "rail" || p.kind === "bowl" || p.hide) continue;
     if (p.guard) { guardOf(G, P); continue; }
     if (p.kind === "stairs") { stairsOf(G, P); continue; }
@@ -231,6 +236,7 @@ export function buildParkMeshes(park, { size = null, origin = [0, 0], cell = 8, 
     }
   }
   for (const L of park.lines) {
+    yield;
     if (L.kind === "rail") railOf(G, L);
     else if (L.kind === "coping" && park.pieces[L.piece].kind !== "bowl") G.bar("steel", V(L.a[0], L.a[1] + 0.012, L.a[2]), V(L.b[0], L.b[1] + 0.012, L.b[2]), 0.05, 16);
     else if (L.kind === "ledge" || L.kind === "edge") {
@@ -240,6 +246,7 @@ export function buildParkMeshes(park, { size = null, origin = [0, 0], cell = 8, 
     }
   }
   for (const [key, B] of G.by) {
+    yield;
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(B.P, 3)), g.setAttribute("normal", new THREE.Float32BufferAttribute(B.N, 3)), g.setAttribute("uv", new THREE.Float32BufferAttribute(B.U, 2));
     const m = new THREE.Mesh(g, mats[key]);
@@ -247,6 +254,7 @@ export function buildParkMeshes(park, { size = null, origin = [0, 0], cell = 8, 
     root.add(m);
   }
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), d = V();
+  yield;
   if (pipes.length) {
     const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.032, 0.032, 1, 8, 1, true), mats.frame, pipes.length);
     pipes.forEach(([a, b], i) => { d.subVectors(b, a); const l = d.length(); im.setMatrixAt(i, m4.compose(V().addVectors(a, b).multiplyScalar(0.5), q.setFromUnitVectors(UP, d.divideScalar(l)), V(1, l, 1))); });

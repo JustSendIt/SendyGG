@@ -5,7 +5,7 @@
 // draws for every building there is, however many. They load nearest first, two at a time; until a model is in, its
 // buildings stand as pale blocks of their own size (one instanced mesh). The trees, the rocks and the lawn: wild.js.
 //
-//   const I = createIsland3d({ scene, map, catalogue, stream, plan, light, tier, phone })
+//   const I = yield* islandSteps({ scene, map, catalogue, stream, plan, light, tier, phone })     in short steps (engine/breath.js)
 //   I.update(dt, t, x, z, camera)   every frame
 //   I.look(b)               a building's { grp, door } for its walk-in room (rooms-in.js house()): the door swaps in
 //                           its whole model while it's open (its leaves slide, bake.js), and grp.visible hides it
@@ -23,7 +23,7 @@ import { grace } from "./grace.js";
 import { fuse } from "./placed.js";
 import { faced, finish, softBox, turned, weathered } from "./solids.js";
 import { lampsOf } from "./streets.js";
-import { createWild } from "./wild.js";
+import { wildSteps } from "./wild.js";
 
 const KINDS = ["satin", "gloss", "glass", "neon"];
 const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), c4 = new THREE.Color();
@@ -52,7 +52,7 @@ function lampParts() {
 }
 
 
-export function createIsland3d({ scene, map, catalogue, stream, plan, light = null, tier = 3, phone = false }) {
+export function* islandSteps({ scene, map, catalogue, stream, plan, light = null, tier = 3, phone = false }) {
   const group = new THREE.Group();
   group.name = "royale-island";
   scene.add(group);
@@ -73,6 +73,8 @@ export function createIsland3d({ scene, map, catalogue, stream, plan, light = nu
   stand.instanceMatrix.needsUpdate = true;
   group.add(stand);
   const HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
+
+  yield;
 
   /* ---------- the models: one BatchedMesh a surface kind ---------- */
   const batches = {};
@@ -147,12 +149,14 @@ export function createIsland3d({ scene, map, catalogue, stream, plan, light = nu
     const kits = new Map(), mats = new Map(), matFor = (k) => mats.get(k) ?? mats.set(k, k === "crystal" ? Object.assign(crystalMaterial(), { transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false }) : finish(k, { low: phone || tier < 2 })).get(k);
     const kitOf = (kind) => { const by = new Map(); for (const [k, g] of grace(kind, { phone })) (by.get(k) ?? by.set(k, []).get(k)).push(g); return [...by].map(([k, list]) => [k, fuse(list)]); };
     for (const f of map.features) {
+      yield;
       const g = new THREE.Group();
       (g.name = `royale-${f.kind}`), g.position.set(f.x, f.y, f.z), (g.rotation.y = f.ry ?? 0);
       for (const [k, geo] of kits.get(f.kind) ?? kits.set(f.kind, kitOf(f.kind)).get(f.kind)) { const m = new THREE.Mesh(geo, matFor(k)); (m.castShadow = !phone && k !== "crystal" && k !== "glow"), (m.receiveShadow = k !== "crystal"), (m.renderOrder = k === "crystal" ? 2 : 0), g.add(m); }
       group.add(g), graces.push({ g, f, far: { pavilion: 1500, obelisk: 700 }[f.kind] ?? 260 });
     }
   }
+  yield;
   /* ---------- the street lamps, and a planted bed round each town's, hamlet's and landmark's stone ---------- */
   {
     const beds = map.features.filter((f) => f.kind !== "pavilion"), R = (f) => (f.kind === "lantern" ? 1.9 : 3.1), edge = [], soil = [];
@@ -163,6 +167,7 @@ export function createIsland3d({ scene, map, catalogue, stream, plan, light = nu
     const put = (list, color, mat) => { const m = new THREE.Mesh(paint(mergeGeometries(list.map((g) => { for (const k of Object.keys(g.attributes)) if (!["position", "normal", "aFace"].includes(k)) g.deleteAttribute(k); return g.index ? g.toNonIndexed() : g; })), color), mat); (m.name = "royale-beds"), (m.receiveShadow = true), group.add(m); };
     if (beds.length) put(edge, "#b9b2a4", F.of("satin")), put(soil.map((g) => faced(g)), "#4a3826", F.of("satin"));
   }
+  yield;
   {
     const at = lampsOf(map), [iron, bulb] = lampParts();
     for (const [geo, mat] of [[iron, F.of("gloss")], [bulb, new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffe3ad").multiplyScalar(night ? 2.2 : 0.95), toneMapped: false, name: "royale-lamp" })]]) {
@@ -174,7 +179,7 @@ export function createIsland3d({ scene, map, catalogue, stream, plan, light = nu
   }
 
   /* ---------- the wild country between: trees, rocks, the lawn and what grows in it (wild.js) ---------- */
-  const wild = createWild({ group, map, stream, plan, tier, phone, light });
+  const wild = yield* wildSteps({ group, map, stream, plan, tier, phone, light });
 
   /* ---------- a walk-in room's building: its whole model while its door is open (rooms-in.js slides the leaves) ---------- */
   const live = new Map(), hidden = new Set(); // b.id → { root, door }; b.id: drawn by neither (the camera in its room)

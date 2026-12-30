@@ -20,6 +20,7 @@ import { nightLit } from "../neon.js";
 import { crystalMaterial } from "../palace.js";
 import { ARENA, GATE_H, GATE_W, footDist, inGate, outline, standsTop, toWorld, wallTop } from "./arenas.js";
 import { clampAbs } from "../../helpers.js";
+import { atOnce } from "../../engine/breath.js";
 
 const GOLD = "#e2b65a", PEARL = "#f4f0ff", WARM = "#ffb340", WHITE = "#ffffff";
 const shade = (hex, k) => `#${new THREE.Color(hex).multiplyScalar(k).getHexString()}`;
@@ -335,7 +336,9 @@ function fieldAtlas(list) {
 }
 
 // --- the stadiums ----------------------------------------------------------------------------------------------------
-export function buildArenas(root, layout, colliders) {
+export const buildArenas = (...a) => atOnce(arenasInSteps(...a));
+/** The same a stadium at a time (engine/breath.js inSteps()). */
+export function* arenasInSteps(root, layout, colliders) {
   const list = (layout.arenas ?? []).filter((a) => ARENA[a.sport]);
   const group = new THREE.Group();
   group.name = "sports-arenas";
@@ -348,7 +351,8 @@ export function buildArenas(root, layout, colliders) {
   };
   const atlas = fieldAtlas(list.map((a) => ({ S: ARENA[a.sport], ...fieldOf(ARENA[a.sport]) })));
   const rings = [];
-  list.forEach((a, i) => {
+  for (const [i, a] of list.entries()) {
+    yield;
     const S = ARENA[a.sport], M = new THREE.Matrix4().makeRotationY(a.ry).setPosition(a.x, 0, a.z);
     const put = (bucket, glow = false) => (geo, hex) => {
       const g = strip(geo);
@@ -363,7 +367,8 @@ export function buildArenas(root, layout, colliders) {
     anchor.position.set(gx, 0, gz);
     group.add(anchor);
     rings.push({ x: gx, y: 0, z: gz, ry: a.ry, to: `arena-${a.sport}`, href: `/${a.sport}`, label: `${S.emoji} ${S.label}`, sub: S.name, color: S.gem, mesh: anchor, bed: "crowd", arena: a.sport });
-  });
+  }
+  yield;
   const mk = (geos, mat, name, shadow) => {
     if (!geos.length) return null;
     const m = new THREE.Mesh(mergeGeometries(geos), mat);

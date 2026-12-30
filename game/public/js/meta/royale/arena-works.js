@@ -93,12 +93,13 @@ function tankcar(D, b, color, name) {
 }
 
 export const WORKS = {
-  port(D, { night }) {
+  *port(D, { night }) {
     openEdge(D), benches(D), drumsOf(D), streetLamps(D, "twin");
     const C = ["#a8322a", "#2b5f9e", "#2f6b43", "#c9702a", "#d9a92e", "#7a4634", "#dfe3e1", "#137a35"], [W2, Z2] = [62, 42];
+    yield;
     // the port round it: sheds on three sides, stacks and cranes over their roofs; on the fourth the water, a ship alongside
-    row(D, "N", { w: [16, 24], h: [8.4, 10.5], mats: ["steel"], deep: 14, seed: 4, look: (F, s) => shed(F, s, { lit: 0.7 * night + 0.1, name: `SHED ${1 + (s % 9)}` }), roof: (b) => tinRoof(D, b.slice(0, 4), b[5], 2.2, { along: "x" }) });
-    for (const s of ["W", "E"]) row(D, s, { w: [15, 20], h: [8.4, 9.6], mats: ["steel"], deep: 14, from: -Z2, to: Z2, seed: s === "W" ? 8 : 15, look: (F, q) => shed(F, q, { lit: 0.7 * night + 0.1 }), roof: (b) => tinRoof(D, b.slice(0, 4), b[5], 2.2, { along: "z" }) });
+    yield* row(D, "N", { w: [16, 24], h: [8.4, 10.5], mats: ["steel"], deep: 14, seed: 4, look: (F, s) => shed(F, s, { lit: 0.7 * night + 0.1, name: `SHED ${1 + (s % 9)}` }), roof: (b) => tinRoof(D, b.slice(0, 4), b[5], 2.2, { along: "x" }) });
+    for (const s of ["W", "E"]) yield* row(D, s, { w: [15, 20], h: [8.4, 9.6], mats: ["steel"], deep: 14, from: -Z2, to: Z2, seed: s === "W" ? 8 : 15, look: (F, q) => shed(F, q, { lit: 0.7 * night + 0.1 }), roof: (b) => tinRoof(D, b.slice(0, 4), b[5], 2.2, { along: "z" }) });
     for (let i = 0; i < (D.phone ? 26 : 70); i++) { const s = i % 3, x = s ? (s > 1 ? 1 : -1) * (82 + 26 * h1(i, 3)) : -50 + 100 * h1(i, 3), z = s ? -30 + 62 * h1(i, 4) : -62 - 16 * h1(i, 4), k = 3 + Math.floor(3 * h1(i, 5)); for (let y = 0; y < k; y++) D.box("painted", pick(C, i * 3 + y), [x, 1.3 + y * 2.6, z], [6.1, 2.56, 2.44], { r: 0.05, seg: 1 }); }
     quayCrane(D, -84, -78, 0.9, "#c23b2c"), quayCrane(D, 40, -96, 1, "#2f6f9e"), quayCrane(D, 108, 30, 0.95, "#c23b2c");
     { // the ship: its side is the wall at the quay
@@ -111,10 +112,12 @@ export const WORKS = {
       for (const x of [-56, -36, -16, 16, 36, 56]) rope(D, [x, 0.62, 37.2], [x + 6, 9.4, 42.7], 0.7, 0.05, "#c9bd9a");
     }
     D.plants = { sea: { z: 43.4, level: -1.7 }, woods: { n: 500, r0: 420, r1: 1500, s: [8, 13], colors: ["#3f5a33", "#5a7038", "#6b6a3a"], keep: (x, z) => z < -40 } };
+    yield;
     // the bollards
     D.skip({ post: (p, n) => n === "black" && Math.abs(p[2] - 0.3) < 0.01 });
     for (const [x, z, r, y0, , m] of D.def.posts) if (MATS[m] === "black" && Math.abs(r - 0.3) < 0.01) D.turn("rubber", "#26292c", [x, y0, z], [[0.36, 0], [0.36, 0.06], [0.22, 0.14], [0.19, 0.5], [0.3, 0.66], [0.34, 0.78], [0.3, 0.88], [0, 0.92]], { seg: 20 });
     hazard(D, [-38, 0.2, 37.98], [48, 0.28], PI), hazard(D, [38, 0.2, 37.98], [48, 0.28], PI);
+    yield;
     // steel fences, the warehouses' sheet and roofs, their doors' frames
     corrugate(D, (b, m) => m === "steel" && b[4] === 0 && Math.abs(b[5] - 2.6) < 0.01 && Math.min(b[2] - b[0], b[3] - b[1]) < 0.2, "#8f9a9c", { pitch: 0.24 });
     corrugate(D, (b, m) => m === "steel" && b[5] - b[4] > 0.5 && b[5] <= 7.01 && Math.abs(Math.min(b[2] - b[0], b[3] - b[1]) - 0.3) < 0.02 && b[1] >= -18.2 && b[3] <= -5.8, "#5f8290");
@@ -124,6 +127,7 @@ export const WORKS = {
       for (let i = 0; i < 4; i++) { const x = x0 + 3 + i * 4.7; for (const q of [-1, 1]) D.tube("painted", "#c9a227", [[x, 7, -12 + q * 5.8], [x, 5.9, -12 + q * 4], [x, 6.6, -12]], 0.07, { straight: true }), D.tube("painted", "#c9a227", [[x, 5.9, -12 + q * 4], [x, 7, -12 + q * 3]], 0.05); lamp(D, x, 6.1, -9.5, "#ffe2ae"); }
       for (const b of take(D, (b, n) => n === "darkwood" && is(b, 3, 1, 1.1) && b[0] * s > 0)) { const [x, z] = cxz(b); D.box("wood", "#8a6038", [x, 1.06, z], [3, 0.08, 1], { r: 0.015 }); for (const e of [-1.3, 1.3]) for (const q of [-0.38, 0.38]) D.box("wood", "#6d4828", [x + e, 0.52, z + q], [0.1, 1.04, 0.1], { r: 0.01 }); D.box("painted", "#c23b2c", [x - 0.8, 1.24, z], [0.6, 0.28, 0.34], { r: 0.04 }), D.box("wood", "#7a5230", [x, 0.4, z], [2.6, 0.05, 0.8], { r: 0.01 }); }
     }
+    yield;
     // the harbor office, and the crane over the middle
     siding(D, (b, m) => m === "white" && b[5] - b[4] > 0.3 && b[5] < 4 && b[1] >= -40.2 && b[3] <= -29.8, "#e9e6dc"), tinRoof(D, [-6, -40, 6, -30], 3.65, 1.5, { along: "x", mat: "copper@#5a7f86", gable: "white", ov: 0.6 });
     { const F = front(D, [-6, -40, 6, -30, 0, 3.4], "z1", WALL); F.sign(6.15, 3.02, 0.05, [4.6, 0.5], words("HARBOR MASTER", { bg: "#1d3f5a", fg: "#f3f1ea", edge: "#f3f1ea", size: 0.62 })), lantern(F, 4.4, 2.4, 0.3), lantern(F, 7.9, 2.4, 0.3); D.tube("painted", "#d8dadb", [[4.6, 4, -36], [4.6, 9.5, -36]], 0.05), D.tube("painted", "#d8dadb", [[3.4, 8, -36], [5.8, 8, -36]], 0.03), D.ball("glow", "#ff6a4a", [4.6, 9.6, -36], 0.1, { seg: 8 }); }
@@ -135,15 +139,19 @@ export const WORKS = {
     palace(D), void near;
   },
 
-  station(D) {
+  *station(D) {
     openEdge(D), drumsOf(D), streetLamps(D, "arm"), tanks(D, "FUEL", "#e8e6df", "#d9702a"), palace(D);
     const [W2, Z2] = [59, 41], SNOW = ["#e9f0f7", "#dfe9f4", "#f4f8fb"];
+    yield;
     // the ice round it
     for (const [i, b] of [[-W2 - 1, -Z2 - 5, W2 + 1, -Z2], [-W2 - 1, Z2, W2 + 1, Z2 + 5], [-W2 - 5, -Z2, -W2, Z2], [W2, -Z2, W2 + 5, Z2]].entries()) { const ax = b[2] - b[0] > 10, L = ax ? b[2] - b[0] : b[3] - b[1], n = Math.round(L / 10); for (let k = 0; k < n; k++) { const h = 7.4 + 5 * h1(k, i + 3), q = ax ? [b[0] + (L * k) / n - 0.6, b[1], b[0] + (L * (k + 1)) / n + 0.6, b[3], 0, h] : [b[0], b[1] + (L * k) / n - 0.6, b[2], b[1] + (L * (k + 1)) / n + 0.6, 0, h]; D.rock(q, { step: D.phone ? 2 : 0.9, seed: k * 5 + i * 37, fin: "gloss", color: pick(["#a9cbe4", "#bcd8ea", "#98bfdc"], k + i) }), D.box("matte", "#f1f6fb", [(q[0] + q[2]) / 2, h + 0.15, (q[1] + q[3]) / 2], [q[2] - q[0] + 0.3, 0.9, q[3] - q[1] + 0.2], { r: 0.42, seg: 4 }); } }
+    yield;
     // drifts, heaped in the size of their boxes
     for (const b of take(D, (b, n) => n === "snow" && !isEdge(D.def)(b))) D.rock(b, { step: D.phone ? 1.4 : 0.55, fin: "matte", color: pick(SNOW, b[0]), seed: Math.round(Math.abs(b[0] * 3 + b[1])) });
+    yield;
     // wind walls and panels
     corrugate(D, (b, m) => m === "orange" && Math.min(b[2] - b[0], b[3] - b[1]) < 0.25, "#d9702a", { pitch: 0.34, flash: "#8a4a22" });
+    yield;
     // a prefab: ribbed panels, a stripe, a snowed roof with its gear, lights, a number, cross-braced legs
     const lab = (x0, z0, x1, z1, y, h, name, side, legs) => {
       for (const s of ["z0", "z1", "x0", "x1"]) { const F = front(D, [x0, z0, x1, z1, y, y + h], s, WALL); if (!D.phone) for (let a = 0.6; a < F.L; a += 1.2) F.box("painted", "#cfd4d6", a, h / 2, 0.005, [0.05, h, 0.03], { r: 0.005 }); F.box("painted", "#d9702a", F.L / 2, h - 0.34, 0.012, [F.L + 0.02, 0.26, 0.04]), F.box("painted", "#5a636a", F.L / 2, 0.06, 0.03, [F.L + 0.06, 0.16, 0.1]), F.box("painted", "#5a636a", F.L / 2, h + 0.12, 0.08, [F.L + 0.24, 0.2, 0.18]); for (let i = 0; i < Math.round(F.L * (D.phone ? 0.5 : 2.2)); i++) F.geo("gloss", "#cfe6f4", (i + h1(i, F.L)) / 2.2, h - 0.12 - 0.12 * h1(i, 3), 0.16, new THREE.ConeGeometry(0.028 + 0.02 * h1(i, 4), 0.26 + 0.34 * h1(i, 3), 5).rotateX(PI)); }
@@ -156,27 +164,32 @@ export const WORKS = {
       D.box("matte", "#f3f7fb", [s * 53.5, 1.15, -30.4], [10.1, 0.18, 0.55], { r: 0.08 });
       for (const [x, z] of [[s * 15, 28], [s * 57, -20]]) { D.ball("matte", "#f1f6fb", [x, 0.42, z], 0.5, { seg: 18 }), D.ball("matte", "#f1f6fb", [x, 1.05, z], 0.36, { seg: 16 }), D.ball("matte", "#f1f6fb", [x, 1.55, z], 0.25, { seg: 14 }); for (const e of [-0.08, 0.08]) D.ball("rubber", "#17191b", [x + e, 1.62, z + 0.22], 0.03, { seg: 6 }); D.put("matte", "#e07a2a", new THREE.ConeGeometry(0.04, 0.26, 7).rotateX(PI / 2), [x, 1.55, z + 0.34]), D.tube("cloth", GREEN, Array.from({ length: 11 }, (_, i) => [x + Math.cos((i / 10) * TAU) * 0.23, 1.33, z + Math.sin((i / 10) * TAU) * 0.23]), 0.055), D.turn("cloth", GREEN, [x, 1.73, z], [[0.2, 0], [0.18, 0.1], [0.08, 0.2], [0, 0.22]], { seg: 12 }); }
     }
+    yield;
     // the solid module under the mast, the mast itself: a lattice, guys, a dish that turns, a red light
     lab(-8, -40, 8, -36, 0, 3, "SENDY POLAR", "z1", false);
     { const F = front(D, [-8, -40, 8, -36, 0, 3], "z1", WALL); for (const a of [3, 6, 11.9]) sash(F, a, 1.0, 1.2, 1.1, { frame: "#5a636a", stone: "#aeb6ba", head: false, bars: [2, 1], lit: 1, seed: a }); door(F, 9.6, 1.1, 2.2, { color: "#d9702a", stone: "#aeb6ba", fan: false, step: false }); }
     D.lattice("#c8452f", [0, 0, -33], [0, 17.5, -33], 1.3, { bay: 1.5, r: 0.05 }); for (const [x, z] of [[-9, -27], [9, -27], [0, -40.4]]) D.tube("metal", "#8c9499", [[0, 15.5, -33], [x, z < -40 ? 3.6 : 0.1, z]], 0.02, { sides: 5 });
     D.turning([0, 17.9, -33], "y", 0.5, (o) => { D.turn("painted", "#e8e6df", [0, 0.6, 0.35], [[0, 0], [0.7, 0.1], [1.35, 0.42], [1.4, 0.44], [0.7, 0.16], [0, 0.06]], { seg: 28, rot: [PI / 2 - 0.25, 0, 0], ...o }), D.box("painted", "#5a636a", [0, 0.2, 0], [0.5, 0.7, 0.5], o), D.tube("metal", "#8c9499", [[0, 0.6, 0.4], [0, 0.8, 1.3]], 0.03, o); }), D.ball("glow", "#ff4a3a", [0, 19.6, -33], 0.12, { seg: 8 });
+    yield;
     // the greenhouse: mullions on its glass, beds full of green under its lamps
     D.skip({ box: (b, n) => n === "crystal" });
     for (const [s, L] of [["z0", 20], ["z1", 20], ["x0", 24], ["x1", 24]]) { const F = front(D, [-10, -12, 10, 12, 0, 4], s, 0.06), m = L / 2 + 0.06; for (let a = 0.06; a <= L + 0.1; a += 2) if (Math.abs(a - m) > 1.9) F.box("painted", "#2b3a35", a, 2, 0, [0.09, 4, 0.12], { r: 0.015 }); for (const e of [-2, 2]) F.box("gold", GOLD, m + e, 1.3, 0.02, [0.12, 2.6, 0.18], { r: 0.02 }); F.box("gold", GOLD, m, 2.66, 0.02, [4.2, 0.14, 0.2], { r: 0.02 }); for (const y of [0.1, 1.35, 3.95]) for (const [p, q] of [[0, m - 2], [m + 2, L + 0.12]]) F.box("painted", "#2b3a35", (p + q) / 2, y, 0, [q - p, y === 0.1 ? 0.24 : 0.09, 0.14], { r: 0.015 }); }
     take(D, (b, n) => n === "dirt").forEach((b, i) => { hedge(D, [b[0], b[1], b[2], b[3], 0, 0.9], { curb: "#8a6a48", blooms: [["#d8394a"], ["#e9b52f", "#d8702a"], ["#8a5fc0", "#f3f0ea"], ["#ef7fae", "#f3f0ea"], ["#d8394a", "#f3f0ea"]][i], colors: ["#3f7a2c", "#5a9a3a", "#7ab04a"], seed: i + 2, l: 0.24 }); const [x, z, w, d] = cxz(b); D.box("painted", "#3a4146", [x, 3.3, z], [Math.min(w, 2.4), 0.07, 0.3], { r: 0.02 }), D.box("glow", "#ffd9f0", [x, 3.25, z], [Math.min(w, 2.4) - 0.2, 0.03, 0.2], { r: 0.01 }); for (const e of [-0.8, 0.8]) D.tube("metal", "#8c9499", [[x + e, 3.32, z], [x + e, 4.05, z]], 0.012, { sides: 5 }); void d; });
+    yield;
     // the generators
     for (const b of take(D, (b, n) => n === "yellow")) { const [x, z, w, d] = cxz(b); D.box("painted", "#d9a227", [x, 1.2, z], [w - 0.1, 1.9, d - 0.1], { r: 0.08 }), D.box("painted", "#33393d", [x, 0.14, z], [w, 0.28, d], { r: 0.04 }), D.box("matte", "#f3f7fb", [x, 2.19, z], [w, 0.16, d], { r: 0.08, seg: 3 }); for (const s of ["z0", "z1", "x0", "x1"]) { const F = front(D, [b[0] + 0.05, b[1] + 0.05, b[2] - 0.05, b[3] - 0.05, 0, 2.2], s); for (let q = 0; q < (D.phone ? 0 : 9); q++) F.tilt("painted", "#4a4f3a", F.L * 0.32, 0.6 + q * 0.14, 0.02, [F.L * 0.5, 0.1, 0.02], 0.6); F.box("painted", "#c08f1e", F.L * 0.78, 1.2, 0.02, [F.L * 0.3, 1.5, 0.04]), F.ball("metal", "#33393d", F.L * 0.68, 1.2, 0.06, 0.04, { seg: 6 }); } hazard(D, [x, 0.42, b[3] + 0.0], [w - 0.4, 0.2]), D.tube("metal", "#6a7074", [[x - w * 0.3, 2.1, z], [x - w * 0.3, 3.1, z], [x - w * 0.3 - 0.3, 3.4, z]], 0.1), D.tube("rubber", "#1d2022", [[b[2], 0.4, z], [b[2] + 0.9, 0.05, z + 0.4], [b[2] + 2.4, 0.04, z + 0.2]], 0.05); }
     for (const [a, b] of [[[-44, 2.6, -26], [-40, 2.6, -10]], [[44, 2.6, -26], [40, 2.6, -10]]]) rope(D, a, b, 0.5, 0.025, "#1d2022");
     D.plants = {};
   },
 
-  hangar(D) {
+  *hangar(D) {
     openEdge(D), benches(D), drumsOf(D), streetLamps(D, "twin"), tanks(D, "JET FUEL"), palace(D), gilt(D);
     const [W2, Z2] = [64, 44];
+    yield;
     // the field's fence: sheet, posts, wire along the top
     for (const s of ["N", "S", "W", "E"]) { const ax = s === "N" || s === "S", L = ax ? W2 * 2 : Z2 * 2, b = { N: [-W2, -Z2 - 0.16, W2, -Z2], S: [-W2, Z2, W2, Z2 + 0.16], W: [-W2 - 0.16, -Z2, -W2, Z2], E: [W2, -Z2, W2 + 0.16, Z2] }[s]; D.def.boxes.push([...b, 0, 3, MATS.indexOf("steel")]); const F = front(D, [...b, 0, 3], { N: "z1", S: "z0", W: "x1", E: "x0" }[s]); for (let a = 0; a <= L; a += 4) F.box("painted", "#5a636a", a, 1.7, 0.03, [0.12, 3.4, 0.12]); if (!D.phone) for (const y of [3.12, 3.24, 3.36]) F.tube("metal", "#8c9499", [[0, y, 0.03], [L, y, 0.03]], 0.012, { sides: 4 }); }
     corrugate(D, (b, m) => m === "steel" && Math.min(b[2] - b[0], b[3] - b[1]) < 0.2 && b[4] === 0 && b[5] === 3, "#9aa5a6");
+    yield;
     // the hangars: sheet walls, a vaulted roof, trusses, doors stacked open at the ends, the name over them
     corrugate(D, (b, m) => m === "steel" && Math.abs(Math.min(b[2] - b[0], b[3] - b[1]) - 0.4) < 0.02 && b[5] <= 11.01, "#c9ced0", { pitch: 0.42, deep: 0.06, flash: "#137a35" });
     for (const s of [-1, 1]) {
@@ -192,21 +205,25 @@ export const WORKS = {
       const [g0, g1] = s < 0 ? [-62, -58] : [58, 62]; siding(D, (b, n) => n === "white" && b[1] >= -14.2 && b[3] <= -9.8 && b[0] * s > 0 && b[5] - b[4] > 0.3, "#e6e3da"), tinRoof(D, [g0, -14, g1, -10], 2.95, 0.9, { along: "z", gable: "white" });
     }
     for (const b of D.def.boxes) if (MATS[b[6]] === "concrete" && b[4] === 0 && Math.abs(b[5] - 2.4) < 0.3 && b[2] - b[0] > 5 && !isEdge(D.def)(b)) for (const s of [-1, 1]) hazard(D, [(b[0] + b[2]) / 2, b[5] - 0.22, s > 0 ? b[3] + 0.012 : b[1] - 0.012], [b[2] - b[0], 0.34], s > 0 ? 0 : PI);
+    yield;
     // the tower on the apron: bands, windows drawn on, aerials, a windsock
     for (const s of ["z0", "z1", "x0", "x1"]) { const F = front(D, [-6, -6, 6, 6, 0, 4.25], s, WALL); F.box("painted", "#137a35", F.L / 2, 3.72, 0.02, [F.L + 0.04, 0.5, 0.05]), F.box("stone", "#8d8a83", F.L / 2, 0.2, 0.03, [F.L, 0.4, 0.08]); if (s[0] === "x") F.sign(F.L / 2, 3.72, 0.06, [5, 0.4], words("SEND FIELD", { fg: "#f3f1ea", font: "900", size: 0.9 })); }
     for (const [x, z] of [[-5.6, -5.6], [5.6, -5.6]]) D.tube("painted", "#d8dadb", [[x, 4.25, z], [x, 8.6, z]], 0.035), D.ball("glow", "#ff4a3a", [x, 8.7, z], 0.09, { seg: 8 });
     for (const [x, z] of [[-14, 40], [14, -40], [84, -60], [-84, 60]]) { D.tube("painted", "#e8e6df", [[x, 0, z], [x, 6, z]], 0.06); for (let i = 0; i < 5; i++) D.put("cloth", i % 2 ? "#f3f1ea" : "#d9702a", new THREE.CylinderGeometry(0.34 - i * 0.045, 0.3 - i * 0.045, 0.52, 14, 1, true).rotateZ(PI / 2 + 0.12), [x + 0.4 + i * 0.5, 5.75 - i * 0.06, z]); }
+    yield;
     // the field beyond: a runway with its lamps, more hangars, planes at their stands, trees to the hills
     for (const z of [-118, 118]) { D.box("rubber", "#2c2f31", [0, 0.02, z], [780, 0.06, 40], { r: 0.01, seg: 1 }); for (let x = -375; x <= 375; x += 30) D.box("matte", "#e9e6da", [x, 0.056, z], [15, 0.02, 0.9], { r: 0.005, seg: 1 }); for (let x = -380; x <= 380; x += 20) for (const q of [-21, 21]) D.ball("glow", "#fff2c8", [x, 0.4, z + q], 0.16, { seg: 6 }); }
     for (const [x, z, c] of [[-120, -76, "#c9ced0"], [-168, -76, "#b9c0c2"], [118, 74, "#c9ced0"], [170, 74, "#a9b4b8"], [-126, 70, "#b9c0c2"]]) { D.box("painted", c, [x, 6, z], [38, 12, 30], { r: 0.1 }), surf(D, "painted", "#aeb6b8", (u, v) => { const t = (1 - u) * PI; return [x + Math.cos(t) * 19.4, 12 + Math.sin(t) * 4.4, z - 15.4 + v * 30.8]; }, 20, 2); const f = Math.sign(-z); D.cut("painted", c, [x, 12, z + f * 15.2], Array.from({ length: 13 }, (_, i) => [-Math.cos((i / 12) * PI) * 19.2, Math.sin((i / 12) * PI) * 4.3]), 0.1), D.box("painted", "#33393d", [x, 4.5, z + f * 15.05], [30, 9, 0.12], { r: 0.02 }), D.box("glow", "#d9a964", [x, 4.4, z + f * 15.13], [12, 8.4, 0.04], { r: 0.02 }); }
     D.plants = { woods: { n: 2200, r0: 260, r1: 1500, s: [7, 12], colors: ["#3f5a2c", "#5a7a35", "#7a8a3f", "#4a6b30"], keep: (x, z) => Math.abs(z) > 160 || Math.abs(x) > 480 }, tufts: [["#6b7a34", "#a9ab5a"], 900, 0.34, (x, z) => Math.abs(z) > 38] };
   },
 
-  railyard(D, { night }) {
+  *railyard(D, { night }) {
     openEdge(D), drumsOf(D), streetLamps(D, "twin"), benches(D), palace(D);
+    yield;
     // the works round the yard: brick, tall lit windows, chimneys
-    for (const [s, seed] of [["N", 5], ["S", 11], ["W", 17], ["E", 23]]) row(D, s, { w: [13, 20], h: [9.5, 13.5], mats: ["brick"], deep: 12, seed, look: (F, q) => works(F, q, { lit: 0.75 * night, name: h1(q, 9) < 0.4 ? pick(["SENDY WORKS", "SEND IRON CO.", "GREEN MILLS", "LOCOMOTIVE SHOP"], q) : null }), roof: (b) => tinRoof(D, b.slice(0, 4), b[5], 2.6, { mat: "steel@#56616a", gable: "brick", ridge: "#4b5257" }) });
+    for (const [s, seed] of [["N", 5], ["S", 11], ["W", 17], ["E", 23]]) yield* row(D, s, { w: [13, 20], h: [9.5, 13.5], mats: ["brick"], deep: 12, seed, look: (F, q) => works(F, q, { lit: 0.75 * night, name: h1(q, 9) < 0.4 ? pick(["SENDY WORKS", "SEND IRON CO.", "GREEN MILLS", "LOCOMOTIVE SHOP"], q) : null }), roof: (b) => tinRoof(D, b.slice(0, 4), b[5], 2.6, { mat: "steel@#56616a", gable: "brick", ridge: "#4b5257" }) });
     for (const [x, z, h] of [[-44, -60, 34], [30, -64, 40], [82, 10, 30], [-84, -14, 36], [54, 60, 32]]) { D.put("mat:brick", "#ffffff", new THREE.CylinderGeometry(1.5, 2.6, h, 20), [x, h / 2, z]); for (const y of [h - 3, h - 1.4, h - 0.4]) D.turn("stone", "#8a4b38", [x, y, z], [[1.6, 0], [1.95, 0.15], [1.95, 0.45], [1.6, 0.6]], { seg: 20 }); D.ball("glow", "#ff4a3a", [x, h + 0.4, z], 0.22, { seg: 8 }); }
+    yield;
     // the brick inside it: the south wall's blocks, the roundhouse's bays, the goods shed, the yard office
     D.def.boxes.filter((b) => MATS[b[6]] === "brick" && b[4] === 0 && Math.abs(b[5] - 5) < 0.01 && b[1] >= 33 && !isEdge(D.def)(b)).forEach((b, i) => { works(front(D, b, "z0"), i * 5 + 3, { lit: 0.7 * night, name: b[2] - b[0] < 30 ? "THE ROUNDHOUSE" : null }), works(front(D, b, b[0] < 0 ? "x1" : "x0"), i + 40, { lit: 0.7 * night, top: false }); });
     for (const b of D.def.boxes.filter((b) => MATS[b[6]] === "brick" && is(b, 3, 3, 4))) { for (const s of ["z0", "x0", "x1"]) { const F = front(D, b, s); F.cut("matte", "#16191b", 1.5, 0.0, 0.02, archPts(1.9, 3, 0), 0.02), ring(F, "stone", "#7d4031", 1.5, 0, 0.03, 1.9, 3, { t: 0.26, d: 0.14 }), F.cut("wood", s === "z0" ? "#2f5a48" : "#4a3a2a", 1.5, 0, 0.04, archPts(1.7, 2.86, 0), 0.05), F.box("wood", "#1f3f33", 1.5, 1.4, 0.09, [0.05, 2.7, 0.03]); } D.box("stone", "#a59a88", [(b[0] + b[2]) / 2, 4.06, (b[1] + b[3]) / 2], [3.3, 0.16, 3.3], { r: 0.03 }); }
@@ -222,28 +239,33 @@ export const WORKS = {
       for (const b of take(D, (b, n) => n === "rust" && is(b, 5, 4, 1.6) && b[0] * s > 0)) { const [x, z] = cxz(b); D.rock([b[0], b[1], b[2], b[3], 0, 1.35], { step: 0.5, color: "#5d4334", seed: 7 }); for (let i = 0; i < 60; i++) { const a = h1(i, 5) * TAU, r = 1.9 * Math.sqrt(h1(i, 6)), y = 0.85 + 0.75 * (1 - r / 2.1), k = i % 4, at = [x + Math.cos(a) * r * 1.15, y, z + Math.sin(a) * r * 0.9], rot = [h1(i, 7) * 3, h1(i, 8) * 6, h1(i, 9) * 3], c = pick(["#7a4634", "#8c5a3c", "#6a6f74", "#4e4138"], i); k === 0 ? D.put("painted", c, new THREE.TorusGeometry(0.36, 0.07, 8, 18), at, rot) : k === 1 ? D.box("painted", c, at, [1.3, 0.09, 0.12], { rot, r: 0.02, seg: 1 }) : k === 2 ? D.put("painted", c, new THREE.CylinderGeometry(0.13, 0.13, 1.1, 10, 1, true), at, rot) : D.box("painted", c, at, [0.7, 0.03, 0.6], { rot, r: 0.01, seg: 1 }); } }
     }
     coping(D, (b, m) => m === "concrete" && b[5] === 1 && b[4] === 0 && Math.min(b[2] - b[0], b[3] - b[1]) < 0.5, "#a7a49b", { h: 0.1 });
+    yield;
     // the cars and the rails they stand on
     const cars = take(D, (b, n) => b[4] === 0.9 && b[5] === 4.2 && n !== "black"), drumsRound = take(D, (b) => b[4] === 1 && b[5] === 3.8), TONE = { red: "#8f2f27", rust: "#7a4a34", blue: "#2c5378", green: "#2f5f42", yellow: "#c1902a" };
     take(D, (b, n) => n === "black" && b[4] === 0 && b[5] <= 1 && b[2] - b[0] > 7);
     cars.forEach((b, i) => boxcar(D, b, TONE[MATS[b[6]]] ?? "#7a4a34", i)), drumsRound.forEach((b, i) => tankcar(D, b, MATS[b[6]] === "black" ? "#2b2f33" : "#8a5a3c", i % 2 ? "SEND OIL" : "WATER"));
     for (const z of [-20, -8, 8, 20]) track(D, z, -90, 90); track(D, -14, -90, -56), track(D, 14, 56, 90);
+    yield;
     // the turntable: its bridge, the ring rail; signals; the signal box
     at2(D, -6, -1, 6, 1); for (const q of [-0.9, 0.9]) D.box("painted", "#4a5259", [0, 0.24, q], [12, 0.48, 0.16], { r: 0.02 }), D.box("metal", "#b9bfc4", [0, 0.47, q * 0.8], [12, 0.06, 0.07], { r: 0.012, seg: 1 }); for (let i = 0; i < 24; i++) D.box("wood", new THREE.Color("#6b543e").multiplyScalar(0.8 + 0.4 * h1(i, 2)), [-5.75 + i * 0.5, 0.42, 0], [0.4, 0.1, 2], { r: 0.01, seg: 1 }); D.put("metal", "#8c9499", new THREE.TorusGeometry(5.7, 0.05, 6, 64).rotateX(PI / 2), [0, 0.1, 0]);
     siding(D, (b, n) => n === "darkwood" && b[4] >= 3 && Math.min(b[2] - b[0], b[3] - b[1]) < 0.2 && Math.abs(b[0]) < 5 && b[5] > 3.5, "#3f6a58"), roofOver(D, [-4.4, -30.4, 4.4, -23.6], 5.85, 1.9, { hip: 1, ov: 0.7, mat: "steel@#56616a", ridge: "#4b5257" }); front(D, [-4.4, -30.4, 4.4, -23.6, 3, 5.6], "z1", 0.08).sign(4.48, 0.55, 0.04, [4, 0.5], words("SEND JUNCTION", { bg: "#1f3f33", fg: "#f0e6cc", edge: "#e2b65a", size: 0.6 }));
     for (const x of [-4, 4]) D.tube("wood", "#4a3828", [[x, 0.1, -30], [x, 2.8, -24]], 0.06), D.tube("wood", "#4a3828", [[x, 0.1, -24], [x, 2.8, -30]], 0.06); for (let i = 0; i < 7; i++) D.tube("metal", "#c3c7ca", [[-1.5 + i * 0.5, 3, -24.3], [-1.5 + i * 0.5, 4.1, -24.5 + 0.1 * (i % 2)]], 0.018), D.ball("painted", pick(["#c23b2c", "#2b5f9e", "#137a35"], i), [-1.5 + i * 0.5, 4.15, -24.5 + 0.1 * (i % 2)], 0.045, { seg: 8 });
     for (const [x, z, on] of [[-16, -5.6, 1], [16, 5.6, 0], [-52.6, -22.4, 0], [52.6, 22.4, 1], [-15.4, 22.6, 1], [15.4, -22.6, 0]]) { D.tube("painted", "#d8dadb", [[x, 0, z], [x, 6.2, z]], 0.07), D.box("painted", IRON, [x, 5.4, z + 0.12], [0.44, 1.3, 0.14], { r: 0.06 }); for (const [y, c, l] of [[5.78, "#ff4a3a", !on], [5.4, "#ffb02e", 0], [5.02, "#7dff5a", on]]) D.ball(l ? "glow" : "gloss", l ? c : "#1c2023", [x, y, z + 0.21], 0.11, { seg: 12 }), D.put("painted", IRON, new THREE.CylinderGeometry(0.14, 0.14, 0.16, 12, 1, true, -PI / 2, PI).rotateX(PI / 2), [x, y + 0.01, z + 0.26]); for (let y = 0.5; y < 5.5; y += 0.4) D.tube("metal", "#8c9499", [[x - 0.16, y, z - 0.09], [x + 0.16, y, z - 0.09]], 0.012, { sides: 4 }); }
+    yield;
     // wires over the lines on their masts
     for (let x = -50; x <= 50; x += 25) for (const s of [-1, 1]) D.tube("painted", "#59616a", [[x, 0, s * 24.4], [x, 8.6, s * 24.4]], 0.11), D.tube("painted", "#59616a", [[x, 8.2, s * 24.4], [x, 8.2, s * 0.4]], 0.05), D.tube("painted", "#59616a", [[x, 9, s * 24.4], [x, 8.2, s * 12]], 0.03); for (const z of [-20, -8, 8, 20]) D.tube("rubber", "#1d2022", [[-90, 7.2, z], [90, 7.2, z]], 0.018, { sides: 4 }), D.tube("rubber", "#1d2022", [[-90, 8.1, z], [90, 8.1, z]], 0.014, { sides: 4 });
     D.plants = { woods: { n: 700, r0: 260, r1: 1100, s: [6, 11], colors: ["#2f4028", "#44542f", "#4f5532"] }, tufts: [["#4a5230", "#8a8f52"], 700, 0.32, (x, z) => ![-20, -8, 8, 20].some((q) => Math.abs(z - q) < 1.6)] };
   },
 
-  tower(D, { night }) {
+  *tower(D, { night }) {
     benches(D), palace(D);
     const FRAME = "#2b3238", CEIL = 3.8;
+    yield;
     // the floors: carpet in the offices, a green runner down the corridor, oak in the kitchens, marble in the lobby
     const lay = (fin, color, [x0, z0, x1, z1], h = 0.012) => D.box(fin, color, [(x0 + x1) / 2, h / 2, (z0 + z1) / 2], [x1 - x0, h, z1 - z0], { r: 0.004, seg: 1 });
     for (let i = -13; i < 13; i++) for (let j = -9; j < 9; j++) { const z0 = Math.max(-35, j * 4), z1 = Math.min(35, j * 4 + 4); D.put("cloth", new THREE.Color((i + j) % 2 ? "#6f7879" : "#7f8787").multiplyScalar(0.94 + 0.12 * h1(i, j)), new THREE.BoxGeometry(4, 0.012, z1 - z0), [i * 4 + 2, 0.003, (z0 + z1) / 2]); } for (const s of [-1, 1]) { const X = (a, b) => (s < 0 ? [a, b] : [-b, -a]); { const [a, b] = X(-42, -9); lay("cloth", "#3f6354", [a, -5.6, b, 5.6]), lay("cloth", "#2c4a3e", [a, -5.6, b, -5.3], 0.014), lay("cloth", "#2c4a3e", [a, 5.3, b, 5.6], 0.014); } { const [a, b] = X(-40, -26); for (let i = 0; i < 24; i++) lay("wood", new THREE.Color("#b98a5a").multiplyScalar(0.85 + 0.3 * h1(i, 77)), [a, 8.1 + i * 0.5, b, 8.59 + i * 0.5], 0.014); } for (const [p, q] of [[-38, -30], [-28, -20]]) { const [a, b] = X(p, q); lay("cloth", "#8a6f52", [a + 0.1, -13.9, b - 0.1, -6.1], 0.014); } { const [a, b] = X(-51.9, -42.2); D.laid("marble@#fff0da", new THREE.BoxGeometry(b - a, 0.014, 26), [(a + b) / 2, 0.007, 0]); } }
     D.laid("marble@#fff0da", new THREE.BoxGeometry(15.7, 0.016, 15.7), [0, 0.008, 0]), D.put("gold", GOLD, new THREE.RingGeometry(3.0, 3.12, 64).rotateX(-PI / 2), [0, 0.02, 0]), D.put("gold", GOLD, new THREE.RingGeometry(5.0, 5.06, 64).rotateX(-PI / 2), [0, 0.02, 0]);
+    yield;
     // the lobby: walnut slats outside, its vault open to the light; skirtings, picture rails, a slatted ceiling down the corridor
     atrium(D, [-7.7, -7.7, 7.7, 7.7], CEIL, 4.2), recoat(D, (b, n) => n === "marble" && Math.abs(Math.min(b[2] - b[0], b[3] - b[1]) - 0.3) < 0.02, "white");
     for (const b of D.def.boxes) if (["plaster", "white"].includes(MATS[b[6]]) && b[4] === 0 && Math.min(b[2] - b[0], b[3] - b[1]) <= 0.31 && b[5] > 0.5) { const [x, z, w, d] = cxz(b); D.box("painted", "#33403b", [x, 0.07, z], [w + 0.03, 0.14, d + 0.03], { r: 0.008, seg: 1 }); }
@@ -251,8 +273,10 @@ export const WORKS = {
     for (const [ry, x, z] of [[0, 4.6, 8.3], [PI, -4.6, -8.3], [PI / 2, 8.3, -5], [-PI / 2, -8.3, 5]]) D.sign([x, 2.7, z], [2.6, 0.7], words("SENDY", { fg: "#ffd98a", font: "900", size: 1 }), { rot: [0, ry, 0], glow: 1, px: 320 });
     for (const s of [-1, 1]) { for (let i = 0; i < 84; i++) D.put("wood~", new THREE.Color("#a8794c").multiplyScalar(0.85 + 0.3 * h1(i, s)), new THREE.BoxGeometry(0.07, 0.2, 11), [s * (41.4 - i * 0.385), CEIL - 0.11, 0]); for (const z of [-3.6, 0, 3.6]) D.put("glow~", "#fff1d6", new THREE.BoxGeometry(32.6, 0.02, 0.09), [s * 25.3, CEIL - 0.225, z]); }
     for (const [x, z, ry, c] of [[-41.86, -29, PI / 2, 0], [41.86, 29, -PI / 2, 1], [-42.14, -14, -PI / 2, 2], [42.14, 14, PI / 2, 3], [-42.14, 27, -PI / 2, 4], [42.14, -27, PI / 2, 5], [-41.86, 12, PI / 2, 1], [41.86, -12, -PI / 2, 4]]) D.box("wood", "#33261c", [x, 1.9, z], [0.05, 1.7, 2.5], { r: 0.01 }), D.sign([x + (Math.sin(ry) * 0.03), 1.9, z], [2.3, 1.5], (g, W, H) => { const P = [["#137a35", "#c9f04a", "#0c3a22"], ["#e9b52f", "#c8452f", "#33261c"], ["#2b5f9e", "#bfe3f0", "#12283f"], ["#d8702a", "#f0dcae", "#5a2c18"], ["#1f7f86", "#e9f0d8", "#0d3a3f"], ["#6b3f7f", "#f0a9b8", "#2a1636"]][c]; (g.fillStyle = P[1]), g.fillRect(0, 0, W, H); for (let i = 0; i < 6; i++) (g.fillStyle = P[(i % 2) * 2]), g.beginPath(), g.moveTo(0, H), Array.from({ length: 13 }, (_, k) => g.lineTo((k / 12) * W, H * (0.3 + i * 0.13 + 0.12 * Math.sin(k * 0.7 + i * 1.9 + c)))), g.lineTo(W, H), g.fill(); (g.fillStyle = P[0]), g.beginPath(), g.arc(W * (0.3 + 0.08 * c), H * 0.24, H * 0.12, 0, 7), g.fill(); }, { rot: [0, ry, 0], px: 256 });
+    yield;
     // the glass: mullions, a spandrel at the floor and the ceiling, seen from inside
     for (const [s, b] of [["z1", [-52, -36, 52, -35, 0, CEIL]], ["z0", [-52, 35, 52, 36, 0, CEIL]], ["x1", [-53, -35, -52, 35, 0, CEIL]], ["x0", [52, -35, 53, 35, 0, CEIL]]]) { const F = front(D, b, s); for (let a = 0; a <= F.L; a += 2) F.box("painted", FRAME, a, CEIL / 2, 0.05, [0.08, CEIL, 0.2], { r: 0.015 }); for (const [y, h] of [[0.12, 0.24], [CEIL - 0.12, 0.24], [2.7, 0.07]]) F.box("painted", FRAME, F.L / 2, y, 0.06, [F.L, h, 0.18], { r: 0.015 }); F.box("painted", "#c9ccc8", F.L / 2, 0.3, 0.2, [F.L, 0.1, 0.34], { r: 0.02 }); }
+    yield;
     // desks: tops on steel legs, screens, keyboards, lamps, a chair at each
     const desks = take(D, (b, n) => n === "white" && (is(b, 1.6, 0.8, 0.75) || is(b, 0.8, 1.6, 0.75))), chairs = take(D, (b, n) => n === "black" && b[5] === 0.5);
     const swivel = (x, z, a) => { const c = Math.cos(a), s = Math.sin(a), at = (u, y, v) => [x + c * u + s * v, y, z - s * u + c * v]; for (let i = 0; i < 5; i++) { const q = (i / 5) * TAU; D.tube("metal", "#6a7074", [[x, 0.12, z], [x + Math.cos(q) * 0.28, 0.06, z + Math.sin(q) * 0.28]], 0.022, { sides: 5 }), D.ball("rubber", "#17191b", [x + Math.cos(q) * 0.28, 0.035, z + Math.sin(q) * 0.28], 0.035, { seg: 6 }); } D.tube("metal", "#8c9499", [[x, 0.1, z], [x, 0.42, z]], 0.028), D.box("cloth", "#2a2f34", at(0, 0.47, 0), [0.5, 0.09, 0.5], { r: 0.04, rot: [0, a, 0] }), D.box("cloth", "#2a2f34", at(0, 0.84, -0.24), [0.46, 0.56, 0.07], { r: 0.035, rot: [0, a, 0] }); };
@@ -261,8 +285,10 @@ export const WORKS = {
       for (const u of i % 3 ? [-0.02] : [-0.3, 0.3]) D.box("rubber", "#17191b", at(u, 1.06, -0.18), [0.56, 0.34, 0.03], { r: 0.012, rot }), D.put("glow", pick(["#2f6f8f", "#3f8a5a", "#5a6fae", "#e8ecf0"], i + u * 9), new THREE.PlaneGeometry(0.52, 0.3), at(u, 1.06, -0.162), rot), D.tube("metal", "#6a7074", [at(u, 0.75, -0.2), at(u, 0.9, -0.2)], 0.02), D.turn("metal", "#6a7074", at(u, 0.75, -0.2), [[0.11, 0], [0.11, 0.012], [0, 0.012]], { seg: 14 });
       D.box("rubber", "#33393d", at(-0.02, 0.76, 0.12), [0.42, 0.02, 0.14], { r: 0.008, rot }), D.box("matte", "#f3f1ea", at(-0.55, 0.757, 0.08), [0.21, 0.012 + 0.03 * h1(i, 5), 0.3], { r: 0.003, rot: [0, a + 0.3 * (h1(i, 6) - 0.5), 0] }), D.turn("gloss", pick([GREEN, "#e9e4d8", "#c8452f", "#2b5f9e"], i), at(0.42, 0.75, 0.14), [[0, 0], [0.036, 0], [0.04, 0.09], [0.034, 0.09], [0.03, 0.01]], { seg: 12 }); if (!chairs.length || ax || Math.abs(x) < 16) swivel(...(({ 0: p, 2: q }) => [p, q])(at(0, 0, 0.72)), a + PI); });
     chairs.forEach((b) => { const [x, z] = cxz(b); swivel(x, z, x < 0 ? PI / 2 : -PI / 2); });
+    yield;
     // the dividers: felt in a frame, notes pinned on them
     for (const b of take(D, (b, n) => n === "office" && b[5] === 1.3)) { const [x, z, w, d] = cxz(b); D.box("cloth", "#5f7f6b", [x, 0.72, z], [w - 0.02, 1.12, d - 0.02], { r: 0.02 }), D.box("painted", "#c9ccc8", [x, 1.28, z], [w + 0.02, 0.05, d + 0.02], { r: 0.012 }), D.box("painted", "#c9ccc8", [x, 0.1, z], [w + 0.02, 0.06, d + 0.02], { r: 0.012 }); const L = Math.max(w, d); for (let i = 0; i < L * 1.4; i++) { const u = (h1(i, x) - 0.5) * (L - 0.5), q = i % 2 ? 1 : -1; D.box("matte", pick(["#f6e27a", "#f3f1ea", "#a9d8a0", "#f0a9b8"], i), w > d ? [x + u, 0.95 + 0.2 * h1(i, 4), z + q * (d / 2 + 0.004)] : [x + q * (w / 2 + 0.004), 0.95 + 0.2 * h1(i, 4), z + u], w > d ? [0.14, 0.14, 0.006] : [0.006, 0.14, 0.14], { r: 0.002, seg: 1 }); } }
+    yield;
     // meeting tables, the reception, the kitchen, the printers, filing, the sofa
     const bench = (b, top, base, o = 0.08) => { const [x, z, w, d] = cxz(b), h = b[5]; D.box("gloss", top, [x, h - 0.03, z], [w, 0.06, d], { r: 0.02 }), D.box("wood", base, [x, (h - 0.06) / 2, z], [w - o * 2, h - 0.06, d - o * 2], { r: 0.02 }); return [x, z, w, d, h]; };
     for (const b of take(D, (b, n) => n === "darkwood" && b[5] === 0.75)) { const [x, z, w, d] = bench(b, "#6b4527", "#4a3020", 1.1); for (const [dx, dz, a] of [[-1, -1.5, 0], [1, -1.5, 0], [-1, 1.5, PI], [1, 1.5, PI]]) if (Math.abs(dz) + 0.3 < 2.3) swivel(x + dx, z + dz * (d / 2 + 0.45) / 1.5, a + (dz > 0 ? 0 : 0)); D.box("rubber", "#17191b", [x, 0.79, z], [0.3, 0.05, 0.3], { r: 0.02 }), void w; }
@@ -272,12 +298,16 @@ export const WORKS = {
     for (const b of take(D, (b, n) => n === "darkwood" && b[5] === 2)) { const [x, z, w, d] = cxz(b), n = Math.round(w / 0.9); for (let i = 0; i < n; i++) { const X = x - w / 2 + ((i + 0.5) * w) / n; D.box("painted", "#8f9a9c", [X, 1, z], [w / n - 0.02, 2, d], { r: 0.02 }); for (let y = 0; y < 4; y++) D.box("painted", "#a5afb0", [X, 0.27 + y * 0.49, z + d / 2 + 0.005], [w / n - 0.1, 0.45, 0.03], { r: 0.012 }), D.box("metal", "#5a636a", [X, 0.36 + y * 0.49, z + d / 2 + 0.03], [0.18, 0.025, 0.03], { r: 0.008 }); } }
     for (const b of take(D, (b, n) => n === "office" && is(b, 4, 4, 1))) { const [x, z] = cxz(b); D.box("cloth", "#2f5a48", [x, 0.24, z], [4, 0.44, 4], { r: 0.12, seg: 3 }), D.box("cloth", "#2f5a48", [x, 0.6, z], [1.3, 0.8, 4], { r: 0.14, seg: 3 }), D.box("cloth", "#2f5a48", [x, 0.6, z], [4, 0.8, 1.3], { r: 0.14, seg: 3 }); for (const [a, c] of [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3]]) D.box("cloth", "#3a6d58", [x + a, 0.5, z + c], [1.2, 0.16, 1.2], { r: 0.07, seg: 3 }), D.box("cloth", pick([GOLD, "#e9e4d8", "#c98a45"], a + c), [x + a * 0.75, 0.74, z + c * 0.75], [0.42, 0.42, 0.14], { r: 0.06, seg: 3, rot: [0.4, PI / 4, 0] }); }
     take(D, (b, n) => n === "moss").forEach((b, i) => hedge(D, b, { curb: "#e9e6dc", colors: ["#2f6b35", "#3f8240", "#5a9a48"], seed: i + 3, l: 0.3, thick: 26 }));
+    yield;
     // the servers: racks of lit units, cable trays
     for (const b of take(D, (b, n) => n === "black" && b[5] === 2.1)) { const [x, z, w, d] = cxz(b); D.box("rubber", "#1b1e21", [x, 1.05, z], [w - 0.04, 2.08, d], { r: 0.02 }); for (const s of [-1, 1]) for (let i = 0; i < Math.round(d / 0.7); i++) { const Z = z - d / 2 + 0.35 + i * 0.7; D.box("painted", "#33393d", [x + s * (w / 2 - 0.02), 1.05, Z], [0.03, 2, 0.64], { r: 0.008, seg: 1 }); for (let y = 0; y < (D.phone ? 5 : 14); y++) { D.box("rubber", "#22262a", [x + s * (w / 2), 0.2 + y * 0.135, Z], [0.02, 0.11, 0.58], { r: 0.005, seg: 1 }); for (let q = 0; q < 3; q++) D.ball("glow", h1(i * 7 + y, q + x) < 0.7 ? "#5dff8a" : h1(i, y) < 0.5 ? "#5ac8ff" : "#ffb02e", [x + s * (w / 2 + 0.012), 0.2 + y * 0.135, Z - 0.22 + q * 0.06], 0.011, { seg: 4 }); } } D.box("metal", "#8c9499", [x, 2.7, z], [0.5, 0.06, d + 1.4], { r: 0.01 }); for (let i = 0; i < 4; i++) D.tube("rubber", pick(["#2b5f9e", "#c9702a", "#22262a", GREEN], i), [[x - 0.15 + i * 0.1, 2.12, z], [x - 0.15 + i * 0.1, 2.72, z - 0.5 + i * 0.2]], 0.02, { sides: 5 }); }
+    yield;
     // the lifts' doors, their frames, floor numbers
     for (const b of take(D, (b, n) => n === "steel" && b[5] === CEIL)) { const [x, z, w, d] = cxz(b), s = z < 0 ? 1 : -1, f = z + s * (d / 2); D.box("stone", "#e6e0d4", [x, CEIL / 2, z], [w, CEIL, d - 0.1], { r: 0.02 }); const n = Math.max(1, Math.round(w / 2.6)); for (let i = 0; i < n; i++) { const X = x - w / 2 + ((i + 0.5) * w) / n; D.box("gold", GOLD, [X, 1.3, f - s * 0.03], [2.1, 2.6, 0.08], { r: 0.02 }); for (const q of [-1, 1]) D.box("metal", "#c3c9cc", [X + q * 0.46, 1.22, f + s * 0.0], [0.9, 2.4, 0.06], { r: 0.012 }); D.box("rubber", "#17191b", [X, 2.85, f - s * 0.02], [0.7, 0.24, 0.07], { r: 0.02 }), D.sign([X, 2.85, f + s * 0.03], [0.5, 0.18], words("30", { fg: "#7dff9a", font: "900", size: 1 }), { rot: [0, s > 0 ? 0 : PI, 0], glow: 1, px: 96 }); D.ball("glow", "#fff0c8", [X + 1.22, 1.15, f], 0.03, { seg: 6 }); } }
+    yield;
     // glass rooms: their frames, a stripe across the glass
     for (const [x0, z0, x1, z1] of [[-38, -14, -30, -6], [-28, -14, -20, -6], [30, -14, 38, -6], [20, -14, 28, -6]]) for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) D.box("painted", FRAME, [x, CEIL / 2, z], [0.14, CEIL, 0.14], { r: 0.02 });
+    yield;
     // ceiling: panels of light, a grid, vents, sprinklers
     ceilingLights(D, CEIL, 2.4, 0.6); for (let i = 0; i < 26; i++) { const x = -48 + 96 * h1(i, 31), z = -31 + 62 * h1(i, 32); D.box("painted~", "#c9ccc8", [x, CEIL - 0.015, z], [0.6, 0.04, 0.6], { r: 0.01 }); }
     for (const [x, z, t, r] of [[-41.8, -22, "MARKETING", PI / 2], [41.8, -22, "MARKETING", -PI / 2], [0, -19.85, "SERVERS", 0], [0, 19.85, "PRINT ROOM", PI], [-33, 7.85, "KITCHEN", PI], [33, 7.85, "KITCHEN", PI]]) D.sign([x, 2.95, z], [2.6, 0.42], words(t, { bg: "#137a35", fg: "#f7f3e8", size: 0.62 }), { rot: [0, r, 0], px: 256 });
@@ -285,24 +315,30 @@ export const WORKS = {
     D.plants = { city: { y: -96 } };
   },
 
-  subway(D) {
+  *subway(D) {
     benches(D), palace(D), openEdge(D), gilt(D), atrium(D, [-13.2, -4.1, 13.2, 4.1], 4.6, 2.6);
     D.def.boxes.push([-58, -4, 58, 4, -0.3, 0.02, MATS.indexOf("gravel")]);
     const T = 1.2, CEIL = 4.6, [W2, Z2] = [58, 36], WHITE = "#efece2", BAND = "#137a35";
+    yield;
     // the edge: glazed tile, a green band, posters in their frames; the tunnels' mouths where the tracks go on
     for (const [s, b] of [["z1", [-W2, -Z2 - 1, W2, -Z2, T, CEIL]], ["z0", [-W2, Z2, W2, Z2 + 1, T, CEIL]], ["x1", [-W2 - 1, -Z2, -W2, Z2, 0, CEIL]], ["x0", [W2, -Z2, W2 + 1, Z2, 0, CEIL]]]) { D.def.boxes.push([...b, MATS.indexOf("tile")]); const F = front(D, b, s), y = T - b[4]; F.box("gloss", BAND, F.L / 2, y + 2.5, 0.02, [F.L, 0.3, 0.05]), F.box("gloss", "#2b3a35", F.L / 2, y + 0.12, 0.03, [F.L, 0.24, 0.07]); if (s[0] === "x") { const m = F.L / 2; F.cut("matte", "#050607", m, 0, 0.03, archPts(7.4, 4.3, 0), 0.02), ring(F, "stone", "#a7a49b", m, 0, 0.05, 7.4, 4.3, { t: 0.4, d: 0.24 }); for (const q of [-2.1, 2.1]) F.ball("glow", "#7dff5a", m + q * 1.7, 2.2, 0.1, 0.1, { seg: 8 }); } }
+    yield;
     // pillars: tiled drums with a green collar; walls banded the same way
     for (const [x, z, r, y0, y1, m] of D.def.posts) if (MATS[m] === "tile") D.turn("gloss", BAND, [x, y0 + 2.05, z], [[r, 0], [r + 0.03, 0.02], [r + 0.03, 0.28], [r, 0.3]], { seg: 24 }), D.turn("stone", "#a7a49b", [x, y0, z], [[r + 0.08, 0], [r + 0.08, 0.14], [r, 0.2]], { seg: 24 }), D.turn("stone", "#d8d2c4", [x, y1 - 0.34, z], [[r, 0], [r + 0.06, 0.06], [r + 0.3, 0.3], [r + 0.3, 0.34]], { seg: 24 });
     for (const b of D.def.boxes) if (MATS[b[6]] === "tile" && Math.abs(Math.min(b[2] - b[0], b[3] - b[1]) - 0.3) < 0.02 && b[4] === T && b[5] > 4) { const [x, z, w, d] = cxz(b); D.box("gloss", BAND, [x, T + 2.0, z], w > d ? [w, 0.26, d + 0.04] : [w + 0.04, 0.26, d], { r: 0.01, seg: 1 }), D.box("gloss", "#2b3a35", [x, T + 0.12, z], w > d ? [w, 0.24, d + 0.06] : [w + 0.06, 0.24, d], { r: 0.01, seg: 1 }); }
+    yield;
     // the platforms' edges: a stone lip, the yellow line, studs; the station's name along the walls
     for (const s of [-1, 1]) { D.box("stone", "#d8d2c4", [0, T - 0.06, s * 4.12], [W2 * 2, 0.14, 0.42], { r: 0.03 }), D.box("painted", "#e8b92e", [0, T + 0.005, s * 4.84], [W2 * 2, 0.02, 0.44], { r: 0.004, seg: 1 }); if (!D.phone) for (let i = 0; i < 386; i++) for (const q of [0, 0.16]) D.put("painted", "#caa026", new THREE.CylinderGeometry(0.035, 0.05, 0.016, 7), [-W2 + 0.2 + i * 0.3 + (q ? 0.15 : 0), T + 0.02, s * (4.76 + q)]); for (let y = 0.35; y < T - 0.3; y += 0.3) D.tube("rubber", "#33393d", [[-W2, y, s * 3.96], [W2, y, s * 3.96]], 0.035); D.box("glow", "#d8ffd0", [0, T - 0.16, s * 3.97], [W2 * 2, 0.035, 0.03], { r: 0.008, seg: 1 }); }
     for (const x of [-44, -30, -14, 14, 30, 44]) for (const s of [-1, 1]) { const F = [x, T + 1.95, s * 9.2]; D.box("painted", "#1c2f28", F, [3.6, 0.56, 0.12], { r: 0.03 }); for (const q of [-1, 1]) D.sign([F[0], F[1], F[2] + q * 0.066], [3.4, 0.46], words("DEEP LINE", { fg: "#f7f3e8", font: "900", size: 0.72 }), { rot: [0, q > 0 ? 0 : PI, 0], px: 256 }); for (const e of [-1.5, 1.5]) D.tube("metal", "#8c9499", [[x + e, F[1] + 0.28, F[2]], [x + e, CEIL, F[2]]], 0.018); }
     [["SEND IT", "#137a35"], ["RIDE THE LINE", "#2b5f9e"], ["SENDY RADIO", "#c8452f"], ["GOLDEN HOUR", "#d9a227"], ["DEEP SEA TOURS", "#1f7f86"], ["SEND SPORTS", "#6b3f7f"]].forEach(([t, c], i) => { for (const s of [-1, 1]) { const x = s * (14 + (i % 3) * 13 + 4), z = i < 3 ? -Z2 : Z2, f = i < 3 ? 1 : -1; D.box("metal", "#8c9499", [x, T + 1.45, z + f * 0.05], [2.7, 1.7, 0.08], { r: 0.02 }), D.sign([x, T + 1.45, z + f * 0.095], [2.5, 1.5], words(t, { bg: c, fg: "#f7f3e8", edge: "#f7f3e8", size: 0.24, sub: "every day, all night" }), { rot: [0, f > 0 ? 0 : PI, 0] }); } });
+    yield;
     // the floors: a darker field in the halls behind, a green line where the platform ends, a pale one down its middle
     for (const s of [-1, 1]) { const put = (m, z0, z1, h) => D.laid(m, new THREE.BoxGeometry(W2 * 2, h, z1 - z0), [0, T + h / 2 - 0.004, (s * (z0 + z1)) / 2]); put("tile@#c3d2c8", 19.9, Z2, 0.012), put("tile@#3f9a68", 17.4, 17.9, 0.014), put("tile@#3f9a68", 6.2, 6.7, 0.014), put("tile@#cfc6b4", 10.4, 13.6, 0.012); }
+    yield;
     // the tracks in the pit, the train on the north one
     for (const z of [-2, 2]) track(D, z, -W2 + 0.5, W2 - 0.5, { y: 0.02, wood: "#4a4038" }); D.box("painted", "#8a5a2a", [0, 0.2, 0], [W2 * 2 - 1, 0.1, 0.14], { r: 0.02 });
     train(D);
+    yield;
     // heaps of ballast, the trolley, barriers, the kiosk, vending machines, the map, the shop
     for (const b of take(D, (b, n) => n === "gravel")) D.rock(b, { step: 0.3, color: "#6b675f", seed: 5 });
     for (const b of take(D, (b, n) => n === "steel" && is(b, 4, 4, 1))) { const [x, z] = cxz(b); D.box("painted", "#d9a227", [x, 0.72, z], [4, 0.14, 3.6], { r: 0.03 }), D.box("wood", "#8a6038", [x, 0.8, z], [3.8, 0.05, 3.4], { r: 0.01 }); for (const e of [-1.4, 1.4]) for (const q of [-1.25, 1.25]) D.put("rubber", "#33393d", new THREE.CylinderGeometry(0.28, 0.28, 0.12, 18).rotateX(PI / 2), [x + e, 0.32, z + q]); D.box("painted", "#c23b2c", [x - 1, 0.92, z - 0.8], [0.9, 0.2, 0.5], { r: 0.04 }); for (let i = 0; i < 5; i++) D.tube("metal", "#8c9499", [[x - 0.6, 0.86 + (i % 2) * 0.05, z + 0.3 + i * 0.2], [x + 1.7, 0.86 + (i % 2) * 0.05, z + 0.3 + i * 0.2]], 0.045); for (const e of [-1.95, 1.95]) D.box("painted", "#d9a227", [x + e, 0.5, z], [0.1, 0.36, 3.6], { r: 0.02 }); }
@@ -311,9 +347,11 @@ export const WORKS = {
     for (const b of take(D, (b, n) => n === "white" && is(b, 6, 4, 2.6) && b[4] === T)) { const [x, z] = cxz(b); D.box("wood", "#1f5a42", [x, T + 1.3, z], [5.8, 2.6, 3.8], { r: 0.05 }), D.box("wood", "#174534", [x, T + 2.5, z], [6, 0.26, 4], { r: 0.04 }); for (const s of ["z0", "z1"]) { const F = front(D, [b[0] + 0.1, b[1] + 0.1, b[2] - 0.1, b[3] - 0.1, T, T + 2.6], s); F.geo("glow", "#e9c98a", 2.9, 1.55, 0.02, new THREE.PlaneGeometry(4.6, 1.2)), F.box("wood", "#d8c0a0", 2.9, 0.95, 0.12, [5, 0.08, 0.36]), F.sign(2.9, 2.44, 0.1, [4.2, 0.3], words("NEWS & COFFEE", { fg: "#f0d99a", size: 0.95 })); for (let i = 0; i < 12; i++) F.box("matte", pick(["#f3f1ea", "#c8452f", "#2b5f9e", "#e9b52f", GREEN], i), 0.75 + i * 0.4, 0.52, 0.02, [0.3, 0.42, 0.03], { r: 0.004 }); for (let i = 0; i < 7; i++) F.turn("gloss", pick(["#c98a45", "#e9e4d8", GREEN], i), 1 + i * 0.6, 0.99, 0.08, [[0, 0], [0.05, 0], [0.06, 0.16], [0, 0.16]], { seg: 9 }); } }
     for (const b of take(D, (b, n) => n === "white" && is(b, 1, 2, 2.2))) { const [x, z] = cxz(b); D.box("painted", "#33393d", [x, T + 1.1, z], [0.96, 2.2, 1.96], { r: 0.06 }); for (const s of [-1, 1]) D.sign([x + s * 0.49, T + 1.2, z], [1.8, 1.7], (g, W, H) => { (g.fillStyle = "#f7f4ea"), g.fillRect(0, 0, W, H), (g.lineWidth = W * 0.022), (g.lineCap = "round"), (g.lineJoin = "round"); [["#137a35", [[0.08, 0.3], [0.4, 0.3], [0.6, 0.55], [0.92, 0.55]]], ["#c8452f", [[0.15, 0.85], [0.35, 0.6], [0.6, 0.6], [0.85, 0.2]]], ["#2b5f9e", [[0.1, 0.55], [0.35, 0.45], [0.5, 0.2], [0.9, 0.35]]], ["#d9a227", [[0.5, 0.92], [0.5, 0.5], [0.72, 0.3], [0.72, 0.1]]]].forEach(([c, p]) => { (g.strokeStyle = c), g.beginPath(), p.forEach(([a, q], i) => (i ? g.lineTo(a * W, q * H) : g.moveTo(a * W, q * H))), g.stroke(); for (const [a, q] of p) (g.fillStyle = "#fff"), g.beginPath(), g.arc(a * W, q * H, W * 0.022, 0, 7), g.fill(), (g.lineWidth = W * 0.008), g.stroke(), (g.lineWidth = W * 0.022); }); (g.fillStyle = "#17191b"), (g.font = `900 ${H * 0.08}px system-ui, sans-serif`), g.fillText("THE LINES", W * 0.06, H * 0.12); }, { rot: [0, (s * PI) / 2, 0], glow: 0.85 }); }
     for (const b of take(D, (b, n) => n === "white" && is(b, 6, 2, 1.1))) { const [x, z] = cxz(b); D.box("wood", "#6b4527", [x, T + 0.52, z], [5.9, 1.04, 1.9], { r: 0.03 }), D.box("gloss", "#efeae0", [x, T + 1.07, z], [6, 0.06, 2], { r: 0.02 }), D.box("rubber", "#22262a", [x - 2, T + 1.26, z], [0.5, 0.34, 0.4], { r: 0.04 }); for (let i = 0; i < 12; i++) D.ball("matte", pick(["#c98a45", "#d9a75c", "#e9b8a0"], i), [x - 1 + (i % 6) * 0.36, T + 1.14, z - 0.3 + Math.floor(i / 6) * 0.4], [0.13, 0.07, 0.1], { seg: 9 }); D.box("glass", "#ffffff", [x - 0.1, T + 1.3, z], [2.6, 0.4, 1.2], { r: 0.03 }); for (const s of [-1, 1]) D.sign([x, T + 0.55, z + s * 0.96], [3.4, 0.5], words("SEND SNACKS", { fg: "#f0d99a", size: 0.9 }), { rot: [0, s > 0 ? 0 : PI, 0] }); }
+    yield;
     // the street stairs' blocks at the corners: steps up behind a gate
     for (const b of D.def.boxes.filter((b) => MATS[b[6]] === "concrete" && b[4] === T && b[5] === CEIL && b[2] - b[0] === 4)) { const F = front(D, b, b[0] < 0 ? "x1" : "x0"); F.box("matte", "#101314", 6, 1.4, 0.02, [8, 2.8, 0.03]); for (let i = 0; i < 9; i++) F.box("stone", new THREE.Color("#a7a49b").multiplyScalar(0.95 - i * 0.07), 6, 0.14 + i * 0.29, 0.03 + (9 - i) * 0.006, [7.8, 0.28, 0.04]); rail(F, 2, 10, 0, 0.12, 2.8, "#1e2427", 0.16), F.sign(6, 3.1, 0.06, [5, 0.42], words("WAY OUT", { bg: "#e8b92e", fg: "#17191b", size: 0.74 })); for (const a of [1.6, 10.4]) F.box("stone", "#d8d2c4", a, 1.6, 0.08, [0.6, 3.3, 0.2]); }
     ceilingLights(D, CEIL, 0.34, 3.4); for (const z of [-20, -8, 8, 20]) D.tube("painted~", "#aab1b4", [[-W2, CEIL - 0.16, z], [W2, CEIL - 0.16, z]], 0.08), D.tube("painted~", "#c23b2c", [[-W2, CEIL - 0.12, z + 0.3], [W2, CEIL - 0.12, z + 0.3]], 0.04); if (!D.phone) for (let x = -56; x <= 56; x += 8) for (const s of [-1, 1]) D.box("matte~", "#d8d2c4", [x, CEIL - 0.14, s * (Z2 + 4.3) / 2], [0.5, 0.3, Z2 - 4.3], { r: 0.04, seg: 1 });
+    yield;
     // clocks over the platforms, litter bins, plants of the tiled halls
     for (const [x, z] of [[-22, -9.2], [22, 9.2], [-22, 9.2], [22, -9.2]]) { D.tube("painted~", "#33393d", [[x, CEIL, z], [x, T + 2.5, z]], 0.03), D.put("painted", "#1c2f28", new THREE.CylinderGeometry(0.42, 0.42, 0.16, 32).rotateZ(PI / 2), [x, T + 2.15, z]); for (const q of [-1, 1]) D.sign([x + q * 0.085, T + 2.15, z], [0.74, 0.74], (g, W, H) => { (g.fillStyle = "#fbf7ea"), g.beginPath(), g.arc(W / 2, H / 2, W * 0.49, 0, 7), g.fill(), (g.strokeStyle = "#17191b"), (g.lineCap = "round"); for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; (g.lineWidth = W * (i % 3 ? 0.012 : 0.03)), g.beginPath(), g.moveTo(W / 2 + Math.cos(a) * W * 0.4, H / 2 + Math.sin(a) * W * 0.4), g.lineTo(W / 2 + Math.cos(a) * W * 0.45, H / 2 + Math.sin(a) * W * 0.45), g.stroke(); } for (const [a, l, k] of [[-2.2, 0.24, 0.04], [-0.6, 0.36, 0.028]]) (g.lineWidth = W * k), g.beginPath(), g.moveTo(W / 2, H / 2), g.lineTo(W / 2 + Math.cos(a) * W * l, H / 2 + Math.sin(a) * W * l), g.stroke(); }, { rot: [0, (q * PI) / 2, 0], glow: 0.9, px: 160 }); }
     D.plants = {};

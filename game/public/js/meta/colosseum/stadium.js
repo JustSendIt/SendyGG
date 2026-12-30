@@ -15,6 +15,7 @@
 //   const st = buildStadium({ scene, phone, tier, light, night })   st.update(dt, t, night, eye)   st.cheer(k)
 //   st.lift(pads | null)   st.trail (the prints)   st.dispose()
 import * as THREE from "three";
+import { atOnce } from "../../engine/breath.js";
 import { PAL, neon } from "../mats.js";
 import { loadGLB } from "../assets.js";
 import { bed } from "../ambience.js";
@@ -42,12 +43,15 @@ async function colossusGeometry() {
   return g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2).scale(1 / h, 1 / h, 1 / h);
 }
 
-export function buildStadium({ scene, phone = false, tier = 3, light = null, night = 0 }) {
+export const buildStadium = (o) => atOnce(stadiumSteps(o));
+/** The same a step at a time (engine/breath.js inSteps()). */
+export function* stadiumSteps({ scene, phone = false, tier = 3, light = null, night = 0 }) {
   const root = new THREE.Group(), front = new THREE.Group(), bowl = new THREE.Group(), disposables = [], keep = (o) => (disposables.push(o), o);
   root.name = "send-colosseum", root.add(front, bowl), scene.add(root);
   const add = (m, { to = root, cast = true, receive = true } = {}) => { (m.castShadow = cast && !phone), (m.receiveShadow = receive), (m.matrixAutoUpdate = m.isInstancedMesh ? false : m.matrixAutoUpdate), to.add(m); return m; };
   const sun = light ? { dir: light.dir, color: light.key.color, k: Math.min(0.85, light.key.intensity * 0.22) } : { dir: new THREE.Vector3(0.4, 0.8, 0.3).normalize(), color: "#ffe9c8", k: 0.6 };
 
+  yield;
   // --- what it's made of ---
   const S = keep(surfaces({ low: phone, wear: 0.8 })), cutM = (n, o) => keep(travertine(n, { low: phone, ...o }));
   const MAT = {
@@ -69,6 +73,7 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
   };
   const facing = (th, off, y, inward = false) => { const e = E(th, off); return pose(e.x, y, e.z, Math.atan2(e.nx, e.nz) + (inward ? Math.PI : 0)); };
 
+  yield;
   // --- a line round the ellipse: each stop where a profile is carried through ---
   const SEG = phone ? 144 : 256, rings = new Map();
   const ring = (off, n = SEG) => {
@@ -86,6 +91,7 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
   const inward = (prof) => prof.map(([a, b, ...r]) => [-a, b, ...r]).reverse();
   const cutR = (prof) => (phone ? prof.map(([a, b, , c]) => [a, b, 0, c]) : cut(prof));
 
+  yield;
   // --- the sand ---
   const T = keep(trail({ phone })), sandMat = keep(sandMaterial({ trail: T, low: phone }));
   {
@@ -98,6 +104,7 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
     add(new THREE.Mesh(g, sandMat), { cast: false }).position.set(CENTER.x, 0.012, CENTER.z);
   }
 
+  yield;
   // --- the podium: its foot, its panels, its cornice, the parapet over the terrace ---
   const open = (L, y) => (i, j) => y[j] && inGate(mid(L, i), 0, 0.3);
   {
@@ -107,6 +114,7 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
     M.sweep(cutR([[-0.05, 3.27], [-0.05, 4.24], [-0.1, 4.29], [-0.1, TOP, 0.022], [0.42, TOP, 0.022], [0.42, 4.36], [0.35, 4.33], [0.35, PODIUM.h]]), L, { color: MARBLE, foot: 3.27, head: TOP });
     G("seats").sweep([[0.35, PODIUM.h], [TIERS.first, PODIUM.h]], ring(2.2), { color: LIGHT, v0: 5010 });
   }
+  yield;
   // the podium's panels, a pilaster between each: green stone framed in marble, bronze shields and banners by turns
   const PANELS = 36, panels = [], shields = [], banners = [[], []];
   for (let i = 0; i < PANELS; i++) {
@@ -128,6 +136,7 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
     many(new THREE.PlaneGeometry(0.92, 0.92).translate(0, 0, 0.175), mark, shields, { cast: false });
   }
 
+  yield;
   // --- the stands: ten tiers with their stairways, the wall behind, twelve more, the gallery ---
   const seat = (k, o, y, rise, depth, color, back) => {
     const L = ring(+(o + depth / 2).toFixed(3));
@@ -136,6 +145,7 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
   for (let k = 0; k < TIERS.n; k++) seat(k, TIERS.first + k * TIERS.depth, PODIUM.h + (k + 1) * TIERS.rise, TIERS.rise, TIERS.depth, k < 2 ? MARBLE : k % 2 ? LIGHT : STONE);
   G("marble").sweep(cutR([[LOWER_TOP - 0.1, LOWER_TOP * 0 + PODIUM.h + TIERS.n * TIERS.rise], [LOWER_TOP - 0.1, BALTEUS_Y - 1.36, 0.015], [LOWER_TOP, BALTEUS_Y - 1.28], [LOWER_TOP, BALTEUS_Y - 0.3], [LOWER_TOP - 0.06, BALTEUS_Y - 0.25], [LOWER_TOP - 0.13, BALTEUS_Y - 0.16], [LOWER_TOP - 0.13, BALTEUS_Y, 0.018], [LOWER_TOP + 0.42, BALTEUS_Y]]), ring(LOWER_TOP), { color: MARBLE, foot: BALTEUS_Y - 1.6, head: BALTEUS_Y });
   for (let k = 0; k < UPPER.n; k++) seat(20 + k, LOWER_TOP + 0.4 + k * UPPER.depth, BALTEUS_Y + (k + 1) * UPPER.rise, UPPER.rise, UPPER.depth, k % 2 ? STONE : WARM);
+  yield;
   // the stairways: two steps to each tier, worn paler down the middle
   {
     const g = mesher(), list = [], up2 = [];
@@ -145,7 +155,7 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
     many(g.geo(), MAT.plain, [...list, ...up2], { cast: false });
   }
   // the doorways into the upper stands: a marble frame, the dark of the stair behind, a lamp in it
-  for (let k = 0; k < AISLES; k++) set(facing(doorAt(k), DOOR.o0, DOOR.y, true), (M) => {
+  for (let k = 0; k < AISLES; k++, yield) set(facing(doorAt(k), DOOR.o0, DOOR.y, true), (M) => {
     const w = DOOR.w / 2, h = DOOR.h, d = DOOR.o1 - DOOR.o0, F = M("marble");
     for (const s of [-1, 1]) F.block(s * (w - 0.2), 0, 0, 0.4, h - 0.5, 0.4, MARBLE, { r: 0.02 }), M("plain").quad([s * w, 0, 0.1], [s * w, 0, -d], [s * w, h - 0.2, -d], [s * w, h - 0.2, 0.1], [s, 0, 0], STONE);
     F.block(0, h - 0.5, 0.02, DOOR.w + 0.12, 0.22, 0.46, MARBLE, { r: 0.02, bottom: true }), F.block(0, h - 0.28, 0.04, DOOR.w + 0.36, 0.16, 0.62, MARBLE, { r: 0.02, bottom: true }), M("plain").block(0, h - 0.24, -d / 2, DOOR.w, 0.14, d, WARM, { r: 0.02 });
@@ -153,6 +163,7 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
     for (const s of [-1, 1]) M("inside").quad([s * (w - 0.4), 0, 0], [s * (w - 0.4), 0, -1.6], [s * (w - 0.4), h - 0.5, -1.6], [s * (w - 0.4), h - 0.5, 0], [-s, 0, 0], "#8a7453", { k: [1, 0.45, 0.45, 1] });
   }, bowl);
 
+  yield;
   // --- the bays, by equal steps round the outside ---
   const outerAt = (() => {
     const n = 2048, len = [0];
@@ -164,6 +175,7 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
   const w0 = chord(0).l, bays = Array.from({ length: BAYS }, (_, i) => { const { a, b, l } = chord(i), tm = (bayTh[i] + bayTh[i + 1]) / 2, yaw = Math.atan2(-(b.z - a.z), b.x - a.x) + Math.PI, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2; return { i, tm, x, z, yaw: Math.sin(yaw) * (x - CENTER.x) + Math.cos(yaw) * (z - CENTER.z) > 0 ? yaw : yaw + Math.PI, sx: l / w0, gate: inGate(tm, OUTER.off, 1.2), a }; });
   const bayM = (b, y) => pose(b.x, y, b.z, b.yaw, b.sx, 1, 1).clone(), edgeM = (b, y, off = OUTER.off) => facing(bayTh[b.i], off, y).clone();
 
+  yield;
   // --- the gallery round the top: columns, a tiled roof, lamps between them ---
   {
     const y1 = UPPER_Y + 4.5, M = G("inside", bowl);
@@ -183,9 +195,11 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
     many(c.geo(), MAT.marble, bays.map((b) => edgeM(b, UPPER_Y, UPPER_TOP + 0.36)), { to: bowl });
   }
 
+  yield;
   // --- the facade: three arcades, each its own order, and the attic ---
   const ORDERS = ["tuscan", "ionic", "corinthian"], ENT = [1.22, 1.12, 1.12], colR = [0.4, 0.36, 0.34];
-  STOREYS.forEach((st, k) => {
+  for (const [k, st] of STOREYS.entries()) {
+    yield;
     const H = st.h - ENT[k] + 0.03, r = (w0 * (k ? 0.56 : 0.6)) / 2, spring = k ? 2.95 : 3.42, w = w0 / 2, W = mesher(), C = mesher(), s = new THREE.Shape(), ped = k ? 0.98 : 0.16;
     s.moveTo(-w - 0.02, 0), s.lineTo(-r, 0), s.lineTo(-r, spring), s.absarc(0, spring, r, Math.PI, 0, true), s.lineTo(r, 0), s.lineTo(w + 0.02, 0), s.lineTo(w + 0.02, H), s.lineTo(-w - 0.02, H), s.closePath();
     W.plate(s, 0, STONE, { curve: phone ? 6 : 14, head: H });
@@ -201,10 +215,11 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
     round(g, MAT.plain, edges, { to: front, cast: false }), round(P.geo(), MAT.plain, edges, { to: front, cast: false });
     const top = shift(entablature(st.y0 + st.h - ENT[k], ENT[k], 0.62), OUTER.off + 0.1);
     G("plain", front).sweep(top, ring(OUTER.off, phone ? 128 : 192), { color: LIGHT });
-  });
+  }
   {
     const H = ATTIC.h - 0.9, w = w0 / 2, sq = (a, y, b) => { const p = new THREE.Path(); p.moveTo(-a, y), p.lineTo(a, y), p.lineTo(a, y + b), p.lineTo(-a, y + b), p.closePath(); return p; };
     for (const odd of [0, 1]) {
+      yield;
       const s = new THREE.Shape(), W = mesher(), C = mesher(), list = bays.filter((b) => b.i % 2 === odd).map((b) => bayM(b, ATTIC.y0));
       s.moveTo(-w - 0.02, 0), s.lineTo(w + 0.02, 0), s.lineTo(w + 0.02, H), s.lineTo(-w - 0.02, H), s.closePath();
       if (odd) {
@@ -226,6 +241,7 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
     G("plain", front).sweep(shift(entablature(OUTER.h - 0.9, 0.9, 0.6), OUTER.off + 0.06), ring(OUTER.off, phone ? 128 : 192), { color: LIGHT });
     G("plain").sweep([[OUTER.off - FACADE_D, OUTER.h], [OUTER.off + 0.3, OUTER.h]], ring(OUTER.off, phone ? 128 : 192), { color: STONE });
   }
+  yield;
   // the blocks under each cornice
   if (!phone) {
     const g = mesher(), list = [];
@@ -233,6 +249,7 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
     [...STOREYS.map((s, k) => [s.y0 + s.h - ENT[k] * 0.25, 0.3]), [OUTER.h - 0.225, 0.28]].forEach(([y, o]) => { for (let i = 0; i < BAYS * 13; i++) list.push(facing(outerAt((i + 0.5) / (BAYS * 13)), OUTER.off + 0.1 + o, y - 0.13).clone()); });
     many(g.geo(), MAT.plain, list, { to: front, cast: false });
   }
+  yield;
   // the walk round under the stands, seen through the arches: its wall, its vaults, its lamps; bronze gates in the lowest arches
   {
     const amb = OUTER.off - FACADE_D - 2.6, o1 = OUTER.off - FACADE_D, M = G("inside", front), L = ring(amb, 128);
@@ -249,9 +266,11 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
     round(g.geo(), MAT.bronze, bays.filter((b) => !b.gate).map((b) => bayM(b, 0).multiply(new THREE.Matrix4().makeTranslation(0, 0, -0.9))), { to: front, cast: false });
   }
 
+  yield;
   // --- the tunnels under the stands, and the two great gates at their ends ---
   const flames = [], brass = [];
   for (const side of [1, -1]) {
+    yield;
     const x0 = CENTER.x + side * (SAND.a - 0.02), x1 = CENTER.x + side * (SAND.a + OUTER.off - 1.1), len = Math.abs(x1 - x0), n = 12, sp = 2.5, R = (GATE * GATE + (TUNNEL_H - sp) ** 2) / (2 * (TUNNEL_H - sp)), a = Math.asin(GATE / R);
     const curve = (d) => { const P = [[-GATE + d, 0], [-GATE + d, sp]]; for (let i = 1; i < 14; i++) { const t = -a + (2 * a * i) / 14; P.push([Math.sin(t) * (R - d), TUNNEL_H - R + Math.cos(t) * (R - d)]); } P.push([GATE - d, sp], [GATE - d, 0]); return P; };
     const M = G("inside"), C0 = curve(0), dark = (f) => 0.42 + 0.58 * Math.abs(2 * f - 1) ** 1.7;
@@ -289,6 +308,7 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
       B.block(0, 3.06, -0.62, w * 1.5, 0.07, 0.06, "#6b5230", { r: 0.01, bottom: true });
       P.block(0, 0, -0.35, w * 2, 0.035, 0.8, MARBLE, { r: 0.012 });
     });
+    yield;
     // on the plaza: four columns, the tall arch, the name over it, gold Sendlings on top
     set(pose(CENTER.x + side * (SAND.a + OUTER.off - 0.05), 0, CENTER.z, side > 0 ? Math.PI / 2 : -Math.PI / 2), (M2) => {
       const P = M2("plain"), W = M2("ashlar"), Q = M2("marble"), w = w0 + 0.12, r = GATE, s = new THREE.Shape(), H = 5.72, z = 0.3;
@@ -322,9 +342,11 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
     }
   }
 
+  yield;
   // --- the two boxes: columns, a beam round, a crystal vault on gilt ribs, curtains, a gilt chair for whoever sends the most ---
   const boxes = [-Math.PI / 2, Math.PI / 2], cloths = [];
-  boxes.forEach((th, k) => {
+  for (const [k, th] of boxes.entries()) {
+    yield;
     const at = facing(th, 0, PODIUM.h, false).clone(), inv = at.clone().invert(), P0 = new THREE.Vector3();
     set(at, (M) => {
       const Q = M("marble"), g8 = M("gold");
@@ -353,10 +375,11 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
     for (let j = 0; j < 3; j++) strip(16, 6, (u, v) => { const x = -2.85 + (j + u) * 1.9, dip = Math.sin(Math.PI * u); return [[x, 4.36 - v * (0.18 + 0.52 * dip), 0.28 - 0.05 * Math.sin(v * 16) * (0.3 + dip)], 0.03 * v]; }, (u, v) => (v > 0.9 ? L[1] : L[0]));
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)), g.setAttribute("color", new THREE.Float32BufferAttribute(cl, 3)), g.setAttribute("aFlap", new THREE.Float32BufferAttribute(fl, 3)), g.setIndex(ix), g.computeVertexNormals(), cloths.push(keep(g));
-  });
+  }
   const sail = keep(sailcloth({ sun, low: phone }));
   for (const g of cloths) add(new THREE.Mesh(g, sail));
 
+  yield;
   // --- the velarium: masts on the wall, ropes down to a ring over the sand, a sail in each gap ---
   const mastY = OUTER.h + 6.4, innerOff = 8.4, innerY = UPPER_Y + 6.9, OM = OUTER.off - 0.6;
   {
@@ -387,6 +410,7 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
     many(W.geo(), MAT.wood, at), many(B.geo(), MAT.gold, at, { cast: false }), many(X.geo(), MAT.crystal, at, { cast: false });
   }
 
+  yield;
   // --- banners round the podium and down the attic; pennants on the masts ---
   {
     const flap = (w, h, nu, nv, across) => { const g = keep(new THREE.PlaneGeometry(w, h, nu, nv).translate(across ? w / 2 : 0, across ? 0 : -h / 2, 0)), p = g.attributes.position, F = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const k = across ? p.getX(i) / w : -p.getY(i) / h; F[i * 3 + 2] = (across ? 0.24 : 0.05) * k * h * (across ? 1 : 0.6); } g.setAttribute("aFlap", new THREE.BufferAttribute(F, 3)); return g; };
@@ -408,6 +432,7 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
     many(pole.geo(), MAT.gold, pen.flat().map((m) => m.clone().multiply(new THREE.Matrix4().makeTranslation(0, -0.6, 0))), { cast: false });
   }
 
+  yield;
   // --- light: a line of lime under the podium's cornice, a white one along the top, braziers on the parapet, lamps in the walks ---
   const railGeo = (off, y, r) => keep(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 200 }, (_, i) => { const e = E((i / 200) * TAU, off); return new THREE.Vector3(e.x, y, e.z); }), true), 400, r, 5, true));
   add(new THREE.Mesh(railGeo(-0.07, 3.24, 0.022), neon(PAL.lime, 1.6 + 1.4 * night)), { cast: false, receive: false });
@@ -432,6 +457,7 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
   const lights = [];
   for (let i = 0; i < (phone ? 2 : 4); i++) { const e = E((i / (phone ? 2 : 4)) * TAU + Math.PI / 4, 0.2), l = new THREE.PointLight("#ffb46a", 0, 70, 1.4); l.position.set(e.x, TOP + 1.6, e.z), root.add(l), lights.push(l); }
 
+  yield;
   // --- the hypogeum's trapdoors: oak and iron, a line of light at their edge, a column of it when one lifts a fighter ---
   const PADS = allPads(), beamMat = keep(new THREE.ShaderMaterial({
     name: "co-beam", uniforms: { uT: CLOCK, uK: { value: 0 }, uC: { value: new THREE.Color(PAL.lime) } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
@@ -452,6 +478,7 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
   const beams = new THREE.InstancedMesh(keep(new THREE.CylinderGeometry(1, 1, 1, 40, 1, true).translate(0, 0.5, 0)), beamMat, 8);
   (beams.count = 0), (beams.renderOrder = 4), root.add(beams);
 
+  yield;
   // --- the statues: marble Sendlings in the upper arches, gold over the gates; the Colossus on the plaza ---
   const poses = ["stand", "cheer", "wave"], spots = [[], [], []];
   for (const b of bays) for (const [k, st] of STOREYS.entries()) if (k > 0) spots[(b.i * 5 + k) % 3].push(bayM(b, st.y0 + 0.5).multiply(new THREE.Matrix4().makeTranslation(0, 0, -0.62)).multiply(new THREE.Matrix4().makeScale(2.25 / b.sx, 2.25, 2.25)));
@@ -478,6 +505,7 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
     for (let k = 0; k < 4; k++) { const a = 0.5 + (k * Math.PI) / 2, p = add(new THREE.Mesh(keep(new THREE.PlaneGeometry(4.2, 1.05)), mat), { cast: false }); p.position.set(CX + Math.sin(a) * 3.345, 2.03, CZ + Math.cos(a) * 3.345), (p.rotation.y = a); }
   }
 
+  yield;
   // --- the crowd: a fan in many of the seats, and their noise ---
   const rows = [];
   for (let k = 0; k < TIERS.n; k++) rows.push({ off: TIERS.first + (k + 0.5) * TIERS.depth, y: PODIUM.h + (k + 1) * TIERS.rise, near: k < 2 });
@@ -486,6 +514,7 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
   let seed = 4242;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), places = [];
   for (const r of rows) {
+    yield;
     const L = ring(+(Math.round(r.off * 1000) / 1000).toFixed(3)), len = L.at(-1).u, n = Math.floor(len / 0.74);
     let j = 0;
     for (let i = 0; i < n; i++) {
@@ -497,6 +526,7 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
       if (ok) places.push([e.x, r.y, e.z, r.near]);
     }
   }
+  yield;
   const want = Math.min(places.length, phone ? 1300 : 3300);
   for (let i = places.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [places[i], places[j]] = [places[j], places[i]]; }
   // (in blocks round the ring, each standing or cheering, near rows in finer detail: only the blocks in view are drawn)
@@ -510,6 +540,7 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
   }
   const beside = createNeighbors(stands, { low: phone || tier < 3, phone }), from = new Map(); // (up among them: the ones beside you, finer)
   for (const [k, l] of seats) {
+    yield;
     const [cheer, detail, b] = k.split("|"), at = E(((Number(b) + 0.5) / BLOCKS) * TAU, TIERS.first);
     for (const d of detail === "far" ? ["far"] : ["crowd", "far"]) { // (the near rows: both, the finer one while you're close)
       const f = createFolk({ cap: l.length, pose: cheer === "1" ? "cheer" : "stand", detail: d, bob: 0.12, name: "colosseum-crowd" });
@@ -519,6 +550,7 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
     }
     for (const p of l) beside.fan(p, cheer === "1", from.get(p));
   }
+  yield;
   { // flags waved over their heads
     const g = keep(new THREE.PlaneGeometry(1.5, 0.95, 10, 3).translate(0.75, 1.95, 0)), p = g.attributes.position, F = new Float32Array(p.count * 3), pole = mesher(), lists = [[], []];
     for (let i = 0; i < p.count; i++) F[i * 3 + 2] = 0.2 * (p.getX(i) / 1.5);
@@ -540,7 +572,7 @@ export function buildStadium({ scene, phone = false, tier = 3, light = null, nig
   motes.geometry.setAttribute("position", new THREE.BufferAttribute(mp, 3)), (motes.frustumCulled = false), (motes.renderOrder = 4), root.add(motes);
 
   // everything that was cut, a mesh a material
-  for (const { name, to, M } of parts.values()) if (M.faces) { const o = add(new THREE.Mesh(keep(M.geo()), MAT[name]), { to }); (o.name = `co-${name}`), (o.matrixAutoUpdate = false); if (name === "inside" || MAT[name].transparent) o.castShadow = false; if (MAT[name].transparent) o.renderOrder = 2; }
+  for (const { name, to, M } of parts.values()) if (M.faces) { yield; const o = add(new THREE.Mesh(keep(M.geo()), MAT[name]), { to }); (o.name = `co-${name}`), (o.matrixAutoUpdate = false); if (name === "inside" || MAT[name].transparent) o.castShadow = false; if (MAT[name].transparent) o.renderOrder = 2; }
 
   const sees = { inside: true, out: true }, seating = root.children.find((o) => o.name === "co-seats") ?? new THREE.Group();
   let excite = 0.15, liftT = 0;

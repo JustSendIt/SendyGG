@@ -9,6 +9,7 @@ export const SEE = {
   // () → once the headset has had one more picture: awaited between the heavy parts of a place being built, or the waiting
   // room would stand still for all of them (null on the page: nothing waits)
   rest: null,
+  till: 0, // when the waiting room's next picture is due (performance.now()): what's being built goes on till then (0: it doesn't say)
   cam: null, // a camera at your head, as wide as a headset sees
   px: 0.001, // how much of your view a pixel of a tag in the world takes, rad (floats.js)
   eyes: false, // you look from your own Sendling's eyes on a game's page (so it isn't drawn)

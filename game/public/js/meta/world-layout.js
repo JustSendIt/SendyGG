@@ -3,6 +3,11 @@
 // page (world.js) and the server's item spots (meta/itemspots-worker.mjs) both call it, so the landmarks the server
 // measures a shard or a Send Block from are where players see them.
 import { buildLayout } from "./layout.js";
-import { buildSpiral } from "./layout-spiral.js";
+import { spiralSteps } from "./layout-spiral.js";
+import { atOnce } from "../engine/breath.js";
 
-export const worldLayout = (kind, json, LOCATIONS, MAP = null, REGIONS = null) => (kind === "spiral" ? buildSpiral(json, LOCATIONS) : buildLayout(json, LOCATIONS, MAP, REGIONS));
+export const worldLayout = (...a) => atOnce(layoutSteps(...a));
+/** The same a step at a time (engine/breath.js inSteps()): the page's loading screen goes on moving. */
+export function* layoutSteps(kind, json, LOCATIONS, MAP = null, REGIONS = null) {
+  return kind === "spiral" ? yield* spiralSteps(json, LOCATIONS) : buildLayout(json, LOCATIONS, MAP, REGIONS);
+}

@@ -24,6 +24,7 @@ import { heightAt, TOWN_Y } from './terrain.js';
 import { WALL_H, PLAZA_R, AVENUE_HALF, deckY } from './land.js';
 import { Batch, BUILD, NODE_BASE, NODE_BLOOM, SITE, putBaked, C } from './kit.js';
 import { landMaterials, kitOf, bakedModel, timed } from '/js/meta/land/scenery.js';
+import { atOnce, inSteps } from '/js/engine/breath.js';
 import { createWeather } from './weather.js';
 import { createAmbience } from './ambience.js';
 import { requestLandMap, stopBaking } from '/js/meta/land/map-bake.js';
@@ -396,7 +397,7 @@ export async function startArt(env) {
 
   /* ---------- the Citadel (always there: it's where everyone starts) ---------- */
   const plan = A.plan;
-  const citadel = new THREE.Group(), town = env.town?.({ plan, at, base: [CX, TOWN_Y, CY] }) ?? null; // (js/meta/land/citadel-town.js: the land builds its own, in stone)
+  const citadel = new THREE.Group(), town = (await env.town?.({ plan, at, base: [CX, TOWN_Y, CY] })) ?? null; // (js/meta/land/citadel-town.js: the land builds its own, in stone)
   citadel.name = 'citadel';
   {
     const b = new Batch();
@@ -570,16 +571,18 @@ export async function startArt(env) {
     b.flush(crossGroup, MATS);
   }
   const spans = new Map(); // crossing id → its meshes (each crossing its own, drawn when it's in view)
-  function drawSpans() {
+  function* drawSpans() {
     for (const c of allCross) {
+      yield;
       const whole = c.kind === 'road' || mendedBridge(c.id), was = spans.get(c.id);
       if (was?.whole === whole) continue;
       was?.dispose();
       spans.set(c.id, { whole, ...K.span(crossGroup, c, whole, (t) => deckY(c, c.seg[0] + (c.seg[2] - c.seg[0]) * t, c.seg[1] + (c.seg[3] - c.seg[1]) * t)) });
     }
   }
-  const redraw = () => (K ? drawSpans() : drawCrossings());
-  redraw();
+  const redraw = () => (K ? atOnce(drawSpans()) : drawCrossings());
+  if (K) await inSteps(drawSpans());
+  else drawCrossings();
   for (const c of A.crossings) { // (decks: walkable over the water and the chasm; rails keep you on)
     const [ax, az, bx, bz] = c.seg;
     solid.push(colliders.deck({ ax, az, bx, bz, width: c.half * 2, arch: c.arch || 0, y: c.y0, dy: c.y1 - c.y0, tag: `land:${c.kind}` }));

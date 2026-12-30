@@ -16,7 +16,7 @@ import { RULES } from "../meta/sports/rules/index.js";
 import { A, B, C, RUN, SWITCH, THRU, LEVELS, LEVEL_IDS } from "../meta/sports/core.js";
 import { fieldOf, fieldToWorld, stadiumOfSport } from "../meta/sports/stadiums.js";
 import { stadiumSteps } from "../meta/sports/scene.js";
-import { createVenue, standsIn } from "../meta/sports/venue.js";
+import { createVenue, onStairs, standsIn } from "../meta/sports/venue.js";
 import { DECK_Y } from "../meta/sports/alley.js";
 import { createEngine } from "../meta/engine.js";
 import { breath, inSteps } from "../engine/breath.js";
@@ -1227,6 +1227,22 @@ SEE.page.hands = createHands.plays(SPORT) ? (dt, main, off, head) => {
 /** Your arms play this match (or will, once it's on). */
 const byHand = () => Boolean(SEE.on && SEE.arms && SEE.page.hands);
 let last = performance.now(), camOn = false, camKey = "";
+/**
+ * Where you are while nobody plays: high over the stands, turning slowly round the ground. In VR a place on the stairs among the
+ * crowd, and it stays put: from out there you'd face the stadium's dark wall, and be carried round it.
+ */
+const BEARING = { slugger: 2.7, bowling: 2.76 }[SPORT] ?? Math.PI / 2, rest = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
+let step = null;
+function resting(t) {
+  if (SEE.on) {
+    step ??= { ...onStairs(ST, BEARING), to: SPORT === "slugger" ? fieldToWorld(F, ...R.FIELD.mound) : { x: ST.at[0], z: ST.at[1] } };
+    rest.pos.set(step.x, step.y + 1.7, step.z), rest.look.set(step.to.x, 2, step.to.z);
+  } else {
+    const a = t * 0.06, r = ST.R * 0.95;
+    rest.pos.set(ST.at[0] + Math.sin(a) * r, 34, ST.at[1] + Math.cos(a) * r), rest.look.set(ST.at[0], 2, ST.at[1]);
+  }
+  return rest;
+}
 function frame(now) {
   requestAnimationFrame(frame);
   if (!E.pace(now)) return; // (the frame-rate cap leaves this one out)
@@ -1246,21 +1262,21 @@ function frame(now) {
   if (c && c.key !== camKey) (camKey = c.key), (camOn = false);
   if (replayAt && !view?.replaying(FIELD)) (replayAt = 0), replayBadge(false);
   if (c && intro) {
-    // the walk-out: the camera comes down from the stands' slow turn to the match's own, eased (a press ends it: walkOut)
-    const k = sweepK((now - intro.t0) / intro.ms), a = t * 0.06, r = ST.R * 0.95;
-    camPos.set(ST.at[0] + Math.sin(a) * r, 34, ST.at[1] + Math.cos(a) * r).lerp(c.pos, k);
-    camLook.set(ST.at[0], 2, ST.at[1]).lerp(c.look, k);
-    camOn = true;
+    // the walk-out: the camera comes down from the stands' slow turn to the match's own, eased (a press ends it: walkOut).
+    // (in VR you see it from the stairs, and are down there in a blink)
+    const k = sweepK((now - intro.t0) / intro.ms), from = resting(t), down = SEE.on ? 0 : k;
+    camPos.copy(from.pos).lerp(c.pos, down);
+    camLook.copy(from.look).lerp(c.look, down);
+    camOn = !SEE.on;
     if (k >= 1) intro = null;
   } else if (c) {
     camPos.lerp(c.pos, camOn ? Math.min(1, dt * 4) : 1);
     camLook.lerp(c.look, camOn ? Math.min(1, dt * 6) : 1);
     camOn = true;
   } else {
-    // the stadium from the stands, turning slowly
-    const a = t * 0.06, r = ST.R * 0.95;
-    camPos.set(ST.at[0] + Math.sin(a) * r, 34, ST.at[1] + Math.cos(a) * r);
-    camLook.set(ST.at[0], 2, ST.at[1]);
+    const from = resting(t);
+    camPos.copy(from.pos);
+    camLook.copy(from.look);
     camOn = false;
   }
   camera.position.copy(camPos);

@@ -2,9 +2,9 @@
 // grass, ballast) running out to the haze, its hills or dunes, and on it what people laid: flagstones half lost in the
 // sand, setts with flag walks, a dock's asphalt with its bays painted, an apron of concrete slabs, trodden snow. Where
 // each lies is painted as one picture over the map (`PLAN[id]`, from its layout), its edges sharp at your feet.
-//   const G = createArenaGround({ root, map, low, lit })   G.dispose()
+//   const G = yield* groundInSteps({ root, map, low, lit })   G.dispose()        (a step a stroke: engine/breath.js inSteps)
 import * as THREE from "three";
-import { fairDice, farLand, landMaterial, scan } from "../../engine/land.js";
+import { fairDice, farSteps, landMaterial, scan } from "../../engine/land.js";
 import { fbm } from "../nature.js";
 import { smooth } from "../../helpers.js";
 
@@ -66,7 +66,7 @@ const PLAN = {
   },
 };
 /** The map's picture: red what's laid, green the lines, blue the walks; edges blurred, so the shader finds them exactly. */
-function planOf(map, n) {
+function* planOf(map, n) {
   const [W, D] = map.size, w = W + PAD * 2, d = D + PAD * 2, k = n / Math.max(w, d), layer = (blur) => { const c = document.createElement("canvas"); (c.width = Math.round(w * k)), (c.height = Math.round(d * k)); const g = c.getContext("2d", { willReadFrequently: true }); (g.fillStyle = "#000"), g.fillRect(0, 0, c.width, c.height), g.setTransform(k, 0, 0, k, (w / 2) * k, (d / 2) * k), (g.lineCap = "butt"), (g.lineJoin = "round"), blur && (g.filter = `blur(${blur * k}px)`); return g; };
   const R = layer(0.28), G = layer(0), B = layer(0.12), rect = (g, c) => (x0, z0, x1, z1) => ((g.fillStyle = c), g.fillRect(Math.min(x0, x1), z0, Math.abs(x1 - x0), z1 - z0)), stroke = (g, pts, wide) => { (g.strokeStyle = "#fff"), (g.lineWidth = wide), g.beginPath(), pts.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))), g.stroke(); };
   const P = {
@@ -78,8 +78,17 @@ function planOf(map, n) {
     hatch(x0, z0, x1, z1) { const a = Math.min(x0, x1), b = Math.max(x0, x1); P.frame(a, z0, b, z1), G.save(), G.beginPath(), G.rect(a, z0, b - a, z1 - z0), G.clip(); for (let s = z0 - (b - a); s < z1; s += 1) stroke(G, [[a, s], [b, s + (b - a)]], 0.2); G.restore(); },
     text: (s, x, z, h) => { (G.fillStyle = "#fff"), (G.font = `900 ${h}px system-ui, sans-serif`), (G.textAlign = "center"), (G.textBaseline = "middle"), G.fillText(s, x, z); },
   };
-  PLAN[map.id]?.(P);
-  const c = R.canvas, px = [R, G, B].map((g) => g.getImageData(0, 0, c.width, c.height).data), out = new Uint8Array(c.width * c.height * 4);
+  // (a browser only notes down what's drawn, and paints it when somebody looks: all of it at the first look, a quarter of a
+  // second and more in one go. So each stroke is kept, then drawn and looked at by itself)
+  const strokes = [], keep = (f) => (...a) => strokes.push(() => f(...a));
+  PLAN[map.id]?.({ ...Object.fromEntries(Object.entries(P).map(([k, f]) => [k, keep(f)])), both: P.both });
+  for (const draw of strokes) {
+    draw();
+    for (const g of [R, G, B]) g.getImageData(0, 0, 1, 1);
+    yield;
+  }
+  const c = R.canvas, px = [], out = new Uint8Array(c.width * c.height * 4);
+  for (const g of [R, G, B]) px.push(g.getImageData(0, 0, c.width, c.height).data), yield;
   for (let i = 0; i < out.length; i += 4) (out[i] = px[0][i]), (out[i + 1] = px[1][i]), (out[i + 2] = px[2][i]), (out[i + 3] = 255);
   const t = new THREE.DataTexture(out, c.width, c.height, THREE.RGBAFormat, THREE.UnsignedByteType);
   (t.minFilter = THREE.LinearMipmapLinearFilter), (t.magFilter = THREE.LinearFilter), (t.generateMipmaps = true), (t.anisotropy = 8), (t.needsUpdate = true);
@@ -137,10 +146,11 @@ const LAID = /* glsl */ `
       }
       diffuseColor.rgb = c;`;
 
-export function createArenaGround({ root, map, low = false, lit = null }) {
+/** (a step at a time: engine/breath.js) */
+export function* groundInSteps({ root, map, low = false, lit = null }) {
   const R = RECIPE[map.id];
   if (!R) return { dispose() {} };
-  const [W, D] = map.size, plan = planOf(map, low ? 1024 : 2048), sand = R.land, C = (c) => ({ value: new THREE.Color(c) });
+  const [W, D] = map.size, plan = yield* planOf(map, low ? 1024 : 2048), sand = R.land, C = (c) => ({ value: new THREE.Color(c) });
   const U = { uPlan: { value: plan.t }, uBox: { value: new THREE.Vector4(...plan.box) }, uT: { value: scan("Asphalt031") }, uC: { value: scan("Concrete034") }, uTone: C(R.tone ?? "#a29a8b"), uLine: C(R.line ?? "#ffffff"), uRag: { value: { [FLAGS]: 0.9, [TROD]: 0.9, [SETTS]: 0.1, [TAR]: 0.25, [APRON]: 0.2 }[R.kind] } };
   const m = landMaterial({ ...sand, verge: 0, ...(map.id === "station" ? { snow: -900 } : {}) }, { low, lit }), base = m.onBeforeCompile;
   m.name = "ArenaGround";
@@ -157,7 +167,7 @@ export function createArenaGround({ root, map, low = false, lit = null }) {
       .replace("+ 0.05 * gFine * gTop", "+ 0.05 * gFine * gTop * (1.0 - gLaid) + gLaidH");
   };
   m.customProgramCacheKey = () => `arenaGround2:${R.kind}:${low}:${Boolean(R.moss)}${Boolean(R.wet)}${lit?.n ?? 0}`;
-  const cx = W / 2, cz = D / 2, far = farLand({ cx, cz, r0: 2, r1: 4200, heightAt: (x, z) => { const X = x - cx, Z = z - cz; return R.up(X, Z, Math.hypot(X, Z)); }, material: m, around: low ? 120 : 300, rings: low ? 44 : 92 });
+  const cx = W / 2, cz = D / 2, far = yield* farSteps({ cx, cz, r0: 2, r1: 4200, heightAt: (x, z) => { const X = x - cx, Z = z - cz; return R.up(X, Z, Math.hypot(X, Z)); }, material: m, around: low ? 120 : 300, rings: low ? 44 : 92 });
   const mesh = far.isObject3D ? far : new THREE.Mesh(far, m);
   (mesh.receiveShadow = true), (mesh.castShadow = false), (mesh.name = "arena-ground");
   root.add(mesh);

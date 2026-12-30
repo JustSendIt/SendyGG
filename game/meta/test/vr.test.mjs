@@ -495,9 +495,9 @@ test("vr: a picture that stands still is asked for again, and VR ends when none 
 test("vr: a headset's frame never goes by empty: it draws where you were while the next place is made, or is given a surface", () => {
   // the session's own frame, over a pretend drawer that knows which surface the headset has: a new one only from the next frame on
   const src = read("js/vr/session.js"), part = (name) => src.slice(src.indexOf(`function ${name}(`), src.indexOf("\n}\n", src.indexOf(`function ${name}(`)) + 2);
-  const run = (script, { bad = () => false } = {}) => {
+  const run = (script, { bad = () => false, at = {}, films = {}, lead = 8000 } = {}) => {
     let now = 1000, S = null, asked = 0;
-    const gone = new Set(), ready = new Set(), room = { renderer: "small", own: true, dispose() {} }, log = [], SEE = { engine: null }, V = { hides: null, kind: "", after: () => log.push("placed"), stand: () => log.push("stood") };
+    const gone = new Set(), ready = new Set(), room = { renderer: "small", own: true, dispose() {}, film: { up: false, show: (f) => (room.film.up = Boolean(f?.here)), update() {} } }, log = [], SEE = { engine: null }, V = { hides: null, kind: "", rig: {}, after: () => log.push("placed"), stand: () => log.push("stood") };
     let had = null, next = null, engine = null, last = null, judged = 0;
     const steered = new Set([room]), D = {
       get engine() { return engine; }, get last() { return last; }, sharp: 1, clock: { ms: 0, behind: 0, next: () => null },
@@ -507,13 +507,13 @@ test("vr: a headset's frame never goes by empty: it draws where you were while t
       draw: () => (last = {}, log.push(`draw ${engine.name}`)), light: () => log.push(`light ${engine.name}`), health: () => "",
     };
     room.name = "room", ready.add(room), D.use(room), (had = next);
-    S = { drawer: D, lobby: room, ref: {}, last: 0, age: 0, sure: 1, n: 0, drawn: 0, wait: 0, onto: null, head: { p: { copy() {} }, q: { copy() {} } }, view: V, screen: {}, acts: {}, visor: {}, feel: { update() {} }, report: { at() {}, came() {}, frame() {}, cost() {}, surface() {}, oops: (w) => log.push(`oops ${w}`) }, session: { visibilityState: "visible", requestAnimationFrame: () => ++asked, cancelAnimationFrame() {} } };
-    const box = { S, SEE, empty: () => false, worn() {}, VP: {}, SPACES: ["a", "b", "c"], TALL: 1.6, performance: { now: () => now }, woken() {}, facing() {}, unseen() {}, HID: [], isFit: () => true, room: () => (S.lobby ??= room), steer: (E) => (steered.add(E), (S.best = { E, g: { less: 0 } })), govern: (E, ms) => (assert.ok(ms >= 0), assert.equal(E, engine), judged++), headset: { hz: 72 }, budgetOf: () => 13.9, toast() {}, leave() {}, chipOf: () => "", calm() {}, console, setTimeout: () => 0, frames: { run() {} }, SOON: 300, SETTLE: 0.7, closeBy: () => false,
+    S = { drawer: D, lobby: room, ref: {}, last: 0, age: 0, sure: 1, n: 0, drawn: 0, wait: 0, onto: null, way: null, head: { p: { copy() {} }, q: { copy() {} } }, view: V, screen: { root: {} }, acts: {}, visor: {}, feel: { update() {} }, report: { at() {}, came() {}, frame() {}, cost() {}, surface() {}, oops: (w) => log.push(`oops ${w}`) }, session: { visibilityState: "visible", requestAnimationFrame: () => ++asked, cancelAnimationFrame() {} } };
+    const box = { S, SEE, empty: () => false, worn() {}, VP: {}, SPACES: ["a", "b", "c"], TALL: 1.6, performance: { now: () => now }, woken() {}, facing() {}, unseen() {}, HID: [], isFit: () => true, room: () => (S.lobby ??= room), steer: (E) => (steered.add(E), (S.best = { E, g: { less: 0 } })), govern: (E, ms) => (assert.ok(ms >= 0), assert.equal(E, engine), judged++), headset: { hz: 72 }, budgetOf: () => 13.9, toast() {}, leave() {}, chipOf: () => "", calm() {}, console, setTimeout: () => 0, frames: { run() {} }, SOON: 300, SETTLE: 0.7, closeBy: () => false, URL, location: { origin: "https://sendy.gg" }, SendyLoading: { round: (word) => films[word] ?? null }, V: { set() {}, copy: () => ({ applyMatrix4() {} }) },
       act: (t, dt) => { if (bad(S.n)) throw new Error("a game's own fault"); return box.placed(dt, S.head, true); } };
-    runInNewContext([...["picture", "change", "dark", "tick", "placed", "inLobby"].map(part), src.match(/const ask = .*/)[0]].join("\n").replace("S.lobby.update(", "(() => {})("), box);
+    runInNewContext([...["filmNow", "picture", "away", "leads", "change", "dark", "tick", "placed", "inLobby"].map(part), `const LEAD = ${lead}`, ...[/const ask = .*/, /const EVERY = .*/, /const due = .*/].map((re) => src.match(re)[0])].join("\n").replace("S.lobby.update(", "(() => {})("), box);
     const out = [];
     for (let i = 0; i < 40; i++) {
-      script({ i, SEE, ready, gone, room });
+      script({ i, SEE, ready, gone, room }), at[i]?.(box);
       (had = next), (now += 50), (log.length = 0);
       box.tick(now, { getViewerPose: () => (script.lost?.(i) ? null : { transform: {} }) });
       out.push(log.filter((l) => /draw|light|oops/.test(l)).join(","));
@@ -540,6 +540,17 @@ test("vr: a headset's frame never goes by empty: it draws where you were while t
   assert.ok(bad.every((l) => /draw /.test(l)), bad.join(" | "));
   const lost = Object.assign(({ i, SEE, ready }) => i === 1 && ((SEE.engine = world), ready.add(world)), { lost: (i) => i > 10 && i < 20 });
   assert.ok(run(lost).every((l) => /^draw /.test(l)), "the picture as it last was, no flash of plain color");
+  // off to another page: its film is round you as soon as it's here, till the page goes; one that never comes gives you your place back
+  const golf = { here: false, still: async () => {}, clip: async () => {} }, go = (url, o) => (box) => box.leads({ destination: { url: `https://sendy.gg${url}` }, downloadRequest: null, ...o });
+  const off = run(({ i, SEE, ready }) => (i === 1 && ((SEE.engine = world), ready.add(world)), i === 20 && (golf.here = true)), { at: { 12: go("/golf") }, films: { golf } });
+  assert.deepEqual([off[11], off[18], off[21], off[39]], ["draw world", "draw world", "draw room", "draw room"], off.join(" | "));
+  golf.here = true;
+  const back = run(({ i, SEE, ready }) => i === 1 && ((SEE.engine = world), ready.add(world)), { at: { 12: go("/golf") }, films: { golf }, lead: 500 });
+  assert.deepEqual([back[11], back[14], back[39]], ["draw world", "draw room", "draw world"], back.join(" | "));
+  for (const [url, o] of [["/about", {}], ["/golf", { downloadRequest: "" }], ["/golf#x", { hashChange: true }]]) {
+    const stay = run(({ i, SEE, ready }) => i === 1 && ((SEE.engine = world), ready.add(world)), { at: { 12: go(url, o) }, films: { golf } });
+    assert.ok(stay.slice(12).every((l) => l === "draw world"), `${url}: ${stay.join(" | ")}`);
+  }
 });
 
 test("vr: a headset that can't say where your head is from the floor is asked from another space, once, and never for one lost on the way", () => {
@@ -788,11 +799,29 @@ test("vr: a plain backdrop takes the page's own curve, to the letter: haze in fr
   assert.match(src, /finally \{\n        clock\.end\(\), clock\.sent\(gl\);\n        for \(const o of extra\) scene\.remove\(o\);\n        scene\.background = back;\n      \}/);
 });
 
+test("vr: a page that's still loading says only so: its loading screen stands beside the body, and is read for itself, with what VR puts up", () => {
+  const src = read("js/vr/screen.js"), from = src.indexOf("  const COVERED ="), code = src.slice(from, src.indexOf("\n  }\n", src.indexOf("function* read()")) + 4);
+  const body = { name: "body" }, page = { up: { name: "loading screen" } }, SEE = { room: true }, scanned = [], RULES = { skip: (e) => Boolean(e.unseen) };
+  const box = {
+    SEE, RULES, under: () => false, OURS: /const OURS = "([^"]*)"/.exec(src)[1],
+    document: { body, querySelector: (q) => (assert.equal(q, ".sl-load:not(.held)"), page.up) },
+    painter: { scan: function* (root, rules) { yield; scanned.push(rules); return [root.name]; } },
+  };
+  const read1 = runInNewContext(`${code}\nread`, box), what = () => { const g = read1(); for (scanned.length = 0; ; ) { const r = g.next(); if (r.done) return [...r.value]; } };
+  assert.deepEqual(what(), ["loading screen", "body"]);
+  const { skip } = scanned[1], el = (parentElement, cls = "", unseen = false) => ({ parentElement, unseen, matches: (q) => q.split(", ").includes(cls) });
+  assert.deepEqual([skip(el(body, ".hud")), skip(el(body, ".vr-still")), skip(el(body, "#toast-zone")), skip(el(body, ".vr-acts", true)), skip(el({}, ".row"))], [true, false, false, true, false], "of the body only VR's own cards and a message");
+  page.up = null;
+  assert.deepEqual([what(), scanned[0] === RULES], [["body"], true], "loaded: the page as it is");
+  (page.up = {}), (SEE.room = false);
+  assert.deepEqual(what(), ["body"], "in the place itself: the page as it is");
+});
+
 test("vr: the page's sheet is drawn whole, however much of the page moves: what waited longest comes first", () => {
   const src = read("js/vr/screen.js"), from = src.indexOf("  function work(ms) {"), code = src.slice(from, src.indexOf("\n  }\n", from) + 4);
   let now = 0, n = 0;
   const tiles = Array.from({ length: 12 }, (_, i) => ({ i, sum: -1, at: 0, m: {}, map: {}, last: 0, worst: 0 }));
-  const box = { performance: { now: () => now }, layout() {}, painter: { news: 0, scan: function* () { now += 8, yield* [0, 1, 2], n++; return []; } }, seen: 0, scan: null, dirty: true, until: 0, ops: [], done: -1e9, queue: [], owed: 0, tiles, rename() {}, document: {}, RULES: {}, sum: (_, x) => n, k: 1, paint: () => (now += 2) };
+  const box = { performance: { now: () => now }, layout() {}, read: function* () { now += 8, yield* [0, 1, 2], n++; return []; }, painter: { news: 0 }, seen: 0, scan: null, dirty: true, until: 0, ops: [], done: -1e9, queue: [], owed: 0, tiles, rename() {}, document: {}, RULES: {}, sum: (_, x) => n, k: 1, paint: () => (now += 2) };
   const work = runInNewContext(`${code}\nwork`, box);
   // (a page that never stands still, 2 ms of it a frame: every frame it's all new)
   for (let f = 0; f < 2000; f++) {
@@ -989,7 +1018,10 @@ test("vr: a world built while you wait in VR gives the headset its picture betwe
   see.room = false;
   rest().then(() => went.push("c")), await few();
   assert.deepEqual([due.length, went], [0, ["a", "b", "c"]], "a place that's on already isn't held up");
-  assert.equal(SEE.rest, null);
+  assert.equal(SEE.rest, null), assert.equal(SEE.till, 0);
+  // and between two of them it goes on till the next picture is due: every other beat of a Quest's, about as often at any other rate
+  const till = (hz) => runInNewContext(`${src.match(/const EVERY = .*/)[0]}\n${src.match(/const due = .*/)[0]}\ndue(1000)`, { headset: { hz }, Math }) - 1000;
+  for (const [hz, ms] of [[72, 25.8], [0, 25.8], [80, 23], [90, 31.3], [120, 23]]) assert.ok(Math.abs(till(hz) - ms) < 0.1, `${hz}: ${till(hz)}`);
   assert.match(src, /SEE\.on = true;\n  SEE\.rest = rest;\n  SEE\.room = true;/, "from the start: what's built before the headset's first picture rests for it too"), assert.match(src, /headset\.on = false;\n  SEE\.rest = null;/);
   // the world: its islands and its scenery part by part, and a picture before each of the places that join later
   const world = read("js/meta/world.js");
@@ -1667,6 +1699,19 @@ test("vr: two cards at one place: the one that came last is read, the other make
   assert.equal(covered([how]).size + covered([]).size, 0);
 });
 
+test("vr: while nobody plays, a sport's page has you on the stairs among the crowd: inside the stands, in no gate, the ground before you", async () => {
+  globalThis.addEventListener ??= () => {}; // (the page's: a module under it listens for the headset's reports)
+  const { onStairs } = await import("../../public/js/meta/sports/venue.js"), { bowlDist, inGate, standsAt, stadiumOfSport, toLocal } = await import("../../public/js/meta/sports/stadiums.js");
+  const main = read("js/sports/main.js"), own = JSON.parse(main.match(/const BEARING = (\{[^}]*\})\[SPORT\] \?\? Math\.PI \/ 2/)[1].replace(/(\w+):/g, '"$1":'));
+  for (const sport of ["soccer", "football", "slugger", "hockey", "hoops", "tennis", "volley", "bowling"]) {
+    const st = stadiumOfSport(sport), at = onStairs(st, own[sport] ?? Math.PI / 2), [lx, lz] = toLocal(st, at.x, at.z), d = bowlDist(st.bowl, lx, lz);
+    assert.ok(Math.abs(standsAt(st, lx, lz) - at.y) < 1e-6 && at.y > 1.5, `${sport}: the step you're on is a step of the stands`);
+    assert.ok(d > 0 && d < st.bowl.depth && !inGate(st.bowl, lx, lz), `${sport}: inside the bowl, clear of its gates`);
+    // (from there the view of the middle isn't brought down as it is from a stadium's roof: vr/view.js LOW)
+    assert.ok(Math.atan2(at.y + 1.7 - 2, Math.hypot(lx, lz)) < 0.3, `${sport}: the ground lies before you, not under you`);
+    if (sport === "bowling") assert.ok(lz < -st.bowl.az, "behind the bowlers, where its seats are");
+  }
+});
 test("vr: what touches on a page is one piece, whatever order it's read in, and a clock that ticks moves nothing", () => {
   const a = { x: 0, y: 0, w: 100, h: 20 }, b = { x: 90, y: 25, w: 40, h: 20 }, c = { x: 300, y: 0, w: 50, h: 50 }, link = { x: 125, y: 10, w: 180, h: 5 };
   assert.deepEqual(clusters([a, c, b]).map((k) => k.of).sort((p, q) => p[0] - q[0]), [[0, 2], [1]]);

@@ -321,7 +321,8 @@ export function* propsInSteps(root, layout, colliders, avoid, assets = {}, { pil
     yield;
   }
   flora.finish();
-  trees.finish();
+  yield;
+  yield* trees.growing();
   // four pillars round the Launchpad (where there is one: not at the Crystal Palace's foot, layout-spiral.js)
   const lp = layout.launchpad;
   for (let k = 0; k < (pillars && lp.pad !== false ? 4 : 0); k++) {

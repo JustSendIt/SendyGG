@@ -3,6 +3,7 @@
 // the haze: tiled roofs, a white temple, an aqueduct striding in from the north.
 //   const G = createGrounds({ scene, phone, light, night, tier })   G.update(dt, t, eye)   G.dispose()
 import * as THREE from "three";
+import { atOnce } from "../../engine/breath.js";
 import { landMaterial } from "../../engine/land.js";
 import { createBigTrees } from "../../engine/bigtrees.js";
 import { createTufts } from "../../engine/tufts.js";
@@ -30,13 +31,16 @@ export function hillAt(x, z) {
   return (h + 3) * out + far * (170 + 130 * Math.sin(a * 5 + 1.3) + 90 * Math.sin(a * 11 + d * 0.0016) + 60 * Math.sin(a * 23 + d * 0.003)) - 0.012;
 }
 
-export function createGrounds({ scene, phone = false, light = null, night = 0, tier = 3 }) {
+export const createGrounds = (o) => atOnce(groundSteps(o));
+/** The same a step at a time (engine/breath.js inSteps()). */
+export function* groundSteps({ scene, phone = false, light = null, night = 0, tier = 3 }) {
   const root = new THREE.Group(), disposables = [], keep = (o) => (disposables.push(o), o), low = phone || tier < 2;
   root.name = "colosseum-grounds", scene.add(root);
   let seed = 991;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), R = (a, b) => a + (b - a) * rnd();
   const add = (g, m, { cast = false, receive = true } = {}) => { const o = new THREE.Mesh(keep(g), m); (o.castShadow = cast && !phone), (o.receiveShadow = receive), (o.matrixAutoUpdate = false), root.add(o); return o; };
 
+  yield;
   // --- the slabs and the country: one net of ellipses, the sand's own, wider and wider ---
   const net = (ks, n, heightAt, material) => {
     const pos = [], rd = [], idx = [];
@@ -53,6 +57,7 @@ export function createGrounds({ scene, phone = false, light = null, night = 0, t
     const n = low ? 34 : 74, ks = Array.from({ length: n + 1 }, (_, j) => { const f = 60 ** (j / n); return [(SAND.a + PAVED) * f, (SAND.b + PAVED) * f * (1 + 0.12 * smooth(0, 1, j / n))]; });
     net(ks, low ? 120 : 280, hillAt, meadow).name = "far-land";
   }
+  yield;
   const stone = keep(travertine("plaza", { low: phone })), marble = keep(travertine("plaza-marble", { pits: 0.3, rough: 0.5, wear: 0.5, low: phone })), S = keep(surfaces({ low: phone, wear: 1 }));
   const M = new Map(), G = (k) => M.get(k) ?? M.set(k, mesher()).get(k), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   const pose = (x, y, z, yaw = 0, s = 1) => m4.compose(new THREE.Vector3(CENTER.x + x, y, CENTER.z + z), q.setFromAxisAngle(up, yaw), new THREE.Vector3(s, s, s)).clone();
@@ -72,6 +77,7 @@ export function createGrounds({ scene, phone = false, light = null, night = 0, t
     }
   }
 
+  yield;
   // --- on the plaza: lamps, bollards, benches, urns ---
   {
     const L = mesher(), C = mesher(), glow = mesher(), at = PLAZA.lamps.map(([x, z]) => pose(x, 0, z, Math.atan2(x, z)));
@@ -94,6 +100,7 @@ export function createGrounds({ scene, phone = false, light = null, night = 0, t
     many(U.geo(), marble, PLAZA.pots.map(([x, z]) => pose(x, 0, z)));
   }
 
+  yield;
   // --- trees: the plaza's own rows, then groves on the hills ---
   const trees = createBigTrees(root, { tier: low ? 1 : tier, light });
   for (const kind of ["umbrella", "cypress"]) trees.plant(kind, PLAZA.pines.filter((p) => p[3] === kind).map(([x, z, s]) => ({ x: CENTER.x + x, y: -0.05, z: CENTER.z + z, s: s * (kind === "umbrella" ? 1 : 0.95), ry: x * 3.1 + z })), { cell: 90, near: 70 });
@@ -101,9 +108,13 @@ export function createGrounds({ scene, phone = false, light = null, night = 0, t
   {
     const list = { umbrella: [], cypress: [] }, want = low ? 170 : 620;
     for (let k = 0; k < want; k++) { const a = rnd() * TAU, r = 130 + 620 * rnd() ** 1.7, x = Math.cos(a) * r, z = Math.sin(a) * r; if ((Math.abs(z) < 11) || (Math.abs(x) < 122 && Math.abs(z) < 122)) continue; const c = rnd() < 0.42; for (let j = 0; j < (c ? 3 : 1); j++) { const X = x + (j ? R(-7, 7) : 0), Z = z + (j ? R(-7, 7) : 0); if (Math.abs(Z) > 10) list[c ? "cypress" : "umbrella"].push({ x: CENTER.x + X, y: hillAt(X, Z) - 0.3, z: CENTER.z + Z, s: R(0.8, 1.35), ry: rnd() * TAU }); } }
-    for (const k of ["umbrella", "cypress"]) trees.plant(k, list[k], { cell: 420, near: 60, far: 1500, shadow: false });
+    for (const k of ["umbrella", "cypress"]) {
+      yield;
+      trees.plant(k, list[k], { cell: 420, near: 60, far: 1500, shadow: false });
+    }
   }
 
+  yield;
   // --- the old city on its hills ---
   const town = createBuildings(night, rnd);
   {
@@ -113,12 +124,14 @@ export function createGrounds({ scene, phone = false, light = null, night = 0, t
       const h = HILLS[Math.floor(rnd() * HILLS.length)], a = rnd() * TAU, r = h[3] * Math.sqrt(rnd()) * 0.95, x = h[0] + Math.cos(a) * r, z = h[1] + Math.sin(a) * r, w = R(9, 19), d = R(8, 14);
       if (Math.hypot(x, z) < 205 || !free(x, z, (w + d) * 0.29)) continue;
       placed.push([x, z, (w + d) * 0.29]);
+      if (placed.length % 12 === 0) yield;
       const y = Math.min(...[[-1, -1], [1, 1], [1, -1], [-1, 1]].map(([i, j]) => hillAt(x + i * 6, z + j * 6)));
       const o = { x: CENTER.x + x, y, z: CENTER.z + z, w, d, h: R(7, 14) + 1.5, yaw: Math.atan2(x, z) + Math.floor(rnd() * 4) * (Math.PI / 2) + R(-0.2, 0.2), tiled: true, sd: 1 };
       town.house(o, "white", WALL[Math.floor(rnd() * WALL.length)], { near: false });
     }
-    town.finish((g, m) => { const o = new THREE.Mesh(g, m); root.add(o); return o; }, { shadow: false });
+    yield* town.finishing((g, m) => { const o = new THREE.Mesh(g, m); root.add(o); return o; }, { shadow: false });
   }
+  yield;
   { // a white temple on the nearest hill, looking down at the arena
     const [hx, hz] = HILLS[6], x = hx + 8, z = hz + 22, y = hillAt(x, z) - 1, yaw = Math.atan2(-x, -z), t = mesher(), W = 21, D = 34, H = 11;
     for (let k = 0; k < 5; k++) t.block(0, k * 0.55 - 1.2, 0, W + 5 - k, 0.6, D + 5 - k, MARBLE, { r: 0.04 });
@@ -133,6 +146,7 @@ export function createGrounds({ scene, phone = false, light = null, night = 0, t
     const g = t.geo().applyMatrix4(pose(x, y, z, yaw));
     add(g, marble);
   }
+  yield;
   { // the aqueduct: two tiers of arches, down from the north hills toward the city
     const span = 11, g = mesher(), low1 = 15, r = 3.9, s = new THREE.Shape(), tier1 = (H, y, sp, d, z) => { const p = new THREE.Shape(); p.moveTo(-span / 2, 0), p.lineTo(-r, 0), p.lineTo(-r, sp), p.absarc(0, sp, r, Math.PI, 0, true), p.lineTo(r, 0), p.lineTo(span / 2, 0), p.lineTo(span / 2, H), p.lineTo(-span / 2, H), p.closePath(); for (const e of [0, 1]) g.plate(p, e ? z : -z, STONE, { back: !e, curve: 10, y0: y, head: H }); const a = mesher(); arch(a, r, sp, { ring: 0.9, deep: d, n: 13, out: 0.12, low: true, color: LIGHT, inner: "#c4ae86", dark: 0.7, y0: 0 }); const q2 = a.geo().translate(0, y, z); g.take(q2, null), q2.dispose(); g.block(0, y + H, 0, span, 0.55, d + 0.9, LIGHT, { r: 0.05, bottom: true }); };
     tier1(low1, 0, 9.6, 4.2, 2.1), tier1(8.6, low1 + 0.55, 3.6, 3.2, 1.6), g.block(0, low1 + 9.7, 0, span, 1.7, 2.6, STONE, { r: 0.05 });
@@ -140,8 +154,12 @@ export function createGrounds({ scene, phone = false, light = null, night = 0, t
     for (let i = 0; i < n; i++) { const f = i / (n - 1), len = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]), k = (i * span) / len; if (k > 1) break; const x = a0[0] + (a1[0] - a0[0]) * k, z = a0[1] + (a1[1] - a0[1]) * k; at.push(pose(x, Math.min(0, hillAt(x, z)) - 0.4 + 0 * f, z, Math.atan2(-(a1[1] - a0[1]), a1[0] - a0[0]))); }
     void s, many(g.geo(), stone, at, { cast: false });
   }
-  for (const [k, m] of M) if (m.faces) add(m.geo(), k === "marble" ? marble : stone);
+  for (const [k, m] of M) {
+    yield;
+    if (m.faces) add(m.geo(), k === "marble" ? marble : stone);
+  }
 
+  yield;
   // --- grass that stands up, round the slabs ---
   const wind = low ? null : createWind({ x0: CENTER.x - 200, z0: CENTER.z - 200, x1: CENTER.x + 200, z1: CENTER.z + 200 });
   let tufts = null;

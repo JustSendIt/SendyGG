@@ -78,12 +78,10 @@ export const WALL = OCT;
 export function insideWall(x, y) {
   const dx = x - CX, dy = y - CY;
   let worst = Infinity;
-  for (let i = 0; i < 8; i++) {
-    const a = (i * Math.PI) / 4; // face normals point N, NE, E, … (0 = north)
-    worst = Math.min(worst, LAND.wallR - (dx * Math.sin(a) - dy * Math.cos(a)));
-  }
+  for (let i = 0; i < 8; i++) worst = Math.min(worst, LAND.wallR - (dx * FACE_X[i] - dy * FACE_Y[i]));
   return worst;
 }
+const FACE_X = Array.from({ length: 8 }, (_, i) => Math.sin((i * Math.PI) / 4)), FACE_Y = Array.from({ length: 8 }, (_, i) => Math.cos((i * Math.PI) / 4)); // face normals point N, NE, E, … (0 = north)
 export const GATES = [
   { id: 'north', at: [CX, CY - LAND.wallR], dir: 0 },
   { id: 'east', at: [CX + LAND.wallR, CY], dir: 90 },
@@ -181,6 +179,14 @@ export function lineDist(px, py, pts, from = 0, to = pts.length - 1) {
   for (let i = from; i < to; i++) d = Math.min(d, segDist(px, py, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]));
   return d;
 }
+/** A line's box, `reach` metres round it and one more: whoever is outside is farther from the line than that, unmeasured. */
+function boxRound(pts, reach) {
+  const b = [Infinity, Infinity, -Infinity, -Infinity], r = reach + 1;
+  for (const [x, y] of pts) (b[0] = Math.min(b[0], x - r)), (b[1] = Math.min(b[1], y - r)), (b[2] = Math.max(b[2], x + r)), (b[3] = Math.max(b[3], y + r));
+  return b;
+}
+const inBox = (x, y, b) => x > b[0] && x < b[2] && y > b[1] && y < b[3];
+const RIVER_BOX = RIVERS.map((R) => boxRound(R.pts, R.w / 2)), CHASM = RIVERS.find((R) => R.id === GORGE.river), CHASM_BOX = boxRound(CHASM.pts.slice(GORGE.from, GORGE.to + 1), GORGE.half);
 const inEllipse = (x, y, e, grow = 0) => ((x - e.cx) / (e.rx + grow)) ** 2 + ((y - e.cy) / (e.ry + grow)) ** 2 <= 1;
 
 /** The sea: the south rim beyond the Reef's shore, and every tile past the land's edge in the south. */
@@ -195,7 +201,7 @@ export const ISLES = [{ cx: 160, cy: 304, rx: 7, ry: 4 }, { cx: 128, cy: 296, rx
 /** What water a tile is, if any. */
 export function waterAt(x, y) {
   for (const L of LAKES) if (inEllipse(x, y, L)) return L.kind;
-  for (const R of RIVERS) if (lineDist(x, y, R.pts) < R.w / 2) return 'river';
+  for (let i = 0; i < RIVERS.length; i++) if (inBox(x, y, RIVER_BOX[i]) && lineDist(x, y, RIVERS[i].pts) < RIVERS[i].w / 2) return 'river';
   if (seaAt(x, y) && !ISLES.some((e) => inEllipse(x, y, e))) return 'sea';
   return null;
 }
@@ -207,8 +213,7 @@ export function blockedAt(x, y) {
   if (r > LAND.rimR + EDGE_PAST && !seaAt(x, y)) return 'edge';
   if (x < 30 || y < 30 || x > LAND.size[0] - 30 || y > LAND.size[1] - 30) return 'edge';
   for (const f of RIFTS) if (inEllipse(x, y, f)) return 'void';
-  const g = RIVERS.find((R) => R.id === GORGE.river);
-  if (lineDist(x, y, g.pts, GORGE.from, GORGE.to) < GORGE.half && !waterAt(x, y)) {
+  if (inBox(x, y, CHASM_BOX) && lineDist(x, y, CHASM.pts, GORGE.from, GORGE.to) < GORGE.half && !waterAt(x, y)) {
     const open = SPANS.some(([ax, ay, bx, by]) => segDist(x, y, ax, ay, bx, by) < SPAN_HALF) || Math.hypot(x - FORD[0], y - FORD[1]) < FORD_R;
     if (!open) return 'chasm';
   }
@@ -236,12 +241,14 @@ export const ROADS = [
 ];
 /** The gate roads, the Circuit and the rim road (ROADS before the paths joined it). */
 export const MAIN_ROADS = [...ROADS];
+const ROAD_BOX = MAIN_ROADS.map((R) => R.pts && boxRound(R.pts, R.w / 2));
 /** The road width at a tile (0 = none). The rim road is broken: gaps where the Noise ate it. The paths (PATHS, below:
  *  laid out after every site) are roads too. */
 export function roadAt(x, y) {
   let best = pathAt(x, y); // (the paths: from their grid)
-  for (const R of MAIN_ROADS) {
-    if (R.pts) { if (lineDist(x, y, R.pts) < R.w / 2) best = Math.max(best, R.w); continue; }
+  for (let i = 0; i < MAIN_ROADS.length; i++) {
+    const R = MAIN_ROADS[i];
+    if (R.pts) { if (inBox(x, y, ROAD_BOX[i]) && lineDist(x, y, R.pts) < R.w / 2) best = Math.max(best, R.w); continue; }
     if (Math.abs(dist(x, y) - R.ring) < R.w / 2 && !(R.broken && noise(x, y, 14 * K, 21) > 0.35)) best = Math.max(best, R.w);
   }
   return best && !waterAt(x, y) ? best : 0;

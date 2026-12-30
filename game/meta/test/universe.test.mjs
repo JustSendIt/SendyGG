@@ -507,7 +507,7 @@ test("Sendy Universe: the page and the server's item spots build each world's la
   const src = (rel) => readFileSync(path.join(GAME, rel), "utf8");
   for (const rel of ["public/js/meta/world.js", "meta/itemspots-worker.mjs"]) {
     const s = src(rel);
-    assert.match(s, /import \{ worldLayout \} from "[./]*(public\/js\/meta\/)?world-layout\.js";/, `${rel}: through world-layout.js`);
+    assert.match(s, /import \{ (worldLayout|layoutSteps) \} from "[./]*(public\/js\/meta\/)?world-layout\.js";/, `${rel}: through world-layout.js`);
     assert.doesNotMatch(s, /\bbuild(Spiral|Layout)\(/, `${rel}: no builder of its own`);
   }
   assert.match(src("meta/itemspots-worker.mjs"), /worldLayout\(WORLDS\.universe\.layout, read\(`public\$\{WORLDS\.universe\.json\}`\)/);

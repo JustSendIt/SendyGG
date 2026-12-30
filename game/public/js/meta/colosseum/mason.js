@@ -5,6 +5,8 @@
 import * as THREE from "three";
 
 const TAU = Math.PI * 2, col = new THREE.Color();
+let read = null; // (the color `col` holds: a wall is hundreds of corners of the same one, and reading a color's name takes longer than the corner)
+const tint = (c) => ((c !== read || typeof c !== "string") && (col.set(c), (read = c)), col);
 
 /** A mesh, a face at a time. Each face says which way it looks (n): its winding follows. */
 export function mesher() {
@@ -13,7 +15,7 @@ export function mesher() {
     get faces() { return I.length / 3; },
     vert(p, n, u, f, c, k = 1) {
       P.push(p[0], p[1], p[2]), N.push(n[0], n[1], n[2]), U.push(u[0], u[1]), F.push(f[0], f[1], f[2]);
-      col.set(c), C.push(col.r * k, col.g * k, col.b * k);
+      tint(c), C.push(col.r * k, col.g * k, col.b * k);
       return P.length / 3 - 1;
     },
     /** Three corners in the order that shows them from n's side. */
@@ -87,9 +89,14 @@ export function mesher() {
     },
     /** Another geometry taken in (a turned leaf, a statue): its own colors, or this one. */
     take(g, color, mat = null) {
-      const q = mat ? g.clone().applyMatrix4(mat) : g, p = q.attributes.position, n = q.attributes.normal, u = q.attributes.uv, c = q.attributes.color, f = q.attributes.aFace, o = P.length / 3;
-      for (let i = 0; i < p.count; i++) M.vert([p.getX(i), p.getY(i), p.getZ(i)], [n.getX(i), n.getY(i), n.getZ(i)], u ? [u.getX(i), u.getY(i)] : [p.getX(i), p.getY(i)], f ? [f.getX(i), f.getY(i), f.getZ(i)] : [0, 9, 9], color ?? "#fff");
-      if (c && !color) for (let i = 0; i < p.count; i++) (C[(o + i) * 3] = c.getX(i)), (C[(o + i) * 3 + 1] = c.getY(i)), (C[(o + i) * 3 + 2] = c.getZ(i));
+      const q = mat ? new THREE.BufferGeometry().copy(g).applyMatrix4(mat) : g, p = q.attributes.position, n = q.attributes.normal, u = q.attributes.uv, c = q.attributes.color, f = q.attributes.aFace, o = P.length / 3;
+      const own = c && !color, { r, g: green, b } = tint(color ?? "#fff");
+      for (let i = 0; i < p.count; i++) {
+        P.push(p.getX(i), p.getY(i), p.getZ(i)), N.push(n.getX(i), n.getY(i), n.getZ(i));
+        u ? U.push(u.getX(i), u.getY(i)) : U.push(p.getX(i), p.getY(i));
+        f ? F.push(f.getX(i), f.getY(i), f.getZ(i)) : F.push(0, 9, 9);
+        own ? C.push(c.getX(i), c.getY(i), c.getZ(i)) : C.push(r, green, b);
+      }
       const x = q.index;
       for (let i = 0; i < (x ? x.count : p.count); i++) I.push(o + (x ? x.getX(i) : i));
       if (mat) q.dispose();

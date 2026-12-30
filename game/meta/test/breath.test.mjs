@@ -78,7 +78,15 @@ test("in a headset's waiting room it's the headset's picture that's waited for",
   spin(STEP.room + 5);
   await breath(), await breath();
   assert.equal(rested, 1, "once a step");
-  Object.assign(SEE, { on: false, room: false, rest: null });
+  // it knows when its next picture is due: a step lasts till then, however long that is
+  const from = performance.now();
+  SEE.till = from + 2 * STEP.room;
+  while (performance.now() < from + STEP.room + 4) spin(2), await breath();
+  assert.equal(rested, 1, "there's time left");
+  spin(STEP.room);
+  await breath();
+  assert.equal(rested, 2);
+  Object.assign(SEE, { on: false, room: false, rest: null, till: 0 });
 });
 
 test("a builder in steps gives what it gives at once, waits for what it asks for, and leaves nothing when it's given up", async () => {

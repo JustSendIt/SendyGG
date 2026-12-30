@@ -18,6 +18,8 @@ const TW = 320, TH = 240; // one tile, page pixels
 /** Messages that name a key in a sentence: they say your controllers' button instead (words.js phrase). */
 const SAYS = ".toast, .bc-lu-hint, .cel-hint, .ski-pop-label, .cir-pop, .pk-hint, .pk-pop, .quirk-bubble, .meta-surf b, .meta-surf-flash, .ry-drop b, .ry-hint";
 const GONE = any(NOT_HERE, VEILS, PINNED.map(bare)), MENU = any(LOW);
+/** What VR itself puts up, over a loading screen too: the Actions card, "Still playing?", the keyboard, a message. */
+const OURS = ".vr-acts, .vr-still, .vr-keys, .vr-list, #toast-zone";
 /** Cards and signs over a game that goes on: however much of the middle they take, no menu. */
 const CARDS = any(SIGNS, STAYS.filter((s) => s !== CARD));
 
@@ -28,6 +30,12 @@ export function createScreen({ feel = () => {}, begins = () => {} } = {}) {
   /** Part of the page the game's own picture is in: clear, the world shows through it. */
   const under = (e) => Boolean(keep.canvas && e.contains(keep.canvas));
   const RULES = { skip: (e) => e === keep.canvas || e.matches(GONE), clear: under };
+  /** Of a page that's still loading, only its loading screen (it stands beside the body, not in it), and what's ours. */
+  const COVERED = { skip: (e) => (e.parentElement === document.body && !e.matches(OURS)) || RULES.skip(e), clear: (e) => e === document.body || under(e) };
+  function* read() {
+    const veil = SEE.room ? document.querySelector(".sl-load:not(.held)") : null;
+    return veil ? [...(yield* painter.scan(veil, RULES)), ...(yield* painter.scan(document.body, COVERED))] : yield* painter.scan(document.body, RULES);
+  }
   let W = 0, H = 0, A = 0, tall = 0, k = 1.5, tiles = [], ops = [], scan = null, done = 0, dirty = true, until = 0, seen = -1, queue = [], owed = 0;
   let menu = false, menuAt = 0, whole = false, hurry = 0, looked = 0;
   const stir = () => ((dirty = true), (until = performance.now() + 700), holo.stir(), bits.touch(), begins());
@@ -131,7 +139,7 @@ export function createScreen({ feel = () => {}, begins = () => {} } = {}) {
     if (painter.news !== seen) (seen = painter.news), (dirty = true);
     // (what a reading found new is drawn before the page is read again, or half a second goes by; and what waited longest comes
     // first: a page that never stands still would have its last pieces left as they were for good)
-    if (!scan && (dirty || t0 < until || ops.some((o) => o.live)) && t0 - done > (owed ? 500 : dirty ? 60 : t0 < until ? 220 : 600)) (dirty = false), rename(), (scan = painter.scan(document.body, RULES));
+    if (!scan && (dirty || t0 < until || ops.some((o) => o.live)) && t0 - done > (owed ? 500 : dirty ? 60 : t0 < until ? 220 : 600)) (dirty = false), rename(), (scan = read());
     while (scan && performance.now() < end) {
       let r;
       for (let i = 0; i < 6 && !r?.done; i++) r = scan.next();

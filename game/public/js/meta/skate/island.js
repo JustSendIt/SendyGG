@@ -8,7 +8,8 @@ import * as THREE from "three";
 import { toast } from "../../ui.js";
 import { Menu } from "../menu.js";
 import { PARKS, buildPark, ISLAND_AT } from "./park.js";
-import { buildParkMeshes } from "./scene.js";
+import { inSteps } from "../../engine/breath.js";
+import { parkInSteps } from "./scene.js";
 import { hookPark } from "./ground.js";
 import { createRider } from "./rider.js";
 import { createSkaters } from "./others.js";
@@ -95,14 +96,14 @@ function islandShell(b, mats, { tier, colliders }) {
   return g;
 }
 
-export function installSkateIsland({ meta, hud }) {
+export async function installSkateIsland({ meta, hud }) {
   const { scene, player, colliders, bus } = meta;
   const park = buildPark(PARKS.island, { at: ISLAND_AT });
   const b = park.bounds;
 
   // --- the island: the park on its slab, the sea wall round it, its ground in the colliders ---
   const tier = meta.engine?.tier ?? 3;
-  const meshes = buildParkMeshes(park, { size: [b[2] - b[0], b[3] - b[1]], origin: [b[0], b[1]], cell: 7, look: { low: tier === 1 } });
+  const meshes = await inSteps(parkInSteps(park, { size: [b[2] - b[0], b[3] - b[1]], origin: [b[0], b[1]], cell: 7, look: { low: tier === 1 } }));
   const shell = islandShell(b, meshes.userData.mats, { tier, colliders });
   scene.add(meshes, shell);
   const offGround = hookPark(colliders, park);

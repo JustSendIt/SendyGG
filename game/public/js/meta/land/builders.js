@@ -10,6 +10,7 @@ import { arch, column, cut, entablature, mesher } from "../colosseum/mason.js";
 import { picture, withMark } from "../colosseum/cloths.js";
 import { fires, sailcloth, travertine } from "../colosseum/surfaces.js";
 import { finish as finishOf } from "../royale/solids.js";
+import { atOnce } from "../../engine/breath.js";
 import { crystalMaterial } from "../palace.js";
 import { NOISE, fairDice } from "../../engine/land.js";
 
@@ -351,10 +352,11 @@ export function createBuilders({ root, base, at, sun, low = false, mats, whole =
     }
     for (const o of rooms) o.mesh.visible = Math.hypot(o.x - x, o.z - z) < o.reach;
   }
-  /** All of it into meshes. */
-  function finish() {
-    for (const [k, M] of bins) { const n = k.split("|")[0]; if (M.faces) add(new THREE.Mesh(keep(M.geo()), MAT[n]), { cast: n !== "glass" && n !== "pane" && n !== "lamp" }).name = `ct-${k}`; }
+  /** All of it into meshes: in steps (engine/breath.js), or at once. */
+  function* finishing() {
+    for (const [k, M] of bins) { yield; const n = k.split("|")[0]; if (M.faces) add(new THREE.Mesh(keep(M.geo()), MAT[n]), { cast: n !== "glass" && n !== "pane" && n !== "lamp" }).name = `ct-${k}`; }
     for (const [k, { build, o, list }] of stamps) {
+      yield;
       const { reach = 0, far = null, ...how } = o, kind = (fn) => { const L = new Map(); fn((n) => L.get(n) ?? L.set(n, mesher()).get(n)); return [...L].map(([n, M]) => { const I = add(new THREE.InstancedMesh(keep(M.geo()), MAT[n], list.length), { cast: n !== "pane" && n !== "lamp", ...how }); list.forEach((m, i) => I.setMatrixAt(i, m)), I.computeBoundingSphere(), (I.name = `ct-${k}-${n}`); return I; }); };
       const whole = kind(build);
       if (reach) (ranged.push({ list, reach, whole, far: far ? kind(far) : [] }));
@@ -370,5 +372,6 @@ export function createBuilders({ root, base, at, sun, low = false, mats, whole =
     }
     if (flames.length) { const f = keep(fires(flames)); root.add(f), keep(f.geometry), keep(f.material); }
   }
-  return { MAT, keep, add, put, pose, shift, set, stamp, cutL, along, round, face, tube, ball, jewel, finial, sheet, awning, win, col, brazier, flowers, spray, goods, boothOf, shell, porch, hip, dome, doors, balustrade, slab, plank, frame, sconce, lamppost, bench, flames, marks, porchPosts, finish, update, dispose() { root.removeFromParent(); for (const o of trash) o.dispose?.(); } };
+  const finish = () => atOnce(finishing());
+  return { MAT, keep, add, put, pose, shift, set, stamp, cutL, along, round, face, tube, ball, jewel, finial, sheet, awning, win, col, brazier, flowers, spray, goods, boothOf, shell, porch, hip, dome, doors, balustrade, slab, plank, frame, sconce, lamppost, bench, flames, marks, porchPosts, finish, finishing, update, dispose() { root.removeFromParent(); for (const o of trash) o.dispose?.(); } };
 }

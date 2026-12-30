@@ -10,9 +10,12 @@ const ctx = new Proxy({}, { get: (t, k) => k in t ? t[k] : k === "measureText" ?
 const el = () => ({ getContext: () => ctx, style: {}, addEventListener() {}, removeEventListener() {}, setAttribute() {}, append() {}, width: 1, height: 1 });
 globalThis.document ??= { addEventListener() {}, createElement: el, createElementNS: el, hidden: false, fonts: { ready: Promise.resolve(), load: async () => [] } };
 globalThis.window ??= globalThis;
+globalThis.addEventListener ??= () => {};
 globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
 globalThis.location ??= { search: "", href: "http://localhost/" };
-const { buildPark, PARKS, LAND_SIZE } = await import("../../public/js/meta/skate/park.js");
+const { buildPark, PARKS, LAND_SIZE, slabOver } = await import("../../public/js/meta/skate/park.js");
+const { maskOf } = await import("../../public/js/meta/skate/setting.js");
+const { atOnce } = await import("../../public/js/engine/breath.js");
 const { createBoard, PHYS, seeded, INPUT } = await import("../../public/js/meta/skate/physics.js");
 const { buildParkMeshes } = await import("../../public/js/meta/skate/scene.js");
 const { createSkateWeight, GRAB_AT, GRIND_AT, pushFoot, SKATE_STANCE } = await import("../../public/js/meta/skate/weight.js");
@@ -21,6 +24,21 @@ const { GRABS, GRINDS } = await import("../../public/js/meta/skate/tricks.js");
 
 const land = buildPark(PARKS.land), island = buildPark(PARKS.island), NONE = { ...INPUT };
 const finite = (a) => { for (let i = 0; i < a.length; i++) if (!Number.isFinite(a[i])) return false; return true; };
+
+test("skate look: where the slab ends is worked out only along its edge, and every dot is what it was dot by dot", () => {
+  const [W, H] = LAND_SIZE, n = 384, half = THREE.DataUtils.toHalfFloat, deep = (i, j, n, m) => land.slabAt(((i + 0.5) / n) * W, ((j + 0.5) / m) * H);
+  const { data } = atOnce(maskOf(land, n)).map.image;
+  let off = 0, edge = 0;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = Math.min(1, Math.max(0, 0.5 + deep(i, j, n, n) / 4)); (off += data[j * n + i] !== half(k)), (edge += k > 0 && k < 1); }
+  assert.equal(off, 0), assert.ok(edge > 2000 && data.length === n * n, `${edge} dots by the edge`);
+  // the map's picture: which side each dot is on, each told once (a size no square fits, too)
+  for (const [a, b] of [[300, 300], [97, 61]]) {
+    const told = new Uint8Array(a * b), asked = { slabAt: (x, z) => (asked.n++, land.slabAt(x, z)), n: 0 };
+    let wrong = 0;
+    for (const _ of slabOver(asked, a, b, 0, (i, j, d) => (told[j * a + i]++, (wrong += d > 0 !== deep(i, j, a, b) > 0)))) void _;
+    assert.equal(wrong, 0), assert.ok(told.every((k) => k === 1)), assert.ok(asked.n < a * b * 0.45, `${asked.n} asked of ${a * b}`);
+  }
+});
 
 test("skate look: the concrete is under every feature and every drop-in spot, and nothing grows on it", () => {
   for (const s of land.spots) assert.ok(land.slabAt(s.x, s.z) > 1, `${s.name}: ${land.slabAt(s.x, s.z).toFixed(1)} m`);

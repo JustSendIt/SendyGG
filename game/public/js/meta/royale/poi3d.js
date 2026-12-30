@@ -173,27 +173,29 @@ export function createPois3d({ scene, map, phone = false, tier = 3 }) {
     E.movers = yield* raise({ def, D, S, g, phone, shaped, finOf, alive: () => Boolean(root.parent) });
     E.near = g, E.group.add(g), g.updateMatrixWorld(true);
   }
-  let shown = 0, near = 0, look = 0, slowest = 0;
+  let shown = 0, near = 0, look = 0, slowest = 0, due = []; // (due: in view and not built yet, the nearest first)
   function sort(x, z) {
-    shown = near = 0;
+    (shown = near = 0), (due = []);
     for (const E of places) {
       const d = (E.d = Math.hypot(E.p.x - x, E.p.z - z) - E.p.r), see = d < SHOW;
-      if (see && !E.built) buildFar(E);
+      if (see && !E.built) due.push(E);
       if (d < AHEAD && !E.near && !E.steps) E.steps = steps(E);
-      E.group.visible = see;
-      if (!see) continue;
+      E.group.visible = see && E.built;
+      if (!E.group.visible) continue;
       shown++;
       const on = Boolean(E.near) && d < NEAR + (E.near?.visible ? 25 : 0);
       if (E.near) E.near.visible = on;
       E.far.visible = !on;
       if (on) near++;
     }
+    due.sort((p, q) => p.d - q.d);
   }
   const step = (E) => { if (E.steps.next().done) (E.steps = null), (look = 0); };
   return {
     root,
     update(dt, t, x, z) {
       if ((look -= dt) <= 0) (look = 0.5), sort(x, z);
+      if (due.length) buildFar(due.shift()), (look = 0); // (one a picture: from the air a dozen come into view at once)
       let next = null;
       for (const E of places) if (E.steps && (!next || E.d < next.d)) next = E;
       if (next) { const t0 = performance.now(); step(next); slowest = Math.max(slowest, performance.now() - t0); }
@@ -204,7 +206,7 @@ export function createPois3d({ scene, map, phone = false, tier = 3 }) {
         for (const P of E.pads) { const k = 0.5 + 0.5 * Math.sin(t * 4); P.ring.position.y = P.y + 0.2 + k * 0.5; P.ring.scale.setScalar(1 + k * 0.25); }
       }
     },
-    settle(x, z) { sort(x, z); for (const E of places) while (E.steps) step(E); sort(x, z); },
+    settle(x, z) { sort(x, z); for (const E of due) buildFar(E); for (const E of places) while (E.steps) step(E); sort(x, z); },
     stats: () => ({ built: places.filter((E) => E.built).length, shown, near, ms: +slowest.toFixed(1) }),
     dispose() {
       scene.remove(root);

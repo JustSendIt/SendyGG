@@ -7,8 +7,8 @@
 import { handOff } from "../../nav.js";
 import { toast } from "../../ui.js";
 import { Menu } from "../menu.js";
-import { LAND_SIZE } from "./park.js";
-import { buildParkMeshes } from "./scene.js";
+import { LAND_SIZE, slabOver } from "./park.js";
+import { parkInSteps } from "./scene.js";
 import { createSetting } from "./setting.js";
 import { createRider } from "./rider.js";
 import { createSkaters } from "./others.js";
@@ -17,22 +17,23 @@ import { createSessionPanel } from "./session.js";
 import { createParkCard, createSpots, rideButton } from "./card.js";
 import { arrivalOf } from "../land/skate.js";
 import { flag } from "../../onpage.js";
+import { breath, inSteps } from "../../engine/breath.js";
 
 const ATTACK_SECS = 120;
 const BEST_KEY = "send.skate.best";
 
 const KIND_COLOR = { quarter: "#c9cdd4", kicker: "#d6dae0", bank: "#c2c6cc", box: "#9a9ea6", stairs: "#8d9199", rail: "#ffb340", profile: "#e6e9ee", bowl: "#7f8a96" };
 
+const SLAB = [185, 188, 194, 255], LAWN = [92, 138, 62, 255], ROUGH = [70, 104, 52, 255];
 /** The ground on the minimap: the lawns, the concrete you ride and the fence round it all. */
-function slabPicture(park, n = 300) {
+function* slabPicture(park, n = 300) {
   const c = document.createElement("canvas"), g = c.getContext("2d"), [w, d] = LAND_SIZE, F = park.fence;
   (c.width = n), (c.height = Math.round((n * d) / w));
   const I = g.createImageData(c.width, c.height);
-  for (let j = 0, k = 0; j < c.height; j++) for (let i = 0; i < c.width; i++, k += 4) {
-    const x = ((i + 0.5) / c.width) * w, z = ((j + 0.5) / c.height) * d, on = park.slabAt(x, z), inside = x > F[0] && x < F[2] && z > F[1] && z < F[3];
-    const P = on > 0 ? [185, 188, 194] : inside ? [92, 138, 62] : [70, 104, 52];
-    (I.data[k] = P[0]), (I.data[k + 1] = P[1]), (I.data[k + 2] = P[2]), (I.data[k + 3] = 255);
-  }
+  yield* slabOver(park, c.width, c.height, 0, (i, j, on) => {
+    const x = ((i + 0.5) / c.width) * w, z = ((j + 0.5) / c.height) * d, inside = x > F[0] && x < F[2] && z > F[1] && z < F[3];
+    I.data.set(on > 0 ? SLAB : inside ? LAWN : ROUGH, (j * c.width + i) * 4);
+  });
   g.putImageData(I, 0, 0);
   g.strokeStyle = "#1f2b17", g.lineWidth = 2;
   g.strokeRect((F[0] / w) * c.width, (F[1] / d) * c.height, ((F[2] - F[0]) / w) * c.width, ((F[3] - F[1]) / d) * c.height);
@@ -47,8 +48,9 @@ export async function install({ meta, hud, sky, spec, lights }) {
   // --- the park ---
   step("Pouring the concrete", 88);
   const place3d = await createSetting({ meta, park, sky, lights });
-  const meshes = buildParkMeshes(park, { size: LAND_SIZE, look: place3d.look });
+  const meshes = await inSteps(parkInSteps(park, { size: LAND_SIZE, look: place3d.look }));
   scene.add(meshes);
+  await breath();
 
   // --- you, on your board ---
   let attack = null; // the solo Score Attack: { left, total, best }
@@ -74,9 +76,12 @@ export async function install({ meta, hud, sky, spec, lights }) {
   }
   const arr = arrivalOf(park);
   dropIn(arr);
+  await breath();
 
   // --- the board shop ---
   const shop = createBoardShop({ look: rider.look, onChange: (l) => rider.setLook(l), onSave: (l) => (rider.setLook(l), net?.look(l), toast("Board saved")) });
+
+  await breath();
 
   // --- the drop-in spots ---
   const spots = createSpots({ spots: park.spots, label: "Drop in somewhere", onPick: (sp) => dropIn(sp) });
@@ -145,7 +150,7 @@ export async function install({ meta, hud, sky, spec, lights }) {
   addEventListener("keydown", onKey);
 
   // --- the minimap: the floor and every piece's footprint ---
-  const slab = slabPicture(park);
+  const slab = await inSteps(slabPicture(park));
   const drawMap = (g, v) => {
     g.drawImage(slab, v.x(0), v.y(0), LAND_SIZE[0] * v.ppm, LAND_SIZE[1] * v.ppm);
     for (const q of park.pieces) {

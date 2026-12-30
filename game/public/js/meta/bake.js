@@ -360,7 +360,8 @@ export function mergeStatic(root) {
     for (const { mat, list } of by.values()) {
       const parts = list.filter((o) => rel.multiplyMatrices(inv, o.matrixWorld).determinant() > 0);
       if (parts.length < 2) continue;
-      const geos = parts.map((o) => o.geometry.clone().applyMatrix4(rel.multiplyMatrices(inv, o.matrixWorld)));
+      // (a plain copy: a tube's or a cut shape's own clone() first builds one of a default shape, and throws it away)
+      const geos = parts.map((o) => new THREE.BufferGeometry().copy(o.geometry).applyMatrix4(rel.multiplyMatrices(inv, o.matrixWorld)));
       const merged = mergeGeometries(geos, false);
       for (const g of geos) g.dispose();
       if (!merged) continue;

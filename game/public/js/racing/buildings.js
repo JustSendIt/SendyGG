@@ -4,6 +4,7 @@
 // dormers, chimneys, awnings, gables.
 //   const B = createBuildings(night, rnd);  B.house({ x, y, z, w, d, h, yaw, sd }, "stone", tint);  B.finish(add)
 import * as THREE from "three";
+import { atOnce } from "../engine/breath.js";
 import { scan, NOISE } from "../engine/land.js";
 import { acc, std } from "./build.js";
 
@@ -373,8 +374,10 @@ export function createBuildings(night, rnd) {
     }
   }
 
-  function finish(add, { shadow = true } = {}) {
+  /** finish() a step at a time (engine/breath.js inSteps()). */
+  function* finishing(add, { shadow = true } = {}) {
     for (const [style, { A, F }] of walls) {
+      yield;
       const g = A.geometry();
       g.setAttribute("aF", new THREE.Float32BufferAttribute(F, 4));
       add(g, facade(style, night), { shadow });
@@ -391,7 +394,9 @@ export function createBuildings(night, rnd) {
       m.customProgramCacheKey = () => `raceTrim1${o.name}${k}`;
       return m;
     };
+    yield;
     if (!trim.empty) add(trim.geometry(), rough("Plaster002", 0.6, { roughness: 0.82, name: "Trim" }), { shadow });
+    yield;
     if (!roofs.empty) add(roofs.geometry(), rough("RoofingTiles013A", 0.5, { roughness: 0.7, name: "Roofs" }), { shadow });
     if (!rails.empty) add(rails.geometry(), iron(), { shadow: false });
     if (!glow.empty) {
@@ -399,5 +404,5 @@ export function createBuildings(night, rnd) {
       add(glow.geometry(), m, { shadow: false });
     }
   }
-  return { house, block, shell, ledge, trim, roofs, rails, glow, grown, finish };
+  return { house, block, shell, ledge, trim, roofs, rails, glow, grown, finishing, finish: (add, o) => atOnce(finishing(add, o)) };
 }

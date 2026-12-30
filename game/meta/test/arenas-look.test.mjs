@@ -15,6 +15,7 @@ globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
 globalThis.location ??= { search: "", href: "http://localhost/" };
 const IDS = ["market", "quarter", "port", "station", "tower", "subway", "hangar", "temple", "railyard", "suburb"], DEFS = Object.fromEntries(await Promise.all(IDS.map(async (id) => [id, (await import(`../../public/js/meta/royale/arenas/${id}.js`)).default])));
 const { ARENA_DRESS, dressed } = await import("../../public/js/meta/royale/arena-dress.js");
+const { atOnce } = await import("../../public/js/engine/breath.js");
 const { arenaKit } = await import("../../public/js/meta/royale/arena-parts.js");
 const { raise, surfaces } = await import("../../public/js/meta/royale/placed.js");
 
@@ -32,7 +33,7 @@ function sound(g, reach, what) {
 for (const id of IDS) for (const phone of [false, true]) test(`${id} dresses whole${phone ? " on a phone" : ""}, its layout untouched`, () => {
   const def = DEFS[id], before = JSON.stringify([def.boxes, def.posts, def.marks]), own = dressed(def), D = arenaKit(own, { phone });
   assert.ok(ARENA_DRESS[id], `${id} has no dressing`);
-  ARENA_DRESS[id](D, { night: 0.7, low: phone, tier: phone ? 1 : 3 });
+  atOnce(ARENA_DRESS[id](D, { night: 0.7, low: phone, tier: phone ? 1 : 3 }));
   const S = surfaces({ low: phone }), g = new THREE.Group(), it = raise({ def: own, D, S, g, phone, lid: def.look.indoor ?? 1e9 });
   let r = it.next();
   while (!r.done) r = it.next();

@@ -207,6 +207,9 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
   };
   addEventListener("resize", onResize);
   addEventListener("vr:off", onResize); // (and what Auto held back in the headset)
+  // (the headset had shaders of its own: the page's come now, a few with each picture, so that none of them stands still)
+  const back = () => (veil?.isOpen ? settle() : ((whole = null), (patience.eager = false)));
+  addEventListener("vr:off", back);
 
   // (how big it is, is asked only once it may have changed: before it answers, the browser lays the whole page out anew, and
   // in a frame that has changed anything on it that took longer than the game)
@@ -403,7 +406,7 @@ export function createEngine(host, { debug = false, quality = null, tonemap = "n
       canvas.remove();
       dbg?.remove();
       fpsBox.dispose();
-      removeEventListener("resize", onResize), removeEventListener("vr:off", onResize), removeEventListener("resize", grows), watch?.disconnect();
+      removeEventListener("resize", onResize), removeEventListener("vr:off", onResize), removeEventListener("vr:off", back), removeEventListener("resize", grows), watch?.disconnect();
       if (SEE.engine === api) SEE.engine = null;
       if (SEE.rising === api) SEE.rising = null;
     },

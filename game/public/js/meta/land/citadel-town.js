@@ -4,7 +4,7 @@
 // glass, the Hall of Legends across the north avenue, the Shrine, the Sage's Garden, five great houses, and the guilds'
 // timber pavilions. Its stone is the Colosseum's (colosseum/mason.js cuts it, surfaces.js weathers it).
 //
-//   const town = createTown({ plan, at, base, sun, low, night })
+//   const town = yield* townSteps({ plan, at, base, sun, low, night })         (a wall, a tower, a house a step: engine/breath.js inSteps)
 //   town.group, town.update(dt, t), town.night(n)
 //   town.steps [{ x, z, r, y }], town.posts [{ x, z, r, h }]     what else you stand on and bump into
 import * as THREE from "three";
@@ -17,16 +17,17 @@ import { DARK, DEEP, GOLD, GREEN, IRON, LIGHT, MARBLE, OAK, PLASTER, SLATE, STON
 import { AVENUE_HALF, WALL_H } from "/realm/citadel/land.js";
 import { GATE_HALF, WALL_THICK } from "/realm/citadel/geo.js";
 
-export function createTown({ plan, at, base, sun, mats, paving, low = false, night = 0 }) {
+export function* townSteps({ plan, at, base, sun, mats, paving, low = false, night = 0 }) {
   const root = new THREE.Group(), [BX, BY, BZ] = base, steps = [], posts = [], trees = [], statues = [], hearth = [], pennants = [], banners = [[], []];
   root.name = "citadel-town", root.position.set(BX, BY, BZ);
   const B = createBuilders({ root, base, at, sun, low, mats });
-  const { MAT, keep, add, put, pose, shift, set, stamp, cutL, along, round, face, tube, ball, jewel, finial, awning, win, col, brazier, flowers, spray, boothOf, shell, porch, hip, dome, doors, balustrade, frame, sconce, lamppost, bench, flames, marks, porchPosts, finish } = B;
+  const { MAT, keep, add, put, pose, shift, set, stamp, cutL, along, round, face, tube, ball, jewel, finial, awning, win, col, brazier, flowers, spray, boothOf, shell, porch, hip, dome, doors, balustrade, frame, sconce, lamppost, bench, flames, marks, porchPosts, finishing } = B;
 
   // --- the walls ---
   const T = WALL_THICK / 2, H = WALL_H, merlon = (M) => { M("plain").block(0, 0, 0, 1.18, 0.92, 0.6, LIGHT, { r: 0.03 }), M("plain").block(0, 0.92, 0, 1.3, 0.1, 0.74, LIGHT, { r: 0.03, bottom: true }); };
   const MERLON = { reach: 80, far: (M) => { const g = new THREE.BoxGeometry(1.24, 1.02, 0.66).translate(0, 0.51, 0); M("plain").take(g, LIGHT), g.dispose(); } };
   for (const w of plan.walls) {
+    yield;
     const [ax, az] = w.a, [bx, bz] = w.b, L = Math.hypot(bx - ax, bz - az), mx = (ax + bx) / 2, mz = (az + bz) / 2, yaw0 = Math.atan2(-(bz - az), bx - ax);
     // (its face, +z, turned to the country outside)
     const outX = mx - BX, outZ = mz - BZ, yaw = Math.sin(yaw0) * outX + Math.cos(yaw0) * outZ > 0 ? yaw0 : yaw0 + Math.PI, y = Math.min(at(...w.a), at(...w.b)) - BY, m = pose(mx - BX, y, mz - BZ, yaw), n = Math.max(1, Math.round(L / 8.2)), step = L / n;
@@ -83,9 +84,11 @@ export function createTown({ plan, at, base, sun, mats, paving, low = false, nig
     pennants.push(shift(m, 0, h + 3.1 + r * 2.15 + 1.2 + 2.0, 0));
   };
   for (const t of plan.towers) tower(t.x, t.y, t.r, t.h);
+  yield;
 
   // --- the gatehouses: the way in under one great arch, the portcullis up, the Send mark in gilt over the key ---
   for (const gh of plan.gatehouses) {
+    yield;
     for (const [x, z] of gh.towers) tower(x, z, 3.2, 12.5);
     const m = put(gh.x, gh.y, (-gh.dir * Math.PI) / 180 + Math.PI), D = WALL_THICK + 1, half = GATE_HALF, R = half - 0.45, sp = 3.5, top = 11.0; // (+z: the country)
     set(m, (M) => {
@@ -111,6 +114,7 @@ export function createTown({ plan, at, base, sun, mats, paving, low = false, nig
     }
   }
 
+  yield;
   // --- the Send Flame: a dais of three steps, its floor inlaid; four great columns; the crown ---
   {
     const f = plan.flame, m = put(f.x, f.y), y0 = 0.72;
@@ -147,6 +151,7 @@ export function createTown({ plan, at, base, sun, mats, paving, low = false, nig
     }
   }
 
+  yield;
   // --- the market street: iron columns, ribs and a vault of glass over the east avenue ---
   {
     const roof = plan.market.find((o) => o.roof).roof, [x0, x1, half, h] = roof, z0 = BZ, m = pose((x0 + x1) / 2 - BX, 0, z0 - BZ), L = x1 - x0, nz = low ? 12 : 20, rise = 6.6, y0 = h - 0.05, a2 = half - 0.8, at2 = (t) => [-Math.cos(t * Math.PI) * a2, y0 + 0.55 + Math.sin(t * Math.PI) * rise];
@@ -184,8 +189,9 @@ export function createTown({ plan, at, base, sun, mats, paving, low = false, nig
   }
 
   // --- a stall or a guild's pavilion: turned posts, a paneled counter, shelves of what it sells, a striped awning ---
-  plan.stalls.forEach((o, i) => { const m = put(o.x, o.y, o.ry); set(m, boothOf({ w: o.w, d: o.d, h: o.h, seed: i + 3 })), awning(m, o.w + 0.9, o.d + 1.5, o.h - 0.9, o.h + 0.6, [o.color, "#fbf4e2"], { z: 0.3, n: 14 }); });
-  plan.booths.forEach((o, i) => {
+  for (const [i, o] of plan.stalls.entries()) { yield; const m = put(o.x, o.y, o.ry); set(m, boothOf({ w: o.w, d: o.d, h: o.h, seed: i + 3 })), awning(m, o.w + 0.9, o.d + 1.5, o.h - 0.9, o.h + 0.6, [o.color, "#fbf4e2"], { z: 0.3, n: 14 }); }
+  for (const [i, o] of plan.booths.entries()) {
+    yield;
     const m = put(o.x, o.y, o.ry);
     set(m, (M) => {
       boothOf({ w: o.w, d: o.d, h: o.h - 0.7, seed: i + 21, guild: true })(M);
@@ -196,7 +202,7 @@ export function createTown({ plan, at, base, sun, mats, paving, low = false, nig
       G.take(new THREE.TorusGeometry(0.98, 0.09, 8, 44), GOLD, new THREE.Matrix4().makeTranslation(0, y, z + 0.08)), emblem(G, o.emblem, y, z + 0.2);
     });
     awning(m, o.w + 0.9, o.d + 1.3, o.h - 1.3, o.h + 0.15, [o.color, "#fbf4e2"], { z: 0.2, n: 11 });
-  });
+  }
   /** What a guild teaches, in relief. */
   function emblem(G, kind, y, z) {
     const c = "#fff0c4", b = (x, y2, w, h, d = 0.08, rz = 0) => { const g = new THREE.BoxGeometry(w, h, d); G.take(g, c, new THREE.Matrix4().makeRotationZ(rz).setPosition(x, y + y2, z)), g.dispose(); }, t = (g, x = 0, y2 = 0) => { G.take(g, c, new THREE.Matrix4().makeTranslation(x, y + y2, z)), g.dispose(); };
@@ -266,8 +272,9 @@ export function createTown({ plan, at, base, sun, mats, paving, low = false, nig
       W.block(2.3, 0, z + 0.9, 1.9, 0.62, 0.8, DARK, { r: 0.03 }), M("glass").quad([1.42, 0.55, z + 1.24], [3.18, 0.55, z + 1.24], [3.18, 0.55, z + 0.56], [1.42, 0.55, z + 0.56], [0, 1, 0], "#7fa8b0");
     },
   };
-  for (const o of plan.buildings) { const m = put(o.x, o.y, o.ry); set(m, (M) => HOUSES[o.id]?.(M, m, o)); }
+  for (const o of plan.buildings) { yield; const m = put(o.x, o.y, o.ry); set(m, (M) => HOUSES[o.id]?.(M, m, o)); }
 
+  yield;
   // --- the Hall of Legends: two temple fronts, and one arch across the avenue between them ---
   {
     const L = plan.legends, m = put(L.x, L.y);
@@ -286,6 +293,7 @@ export function createTown({ plan, at, base, sun, mats, paving, low = false, nig
     for (const s of [-1, 1]) brazier(m, s * (AVENUE_HALF + 0.6), 0, 7.2, 1.3), posts.push({ x: L.x + s * (AVENUE_HALF + 0.6), z: L.y + 7.2, r: 0.5, h: 2 });
   }
 
+  yield;
   // --- the Shrine of Return: six columns in a ring, open to the sky, the circle you wake on ---
   {
     const S = plan.shrine, m = put(S.x, S.y), y0 = 0.3;
@@ -302,6 +310,7 @@ export function createTown({ plan, at, base, sun, mats, paving, low = false, nig
     for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU + Math.PI / 6, x = Math.cos(a) * S.r, z = Math.sin(a) * S.r; col(m, "ionic", x, y0, z, S.h - y0, 0.62, MARBLE), stamp("urn", shift(m, x, S.h + 1.5, z), (M) => { M("plain").block(0, 0, 0, 0.9, 0.3, 0.9, LIGHT, { r: 0.03 }), jewel(M, 0, 0.3, 0, 0.55, "#c9f2ff"); }); }
   }
 
+  yield;
   // --- the Sage's Garden: clipped hedges, a glasshouse of a pavilion, beds in flower ---
   {
     const G2 = plan.garden, m = put(G2.x, G2.y), hedges = plan.solids.filter((o) => o.hedge != null), leaf = leaves;
@@ -331,7 +340,8 @@ export function createTown({ plan, at, base, sun, mats, paving, low = false, nig
     }
   }
   // the flower beds round the plaza: a curb of stone, a small clipped tree in the middle
-  plan.beds.forEach((o, i) => {
+  for (const [i, o] of plan.beds.entries()) {
+    yield;
     const m = put(o.x, o.y), r = rnd(i + 40);
     stamp("bed", m, (M) => {
       const p = cutL([[o.r - 0.42, 0.5], [o.r - 0.42, 0.62], [o.r + 0.02, 0.62, 0.03], [o.r + 0.02, 0.46, 0.02], [o.r - 0.08, 0.42], [o.r - 0.08, 0.12], [o.r + 0.06, 0.08, 0.02], [o.r + 0.06, -0.6]]); (p.r = o.r), M("plain").lathe(0, 0, 0, p, { seg: low ? 28 : 56, color: LIGHT });
@@ -340,14 +350,16 @@ export function createTown({ plan, at, base, sun, mats, paving, low = false, nig
       for (let k = 0; k < (low ? 40 : 110); k++) { const u = q() * 2 - 1, a = q() * TAU, s = Math.sqrt(1 - u * u), n = [Math.cos(a) * s, u, Math.sin(a) * s]; spray(M("leaf"), n[0] * 0.78, 2.45 + n[1] * 0.78, n[2] * 0.78, [n[0] + (q() - 0.5) * 0.8, n[1] + 0.35, n[2] + (q() - 0.5) * 0.8], 0.5, leaves[k % 3], 0.8 + 0.3 * u); }
     });
     for (let k = 0; k < (low ? 26 : 74); k++) { const a = r() * TAU, d = 0.5 + Math.sqrt(r()) * (o.r - 1.1); flowers(m, Math.cos(a) * d, 0.56, Math.sin(a) * d, 0.95 + r() * 0.6, (Math.floor(d / 0.8) + i) % 6, r() * 6); }
-  });
+  }
 
+  yield;
   // --- the lawns' trees, and flowers along their curbs ---
   for (const t of plan.trees) trees.push({ sp: "cherry", x: t.x, y: at(t.x, t.y), z: t.y, s: 1.15, r: t.x });
   { const r = rnd(2024), KINDS = ["oak", "maple", "birch", "oak", "cherry"], clear = (x, z, d) => plan.solids.every((o) => !o.disc || Math.hypot(o.disc[0] - x, o.disc[1] - z) > d) && trees.every((o) => Math.hypot(o.x - x, o.z - z) > 8.5);
     for (let k = 0; k < 1500 && trees.length < 72; k++) { const x = BX + (r() - 0.5) * 240, z = BZ + (r() - 0.5) * 240; if (paving.at(x, z) < -3.1 && clear(x, z, 4)) { trees.push({ sp: KINDS[Math.floor(r() * 5)], x, y: at(x, z), z, s: 0.95 + r() * 0.45, r: r() * TAU }), posts.push({ x, z, r: 0.34, h: 5 }); } }
     for (let k = 0; k < 9000; k++) { const x = BX + (r() - 0.5) * 240, z = BZ + (r() - 0.5) * 240, d = paving.at(x, z); if (d < -0.5 && d > -1.7 && Math.sin(x * 0.21) + Math.sin(z * 0.17 + 1) > 0.55) flowers(put(x, z), 0, 0, 0, 0.9 + r() * 0.6, Math.floor(Math.sin(x * 0.09 + z * 0.07) * 3 + 3 + r() * 1.4), r() * TAU); } }
 
+  yield;
   // --- lamps down the avenues, benches round the plaza, boards for the names ---
   for (const l of plan.lamps) lamppost(put(l.x, l.y));
   for (const o of plan.benches) bench(put(o.x, o.y, o.ry));
@@ -360,7 +372,8 @@ export function createTown({ plan, at, base, sun, mats, paving, low = false, nig
   for (const m of porchPosts) posts.push({ x: m.elements[12] + BX, z: m.elements[14] + BZ, r: 0.5, h: 7 });
 
   for (const m of hearth) flames.push([m.elements[12], m.elements[13] + 0.1, m.elements[14], 1.5]);
-  finish();
+  yield* finishing();
+  yield;
   { // banners and pennants
     const flag = (w, h, nu, nv, across) => { const g = keep(new THREE.PlaneGeometry(w, h, nu, nv).translate(across ? w / 2 : 0, across ? 0 : -h / 2, 0)), p = g.attributes.position, A = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const k = across ? p.getX(i) / w : -p.getY(i) / h; A[i * 3 + 2] = (across ? 0.3 : 0.09) * k; } g.setAttribute("aFlap", new THREE.BufferAttribute(A, 3)); return g; };
     const pics = [["#2f7a48", "#143222"], ["#f5f0e2", "#1f5a34"]].map(([c, i]) => keep(sailcloth({ sun, map: keep(bannerPicture(c, i)), name: "banner", low })));
@@ -376,7 +389,8 @@ export function createTown({ plan, at, base, sun, mats, paving, low = false, nig
   }
 
   // gilt Sendlings over the Hall of Legends
-  folkBake("cheer", "crowd", false).then((b) => { if (!b || !root.parent) return; const I = add(new THREE.InstancedMesh(keep(statueOf(b)), MAT.gold, statues.length)); statues.forEach((m, i) => I.setMatrixAt(i, m)), I.computeBoundingSphere(); });
+  let gone = false;
+  folkBake("cheer", "crowd", false).then((b) => { if (!b || gone) return; const I = add(new THREE.InstancedMesh(keep(statueOf(b)), MAT.gold, statues.length)); statues.forEach((m, i) => I.setMatrixAt(i, m)), I.computeBoundingSphere(); });
 
   const light = low ? null : new THREE.PointLight("#ffb468", 0, 70, 1.6); // the Flame, on the plaza by night
   if (light) light.position.set(plan.flame.x - BX, 19, plan.flame.y - BZ), root.add(light);
@@ -391,6 +405,6 @@ export function createTown({ plan, at, base, sun, mats, paving, low = false, nig
     },
     update(dt, t, p) { CLOCK.value = t, B.update(p.x, p.z); if (light) light.intensity = night * (420 + 60 * Math.sin(t * 7.3) + 40 * Math.sin(t * 13.1)); },
     night(n) { night = n; },
-    dispose: B.dispose,
+    dispose() { (gone = true), B.dispose(); },
   };
 }

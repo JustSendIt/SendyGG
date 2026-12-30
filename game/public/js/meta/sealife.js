@@ -243,7 +243,8 @@ function rockGeo(r, rnd, color) {
   return P(g, color);
 }
 
-export function createSealife({ scene, eng, layout, colliders, ocean, player, bus, camera, labels, interact }) {
+/** (a step at a time: engine/breath.js inSteps()) */
+export function* sealifeInSteps({ scene, eng, layout, colliders, ocean, player, bus, camera, labels, interact }) {
   const root = new THREE.Group();
   root.name = "sealife";
   scene.add(root);
@@ -293,13 +294,19 @@ export function createSealife({ scene, eng, layout, colliders, ocean, player, bu
     reefs.push(reef);
     return reef;
   }
-  for (const r of regs) for (const s of spotsNear(r, 3, 9, 26, 3)) addReef(s.x, s.z, -9 - rnd() * 4, 5);
+  for (const r of regs) {
+    yield;
+    for (const s of spotsNear(r, 3, 9, 26, 3)) addReef(s.x, s.z, -9 - rnd() * 4, 5);
+  }
   // scattered boulders on the sand
-  for (const r of regs)
+  for (const r of regs) {
+    yield;
     for (const s of spotsNear(r, 10, 4, 40, 7)) {
       const rr = 0.8 + rnd() * 1.6;
       rockParts.push(rockGeo(rr, rnd, rnd() < 0.5 ? "#3f2a5c" : "#57406f").translate(s.x, ocean.seabedAt(s.x, s.z) + rr * 0.3, s.z));
     }
+  }
+  yield;
   let rockMesh = null;
   function buildRocks() {
     if (rockMesh) {
@@ -502,6 +509,7 @@ export function createSealife({ scene, eng, layout, colliders, ocean, player, bu
   const schoolPlan = { town: ["guppy", "guppy", "tetra"], forge: ["tetra", "minnow", "squid"], kingdom: ["guppy", "minnow"], valley: ["guppy", "tetra", "squid"], frontier: ["minnow", "guppy"], sendlings: ["guppy", "tetra"] };
   const NFISH = { guppy: 16, minnow: 20, tetra: 14, squid: 9 };
   for (const r of regs) {
+    yield;
     const plan = schoolPlan[r] ?? schoolPlan[islandOf(r)] ?? ["guppy"]; // (a Sendy Universe district: its island's fish)
     const spots = spotsNear(r, plan.length, 7, 30, 17);
     plan.forEach((k, i) => spots[i] && makeSchool(k, NFISH[k], spots[i], r));
