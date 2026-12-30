@@ -131,6 +131,8 @@ html.ui-off .sg-root:not(.open), html.on-present .sg-root:not(.open), html.meta-
 /* ===== where it sits: each page's own clear corner, until it's dragged ===== */
 /* (the 3D worlds: beside the emotes in the corner, under the nitro; by touch, on the left edge over the thumb's stick) */
 body[data-view="world"] .sg-root:not(.moved) .sg-dock { right: calc(98px + env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+/* (the 2D map: beside its zoom buttons) */
+body[data-view="map"] .sg-root:not(.moved) .sg-dock { right: calc(92px + env(safe-area-inset-right, 0px)); }
 /* (a sport, golf or a race under way: on the left edge, off its buttons and dials) */
 body:has(#ui):not(:has(.gf-lobby:not([hidden]))) .sg-root:not(.moved) .sg-dock { left: calc(26px + env(safe-area-inset-left, 0px)); right: auto; top: 46%; bottom: auto; flex-direction: row; }
 /* (a ball sport in play on a wide screen: small, in the top strip beside the ☰ and the sound button, so nothing covers the

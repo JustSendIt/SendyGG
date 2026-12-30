@@ -395,6 +395,7 @@ function runNext() {
   if (n.place) openPlace(n.place);
   else if (n.region) onWarp?.({ region: n.region });
   else if (n.moon) onWarp?.({ moon: true });
+  else if (n.to) onWarp?.({ at: { x: n.to[0], z: n.to[1], ry: n.to[2] } });
   else if (n.feature) {
     const f = [...FEATURES, ...MORE].find((x) => x.id === n.feature);
     if (f) runFeature(f);

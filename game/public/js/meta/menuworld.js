@@ -55,8 +55,8 @@ export function sectionsFor(w) {
   };
 }
 
-/** A move asked for in another world's 🌌 tab, to make once Sendy Universe is up: { place } | { region } | { moon } |
- *  { feature }, stamped. */
+/** A move asked for in another world's 🌌 tab (or on the 2D map), to make once Sendy Universe is up: { place } |
+ *  { region } | { moon } | { feature } | { to: [x, z, ry] } (a spot of it, facing ry), stamped. */
 export const NEXT_KEY = "menu.next";
 export const NEXT_MS = 5 * 60_000;
 export function nextOf(raw, now) {
@@ -68,5 +68,6 @@ export function nextOf(raw, now) {
   }
   if (!n || typeof n !== "object" || !(now - Number(n.at) < NEXT_MS && now >= Number(n.at))) return null;
   for (const k of ["place", "region", "feature"]) if (typeof n[k] === "string" && /^[a-z0-9_-]{1,40}$/i.test(n[k])) return { [k]: n[k] };
+  if (Array.isArray(n.to) && n.to.length === 3 && n.to.every((v) => Number.isFinite(v) && Math.abs(v) < 2000)) return { to: n.to };
   return n.moon === true ? { moon: true } : null;
 }

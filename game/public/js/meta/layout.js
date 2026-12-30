@@ -2,11 +2,11 @@
 // island's ground at y = 0). Pure maths, no DOM and no three.js, so tools
 // and tests can import it too.
 //
-// A place's landmark centre comes from the 2D map (art/layout.js MAP.locations,
+// A place's landmark centre comes from the islands drawn flat (art/layout.js MAP.locations,
 // else LOCATIONS[id].pos) through public/meta/layout3d.json:
 //   x = (pos.x - origin.x) * scale + offset.x,  z = (pos.y - origin.y) * scale + offset.z
 // with the region's own origin, offset and scale. Send Town is the hub at the
-// centre; the other islands sit round it the way the 2D map has them (the
+// centre; the other islands sit round it the way they lie there (the
 // Kingdom west, Forge Peak north, the Valley east, the Frontier south).
 //
 // Each island is the zero level of a smooth field: discs round its places and

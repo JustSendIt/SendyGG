@@ -59,6 +59,8 @@ test("the 🌌 tab's move: stored, read once Sendy Universe is up, only fresh an
   assert.deepEqual(nextOf(JSON.stringify({ moon: true, at: now }), now), { moon: true });
   assert.equal(nextOf(JSON.stringify({ place: "market", at: now - NEXT_MS - 1 }), now), null, "a stale one is dropped");
   assert.equal(nextOf(JSON.stringify({ place: "market", at: now + 60_000 }), now), null, "and one from the future");
+  assert.deepEqual(nextOf(JSON.stringify({ to: [-41, 339, 3.1], at: now }), now), { to: [-41, 339, 3.1] }, "a spot of the 2D map's");
+  for (const to of [[1, 2], [1, 2, "3"], [1, null, 3], [1e9, 0, 0], "1,2,3"]) assert.equal(nextOf(JSON.stringify({ to, at: now }), now), null);
   assert.equal(nextOf(JSON.stringify({ place: "<script>", at: now }), now), null);
   assert.equal(nextOf("{not json", now), null);
   assert.equal(nextOf(JSON.stringify({ at: now }), now), null, "{}: just into Sendy Universe, nothing more");

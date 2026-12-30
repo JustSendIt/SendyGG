@@ -13,7 +13,7 @@ import { NET, Wallet, chooseNet } from "./net.js";
 import { setSpace, getAudio, setAudio, onGate } from "./sfx.js";
 import { P, checkedInToday, loadProgress, onChange, save } from "./state.js";
 import { normal, newest } from "./engine/audio/prefs.js";
-import { $, clear, h } from "./ui.js";
+import { $, clear, h, toast } from "./ui.js";
 import { initInput } from "./engine/input.js";
 import { closeSheet, mountHud, openSheet, refreshHud } from "./engine/hud.js";
 import { checkAchievements, notePlayed } from "./engine/meta.js";
@@ -31,6 +31,7 @@ import { go, here, reroute, routeLinks, setWorldWord, tidyAddress } from "./nav.
 import { ADMIN_PAGE, KIT_HUB, OWNER_LANDS, REALM_AREAS, isKitWord, landName } from "./routes.js";
 import { WORLDS, worldOfWord } from "./meta/worlds.js";
 import { spotlightFn } from "./meta/menu.js";
+import { NEXT_KEY } from "./meta/menuworld.js";
 import { installFun } from "./meta/fun/index.js";
 import { installParty, openParty } from "./meta/party/index.js";
 import { installSendlings } from "./meta/sendlings/index.js";
@@ -86,6 +87,15 @@ const loadWorld = (landId = null, which = undefined) => {
       return null;
     }));
 };
+/** A landmark of the classic map (engine/art/universe.js): its game's own page, or its spot in the 3D world. */
+function toLandmark(l) {
+  if (l.href) return void location.assign(l.href);
+  if (!webgl2() || worldFailed) return void toast(`${l.name} is in the 3D world, which this browser can't show.`);
+  try {
+    sessionStorage.setItem(NEXT_KEY, JSON.stringify({ ...l.next, at: Date.now() })); // (the Menu makes the move once it's up)
+  } catch {}
+  go("world", { exact: true });
+}
 const worldOk = () => worldIsHome() && webgl2() && !worldFailed;
 
 let Music = null;
@@ -251,7 +261,7 @@ async function route(e) {
       // a verb from the Menu's search: point at it
       if (rest[2] && mine === token) spotlightFn(decodeURIComponent(rest[2]));
     } else if (!isWorld) {
-      const w = await mountWorld(root, { onOpen: (id) => go(`loc/${id}`) });
+      const w = await mountWorld(root, { onOpen: (id) => go(`loc/${id}`), onGo: toLandmark });
       if (mine !== token) w.destroy();
       else {
         cleanup = w.destroy; // the map picks its music by the region in view

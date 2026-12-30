@@ -247,12 +247,11 @@ input[type="range"] { accent-color: var(--green-bright); width: 100%; min-height
 .world { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; background: #070b06; }
 .world.dragging { cursor: grabbing; }
 .world-cam { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-.world-terrain, .world-paths, .world-npcs { position: absolute; inset: 0; pointer-events: none; }
-.world-terrain > svg, .world-paths > svg { display: block; }
+.world-terrain, .world-npcs { position: absolute; inset: 0; pointer-events: none; }
+/* the land and what stands on it: pictures (art/sheets.js) that only slide and scale while the map moves */
+.world-sheet { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.world-sheet[hidden], .bld-art[hidden] { display: none; }
 .world-buildings { position: absolute; inset: 0; }
-.road { fill: none; stroke: rgba(226, 208, 160, 0.16); stroke-width: 12; stroke-linecap: round; stroke-dasharray: 1 20; }
-.road.lit { stroke: color-mix(in srgb, var(--green-bright) 42%, transparent); stroke-dasharray: 2 16; animation: road-flow 2.4s linear infinite; }
-@keyframes road-flow { to { stroke-dashoffset: -36; } }
 .bld { position: absolute; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; color: var(--text); }
 .bld:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; box-shadow: none; border-radius: var(--r-3); } /* (inside its box: the map clips what hangs out) */
 .bld-art { position: absolute; inset: 0; display: block; transition: transform var(--dur-2) var(--ease-out), filter var(--dur-2) ease; transform-origin: 50% 92%; }
@@ -272,7 +271,16 @@ input[type="range"] { accent-color: var(--green-bright); width: 100%; min-height
   font-weight: 800; font-size: max(var(--text-floor), 0.9rem); line-height: 1.25; letter-spacing: 0.01em;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); will-change: transform; transition: background var(--dur-1) ease, color var(--dur-1) ease, border-color var(--dur-1) ease;
 }
-.map-label.gone { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--dur-1) ease, visibility 0s linear var(--dur-1); }
+/* a landmark's name (the palace, a stadium, a mountain …): lime-edged among the buildings' */
+.map-mark { background: rgba(12, 20, 5, 0.92); border-color: color-mix(in srgb, var(--green-bright) 70%, transparent); }
+/* a district's name, large on the land itself: its own color in an ink outline, until the buildings' names take over */
+.map-land {
+  position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: auto; cursor: pointer; padding: 0.1rem 0.35rem; line-height: 1.1; letter-spacing: 0.04em;
+  font-size: max(var(--text-floor), clamp(0.95rem, 0.55rem + 1.1vw, 1.45rem)); color: color-mix(in srgb, var(--land) 70%, #fff);
+  -webkit-text-stroke: 6px #10130c; paint-order: stroke fill; will-change: transform; transition: color var(--dur-1) ease, opacity var(--dur-2) ease;
+}
+.map-land:hover { color: #fff; }
+.map-label.gone, .map-land.gone { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--dur-1) ease, visibility 0s linear var(--dur-1); }
 /* a small pointer from each name towards its building (data-place: 0 below it, 1 above, 2 right, 3 left) */
 .map-label::before { content: ""; position: absolute; width: 10px; height: 10px; background: inherit; border: inherit; border-radius: 2px; transform: rotate(45deg); clip-path: polygon(0 0, 100% 0, 0 100%); }
 .map-label[data-place="0"]::before { top: -6px; left: calc(50% + 2px); }
@@ -334,11 +342,7 @@ input[type="range"] { accent-color: var(--green-bright); width: 100%; min-height
 .world-tip-region { font-size: max(var(--text-floor), 0.7rem); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); }
 .world-tip p { font-size: max(var(--text-floor), 0.82rem); color: var(--text-dim); line-height: 1.35; }
 .world.zooming .world-cam { transition: none; }
-/* map themes from the Starter Pass */
-[data-theme="neon-night"] .world-terrain { filter: hue-rotate(200deg) saturate(1.6) brightness(0.85); }
-[data-theme="golden-hour"] .world-terrain { filter: sepia(0.45) saturate(1.4) hue-rotate(-12deg); }
-[data-theme="frost"] .world-terrain { filter: hue-rotate(150deg) saturate(0.6) brightness(1.15); }
-[data-theme="synthwave"] .world-terrain { filter: hue-rotate(250deg) saturate(2) contrast(1.1); }
+/* (the map themes from the Starter Pass: engine/art/sheets.js) */
 
 /* ===== location scene ===== */
 /* A building's page is one frame the height of the window: its header, its tabs and its section chips stay put and

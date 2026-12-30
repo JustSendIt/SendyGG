@@ -1033,7 +1033,7 @@ function settings() {
           { role: "group", "aria-label": "Front door" },
           h("span.dim", "Front door:"),
           h("button.chip.btnlike", { type: "button", "aria-pressed": String(frontDoor() === "world"), disabled: !webgl2() || null, title: webgl2() ? null : "This browser can't draw the 3D world (no WebGL2)", "data-tip": "Walk Sendy's 3D world", onclick: () => (setFrontDoor("world"), closeSheet(), go("world")) }, "🌐 3D world"),
-          h("button.chip.btnlike", { type: "button", "aria-pressed": String(frontDoor() !== "world"), "data-tip": "The classic 2D map you click through", onclick: () => (setFrontDoor("map"), closeSheet(), go("map")) }, "🗺️ Classic map"),
+          h("button.chip.btnlike", { type: "button", "aria-pressed": String(frontDoor() !== "world"), "data-tip": "The same world from above: a 2D map you click through", onclick: () => (setFrontDoor("map"), closeSheet(), go("map")) }, "🗺️ Classic map"),
         ),
         h("p.dim", NET.testnet ? "Sendy Universe runs on Robinhood Chain Testnet: test tokens, never real money. Your progress is saved on the game server. The Chronicle lists everything that has happened there." : NET.public ? "A shared practice world: free play money, nothing here is real. Your progress is kept with your account." : "Your private chain and this save live in the game server's folder. The Chronicle has the time machine and the reset."),
         h("button.btn.btn-ghost.btn-sm", { type: "button", "data-tip": "Go to the Chronicle", onclick: () => { closeSheet(); go("loc/chronicle/bench"); } }, "🕰️ Open the Chronicle"),

@@ -1,14 +1,12 @@
 // What the part of the world a building stands in is called on this page: its district in Sendy Universe ("Market
-// Quarter"), everywhere that isn't the islands themselves. The classic map and the Playground are still the six
-// islands, with their names painted on them, so a building says its island's there.
+// Quarter"), on the 2D map too. The Playground is still the six islands, so a building says its island's there.
 
 import { LOCATIONS, REGIONS } from "../engine/locations.js";
 import { worldWordNow } from "../nav.js";
-import { frontDoor } from "./door.js";
 import { placeDistrict } from "./place-district.js";
 import { DISTRICTS } from "./worlds.js";
 
-const islandsHere = () => worldWordNow() === "playground" || frontDoor() === "map";
+const islandsHere = () => worldWordNow() === "playground";
 
 /** The name of the area place `id` stands in, or "" for a place with none. */
 export const areaName = (id) => (islandsHere() ? null : placeDistrict(id)) ?? REGIONS[LOCATIONS[id]?.region]?.name ?? "";

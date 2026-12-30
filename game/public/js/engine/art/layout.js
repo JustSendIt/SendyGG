@@ -1,4 +1,5 @@
-// World map layout: 4200 × 2860 world units.
+// The six islands, 4200 × 2860 units: the 2D map's own land until 2026-12-30, when it became Sendy Universe from above
+// (universe.js). The Playground's 3D islands (meta/layout.js) and what each building stands on still come from here.
 //   Forge Peak (the core) sits centre-top on its mountain; The Kingdom spreads
 //   over the castle hills to the west; Send Valley lies east, across the
 //   river that runs south from the mountain to the sea. The Frontier is its own

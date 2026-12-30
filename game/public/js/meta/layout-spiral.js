@@ -835,7 +835,7 @@ export function buildSpiral(json, locations) {
     field,
     islandAt,
     regionAt,
-    to3: (r, x, y) => [x, y], // (no 2D map behind this world: its positions are its own)
+    to3: (r, x, y) => [x, y], // (its positions are its own: the 2D map is made from them, tools/universe-map.mjs)
     center: [cx, cz],
     palace,
     districts: districts.map((D) => ({ id: D.id, name: D.name, short: D.short, color: D.color, a0: D.a0, w: D.w, mid: D.mid, shore: D.shore, gateway: D.gateway, points: D.spec.points, parks: D.parks.map((s) => ({ x: s.x, z: s.z })) })),

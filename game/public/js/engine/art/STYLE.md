@@ -14,9 +14,14 @@ ones still to come. The code lives in this folder:
 | `style.js` | the function language: `FAMILIES`, `CATEGORIES`, `CAT_OF`, `token`, `emblem`, `emblemSVG`, `hot` |
 | `buildings.js` | the registry, the Send tile (plate), the auto signpost, the scaffold and ruin states, `ART_CSS` |
 | `b-*.js` | the buildings, one file per district (`b-town.js` is Send Town) |
-| `terrain.js` | the land, the sea, roads, rivers and props, drawn as one static picture |
-| `life.js` | the living map: animation culling, ambient life, the "ready" beacons, label caps |
-| `layout.js`, `fit.js` | where each building stands; tight art bounds (generated) |
+| `universe.js` | the map's plan: where everything stands, read from the 3D world's own layout (`public/meta/universe-map.json`) |
+| `terrain.js` | the land, the sea, the roads, the mountains and what grows there, as two SVG pictures (far and near) |
+| `landmarks.js` | the palace, the stadiums, the lodges, the Spire, the moon: what isn't a building of the realm's |
+| `towns.js` | every building and landmark on its spot, as SVG pictures |
+| `sheets.js`, `sheets-worker.js` | those pictures as sheets that only slide and scale while the map moves |
+| `names.js` | which names show at which zoom, so no two ever overlap |
+| `life.js` | the living map: ambient life, the "ready" beacons, label caps |
+| `layout.js`, `fit.js` | the six old islands (the Playground's); tight art bounds (generated) |
 
 ---
 
@@ -281,14 +286,12 @@ example `anim-spin act-spin`.
 - About 340 SVG elements per building at most (`check-art.mjs`).
 - Reduced motion (`prefers-reduced-motion`, or `html.motion-off`) switches every
   `anim-*` and `act-*` off. Your building must still read as a still picture.
-- Off-screen buildings don't animate: `life.js` adds `.cull` to them. When you zoom far
-  out, `world[data-lod="far"]` stops the small details too: the buildings' idle loops,
-  the "ready" beacons (they stay lit, still), the sea's glints and Send Town's people,
-  bubbles, reactions, tickers and rockets (`map-art.css`). A pan over the far view has to
-  hold 60 fps.
-- Never put an animated element inside a `<use>` (terrain props). Neither the
-  reduced-motion switch nor the culling can reach inside it, and it repaints the whole
-  map every frame.
+- A building only animates where you can see it: close up (`LIVELY` in `world.js`), with at
+  most 40 in view, or while it's pointed at, focused or has something ready. Everywhere else
+  it's part of the land's picture (`towns.js`), drawn still. A move of the map has to hold
+  60 fps on a phone.
+- Never put an animated element inside a `<use>`: the reduced-motion switch can't reach
+  inside it.
 
 ### Kit traps (learned building the 56)
 
@@ -310,7 +313,9 @@ example `anim-spin act-spin`.
 
 ## 6. Districts
 
-| district | ground (tile top) | materials | accents | sky and props |
+A building keeps the materials of the group it was drawn in, wherever it stands on the map.
+
+| group | ground (tile top) | materials | accents | sky and props |
 | --- | --- | --- | --- | --- |
 | Forge Peak | slate `#46505c`, lime magma cracks | obsidian, steel, glass, marble | lime, diamond, gold | twin ice peaks, crystals, lime-veined terraces |
 | The Kingdom | grass `#74ad48` | warm stone, timber, plaster | royal violet roofs, gold, red banners | castle hills, pines, cottages, banners |
@@ -321,39 +326,40 @@ example `anim-spin act-spin`.
 
 ## 7. The map around the buildings
 
-- **Terrain** (`terrain.js`) is drawn as one static picture: an `<img>` of the SVG.
-  There's no animation inside it, because an animated part would repaint the whole
-  3000 × 2860 map every frame. Moving things go in `life.js`.
-- **The sea** is SendRH ink with the site's lime grid. The island cliffs are the ink
-  ramp (`#14170f` → `#3a4032`), with a lime hairline where the land meets the water, like
-  the glowing edge of a card on the site.
-- **Ambient life** (`life.js`) is a few small HTML sprites inside the camera, each
-  animated with transforms on the compositor: boats on the sea and the strait, critters
-  by the ponds and fields, clouds and birds, coin caravans on the DeFi roads, and Sendy's
-  fly-bys. Sprites off screen are paused.
-- **Sendling Isle** is the isle north of Send Town (x 3130–4080, y 40–550), with its own outline (`PISLE`) and
-  random stream: Send Town's ink paving, lime grid and gold coast, scattered paving slabs, lime lamps, and its eight
-  places in two streets of four. Its places are in their own region (`sendlings`), which the 3D world draws as its
-  sixth island (`meta/layout.js`).
-- **Send Town** is the third isle, east across the water from the Valley and the Frontier
-  (x 3100–4100), with its own outline (`TISLE`) and its own random stream, so the older
-  isles look exactly as they did. Its streets are dark asphalt between lime neon curbs, its
-  bridges carry lime and gold lights, its coast a gold rim. Its life (`life.js`): friends
-  standing in twos and threes (round the plaza first) whose speech bubbles pop up now and
-  then, hearts, rockets and flames floating off the Wall, LED tickers scrolling on two
-  boards (each strip slides in a window sheared to the board's face).
-- **The far view** is at most `MAP.view.width` (3000) world units across, wherever the map
-  is wider: the camera's zoom floor is the largest of that, the map's height and the
-  labels' own floor. Wider, a far pan draws ~40% more names and sprites a frame and drops
-  under 60 fps. Send Town is a pan away, as the Frontier is.
-- **Labels** stay in the screen-space layer (`world.js`) at a fixed size. `life.js`
-  gives each label `data-fam`, and the label's cap takes the family colour. The pill's
-  width never changes, so the placement and the zoom floor stay as they are.
+- **The layout is the 3D world's.** Every position comes from Sendy Universe's own layout
+  code: `node tools/universe-map.mjs` (from `game/`) writes it to
+  `public/meta/universe-map.json`, and `universe.js` reads that. Nothing is placed by hand
+  here, so the map can't drift from the world: change the world, run the tool, and the map
+  follows (`meta/test/universe-map.test.mjs` fails until you do). 8 units are a meter; up is
+  the 3D world's -z.
+- **What's on it**: the round land with the Crystal Palace in its middle and the Flower of
+  Life's roads, the eight districts, every building, the nine stadiums; the sea with the
+  race track, the Colosseum, Skate Island and the jet ski course; the mountains with their
+  lodges, lifts and trails; the Spire, the Quadlands; the moon, where it is right now. What
+  only the owner can open stays off it.
+- **The land** (`terrain.js`) is two SVG pictures: far (the shapes) and near (what grows
+  there, the lamps). Nothing in them moves; moving things go in `life.js`.
+- **The sheets** (`sheets.js`): the browser would draw an SVG again at every step of a zoom,
+  so the pictures are drawn onto three canvases instead (the whole world, the land, the view
+  in full sharpness), which only slide and scale while the map moves and are drawn sharp
+  again when it rests. A worker writes the SVG.
+- **Ambient life** (`life.js`) is small HTML sprites inside the camera, each animated with
+  transforms on the compositor: cable cars, chairlifts and riders, race cars, jet skis,
+  boats and dolphins, carts on the roads, friends in twos and threes, clouds, birds and
+  Sendy's fly-bys. Each shows from the zoom where there's something to see of it, and stops
+  off screen.
+- **Labels** stay in the screen-space layer (`world.js`) at a fixed size. Each shows from the
+  zoom where there's room for it, the most important first (`names.js` works that out for
+  the names' own sizes), so no two overlap at any zoom. `life.js` gives each label
+  `data-fam`, and the label's cap takes the family color.
 - **Ready** buildings (the gold badge, `badgeOf`) get `.is-ready`: a gold beacon of
   light on their tile, a pulsing ground ring, and a ripple on the badge.
-- **Day and night**: `world.dataset.phase` is dawn, day, dusk or night. At night the
-  terrain is redrawn darker, window halos (`.lit`) brighten, lamps glow, and the motes
-  turn into lime fireflies.
+- **Day and night** come with the 3D world's sun (`meta/sun.js`: the player's own clock;
+  `?hour=22` pins it). `world.dataset.phase` is dawn, day, dusk or night. At night the land is
+  drawn darker, window halos (`.lit`) brighten, lamps glow, and the motes turn into lime
+  fireflies.
+- **The Starter Pass's map themes** are a filter and a wash of color over the land
+  (`THEMES` in `sheets.js`), never over the buildings.
 
 ## 8. Adding a building (checklist)
 
@@ -361,11 +367,11 @@ example `anim-spin act-spin`.
 2. Write its brief in §4: the silhouette, the idle loop and the hover act.
 3. Draw it in the district's `b-*.js`: `name`, `region`, `concept`, `size`, `plate`,
    `mass`, `wall`, `body(k)`. Leave the tile's left corner clear for the signpost.
-4. Give it a place in `layout.js`, then regenerate `fit.js` (`fit.mjs write`).
+4. Give it a place in the 3D world (`meta/layout-spiral.js`), then make the map's file again
+   (`node tools/universe-map.mjs`) and regenerate `fit.js` (`fit.mjs write`).
 5. Check it at 512, 230 and 120 px, with idle and hover, at day and at night.
    Run `check-art.mjs` (a building with no "before" bounds gets the budget of the realm's
-   big ones, 216 × 244 units before the margins). On the map, check that labels don't
-   overlap or clip at every zoom, on desktop and on a phone, and that the labels' zoom
-   floor (`placeAll` in `world.js`) is no higher than it was.
+   big ones, 216 × 244 units before the margins). On the map, check that it doesn't stand on
+   its neighbor or a road, on desktop and on a phone.
 6. A building that is one of several places on one module (Send Town's) names that module
    in its `LOCATIONS` entry (`mod`); `moduleOf`, `stateOf` and `placeOf` read it.

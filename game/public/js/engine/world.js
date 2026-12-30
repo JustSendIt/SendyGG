@@ -1,62 +1,75 @@
-// The world map: the realm's terrain and every building, the cast walking
-// between them, day and night from the chain's clock, and a camera you drag,
-// fling, wheel, pinch, double-click, or steer with the keys and the zoom
-// buttons. Buildings are buttons (focusable, keyboard- and gamepad-friendly);
-// their art is inline SVG so its parts animate with CSS.
+// The world map: Sendy Universe from above, everything where the 3D world has it (art/universe.js reads the 3D
+// world's own layout): the round land with the Crystal Palace in its middle, the flower's roads, every building and
+// stadium, the sea with its track and islands, the mountains. The cast walks about, day and night come with the 3D
+// world's own sun (meta/sun.js: the player's clock), and there's a camera you drag, fling, wheel, pinch, double-click,
+// or steer with the keys and the zoom buttons. The land and what stands on it are pictures that only slide and scale
+// while the map moves, drawn sharp again at rest (art/sheets.js); the buildings and landmarks are buttons over them
+// (focusable, keyboard- and gamepad-friendly), and close up their art is inline SVG, so its parts animate with CSS.
 //
-// The camera eases every move towards a target, the same way for every input:
-// zoom travels in log space (in and out feel the same) around an anchor (the
-// point under the cursor or the fingers stays put). Text is never scaled with
-// the map: names, badges and speech live in a screen-space layer at a fixed,
-// readable size, placed once so no two ever overlap, and the camera never
-// zooms out past the point where every name still fits.
+// The camera eases every move towards a target, the same way for every input: zoom travels in log space (in and out
+// feel the same) around an anchor (the point under the cursor or the fingers stays put), from the whole world in view
+// down to one building. Text is never scaled with the map: names, badges and speech live in a screen-space layer at a
+// fixed, readable size. No two names ever overlap: each shows from the zoom where there's room for it, the most
+// important first (art/names.js).
 import { C, onTx } from "../chain.js";
 import { CAST, G } from "../game.js";
 import { SFX } from "../sfx.js";
 import { clear, h } from "../ui.js";
-import { LOCATIONS, REGIONS, moduleOf, stateOf } from "./locations.js";
+import { devicePlace, lightOf, localMidnight, solarPosition } from "../meta/sun.js";
+import { LOCATIONS, moduleOf, stateOf } from "./locations.js";
 import { Loop, reducedMotion } from "./loop.js";
 import { badgeOf, moduleMastery } from "./meta.js";
+import { BADGE_ROOM, hit, placeNames, rectAt } from "./art/names.js";
 
-const ART = { buildings: null, terrain: null, layout: null };
-const artReady = Promise.all([
-  import("./art/buildings.js").then((m) => {
-    ART.buildings = m.BUILDINGS;
-    // the art's own sizing and animation rules, once per page
-    if (m.ART_CSS && !document.getElementById("art-css")) document.head.append(h("style#art-css", m.ART_CSS));
-  }).catch(() => {}),
-  import("./art/terrain.js").then((m) => (ART.terrain = m)).catch(() => {}),
-  import("./art/life.js").then((m) => (ART.life = m)).catch(() => {}), // the map's moving parts (art/STYLE.md §7)
-  import("./art/layout.js").then((m) => {
-    ART.layout = m.MAP;
-    ART.regionAt = m.regionAt;
-  }).catch(() => {}),
-]);
+const ART = { buildings: null, plan: null };
+const artReady = () =>
+  Promise.all([
+    import("./art/buildings.js").then((m) => {
+      ART.buildings = m.BUILDINGS;
+      // the art's own sizing and animation rules, once per page
+      if (m.ART_CSS && !document.getElementById("art-css")) document.head.append(h("style#art-css", m.ART_CSS));
+    }).catch(() => {}),
+    import("./art/sheets.js").then((m) => (ART.sheets = m.createSheets)), // the land and the buildings, as pictures
+    import("./art/landmarks.js").then((m) => (ART.landmark = m.landmarkArt)),
+    import("./art/life.js").then((m) => (ART.life = m)).catch(() => {}), // the map's moving parts (art/STYLE.md §7)
+    import("./art/universe.js").then((m) => m.loadPlan()).then((plan) => (ART.plan = plan)),
+  ]);
 
 let Music = null;
 import("./music.js").then((m) => (Music = m.Music)).catch(() => {});
 
-const W = () => ART.layout?.width ?? 3000;
-const H = () => ART.layout?.height ?? 1800;
+/** Where a building stands: [x, y, how large it's drawn]. */
 const posOf = (id) => {
-  const l = ART.layout?.locations?.[id];
-  return l ? [l.x, l.y, l.scale ?? 1] : [...LOCATIONS[id].pos, 1];
+  const l = ART.plan.places[id];
+  return [l.x, l.y, l.scale];
 };
 
 const MAX_Z = 2.4;
 const SMOOTH = 13; // per second: the view closes this share of the gap to its target (≈ 90% in 180 ms)
 const STEP = 1.5; // one zoom step (buttons, keys): in and out are exact inverses
+const CLOSE = { c: 0.22, p: 0.32, h: 0.4 }; // and the buildings' names, where there's room: the crossings' first, then those on the petals and in the hollows
+const LIVELY = 0.42; // from this zoom on the buildings in view move (flags, smoke, wheels), while there are at most
+const LIVE = 40; // this many: until then, and past the view, they're part of the land's picture
+const FINGER = 40; // px: a building drawn smaller than this is too small to pick with a finger: a tap comes closer first
+
+/** The part of the day the 3D world's sun makes it where the player is, and the time (0..1) the land is drawn for. ?hour=21.5 pins it. */
+function dayPart() {
+  const q = parseFloat(new URLSearchParams(location.search).get("hour")), now = Number.isFinite(q) ? localMidnight(Date.now()) + q * 3_600_000 : Date.now();
+  const { lat, lon } = devicePlace(), deg = (t) => lightOf(solarPosition(t, lat, lon).alt).deg, sun = deg(now);
+  if (sun > 5) return { p: "day", time: 0.5 };
+  if (sun < -8) return { p: "night", time: 0 };
+  return deg(now + 60_000) > sun ? { p: "dawn", time: 0.25 } : { p: "dusk", time: 0.76 };
+}
 
 let saved = null;
 try {
-  saved = JSON.parse(sessionStorage.getItem("world.cam") || "null");
+  saved = JSON.parse(sessionStorage.getItem("map.cam") || "null");
 } catch {}
 
-/** Builds the map into root; returns { destroy, zoomTo(id), panTo(id) }. onOpen(id) opens a building. */
-export async function mountWorld(root, { onOpen }) {
-  await artReady;
-  // every region of the art's layout needs its REGIONS entry (name, music, colour): say so if one is missing
-  for (const r of ART.layout?.regions ?? []) if (!REGIONS[r.id]) console.warn(`map: region "${r.id}" has no REGIONS entry in locations.js`);
+/** Builds the map into root; returns { destroy, zoomTo(id), panTo(id) }. onOpen(id) opens a building, onGo(landmark) goes to one. */
+export async function mountWorld(root, { onOpen, onGo }) {
+  await artReady();
+  const plan = ART.plan, W = plan.width, H = plan.height;
   const world = h("div.world", { role: "application", "aria-label": "World map. Drag or use the arrow keys to look around, + and − to zoom; Tab to a building and press Enter to go in." });
   // The camera moves the map; the container itself must never scroll. A browser
   // focusing an off-screen building (Tab, or focus()) would scroll it and shift
@@ -65,8 +78,6 @@ export async function mountWorld(root, { onOpen }) {
     if (world.scrollLeft || world.scrollTop) world.scrollLeft = world.scrollTop = 0;
   });
   const camEl = h("div.world-cam");
-  const terrain = h("div.world-terrain", { "aria-hidden": "true" });
-  const paths = h("div.world-paths", { "aria-hidden": "true" });
   const blds = h("div.world-buildings");
   const npcs = h("div.world-npcs", { "aria-hidden": "true" });
   const fx = h("canvas.world-fx", { "aria-hidden": "true" });
@@ -75,110 +86,195 @@ export async function mountWorld(root, { onOpen }) {
   const tip = h("div.world-tip", { role: "tooltip" });
   const zoomIn = h("button.map-zoom-btn", { type: "button", "aria-label": "Zoom in", "data-tip": "Zoom in (+, or the wheel)" }, "+");
   const zoomOut = h("button.map-zoom-btn", { type: "button", "aria-label": "Zoom out", "data-tip": "Zoom out (−, or the wheel)" }, "−");
-  const zoomAll = h("button.map-zoom-btn", { type: "button", "aria-label": "See the whole realm", "data-tip": "Zoom out as far as every name stays readable (0)" }, "⤢");
+  const zoomAll = h("button.map-zoom-btn", { type: "button", "aria-label": "See the whole land, or the whole world", "data-tip": "See the whole land; once more for the whole world, mountains and all (0)" }, "⤢");
   // a picture or a clip of the map (capture.js: the browser's own tab capture), to download or post to SendRH.com
   const snap = h("button.map-zoom-btn.map-snap-btn", { type: "button", "aria-label": "Take a picture or a clip of the map", "data-tip": "Take a picture or a clip of the map, then download it or post it to your SendRH.com profile", onclick: () => import("../capture.js").then((m) => m.mapCaptureChooser()) }, "📸");
   const controls = h("div.map-zoom", zoomIn, zoomOut, zoomAll, snap);
-  camEl.append(terrain, paths, blds, npcs);
+  camEl.append(blds, npcs);
   world.append(camEl, tint, fx, labels, tip, controls);
   root.append(world);
 
-  // --- terrain ------------------------------------------------------------------------
-  Object.assign(camEl.style, { width: `${W()}px`, height: `${H()}px` });
-  let drawnPhase = null;
-  /** Draws the terrain for a time of day (0..1); only when the phase changes, since it is a big SVG. */
-  const drawLand = (dayFraction, p) => {
-    if (p === drawnPhase) return;
-    drawnPhase = p;
-    // the art paints the land as one still picture (an image), so the map never repaints it while it animates
-    if (ART.terrain?.paintTerrain) ART.terrain.paintTerrain(terrain, { width: W(), height: H(), time: dayFraction }).then(() => settle());
-    else terrain.innerHTML = ART.terrain?.drawTerrain ? ART.terrain.drawTerrain({ width: W(), height: H(), time: dayFraction }) : fallbackTerrain();
-    settle(); // a new picture: let it be drawn sharp at the current zoom
-  };
+  Object.assign(camEl.style, { width: `${W}px`, height: `${H}px` });
 
-  // --- roads (the art's terrain draws its own, with bridges and lamps) -------------------------
-  const pairs = ART.terrain?.drawTerrain ? [] : ART.layout?.paths ?? defaultPaths();
-  const seg = pairs
-    .filter(([a, b]) => LOCATIONS[a] && LOCATIONS[b])
-    .map(([a, b]) => {
-      const [x1, y1] = posOf(a);
-      const [x2, y2] = posOf(b);
-      const lit = stateOf(a) === "built" && stateOf(b) === "built";
-      return `<path d="M${x1} ${y1} Q ${(x1 + x2) / 2} ${(y1 + y2) / 2 + 40} ${x2} ${y2}" class="road${lit ? " lit" : ""}"/>`;
-    })
-    .join("");
-  paths.innerHTML = `<svg viewBox="0 0 ${W()} ${H()}" width="${W()}" height="${H()}">${seg}</svg>`;
-
-  // --- buildings and their name labels -------------------------------------------------------
+  // --- buildings, landmarks and districts, with their names -------------------------------------------------
   const els = {};
-  const spots = []; // { id, b, label, badge, box: { x, y, w, h } (world), lw, lh, place }
-  const ids = Object.keys(LOCATIONS).filter((id) => LOCATIONS[id].core || moduleOf(id) || id === "ledger");
-  for (const id of ids.sort((a, b) => posOf(a)[1] - posOf(b)[1])) {
-    const L = LOCATIONS[id];
-    const [x, y, s] = posOf(id);
-    const st = stateOf(id);
-    const art = ART.buildings?.[id];
+  const spots = []; // { id, kind, b, label, badge, box: { x, y, w, h } (map units), base, lw, lh, first, to, place, from }
+  let touch = false; // the last press was a finger's
+  /** One thing on the map: its button (its drawing standing at x, y) and its name. */
+  function stand({ id, kind, name, hint, x, y, s, art, st = "built", under, attrs, open, tipOf, rank, first = 0, to, cls = "" }) {
     const w = (art?.w ?? 170) * s;
     const hgt = (art?.h ?? 150) * s;
     const [ax, ay] = art?.anchor ?? [0.5, 0.92];
     const b = h(
-      `button.bld.bld-${st}`,
-      {
-        type: "button",
-        "data-tip": `Open ${L.name}`,
-        "data-loc": id,
-        "aria-label": `${L.name}${st === "built" ? "" : st === "scaffold" ? " (ready to build)" : " (locked)"}`,
-        style: { left: `${x - w * ax}px`, top: `${y - hgt * ay}px`, width: `${w}px`, height: `${hgt}px`, zIndex: String(Math.round(y)) },
-      },
-      h("span.bld-art", { html: art ? art.draw(st) : null }, art ? null : h("span.bld-fallback", L.emoji)),
+      `button.bld.bld-${st}${cls}`,
+      { type: "button", "data-tip": hint, ...attrs, style: { left: `${x - w * ax}px`, top: `${y - hgt * ay}px`, width: `${w}px`, height: `${hgt}px`, zIndex: String(under ? 1 : Math.round(y)) } },
+      art ? h("span.bld-art") : h("span.bld-fallback", LOCATIONS[id]?.emoji ?? "📍"), // (its own drawing: live(), below)
     );
-    const badge = h("span.map-label-badge", { hidden: true });
-    const label = h(`div.map-label.map-label-${st}`, h("span.map-label-text", L.name), badge);
-    const open = (e) => {
+    const badge = kind === "place" ? h("span.map-label-badge", { hidden: true }) : null;
+    const label = h(`div.map-label.map-label-${st}${kind === "mark" ? ".map-mark" : ""}`, h("span.map-label-text", name), badge);
+    const spot = { id, kind, b, label, badge, draw: art?.draw, box: { x: x - w * ax, y: y - hgt * ay, w, h: hgt }, base: [x, y], lw: 0, lh: 0, place: 0, rank, first, to };
+    const go = (e) => {
       if (dragged || !alive) return e?.preventDefault();
       const ticket = ++openTicket;
+      // too small to have been picked with a finger: come closer, and let them pick
+      if (touch && e?.currentTarget === b && spot.box.w * cam.z < FINGER && e.detail) return void goTo({ x, y, z: 0.62 });
       SFX.play("open");
-      zoomTo(id).then(() => {
-        if (!alive || ticket !== openTicket) return; // the map went away, or a later building was chosen
-        onOpen(id);
-      });
+      open(() => alive && ticket === openTicket); // (the map went away, or something else was chosen since)
     };
-    b.addEventListener("click", open);
-    label.addEventListener("click", open);
+    b.addEventListener("click", go);
+    label.addEventListener("click", go);
     for (const el of [b, label]) {
-      el.addEventListener("pointerenter", () => (label.classList.add("hot"), showTip(id, b)));
-      el.addEventListener("pointerleave", () => (label.classList.remove("hot"), hideTip()));
+      el.addEventListener("pointerenter", () => (label.classList.add("hot"), wake(spot, "hot", true), showTip(tipOf(), b)));
+      el.addEventListener("pointerleave", () => (label.classList.remove("hot"), wake(spot, "hot", false), hideTip()));
     }
     b.addEventListener("focus", () => {
       label.classList.add("focus");
-      showTip(id, b);
-      if (!dragging) panTo(id);
+      wake(spot, "focus", true);
+      showTip(tipOf(), b);
+      if (!dragging) goTo({ x, y: y - Math.min(60, hgt * 0.4), z: Math.max(tgt.z, Math.min(0.5, 150 / w)) });
     });
-    b.addEventListener("blur", () => (label.classList.remove("focus"), hideTip()));
-    blds.append(b);
+    b.addEventListener("blur", () => (label.classList.remove("focus"), wake(spot, "focus", false), hideTip()));
     labels.append(label);
-    els[id] = b;
-    spots.push({ id, b, label, badge, box: { x: x - w * ax, y: y - hgt * ay, w, h: hgt }, base: [x, y], lw: 0, lh: 0, place: 0 });
+    spots.push(spot);
+    return spot;
   }
-  // the living map: sprites, culling, family colours on the names, beacons where something is ready
-  const life = ART.life?.mountLife?.({ world, cam: camEl, before: blds, buildings: els, labels: Object.fromEntries(spots.map((s) => [s.id, s.label])), badge: badgeOf });
+  // --- a building's own drawing, moving parts and all: over the picture of it, while it's pointed at, has something ready or is
+  // one of the few in view close up -------------------------------------------------------------------------
+  /** Whether a building shows its own drawing, for one of these reasons: "hot", "focus", "ready", "near". */
+  function wake(s, why, on) {
+    s.why ??= new Set();
+    s.why[on ? "add" : "delete"](why);
+    const el = s.b?.firstChild;
+    if (!s.draw || !el) return;
+    clearTimeout(s.sleep);
+    if (s.why.size) {
+      if (!el.firstChild) el.innerHTML = s.svg ??= s.draw();
+      el.hidden = false;
+    } else s.sleep = setTimeout(() => el.replaceChildren(), 260); // (once it has settled back from the pointer's lift)
+  }
+  let near = new Set(); // the ones awake because they're in view close up
+  let nearTurn = 0;
+  /** At rest: draws the view sharp, and wakes the buildings in it when they're few and large enough. */
+  async function rest() {
+    const turn = ++nearTurn, view = eye(), box = sheets.rect(view), art = (s) => s.b.firstChild;
+    let want = cam.z >= LIVELY ? spots.filter((s) => s.draw && s.box.x < box.x + box.w && s.box.x + s.box.w > box.x && s.box.y < box.y + box.h && s.box.y + s.box.h > box.y) : [];
+    if (want.length > LIVE) want = [];
+    const awake = want.length > 0 && want.every((s) => near.has(s));
+    if (awake || !near.size || !want.length) sheets.sharpen(view, awake);
+    if (want.length && !awake) {
+      // their own drawings a few at a time, unseen; then all at once, as the picture without them comes in
+      let t = performance.now();
+      for (const s of want) {
+        if (art(s).firstChild) continue;
+        art(s).hidden = true;
+        art(s).innerHTML = s.svg ??= s.draw();
+        if (performance.now() - t < 7) continue;
+        await new Promise((r) => requestAnimationFrame(r));
+        if (!alive || turn !== nearTurn) return want.forEach((s) => s.why?.size || art(s).replaceChildren()); // (it moves on)
+        t = performance.now();
+      }
+      sheets.sharpen(view, true);
+    }
+    for (const s of near) if (!want.includes(s)) lull(s);
+    for (const s of want) wake(s, "near", true);
+    near = new Set(want);
+    if (want.length) crisp();
+  }
+  /** One that's no longer in view close up: back into the picture, at once. */
+  function lull(s) {
+    wake(s, "near", false);
+    if (s.why.size) return;
+    clearTimeout(s.sleep);
+    s.b.firstChild.replaceChildren();
+  }
+  /** Mid-move, once the sharp picture covers too little: the view drawn again, the buildings part of it. */
+  function refresh() {
+    nearTurn++;
+    sheets.sharpen(eye());
+    near.forEach(lull);
+    near = new Set();
+  }
 
-  function showTip(id, b) {
+  const all = []; // (in the order they stand on the map, north first: the way Tab goes through them)
+  const RANK = { c: 0, p: 1, h: 2 };
+  for (const id of Object.keys(LOCATIONS)) {
+    const L = LOCATIONS[id], at = plan.places[id];
+    if (!at || !(L.core || moduleOf(id) || id === "ledger")) continue;
+    const st = stateOf(id), art = ART.buildings?.[id];
+    all.push({
+      id, kind: "place", name: L.name, x: at.x, y: at.y, s: at.scale, st, rank: 30 + RANK[at.spot], first: CLOSE[at.spot],
+      art: art && { w: art.w, h: art.h, anchor: art.anchor, draw: () => art.draw(st) },
+      hint: `Open ${L.name}`,
+      attrs: { "data-loc": id, "aria-label": `${L.name}${st === "built" ? "" : st === "scaffold" ? " (ready to build)" : " (locked)"}` },
+      open: (still) => zoomTo(id).then(() => still() && onOpen(id)),
+      tipOf: () => placeTip(id),
+    });
+  }
+  for (const l of plan.landmarks) {
+    const art = ART.landmark(plan, l.art), word = l.href?.slice(1) ?? (l.next ? "world" : null);
+    all.push({
+      id: l.id, kind: "mark", name: `${l.emoji} ${l.name}`, x: l.x, y: l.y, s: l.scale, under: l.under, art: { ...art, draw: () => art.svg }, rank: l.far * 5, cls: ".bld-mark",
+      hint: l.zoom ? `See ${l.name} up close` : `Go to ${l.name}`,
+      attrs: { "data-mark": l.id, "aria-label": l.name, ...(word ? { "data-word": word } : {}) },
+      open: (still) => {
+        if (l.zoom) return void goTo({ x: l.x, y: l.y + 40, z: l.zoom });
+        goTo({ x: l.x, y: l.y - art.h * l.scale * 0.35, z: Math.max(tgt.z, Math.min(1.2, 420 / (art.w * l.scale))) }).then(() => still() && onGo?.(l));
+      },
+      tipOf: () => ({ name: l.name, where: l.kind, text: l.tip }),
+    });
+  }
+  let drawn = null; // the part of the day the land is drawn for
+  // the mist past the world's edge goes on round the map
+  const past = () => drawn && (world.style.backgroundColor = sheets.outside(drawn.time));
+  const sheets = ART.sheets(plan, { states: Object.fromEntries(all.filter((o) => o.kind === "place").map((o) => [o.id, o.st])), painted: () => (past(), rest()) });
+  world.prepend(sheets.el);
+  const drawLand = (time, p) => {
+    if (p === drawn?.p) return;
+    const first = !drawn;
+    drawn = { p, time };
+    if (first) past();
+    sheets.time(time, p);
+  };
+  for (const o of all.sort((a, b) => a.y - b.y)) {
+    const spot = stand(o);
+    blds.append(spot.b);
+    if (o.kind === "place") els[o.id] = spot.b;
+  }
+  // the districts' names, large on the land itself until the buildings' own take over; a click comes closer
+  for (const D of Object.values(plan.districts)) {
+    if (D.id === "palace") continue;
+    const label = h("div.map-land.display", { style: { "--land": D.color }, onclick: () => !dragged && (SFX.play("open"), goTo({ x: D.x, y: D.y, z: Math.max(0.42, tgt.z) })) }, D.name);
+    labels.append(label);
+    spots.push({ id: D.id, kind: "land", label, box: { x: D.x, y: D.y, w: 0, h: 0 }, base: [D.x, D.y], lw: 0, lh: 0, place: 8, spots: [8], rank: 12, first: 0.07, to: 0.28 });
+  }
+  spots.sort((a, b) => a.rank - b.rank);
+  // the living map: sprites, culling, family colors on the names, beacons where something is ready
+  const places = spots.filter((s) => s.kind === "place");
+  const life = ART.life?.mountLife?.({ world, cam: camEl, before: blds, plan, buildings: Object.fromEntries(spots.filter((s) => s.b).map((s) => [s.id, s.b])), labels: Object.fromEntries(places.map((s) => [s.id, s.label])), badge: badgeOf, onReady: (id, on) => wake(places.find((s) => s.id === id), "ready", on) });
+
+  /** What the card over a building says. */
+  function placeTip(id) {
     const L = LOCATIONS[id];
     const st = stateOf(id);
     const m = moduleOf(id) ? moduleMastery(id) : null;
     const badge = badgeOf(id);
-    clear(
-      tip,
-      h("b.display", L.name),
-      h("span.world-tip-region", REGIONS[L.region]?.name ?? ""),
-      h("p", L.blurb),
-      st === "built" ? (m && m.all ? h("span.chip.green", `Codex ${m.done}/${m.all}`) : null) : h("span.chip.gold", st === "scaffold" ? "🔨 Ready to build" : "🔒 Locked"),
-      badge ? h("span.chip.gold", `⭐ ${badge.text ?? badge.count}`) : null,
-    );
+    return {
+      name: L.name,
+      where: plan.districts[plan.places[id].district]?.name ?? "",
+      text: L.blurb,
+      chips: [
+        st === "built" ? (m && m.all ? h("span.chip.green", `Codex ${m.done}/${m.all}`) : null) : h("span.chip.gold", st === "scaffold" ? "🔨 Ready to build" : "🔒 Locked"),
+        badge ? h("span.chip.gold", `⭐ ${badge.text ?? badge.count}`) : null,
+      ],
+    };
+  }
+  function showTip({ name, where, text, chips = [] }, b) {
+    clear(tip, h("b.display", name), h("span.world-tip-region", where), h("p", text), ...chips);
     tip.classList.add("on");
     const r = b.getBoundingClientRect();
-    Object.assign(tip.style, { left: `${Math.min(vw - 280, Math.max(8, r.left - vx + r.width / 2 - 130))}px`, top: `${Math.max(8, r.top - vy - 10)}px` });
+    // over it, or under it where there's no room above
+    const over = r.top - vy - 10 - tip.offsetHeight > 6;
+    Object.assign(tip.style, { left: `${Math.min(vw - 280, Math.max(8, r.left - vx + r.width / 2 - 130))}px`, top: `${over ? r.top - vy - 10 : Math.min(vh - 8, r.bottom - vy + 10 + tip.offsetHeight)}px` });
     SFX.play("hover");
   }
   function hideTip() {
@@ -187,7 +283,8 @@ export async function mountWorld(root, { onOpen }) {
 
   // --- badges ride on their building's name ---------------------------------------------------
   function drawBadges() {
-    for (const s of spots) {
+    taken = null; // (the help bubble may have come, gone or been dragged elsewhere)
+    for (const s of places) {
       const badge = badgeOf(s.id);
       s.badge.hidden = !badge;
       if (badge) s.badge.textContent = badge.count ? String(badge.count) : "!";
@@ -195,75 +292,18 @@ export async function mountWorld(root, { onOpen }) {
   }
   const badgeIv = setInterval(drawBadges, 2000);
 
-  // --- label placement: once, so names never jump while the map moves ----------------------------
-  // Each name sits below its building, or above it, or beside it: the first of those
-  // spots that clears every name placed before it. A placement is kept only if it stays
-  // clear at every zoom the camera allows; floorZ is the lowest zoom where that works.
-  const GAP = 6;
-  const BADGE_ROOM = 14; // a badge overhangs its name's top-right corner: every name keeps room for one
-  /** Where a label sits on screen for placement p at zoom z, relative to the camera origin (world 0,0 at z). */
-  function rectAt(s, p, z) {
-    const { box, lw, lh } = s;
-    const cx = (box.x + box.w / 2) * z;
-    switch (p) {
-      case 0: // below the building's base
-        return { x: s.base[0] * z - lw / 2, y: s.base[1] * z + GAP, w: lw, h: lh };
-      case 1: // above its roof
-        return { x: cx - lw / 2, y: box.y * z - lh - GAP, w: lw, h: lh };
-      case 2: // to its right
-        return { x: (box.x + box.w) * z + GAP, y: (box.y + box.h / 2) * z - lh / 2, w: lw, h: lh };
-      case 3: // to its left
-        return { x: box.x * z - lw - GAP, y: (box.y + box.h / 2) * z - lh / 2, w: lw, h: lh };
-      // the diagonals: only for a name squeezed against the edge of the view (see render)
-      case 4: // below, reaching right
-        return { x: s.base[0] * z - 12, y: s.base[1] * z + GAP, w: lw, h: lh };
-      case 5: // below, reaching left
-        return { x: s.base[0] * z - (lw - BADGE_ROOM) + 12, y: s.base[1] * z + GAP, w: lw, h: lh };
-      case 6: // above, reaching right
-        return { x: cx - 12, y: box.y * z - lh - GAP, w: lw, h: lh };
-      default: // above, reaching left
-        return { x: cx - (lw - BADGE_ROOM) + 12, y: box.y * z - lh - GAP, w: lw, h: lh };
-    }
-  }
-  const PAD = 4;
-  const hit = (a, b) => a.x < b.x + b.w + PAD && b.x < a.x + a.w + PAD && a.y < b.y + b.h + PAD && b.y < a.y + a.h + PAD;
-  const zSamples = (lo) => Array.from({ length: 20 }, (_, i) => lo * (MAX_Z / lo) ** (i / 19));
-
-  let floorZ = 0.3;
-  function placeAll() {
-    for (let z = 0.3; z <= MAX_Z; z *= 1.04) {
-      const zs = zSamples(z);
-      const placed = [];
-      let ok = true;
-      for (const s of spots) {
-        const pick = [0, 1, 2, 3].find((p) => zs.every((zz) => placed.every((q) => !hit(rectAt(s, p, zz), rectAt(q, q.place, zz)))));
-        if (pick === undefined) {
-          ok = false;
-          break;
-        }
-        s.place = pick;
-        placed.push(s);
-      }
-      if (ok) {
-        floorZ = z;
-        return;
-      }
-    }
-    floorZ = MAX_Z * 0.6; // labels too big for any zoom: keep the one that worked best and stop searching
-  }
+  // --- where each name sits, and from which zoom it shows (art/names.js): once, so names never jump while the map moves ---
   function measureLabels() {
     let changed = false;
     for (const s of spots) {
-      const w = s.label.offsetWidth + BADGE_ROOM;
+      const w = s.label.offsetWidth + (s.badge ? BADGE_ROOM : 0);
       const hh = s.label.offsetHeight;
       if (w !== s.lw || hh !== s.lh) changed = true;
       s.lw = w;
       s.lh = hh;
     }
     if (!changed) return;
-    placeAll();
-    tgt.z = Math.max(tgt.z, minZ());
-    clamp(tgt);
+    placeNames(spots, { max: MAX_Z });
     dirty = true;
   }
 
@@ -279,9 +319,10 @@ export async function mountWorld(root, { onOpen }) {
     vx = r.left;
     vy = r.top;
   };
-  // never wider than the layout's far view (MAP.view), nor past the map, nor where the names stop fitting
-  const minZ = () => Math.min(MAX_Z, Math.max(vw / Math.min(W(), ART.layout?.view?.width ?? W()), vh / H(), floorZ));
-  const cam = { x: saved?.x ?? 1500, y: saved?.y ?? 640, z: saved?.z ?? 0.9 };
+  // out to the whole world in view, mountains and all; the map opens on the whole land
+  const minZ = () => Math.min(MAX_Z, vw / W, vh / H) || 0.03;
+  const landZ = () => Math.max(minZ(), Math.min(vw, vh) / (2 * plan.land * 1.05));
+  const cam = saved ?? { x: plan.mid[0], y: plan.mid[1], z: 0 };
   const tgt = { ...cam };
   let anchor = null; // { sx, sy, wx, wy }: a world point held under a screen point while the zoom eases
   let fling = null; // { x, y } world px per second after a drag lets go
@@ -292,8 +333,8 @@ export async function mountWorld(root, { onOpen }) {
     c.z = Math.max(minZ(), Math.min(MAX_Z, c.z));
     const hw = vw / 2 / c.z;
     const hh = vh / 2 / c.z;
-    c.x = hw * 2 >= W() ? W() / 2 : Math.max(hw, Math.min(W() - hw, c.x));
-    c.y = hh * 2 >= H() ? H() / 2 : Math.max(hh, Math.min(H() - hh, c.y));
+    c.x = hw * 2 >= W ? W / 2 : Math.max(hw, Math.min(W - hw, c.x));
+    c.y = hh * 2 >= H ? H / 2 : Math.max(hh, Math.min(H - hh, c.y));
   }
   const toWorld = (sx, sy, c = cam) => [c.x + (sx - vw / 2) / c.z, c.y + (sy - vh / 2) / c.z];
 
@@ -316,8 +357,12 @@ export async function mountWorld(root, { onOpen }) {
   }
 
   let moving = false;
-  let sharpTimer = 0;
+  let still = 0; // how long the view has held still under a finger (s)
+  let quick = true; // drawing the view again is quick enough to do it in mid-move
+  let sharp = 0; // when the view was last drawn in mid-move
   let off = null;
+  /** The map's origin on screen, the zoom, the view's size and place: what sheets.js draws by. */
+  const eye = () => ({ ox: vw / 2 - cam.x * cam.z, oy: vh / 2 - cam.y * cam.z, z: cam.z, vw, vh, vx, vy });
   function kick() {
     if (!off) off = Loop.on(frame);
   }
@@ -349,39 +394,48 @@ export async function mountWorld(root, { onOpen }) {
       cam.y += (tgt.y - cam.y) * a;
     }
     clamp(cam);
-    const rest = !fling && !anchor && !dragging && Math.abs(cam.x - tgt.x) * cam.z < 0.25 && Math.abs(cam.y - tgt.y) * cam.z < 0.25 && Math.abs(Math.log(cam.z / tgt.z)) < 1e-3;
-    if (rest) Object.assign(cam, tgt);
-    render();
-    if (rest) {
+    const done = !fling && !anchor && !dragging && Math.abs(cam.x - tgt.x) * cam.z < 0.25 && Math.abs(cam.y - tgt.y) * cam.z < 0.25 && Math.abs(Math.log(cam.z / tgt.z)) < 1e-3;
+    if (done) Object.assign(cam, tgt);
+    const moved = render();
+    if (done) {
       off?.();
       off = null;
       settle();
       for (const r of waiters.splice(0)) r();
-    }
+    } else if (moved) {
+      still = 0;
+      // a long move: the sharp picture has slid mostly out of view, or been blown up a lot
+      const now = performance.now(), c = now - sharp > 450 && quick ? sheets.covered(eye()) : null;
+      if (c && (c.share < 0.55 || c.blown > 2.6)) {
+        sharp = now;
+        refresh();
+        quick = performance.now() - now < 12; // (where drawing it holds the page up, it waits for the end of the move)
+      }
+    } else if ((still += dt) > 0.16 && moving) settle(); // (held still under a finger)
   }
 
   let lastKey = "";
   function render() {
     const key = `${cam.x.toFixed(2)}|${cam.y.toFixed(2)}|${cam.z.toFixed(5)}|${vw}|${vh}`;
-    if (key === lastKey && !dirty) return;
+    if (key === lastKey && !dirty) return false;
     lastKey = key;
     dirty = false;
     const ox = vw / 2 - cam.x * cam.z;
     const oy = vh / 2 - cam.y * cam.z;
     camEl.style.transform = `translate3d(${ox}px, ${oy}px, 0) scale(${cam.z})`;
+    sheets.at(ox, oy, cam.z);
     life?.view(ox, oy, cam.z, vw, vh);
     if (!moving) {
       moving = true;
+      nearTurn++;
       world.classList.add("moving");
     }
-    clearTimeout(sharpTimer);
-    sharpTimer = setTimeout(settle, 160);
-    // names: fixed size, whole pixels, never scaled. A name whose building is on screen is kept
+    // names: fixed size, whole pixels, never scaled, each from the zoom it has room at. One whose building is on screen is kept
     // whole inside the view: names that fit where they belong go first; one that would be cut by
     // the edge or sit under the zoom buttons tries its other spots (nudged in from the edge), and
     // fades out only if none is clear, rather than show half its letters or cover another name.
     const M = 6;
-    const ctl = controlsRect();
+    const boxes = controlRects(), under = (r) => boxes.some((c) => hit(r, c));
     const shown = [];
     const later = [];
     const inView = (r) => r.x >= M && r.y >= M && r.x + r.w <= vw - M && r.y + r.h <= vh - M;
@@ -393,18 +447,19 @@ export async function mountWorld(root, { onOpen }) {
       const bx = ox + sp.base[0] * cam.z;
       const by = oy + sp.base[1] * cam.z;
       sp.want = null;
-      if (bx < M || bx > vw - M || by < M || by > vh - M || (ctl && hit({ x: bx, y: by, w: 0, h: 0 }, ctl))) continue; // its building's base is off screen
+      if (cam.z < sp.from || cam.z > sp.to) continue; // no room for it yet, or its time is over
+      if (bx < M || bx > vw - M || by < M || by > vh - M || under({ x: bx, y: by, w: 0, h: 0 })) continue; // its building's base is off screen
       const r = at(sp, sp.place);
-      if (inView(r) && !(ctl && hit(r, ctl))) {
+      if (inView(r) && !under(r)) {
         sp.want = { r, p: sp.place };
         shown.push(r);
-      } else later.push(sp);
+      } else if (sp.kind !== "land") later.push(sp);
     }
     for (const sp of later) {
       for (const p of [...new Set([sp.alt ?? sp.place, sp.place, 0, 1, 2, 3, 4, 5, 6, 7])]) {
         const r0 = at(sp, p);
         const r = { ...r0, x: Math.max(M, Math.min(vw - r0.w - M, r0.x)), y: Math.max(M, Math.min(vh - r0.h - M, r0.y)) };
-        if ((ctl && hit(r, ctl)) || shown.some((q) => hit(r, q))) continue;
+        if (under(r) || shown.some((q) => hit(r, q))) continue;
         sp.want = { r, p };
         sp.alt = p;
         shown.push(r);
@@ -428,37 +483,40 @@ export async function mountWorld(root, { onOpen }) {
       }
     }
     placeBubbles();
+    return true;
   }
-  /** The zoom buttons' box in map coordinates (names keep out of it). */
-  let ctlBox = null;
-  function controlsRect() {
-    if (!ctlBox) {
-      const c = controls.getBoundingClientRect();
-      ctlBox = c.width ? { x: c.left - vx, y: c.top - vy, w: c.width, h: c.height } : null;
-    }
-    return ctlBox;
+  /** Where the zoom buttons and the help bubble lie over the map (names keep out of there). */
+  let taken = null;
+  function controlRects() {
+    return (taken ??= [controls, document.querySelector(".sg-root:not(.open) .sg-dock")].map((el) => el?.getBoundingClientRect()).filter((r) => r?.width).map((r) => ({ x: r.left - vx, y: r.top - vy, w: r.width, h: r.height })));
+  }
+  /**
+   * The buildings and sprites move as one GPU layer (smooth), drawn at the zoom it had when the move began; at rest they're
+   * drawn again at the zoom it has now, so they stay sharp at every zoom.
+   */
+  function crisp() {
+    camEl.classList.add("sharpen");
+    requestAnimationFrame(() => requestAnimationFrame(() => camEl.classList.remove("sharpen")));
   }
   /** When the view rests: save it, pick the region's music, and let the map be redrawn sharp at this zoom. */
   function settle() {
-    clearTimeout(sharpTimer);
-    if (moving && !off) {
+    still = 0;
+    rest();
+    if (moving) {
       moving = false;
       world.classList.remove("moving");
-      // the map moves as one GPU layer (smooth), drawn at the zoom it had when the move began;
-      // at rest it is re-drawn at the zoom it has now, so art stays sharp at every zoom
-      camEl.classList.add("sharpen");
-      requestAnimationFrame(() => requestAnimationFrame(() => camEl.classList.remove("sharpen")));
+      crisp();
     }
     try {
-      sessionStorage.setItem("world.cam", JSON.stringify(cam));
+      sessionStorage.setItem("map.cam", JSON.stringify(cam));
     } catch {}
     tune();
   }
-  // the music follows the region in view (and the night)
+  // the music follows the district in view (and the night); from far out it's the world's own
   function tune() {
     if (!world.isConnected) return;
-    const region = ART.regionAt?.(cam.x, cam.y) ?? "forge";
-    Music?.play(world.dataset.phase === "night" ? "night" : REGIONS[region]?.music ?? region, { intensity: 0.2 });
+    const D = cam.z < 0.3 ? null : plan.districts[plan.districtAt(cam.x, cam.y)];
+    Music?.play(world.dataset.phase === "night" ? "night" : D?.music ?? "title", { intensity: 0.2 });
   }
 
   function panTo(id) {
@@ -468,6 +526,11 @@ export async function mountWorld(root, { onOpen }) {
   function zoomTo(id) {
     const [x, y] = posOf(id);
     return goTo({ x, y: y - 50, z: Math.min(MAX_Z, Math.max(tgt.z * 1.6, 1.5)) });
+  }
+  /** The whole land; from there the whole world, and back. */
+  function seeAll() {
+    const [x, y] = plan.mid, z = landZ(), there = Math.abs(Math.log(tgt.z / z)) < 0.05 && Math.hypot(tgt.x - x, tgt.y - y) * z < 30;
+    return there ? goTo({ x: W / 2, y: H / 2, z: minZ() }) : goTo({ x, y, z });
   }
 
   // --- input: drag (with a fling), pinch, wheel, double-click, keys, buttons ----------------------
@@ -481,6 +544,7 @@ export async function mountWorld(root, { onOpen }) {
   let trail = []; // recent pointer samples for the fling
   world.addEventListener("pointerdown", (e) => {
     if (e.target.closest(".map-zoom")) return;
+    touch = e.pointerType !== "mouse";
     pts.set(e.pointerId, { x: e.clientX - vx, y: e.clientY - vy });
     dragging = true;
     dragged = false;
@@ -571,12 +635,12 @@ export async function mountWorld(root, { onOpen }) {
     { passive: false },
   );
   world.addEventListener("dblclick", (e) => {
-    if (e.target.closest(".bld, .map-label, .map-zoom")) return;
+    if (e.target.closest(".bld, .map-label, .map-land, .map-zoom")) return;
     zoomBy(e.shiftKey ? 1 / STEP / STEP : STEP * STEP, e.clientX - vx, e.clientY - vy);
   });
   zoomIn.addEventListener("click", () => zoomBy(STEP));
   zoomOut.addEventListener("click", () => zoomBy(1 / STEP));
-  zoomAll.addEventListener("click", () => goTo({ z: minZ() }));
+  zoomAll.addEventListener("click", seeAll);
   const onKey = (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.("input, textarea, select, .dlg, .sheet") || document.querySelector(".fx-reveal, .modal")) return;
     const step = 140 / cam.z;
@@ -586,14 +650,16 @@ export async function mountWorld(root, { onOpen }) {
       e.preventDefault();
     } else if (e.key === "+" || e.key === "=") zoomBy(STEP);
     else if (e.key === "-" || e.key === "_") zoomBy(1 / STEP);
-    else if (e.key === "0") goTo({ z: minZ() });
+    else if (e.key === "0") seeAll();
   };
   addEventListener("keydown", onKey);
 
   const onResize = () => {
-    ctlBox = null;
+    taken = null;
+    const whole = vw && Math.abs(Math.log(tgt.z / landZ())) < 0.02; // (the whole land in view stays so in a new window size)
     measureView();
     measureLabels();
+    if (whole) tgt.z = cam.z = landZ();
     clamp(tgt);
     clamp(cam);
     dirty = true;
@@ -604,24 +670,24 @@ export async function mountWorld(root, { onOpen }) {
   const sizeWatch = new ResizeObserver(onResize);
   sizeWatch.observe(world);
 
-  // --- day and night from the chain's clock ------------------------------------------------
-  async function phase() {
-    try {
-      const { pendingTime } = await import("../chain.js");
-      const t = await pendingTime();
-      const hour = ((t / 3600) % 24 + 24) % 24;
-      const p = hour < 5 || hour >= 21 ? "night" : hour < 8 ? "dawn" : hour < 18 ? "day" : "dusk";
-      world.dataset.phase = p;
-      drawLand(hour / 24, p);
-    } catch {}
+  // --- day and night ----------------------------------------------------------------------------
+  function phase() {
+    const { p, time } = dayPart();
+    world.dataset.phase = p;
+    drawLand(time, p);
   }
-  const phaseIv = setInterval(phase, 15000);
+  const phaseIv = setInterval(phase, 30000);
 
   // --- the cast walking around -----------------------------------------------------------------
   const built = () => Object.keys(els).filter((id) => stateOf(id) === "built");
+  /** Somewhere to walk to from building `id`: one of the nearest, never across the whole land. */
+  const nextTo = (id) => {
+    const [x, y] = posOf(id), near = built().filter((o) => o !== id).map((o) => [o, Math.hypot(posOf(o)[0] - x, posOf(o)[1] - y)]).sort((a, b) => a[1] - b[1]).slice(0, 5);
+    return near[(Math.random() * near.length) | 0]?.[0];
+  };
   const walkers = [];
   for (let i = 1; i < CAST.length; i++) {
-    const start = built()[i % Math.max(1, built().length)] ?? "forge";
+    const start = built()[(i * 7) % Math.max(1, built().length)] ?? "forge";
     const [x, y] = posOf(start);
     const el = h("div.npc", h("span.npc-face", CAST[i].emoji));
     const say = h("div.npc-say"); // in the screen layer: speech is never scaled with the map
@@ -676,8 +742,8 @@ export async function mountWorld(root, { onOpen }) {
       if (w.moving) continue;
       w.wait -= dt;
       if (w.wait <= 0) {
-        const opts = built();
-        if (opts.length) walk(w, opts[(Math.random() * opts.length) | 0]);
+        const to = nextTo(w.at);
+        if (to) walk(w, to);
         else w.wait = 5;
       }
     }
@@ -727,17 +793,19 @@ export async function mountWorld(root, { onOpen }) {
 
   // --- start: measure, place the names, show the view ----------------------------------------------
   measureView();
+  if (!cam.z) cam.z = landZ();
+  clamp(cam);
   drawLand(0.42, "day");
   await document.fonts?.ready?.catch?.(() => {});
-  drawBadges(); // also measures the names and places them
+  drawBadges();
   measureLabels();
-  clamp(cam);
   Object.assign(tgt, cam);
   fit();
   dirty = true;
   render();
   settle();
   phase();
+  await Promise.race([sheets.ready, new Promise((r) => setTimeout(r, 6000))]); // (the loading screen stays until there's a world to see)
 
   function destroy() {
     alive = false;
@@ -748,7 +816,7 @@ export async function mountWorld(root, { onOpen }) {
     offTx();
     clearInterval(badgeIv);
     clearInterval(phaseIv);
-    clearTimeout(sharpTimer);
+    sheets.destroy();
     sizeWatch.disconnect();
     removeEventListener("pointermove", onMove);
     removeEventListener("pointerup", onUp);
@@ -761,29 +829,6 @@ export async function mountWorld(root, { onOpen }) {
     for (const r of waiters.splice(0)) r();
   }
   return { destroy, zoomTo, panTo, els, world, camera: { get: () => ({ ...cam }), target: () => ({ ...tgt }), minZ, maxZ: MAX_Z, zoomBy, goTo } };
-}
-
-// --- fallbacks while the art loads (or if it is missing) -----------------------------------
-function fallbackTerrain() {
-  return `<svg viewBox="0 0 3000 1800" width="3000" height="1800" xmlns="http://www.w3.org/2000/svg">
-    <defs><radialGradient id="fp" cx="50%" cy="30%" r="40%"><stop offset="0" stop-color="#20341a"/><stop offset="1" stop-color="#0b1209"/></radialGradient></defs>
-    <rect width="3000" height="1800" fill="#0a0f08"/>
-    <ellipse cx="560" cy="900" rx="620" ry="640" fill="#1b2414"/>
-    <ellipse cx="2400" cy="950" rx="700" ry="680" fill="#16240f"/>
-    <ellipse cx="1500" cy="560" rx="420" ry="420" fill="url(#fp)"/>
-    <path d="M1980 0 C 2100 500, 1900 900, 2150 1800" stroke="#1c4a5a" stroke-width="60" fill="none" opacity=".7"/>
-  </svg>`;
-}
-function defaultPaths() {
-  return [
-    ["forge", "lab"], ["forge", "crown"], ["forge", "ledger"], ["ledger", "watchtower"], ["ledger", "chronicle"], ["ledger", "codex"],
-    ["watchtower", "treasure"], ["treasure", "hero"], ["hero", "heroDrop"], ["hero", "train"], ["train", "quest"], ["quest", "monster"],
-    ["train", "arena"], ["arena", "craft"], ["arena", "shop"], ["shop", "equip"], ["shop", "treasureDrop"], ["equip", "treasureDrop"],
-    ["chronicle", "referral"], ["referral", "amm"], ["amm", "twap"], ["amm", "feeRouter"], ["feeRouter", "revenue"], ["revenue", "pol"],
-    ["feeRouter", "staking"], ["staking", "farm"], ["staking", "gauge"], ["gauge", "bribe"], ["gauge", "grant"], ["grant", "bounty"],
-    ["bounty", "drop"], ["grant", "premium"], ["premium", "curve"], ["curve", "ladder"], ["bribe", "revenue"], ["revenue", "nftLoan"],
-    ["revenue", "uri"], ["codex", "uri"],
-  ];
 }
 
 export { G };
