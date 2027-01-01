@@ -71,6 +71,7 @@ import { closeKeyring, keyDirOf, openKeyring } from "./sendrh/keyring.mjs";
 import { installLogScrub } from "./sendrh/privacy.mjs";
 import { readConfig } from "./gate/config.mjs";
 import { createGate } from "./gate/index.mjs";
+import { tidyUrl } from "./gate/http.mjs";
 import { listenOn } from "./gate/listen.mjs";
 import { cloudflareViews, createSiteStats } from "./gate/stats.mjs";
 import { pocketCodeOf } from "./gate/cast.mjs";
@@ -758,6 +759,7 @@ const server = createServer(async (req, res) => {
   try {
     if (!allowed(req)) return send(res, 403, { error: "forbidden" });
     if (PUBLIC_ONLY && isLocal(req)) return send(res, 403, { error: "this game server is for visitors: open it at its public address" });
+    req.url = tidyUrl(req.url);
     const url = new URL(req.url, `http://${req.headers.host}`);
     const net = url.searchParams.get("net") === "testnet" ? "testnet" : "local";
     // a visitor of the public game: its own routes first (game/gate/); everything else as below
@@ -919,6 +921,7 @@ if (process.env.ABOUT_SYNC !== "0") {
 // (a page on another site must not open it with this browser's cookie).
 server.on("upgrade", (req, socket, head) => {
   try {
+    req.url = tidyUrl(req.url);
     const url = new URL(req.url, `http://${req.headers.host}`);
     if (!allowed(req) || (PUBLIC_ONLY && isLocal(req)) || (url.pathname !== "/api/rh/world" && url.pathname !== "/api/rh/realm" && !GAME_SOCKETS.has(url.pathname))) return void socket.end("HTTP/1.1 403 Forbidden\r\nconnection: close\r\n\r\n");
     const net = url.searchParams.get("net") === "testnet" ? "testnet" : "local";

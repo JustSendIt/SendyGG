@@ -67,8 +67,8 @@ html.in-vr .stop-card-stop kbd { display: none; } /* (a headset has no number ke
 @media (pointer: coarse) and (min-width: 700px) and (min-height: 560px) {
   .stop-card { right: calc(var(--g-r) + var(--right-w) + var(--g)); max-width: 600px; margin-inline: auto; }
 }
-/* a short touch screen (a phone on its side): the buttons beside the title (not in a headset: its keys' names need the room) */
-@media (pointer: coarse) and (min-width: 560px) and (max-height: 700px) {
+/* a short touch screen (a phone or a tablet on its side): the buttons beside the title (not in a headset: its keys' names need the room) */
+@media (pointer: coarse) and (min-width: 560px) and (max-height: 760px) {
   html:not(.in-vr) .stop-card:not([hidden]) { display: grid; grid-template: auto minmax(0, auto) / minmax(0, 1fr) auto; }
   html:not(.in-vr) .stop-card-acts { grid-area: 1 / 2; align-items: center; padding: 0.4rem 0.5rem 0.3rem; }
   html:not(.in-vr) .stop-card-acts .btn { flex: 0 0 auto; }
@@ -95,7 +95,8 @@ html.in-vr .stop-card-stop kbd { display: none; } /* (a headset has no number ke
   html:not(.in-vr) .stop-card-kicker { display: none; }
   html:not(.in-vr) .stop-card-head { align-self: center; }
 }
-@media (pointer: coarse) and (orientation: landscape) and (max-height: 340px) { html:not(.in-vr) .stop-card-say { display: none; } }
+@media (max-width: 340px), (pointer: coarse) and (orientation: landscape) and (max-height: 340px) { html:not(.in-vr) .stop-card-say { display: none; } }
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 340px) and (min-width: 700px) { html:not(.in-vr) .stop-card-name { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 0.4rem; } }
 /* (this card and a portal's lie where a phone and a tablet have Ask Sendy, the chips, the chat, the Go card and the name
    tags, and a headset's page Enter VR: all of them are back when it closes. In VR the tags hang in the world) */
 body:has(> .portal-card:not([hidden])) > .vr-enter { visibility: hidden; }

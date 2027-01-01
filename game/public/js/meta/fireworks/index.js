@@ -15,6 +15,7 @@ import { win } from "../../onpage.js";
 import { Menu } from "../menu.js";
 import { ACTS, MIDNIGHT, SECS, WINDOW, actAt, nextMidnight, nightAt, openAt } from "./show.js";
 
+const ASK = 30; // (s the question whether to watch stays: the chip under the map joins just as well)
 const AFTER = 13; // (s past the end: the last sparks fall, the sky comes back)
 
 export async function installFireworks({ meta }) {
@@ -30,7 +31,7 @@ export async function installFireworks({ meta }) {
     const R = run;
     const act = h("b.fw-act", ACTS[0].name), time = h("small.fw-time", ""), fill = h("i");
     const view = h("button.fw-b", { type: "button", "aria-label": "Best view", "data-tip": "Best view: up on the Ascension Deck, under the open sky", onclick: bestView }, "🔭");
-    const again = h("button.fw-b", { type: "button", "aria-label": "From the start", "data-tip": "From the start, just for you", onclick: () => start(now() + 600, { own: true }) }, "⏮");
+    const again = h("button.fw-b.fw-again", { type: "button", "aria-label": "From the start", "data-tip": "From the start, just for you", onclick: () => start(now() + 600, { own: true }) }, "⏮");
     const stop = h("button.fw-b.fw-x", { type: "button", "aria-label": "Stop the show", "data-tip": "Stop the show: the sky goes back to its real hour", onclick: () => end() }, "✕");
     const el = h("div.fw-bar", { role: "group", "aria-label": "The New Year fireworks" }, h("span.fw-ico", { "aria-hidden": "true" }, "🎇"), h("span.fw-txt", act, time), h("span.fw-track", { "aria-hidden": "true" }, fill), view, again, stop);
     layer.append(el);
@@ -56,7 +57,7 @@ export async function installFireworks({ meta }) {
     const no = h("button.fw-b.fw-x", { type: "button", "aria-label": "Not now", "data-tip": "Not now: they're in the Menu any time in January", onclick: drop }, "✕");
     const el = h("div.fw-bar.fw-ask", { role: "status" }, h("span.fw-ico", { "aria-hidden": "true" }, "🎆"), h("span.fw-txt", h("b.fw-act", words)), yes, no);
     layer.append(el);
-    offer = { el, until: m.at + SECS * 1000 };
+    offer = { el, until: Math.min(m.at + SECS * 1000, now() + ASK * 1000) };
   }
 
   // --- the show ----------------------------------------------------------------------------------------------------

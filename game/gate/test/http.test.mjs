@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Wallet } from "ethers";
 import { readConfig } from "../config.mjs";
-import { CSP_REPORT, STYLE_POLICY_ASKED, allowedRequest, contentSecurityPolicy, cspReports, errorAnswer, guardResponse, inlineScriptHashes, readCspReports, securityHeaders, visitorCache, visitorCookie } from "../http.mjs";
+import { CSP_REPORT, STYLE_POLICY_ASKED, allowedRequest, contentSecurityPolicy, cspReports, errorAnswer, guardResponse, inlineScriptHashes, readCspReports, securityHeaders, visitorCache, visitorCookie, tidyUrl } from "../http.mjs";
 import { GENERIC_ERROR, clientIp, isLocal } from "../../sendrh/util.mjs";
 import { VR_REPORT, vrLine, vrReports } from "../vr-report.mjs";
 import { harness } from "../../sendrh/test/harness.mjs";
@@ -72,6 +72,15 @@ test("clientIp: CF-Connecting-IP only from a loopback peer with TRUST_PROXY=clou
     assert.equal(isLocal(req("127.0.0.1:4995")), true, "this machine's own page stays local");
   });
   await withEnv({ ...PUB, TRUST_PROXY: "none" }, () => assert.equal(clientIp(cf("127.0.0.1", "203.0.113.9")), "127.0.0.1", "TRUST_PROXY=none"));
+});
+
+test("an address with a doubled slash at its front is the page it means, never another host or an error", () => {
+  for (const [asked, meant] of [["/", "/"], ["//", "/"], ["///", "/"], ["//world", "/world"], ["/\\\\world", "/world"], ["//golf?code=ABCD", "/golf?code=ABCD"], ["/world//x", "/world//x"], ["/api/config", "/api/config"], ["", "/"], [undefined, "/"]]) {
+    assert.equal(tidyUrl(asked), meant, String(asked));
+    assert.equal(new URL(tidyUrl(asked), "http://sendy.gg").host, "sendy.gg", String(asked));
+  }
+  const server = readFileSync(new URL("../../server.mjs", import.meta.url), "utf8");
+  assert.equal(server.match(/req\.url = tidyUrl\(req\.url\);\n\s+const url = new URL\(req\.url/g)?.length, 2, "both of the server's doors, pages and sockets");
 });
 
 test("cookies: a visitor's session cookie is Path=/ and Secure on https; this machine's stays as it was", () => {

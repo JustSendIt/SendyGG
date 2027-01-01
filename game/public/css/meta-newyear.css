@@ -34,6 +34,27 @@
 @keyframes ny-pop { from { transform: scale(0.4) rotate(-12deg); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ny-reveal img { animation: none; } }
 html.motion-off .ny-reveal img { animation: none; }
+/* what you just found, on a low screen: the picture beside the words, both buttons side by side, nothing to scroll */
+@media (max-height: 720px) {
+  .meta-sheet:has(.ny-reveal) .meta-sheet-head { padding-block: 0.3rem; }
+  .meta-sheet:has(.ny-reveal) .meta-sheet-body { padding-block: 0.5rem 0.6rem; gap: 0.5rem; }
+  .ny-reveal { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; gap: 0.25rem 0.9rem; padding: 0; text-align: left; }
+  .ny-reveal img { grid-row: 1 / span 3; align-self: center; width: clamp(84px, 24vw, 140px); }
+  .ny-reveal .lead { align-self: end; margin: 0; line-height: 1.25; }
+  .ny-reveal .muted { max-width: none; line-height: 1.35; }
+  .ny-reveal + .ny-row { flex-wrap: nowrap; gap: 0.5rem; }
+  .ny-reveal + .ny-row .btn { flex: 1 1 0; min-width: 0; padding-inline: 0.5rem; }
+}
+/* (the lowest: how many you have is one press away, on the hunt's board) */
+@media (max-height: 340px) {
+  .meta-sheet:has(.ny-reveal) .meta-sheet-head { padding-block: 0.15rem; }
+  .ny-reveal img { grid-row: 1 / span 2; width: 84px; }
+  .ny-reveal .muted + .muted { display: none; }
+}
+@media (max-height: 300px) {
+  .meta-sheet:has(.ny-reveal) .meta-sheet-body { padding-block: 0.25rem 0.35rem; gap: 0.25rem; }
+  .ny-reveal img { width: 64px; padding: 0.25rem; }
+}
 
 @media (max-width: 560px) {
   .ny-board { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
@@ -43,13 +64,23 @@ html.motion-off .ny-reveal img { animation: none; }
   .ny-big { width: 76px; height: 76px; }
   .ny-wear { grid-column: 1 / -1; }
 }
+/* a low window (a computer's, a small phone's): less air, so nothing of it scrolls */
+@media (max-height: 720px) {
+  .meta-sheet:has(.ny-sheet) .meta-sheet-head { padding-block: 0.3rem; }
+  .meta-sheet:has(.ny-sheet) .meta-sheet-body { padding-block: 0.6rem; }
+  .ny-sheet { gap: 0.5rem; }
+  .ny-card { min-height: 96px; padding-block: 0.4rem; }
+  .ny-big { width: 84px; height: 84px; }
+  /* (its name and how rare it is on one line, where they fit) */
+  .ny-say { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; }
+  .ny-hint { flex: 1 0 100%; }
+}
 @media (max-width: 560px) and (max-height: 720px) {
-  .meta-sheet:has(.ny-sheet) .meta-sheet-body { padding: 0.6rem 0.9rem; }
+  .meta-sheet:has(.ny-sheet) .meta-sheet-body { padding: 0.5rem 0.9rem; }
   .ny-sheet { gap: 0.4rem; }
   .ny-line { font-size: max(var(--text-floor), 0.88rem); line-height: 1.3; }
   .ny-cell { aspect-ratio: 1.42; }
   .ny-card { min-height: 84px; padding: 0.3rem 0.5rem; }
-  .ny-say { gap: 0; }
   .ny-big { width: 58px; height: 58px; }
   .ny-hint { font-size: max(var(--text-floor), 0.88rem); line-height: 1.3; }
 }
@@ -57,23 +88,27 @@ html.motion-off .ny-reveal img { animation: none; }
   .ny-cell.is-prize span { font-size: 0; }
   .ny-cell.is-prize span::after { content: "★"; font-size: max(var(--text-floor), 0.75rem); color: #ffd23f; }
 }
-@media (max-height: 340px) { .ny-line { display: none; } }
-/* a phone on its side: the board on the left, the day you picked beside it */
+@media (max-height: 620px) { .ny-sheet { gap: 0.35rem; } .ny-card { min-height: 80px; } .ny-big { width: 68px; height: 68px; } }
+/* the lowest screens: the pieces and the day you picked alone (the fireworks are under the map and in the Menu as well) */
+@media (max-height: 340px), (max-width: 560px) and (max-height: 600px) { .ny-line, .ny-sheet > .ny-row { display: none; } .ny-big { width: 58px; height: 58px; } }
+/* a phone on its side: the board on the left; beside it the day you picked, the fireworks under that */
 @media (max-height: 560px) and (min-width: 561px) {
-  .meta-sheet:has(.ny-sheet) .meta-sheet-body { padding: 0.5rem 0.8rem; }
-  .ny-sheet { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0.4rem 0.7rem; }
-  .ny-line { grid-column: 1 / -1; font-size: max(var(--text-floor), 0.85rem); line-height: 1.3; }
-  .meta-sheet:has(.ny-sheet) .meta-sheet-head { padding-block: 0.25rem; }
-  .ny-board { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; align-content: start; }
-  .ny-cell { aspect-ratio: 1.3; }
+  .meta-sheet:has(.ny-sheet) .meta-sheet-card { width: min(760px, 100%); }
+  .meta-sheet:has(.ny-sheet) .meta-sheet-head { padding-block: 0.15rem; }
+  .meta-sheet:has(.ny-sheet) .meta-sheet-body { padding: 0.35rem 0.8rem 0.45rem; }
+  .ny-sheet { grid-template: "line line" auto "board card" minmax(0, 1fr) "board fire" auto / minmax(0, 1.05fr) minmax(0, 1fr); gap: 0.35rem 0.7rem; }
+  .ny-line { grid-area: line; font-size: max(var(--text-floor), 0.85rem); line-height: 1.3; }
+  .ny-board { grid-area: board; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; align-content: start; }
+  .ny-cell { aspect-ratio: auto; height: clamp(40px, 13.5vh, 64px); }
   .ny-cell img { inset: 5% 3% 5% 29%; width: 68%; height: 90%; }
   .ny-cell.is-prize { grid-column: span 1; }
-  .ny-card { grid-column: 2; grid-row: 2 / 4; grid-template-columns: auto minmax(0, 1fr); align-content: center; gap: 0.3rem 0.5rem; min-height: 0; padding: 0.35rem 0.5rem; }
+  .ny-card { grid-area: card; grid-template-columns: auto minmax(0, 1fr); align-content: center; gap: 0.3rem 0.5rem; min-height: 0; padding: 0.3rem 0.5rem; }
   .ny-big { width: 54px; height: 54px; }
   .ny-wear { grid-column: 1 / -1; }
   .ny-hint { font-size: max(var(--text-floor), 0.85rem); line-height: 1.3; }
-  .ny-row { justify-content: stretch; } .ny-row .btn { flex: 1; }
+  .ny-sheet > .ny-row { grid-area: fire; justify-content: stretch; } .ny-row .btn { flex: 1; }
 }
+@media (max-height: 340px) and (min-width: 561px) { .ny-sheet { row-gap: 0; } .ny-card { padding-block: 0.15rem; row-gap: 0.15rem; } .ny-name { line-height: 1.2; } }
 
 /* ===== the fireworks' bar (js/meta/fireworks/): its part and time, the best view, the start again and stop; or the
    question whether you'd like to watch a show someone else started. Top middle, one line, under the Go bar on a phone */
@@ -122,5 +157,17 @@ html.ui-off .fw-bar { display: none; }
   /* (a phone on its side: between the 💬 and the chips, which stay where they are) */
   .meta-layer:has(> .fw-bar), .meta-layer:has(> .fw-bar):has(> .meta-go.on) { --top-off: 0px; }
   .fw-bar { left: calc(var(--g-l, 8px) + 56px); right: auto; margin: 0; max-width: min(27rem, calc(100% - 23.5rem)); }
+  /* (Ask Sendy's hello would lie on it there) */
+  body:has(.fw-bar) .sg-hello { display: none; }
 }
+/* (a narrow one: how far it is, the best view and stop; the part's name and the start again have no room) */
+@media (max-height: 480px) and (max-width: 720px) and (pointer: coarse) { .fw-bar:not(.fw-ask) :is(.fw-ico, .fw-again) { display: none; } }
+@media (max-height: 480px) and (max-width: 640px) and (pointer: coarse) { .fw-bar { max-width: calc(100% - 22rem); } .fw-bar:not(.fw-ask) .fw-act { display: none; } }
+/* (and the question whether to watch: under the chips, from the left edge, where its words have their room) */
+@media (max-height: 480px) and (max-width: 800px) and (pointer: coarse) {
+  .meta-layer > .fw-bar.fw-ask { left: var(--g-l, 8px); top: calc(var(--g, 8px) + 56px); max-width: calc(100% - var(--g-l, 8px) - var(--g-r, 8px) - 12.5rem); }
+  body:has(.fw-ask) .sg-dock { visibility: hidden; }
+}
+/* (a small window on a computer: the part's name over its time) */
+@media (max-width: 1000px) { .fw-bar:not(.fw-ask) .fw-txt { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.15; } }
 @keyframes fw-down { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }

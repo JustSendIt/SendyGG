@@ -29,6 +29,10 @@ export function allowedRequest(req, { port, front = port, cfg }) {
 /** A request from a visitor (not this machine's own page), in public mode. */
 export const isVisitor = (req, cfg) => cfg.public && !isLocal(req);
 
+/** The address asked for, a doubled slash at its front read as one: "sendy.gg//world" is meant as /world, and new URL
+ *  would take what follows two slashes for another host (and throw on a bare "//": an error page). */
+export const tidyUrl = (u) => (/^[/\\]{2}/.test(u ?? "") ? u.replace(/^[/\\]+/, "/") : u || "/");
+
 /** CSP hashes of the page's inline scripts (index.html has one: the import map), so nothing else inline runs. */
 export function inlineScriptHashes(html) {
   const out = [];
