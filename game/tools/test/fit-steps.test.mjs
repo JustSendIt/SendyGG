@@ -21,8 +21,8 @@ test("fit-steps: three sizes by default, page scroll and the main action in view
   assert.match(fit, /\[\[1280, 800\], \[1440, 900\], \[390, 844\]\]/);
   assert.match(fit, /Math\.max\(doc\.scrollHeight, document\.body\.scrollHeight\) - innerHeight/, "the page scrolls when the document or the body is taller than the window");
   assert.match(fit, /row\.fits = row\.over === 0 && row\.overX === 0 && row\.rootOver === 0 && mainInView !== false;/);
-  // the playtest tool gives a steps file size(width, height) to show the page at another size
+  // the playtest tool gives a steps file size(width, height) to show the page at another size, with touch or not
   const pt = src("playtest.mjs");
   assert.match(pt, /await cdp\("Runtime\.addBinding", \{ name: "__size" \}\);/);
-  assert.match(pt, /const size = async \(w, h\) => \{ window\.__size\(JSON\.stringify\(\[w, h\]\)\);/);
+  assert.match(pt, /const size = async \(w, h, touch\) => \{ window\.__size\(JSON\.stringify\(\[w, h, touch\]\)\);/);
 });

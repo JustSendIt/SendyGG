@@ -471,7 +471,7 @@ test("vr: a headset that hands over the same frame object every time goes on and
 test("vr: a picture that stands still is asked for again, and VR ends when none comes; a dark one is tried again, then VR ends", () => {
   const src = read("js/vr/session.js"), from = src.indexOf("const DARK = "), code = src.slice(from, src.indexOf("\n}\n", from) + 2);
   const visit = (each, over = {}) => {
-    const did = [], s = { n: 0, drawn: 0, session: { visibilityState: "visible" }, drawer: { again: () => did.push("again") }, report: { at() {}, oops: (where) => did.push(where) }, ...over };
+    const did = [], s = { n: 0, drawn: 0, styles: { update() {} }, session: { visibilityState: "visible" }, drawer: { again: () => did.push("again") }, report: { at() {}, oops: (where) => did.push(where) }, ...over };
     let tick, on = true, left = false;
     const box = { S: s, STUCK, empty: () => left, leave: (why) => ((left = true), did.push(why)), ask: () => did.push("ask"), dark: () => did.push("dark"), setInterval: (fn) => ((tick = fn), 1), clearInterval: () => (on = false) };
     runInNewContext(`${code}\nwatch(S)`, box);
@@ -675,8 +675,11 @@ test("vr: nothing is touched in VR, but a page that's still loading is told what
       return true;
     }
   }
-  const box = { MediaQueryList, document, Object, own: (o, k, v) => Object.defineProperty(o, k, { configurable: true, ...v }), SendyLoading: { isOpen: false } };
+  const told = [], S = { undo: [] };
+  const box = { MediaQueryList, document, Object, S, matchMedia: (q) => new MediaQueryList(q), createUntouched: ({ on }) => (told.push(on), { dispose: "back" }), own: (o, k, v) => Object.defineProperty(o, k, { configurable: true, ...v }), SendyLoading: { isOpen: false } };
   runInNewContext(lines, box);
+  assert.deepEqual([told, S.undo], [[true], ["back"]], "its styles too, by what the browser itself says (untouched.js), till you leave");
+  assert.ok(src.indexOf("S.styles.update();") < src.indexOf('classList.add("in-vr")'), "the page is laid out anew once");
   const touch = new MediaQueryList("(pointer: coarse)"), small = new MediaQueryList("(max-width: 900px)");
   assert.deepEqual([touch.matches, small.matches], [true, true]);
   (document.readyState = "complete"), (box.SendyLoading.isOpen = true);

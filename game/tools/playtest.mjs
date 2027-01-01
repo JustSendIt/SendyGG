@@ -139,10 +139,10 @@ ws.onmessage = (m) => {
     const [x, y] = JSON.parse(msg.params.payload);
     for (const type of ["mousePressed", "mouseReleased"]) cdp("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }).catch(() => {});
   } else if (msg.method === "Runtime.bindingCalled" && msg.params.name === "__size") {
-    // size(width, height): the page is shown at another size from here on (a phone below 700 wide, with touch), so one
+    // size(width, height, touch): the page is shown at another size from here on (a phone below 700 wide, with touch; or as told), so one
     // browser can measure a screen at several sizes (tools/fit-steps.js)
-    const [w, h] = JSON.parse(msg.params.payload);
-    const small = w < 700;
+    const [w, h, touch] = JSON.parse(msg.params.payload);
+    const small = touch ?? w < 700;
     cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: Number(arg("dpr", 0)) || (small ? 2 : 1), mobile: small })
       .then(() => cdp("Emulation.setTouchEmulationEnabled", small ? { enabled: true, maxTouchPoints: 5 } : { enabled: false }))
       .catch(() => {});
@@ -212,7 +212,7 @@ async function runScript(file) {
     const prof = async (name, ms = 4000) => { window.__prof(JSON.stringify([name, ms])); await sleep(ms + 1200); };
     const click = (sel) => { const e = document.querySelector(sel); if (!e) throw new Error("no " + sel); e.click(); return e; };
     const text = (sel) => document.querySelector(sel)?.innerText ?? null;
-    const size = async (w, h) => { window.__size(JSON.stringify([w, h])); await until(() => innerWidth === w && innerHeight === h, 4000); await sleep(350); };
+    const size = async (w, h, touch) => { window.__size(JSON.stringify([w, h, touch])); await until(() => innerWidth === w && innerHeight === h, 4000); await sleep(350); };
     const slow = (n = 1) => window.__slow(String(n));
     const line = async (mbps = 0, ms = 40, cache = true) => (window.__line(JSON.stringify([mbps, ms, cache])), sleep(300));
     const press = async (el) => { el = typeof el === "string" ? document.querySelector(el) : el; if (!el) throw new Error("nothing to press"); const b = el.getBoundingClientRect(); window.__press(JSON.stringify([b.x + b.width / 2, b.y + b.height / 2])); await sleep(300); return el; };

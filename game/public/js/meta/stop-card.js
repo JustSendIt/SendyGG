@@ -4,7 +4,7 @@
 // from here). It doesn't stop the world: walking off is Cancel (the caller's, world.js), as a portal's card does.
 //   Pick:   1–9 (the row's key), Tab round the rows, a click or tap on a row (that one: ride).
 //   Ride:   E, Enter, or the Ride button (the row picked).  Cancel: Esc, the button, a tap outside it, walking off.
-//   const card = createStopCard(); card.open({ kicker, title, stops: [{ id, name, about, time, color, mark }], pick }, { onPick, onCancel })
+//   const card = createStopCard(); card.open({ kicker, title, stops: [{ id, name, say, about, time, color }], pick }, { onPick, onCancel })
 // CSS: css/meta-stops.css (the portal card's look: css/meta-portal.css).
 import { h } from "../ui.js";
 
@@ -81,9 +81,9 @@ export function createStopCard({ parent = document.body } = {}) {
         const b = h(
           "button.stop-card-stop",
           { type: "button", role: "option", "aria-selected": "false", "aria-label": `${s.name}${s.about ? `: ${s.about}` : ""}${s.time ? `, ${s.time}` : ""}`, "data-tip": `Ride to ${s.name}${s.about ? `: ${s.about}` : ""}` },
-          h("span.stop-card-mark", s.color ? { style: `--k:${s.color}`, "aria-hidden": "true" } : { "aria-hidden": "true" }, s.mark ?? "🚡"),
-          h("span.stop-card-name", h("b", s.name), s.about ? h("small", s.about) : null),
-          s.time ? h("span.stop-card-time", s.time) : null,
+          h("i.stop-card-mark", s.color ? { style: `--k:${s.color}`, "aria-hidden": "true" } : { "aria-hidden": "true" }),
+          // (its name, then how long the ride is and a word of what's there; all of it on hover and read out)
+          h("span.stop-card-name", h("b", s.name), h("small", s.time ? h("span.stop-card-time", s.time) : null, (s.say ?? s.about) ? h("span.stop-card-say", `${s.time ? " · " : ""}${s.say ?? s.about}`) : null)),
           i < 9 ? h("kbd", `${i + 1}`) : null,
         );
         b.addEventListener("click", () => done("go", s));

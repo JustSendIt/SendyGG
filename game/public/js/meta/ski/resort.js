@@ -316,9 +316,9 @@ export const LODGE = { W: 18, D: 13, H: 11 }; // (the Sendy Ski Lodge's: 22 × 1
 const SMALL = { shore: 640, a0: -200, a1: 200, d0: -60, d1: 380, blend: 50, base: 6, plaza: [12, 64], ridge: 360, runIn: 25, trees: 1100, treeline: 165 };
 const SPOTS = { hut: [-128, 34], arrive: [-30, 30], gondola: [40, 22], board: [140, 40] };
 export const AREAS = [
-  { id: "send-summit", name: "Send Summit", blurb: "The Lodge, the Send Cup, every grade from Sendy Street to The Drop", ...RESORT, bearing: 10, top: TOP, bend: BEND, trees: 2600, treeline: 172, trails: TRAILS, lifts: LIFTS, spots: PLAZA, lodge: true, lodges: [[-230, 64, "bunny-chair"]], clear: [[-150, -40, -Infinity, 128]] },
+  { id: "send-summit", name: "Send Summit", blurb: "The Lodge, the Send Cup, every grade from Sendy Street to The Drop", say: "Every grade", ...RESORT, bearing: 10, top: TOP, bend: BEND, trees: 2600, treeline: 172, trails: TRAILS, lifts: LIFTS, spots: PLAZA, lodge: true, lodges: [[-230, 64, "bunny-chair"]], clear: [[-150, -40, -Infinity, 128]] },
   {
-    id: "neon-bowl", name: "Neon Bowl", blurb: "Blues and blacks round a glowing bowl, and a cliff band", bearing: 83, ...SMALL, spots: SPOTS, lodges: [[-98, 44, "bowl-lift"], [108, 44, "neon-chair"]],
+    id: "neon-bowl", name: "Neon Bowl", blurb: "Blues and blacks round a glowing bowl, and a cliff band", say: "Blues, blacks", bearing: 83, ...SMALL, spots: SPOTS, lodges: [[-98, 44, "bowl-lift"], [108, 44, "neon-chair"]],
     top: [[-260, 70], [-150, 95], [-95, 120], [-40, 152], [60, 156], [108, 150], [155, 158], [260, 80]],
     bend: [[-260, 1.1], [-150, 1.1], [-40, 1.2], [60, 1.2], [155, 1.3], [260, 1.1]],
     trails: [
@@ -333,7 +333,7 @@ export const AREAS = [
     ],
   },
   {
-    id: "glacier-glitch", name: "Glacier Glitch", blurb: "Experts: ice chutes, a mogul wall, a black and a blue way down", bearing: 135, ...SMALL, spots: SPOTS, lodges: [[-70, 44, "glacier-lift"], [114, 44, "frost-chair"]],
+    id: "glacier-glitch", name: "Glacier Glitch", blurb: "Experts: ice chutes, a mogul wall, a black and a blue way down", say: "Experts", bearing: 135, ...SMALL, spots: SPOTS, lodges: [[-70, 44, "glacier-lift"], [114, 44, "frost-chair"]],
     top: [[-260, 90], [-180, 150], [-120, 176], [-20, 170], [70, 150], [116, 120], [165, 97], [260, 70]],
     bend: [[-260, 1.3], [-120, 1.4], [-20, 1.4], [70, 1.2], [165, 1.1], [260, 1.1]],
     trails: [
@@ -348,7 +348,7 @@ export const AREAS = [
     ],
   },
   {
-    id: "sunset-slopes", name: "Sunset Slopes", blurb: "Greens and a little park, low in the pass where the sun goes down", bearing: 239, ...SMALL, ridge: 340, spots: SPOTS, lodges: [[-96, 44, "sunset-chair"], [104, 44, "dusk-lift"]], treeline: 120,
+    id: "sunset-slopes", name: "Sunset Slopes", blurb: "Greens and a little park, low in the pass where the sun goes down", say: "Easy greens", bearing: 239, ...SMALL, ridge: 340, spots: SPOTS, lodges: [[-96, 44, "sunset-chair"], [104, 44, "dusk-lift"]], treeline: 120,
     top: [[-260, 40], [-150, 52], [-40, 52], [60, 75], [150, 74], [260, 45]],
     bend: [[-260, 1.05], [260, 1.05]],
     trails: [
@@ -365,7 +365,7 @@ export const AREAS = [
   {
     // the Send X Park: a slopestyle course (a rail garden, then three booters), the Big Air (one XXL booter at the end of
     // a long inrun) and a superpipe, the way the pros ride them; Comet Tail the blue way down
-    id: "comet-ridge", name: "Comet Ridge", blurb: "The Send X Park: slopestyle, the Big Air and a superpipe", bearing: 187, ...SMALL, spots: SPOTS, lodges: [[4, 44, "comet-chair"], [108, 44, "meteor-lift"]],
+    id: "comet-ridge", name: "Comet Ridge", blurb: "The Send X Park: slopestyle, the Big Air and a superpipe", say: "Big Air", bearing: 187, ...SMALL, spots: SPOTS, lodges: [[4, 44, "comet-chair"], [108, 44, "meteor-lift"]],
     top: [[-260, 70], [-150, 95], [-55, 82], [55, 92], [155, 100], [260, 80]],
     bend: [[-260, 1.1], [-150, 1.1], [-55, 1.05], [55, 1.05], [155, 1.05], [260, 1.1]],
     trails: [
@@ -387,7 +387,7 @@ export const AREAS = [
     // Sendy's Shredlands (the bike park; ids from when it was Thunder Wall): a summer mountain (dirt trails through grass and rock, no snow, no skis) for mountain bikes:
     // a flow trail swinging down the face in banked turns (berms) over rollers, a dirt-jump line of tabletops and doubles,
     // and a downhill line with drops and a rock garden; the lifts carry you and your bike up
-    id: "thunder-wall", name: "Sendy's Shredlands", blurb: "Mountain bikes: a flow trail, a dirt-jump line and a downhill", bearing: 291, ...SMALL, spots: SPOTS, lodges: [[8, 44, "thunder-lift"], [96, 44, "storm-chair"]], summer: true,
+    id: "thunder-wall", name: "Sendy's Shredlands", blurb: "Mountain bikes: a flow trail, a dirt-jump line and a downhill", say: "Bike park", bearing: 291, ...SMALL, spots: SPOTS, lodges: [[8, 44, "thunder-lift"], [96, 44, "storm-chair"]], summer: true,
     top: [[-260, 86], [-200, 104], [-50, 106], [40, 93], [130, 102], [200, 108], [260, 80]],
     bend: [[-260, 1.15], [260, 1.15]],
     trails: [
@@ -1231,6 +1231,7 @@ function buildArea(A, { cx, cz, rangesAt }) {
     id: A.id,
     name: A.name,
     blurb: A.blurb,
+    say: A.say, // (a word or two of it, for a ride's "Where to?")
     spec: A,
     bearing,
     toLocal,

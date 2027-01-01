@@ -32,5 +32,5 @@ export function rideLeft(speedAt, s, end) {
   for (let k = s; k < end; k += 1) t += Math.min(1, end - k) / speedAt(k + 0.5);
   return t;
 }
-/** "45 s", "1 min 20 s": a ride's time, for a stop's row on the "Where to?" card (stop-card.js). */
-export const rideTime = (s) => (s == null || !Number.isFinite(s) ? "" : s < 60 ? `${Math.max(1, Math.round(s))} s` : `${Math.floor(s / 60)} min${Math.round(s % 60) ? ` ${Math.round(s % 60)} s` : ""}`);
+/** "45 s", "92 s", "2 min 10 s": a ride's time, for a stop on the "Where to?" card (stop-card.js). */
+export const rideTime = (s) => (s == null || !Number.isFinite(s) ? "" : s < 99.5 ? `${Math.max(1, Math.round(s))} s` : `${Math.floor(s / 60)} min${Math.round(s % 60) ? ` ${Math.round(s % 60)} s` : ""}`);

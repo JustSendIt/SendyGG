@@ -43,6 +43,9 @@ import { busyWhile } from "../../engine/rejoin.js";
 import { WAIT, createWait } from "../wait.js";
 import { SEE } from "../../vr/see.js";
 
+/** A line's name in a sentence: "the Comet Cruiser", but "Sendy's Sunset Sky Ride". */
+const the = (name) => (/^Sendy's /.test(name) ? name : `the ${name}`);
+
 const SIT = 0; // m: your feet's point over the chair's seat (sitting, the avatar drops its hips onto it: avatar.js hipY)
 const GUEST_KEY = "meta3d.skiGear";
 
@@ -535,7 +538,7 @@ export async function installSki({ meta, hud, layer, skyApi, up = () => {} }) {
     gondolaStep(0, { jump: false });
     bus.emit("teleport", { reason: "warp", p: player.pos, region: "ski" });
     meta.cam.snap(player);
-    ui.flash(`🚡 ${g.name}: ${from != null ? "hopped on, " : ""}${dir > 0 ? `up to ${g.areaRef.name}` : then ? `down to the Sky Port, then the ${then.name} up to ${then.areaRef.name}` : `down to ${R.town.name}`} · Space skips to the end`);
+    ui.flash(`🚡 ${g.name}: ${from != null ? "hopped on, " : ""}${dir > 0 ? `up to ${g.areaRef.name}` : then ? `down to the Sky Port, then ${the(then.name)} up to ${then.areaRef.name}` : `down to ${R.town.name}`} · Space skips to the end`);
   }
   const cab = {}, port = R.townStation; // (the Sky Port: in Send Town by the Launchpad, or the palace's Deck)
   const CABIN_MID = -CABIN.mid; // m under the grip: the cabin's middle, where the view from outside it looks
@@ -724,7 +727,7 @@ export async function installSki({ meta, hud, layer, skyApi, up = () => {} }) {
   // a bike, motorbike or ATV a lift is F (E still steps off: interact.js); a snowmobile stays off the lifts
   const offLift = () => S.mode !== "lift" && S.mode !== "gondola";
   for (const L of M.lifts) offs.push(meta.interact.add({ id: `ski:lift:${L.id}`, at: { x: L.board.x, y: L.board.y, z: L.board.z }, radius: 4, priority: 7, verb: "Ride", label: `the ${L.name}`, enabled: offLift, fromRide: () => !sleds.riding, onInteract: () => board(L) }));
-  for (const k of R.kiosks) offs.push(meta.interact.add({ id: `ski:dock:${k.line.id}`, at: { x: k.x, y: k.y, z: k.z }, radius: 4.5, verb: `Ride the ${k.line.name}:`, label: "pick your stop", enabled: offLift, onInteract: () => askDock(k.line) }));
+  for (const k of R.kiosks) offs.push(meta.interact.add({ id: `ski:dock:${k.line.id}`, at: { x: k.x, y: k.y, z: k.z }, radius: 4.5, verb: `Ride ${the(k.line.name)}:`, label: "pick your stop", enabled: offLift, onInteract: () => askDock(k.line) }));
   // out on a line: flying by a gondola's cable, E takes a cabin there (and asks where to); by a chairlift's line, in the
   // air or on the snow under it, a chair to the top. (The prompt follows you along the line: `at` is its nearest point.)
   const FAR = { x: 1e9, y: 1e9, z: 1e9 };
@@ -732,7 +735,7 @@ export async function installSki({ meta, hud, layer, skyApi, up = () => {} }) {
     const p = player.pos, n = find(p.x, p.y, p.z);
     return n ? { x: n.x, y: p.y, z: n.z } : FAR;
   };
-  for (const g of R.gondolas) offs.push(meta.interact.add({ id: `ski:hop:${g.id}`, at: hopAt((x, y, z) => gondolaHop(g, x, y, z)), radius: HOP.gondola.across + 0.5, verb: "Hop on", label: `the ${g.name}`, enabled: offLift, onInteract: () => hopGondola(g) }));
+  for (const g of R.gondolas) offs.push(meta.interact.add({ id: `ski:hop:${g.id}`, at: hopAt((x, y, z) => gondolaHop(g, x, y, z)), radius: HOP.gondola.across + 0.5, verb: "Hop on", label: the(g.name), enabled: offLift, onInteract: () => hopGondola(g) }));
   for (const L of M.lifts) offs.push(meta.interact.add({ id: `ski:hop:${L.id}`, at: hopAt((x, y, z) => liftHop(L, x, y, z)), radius: HOP.lift.across + 0.5, verb: "Ride", label: `the ${L.name} to the top`, enabled: offLift, fromRide: () => !sleds.riding, onInteract: () => hopLift(L) }));
   function hopLift(L) {
     const p = player.pos, n = liftHop(L, p.x, p.y, p.z);
@@ -742,8 +745,8 @@ export async function installSki({ meta, hud, layer, skyApi, up = () => {} }) {
   // go first before riding"): E at any of a gondola's boarding spots shows every stop it reaches (meta.stopCard,
   // stop-card.js), the way the line goes from here picked; the ride starts once you pick, and lets you off there. A
   // chairlift has one stop (its top): E rides it as before. Each stop: its name, what's there, the ride's time.
-  const areaStop = (x, via, time) => ({ id: x.id, name: x.areaRef.name, about: `${x.areaRef.trails.length} trails, ${x.areaRef.lifts.length} lifts${via ? ` · ${via}` : ""} · ${x.areaRef.blurb}`, time: rideTime(time), color: x.color, mark: "🚡" });
-  const portStop = (time) => ({ id: "port", name: port.deck ? "The Ascension Deck" : R.town.name, about: port.deck ? "Atop the Crystal Palace: the Sky Port, the star gates and the stairs down" : `The ${R.town.port} ${R.town.where}`, time: rideTime(time), color: "#ffffff", mark: port.deck ? "🏰" : "🏙️" });
+  const areaStop = (x, via, time) => ({ id: x.id, name: x.areaRef.name, say: x.areaRef.say, about: `${x.areaRef.trails.length} trails, ${x.areaRef.lifts.length} lifts${via ? ` · ${via}` : ""} · ${x.areaRef.blurb}`, time: rideTime(time), color: x.color });
+  const portStop = (time) => ({ id: "port", name: port.deck ? "The Ascension Deck" : R.town.name, say: port.deck ? "Crystal Palace" : R.town.port, about: port.deck ? "Atop the Crystal Palace: the Sky Port, the star gates and the stairs down" : `The ${R.town.port} ${R.town.where}`, time: rideTime(time), color: "#ffffff" });
   const otherLines = (g) => R.gondolas.filter((x) => x !== g);
   /** The card (or, with none, straight to the stop picked); E again at the same spot rides to the one picked. */
   function askStops(key, spec, ride) {
@@ -759,7 +762,7 @@ export async function installSki({ meta, hud, layer, skyApi, up = () => {} }) {
     const lines = [near, ...otherLines(near)];
     askStops(
       g ? `ski:bay:${g.id}` : "ski:sky-port",
-      { kicker: g ? `🚡 Sky Gondola · the ${g.name}` : `🚡 ${R.town.port}`, title: "Where to?", pick: near.id, reach: g ? 3.5 : 6, stops: lines.map((x) => areaStop(x, x === g ? null : `the ${x.name}${g ? ", from its gate" : ""}`, x.rideT)) },
+      { kicker: g ? `🚡 Sky Gondola · ${the(g.name)}` : `🚡 ${R.town.port}`, title: "Where to?", pick: near.id, reach: g ? 3.5 : 6, stops: lines.map((x) => areaStop(x, x === g ? null : `${the(x.name)}${g ? ", from its gate" : ""}`, x.rideT)) },
       (s) => rideGondola(lines.find((x) => x.id === s.id), 1),
     );
   }
@@ -780,7 +783,7 @@ export async function installSki({ meta, hud, layer, skyApi, up = () => {} }) {
     const k = at().h / g.L, up = g.rideT * (1 - k), down = g.rideT * k;
     askStops(
       `ski:hop:${g.id}`,
-      { kicker: `🚡 Hop on the ${g.name}`, title: "Where to?", pick: g.id, reach: 8, stops: [areaStop(g, "on up this line", up), portStop(down), ...otherLines(g).map((x) => areaStop(x, `via the Sky Port`, down + x.rideT))] },
+      { kicker: `🚡 Hop on ${the(g.name)}`, title: "Where to?", pick: g.id, reach: 8, stops: [areaStop(g, "on up this line", up), portStop(down), ...otherLines(g).map((x) => areaStop(x, `via the Sky Port`, down + x.rideT))] },
       (s) => {
         const { off, h } = at();
         if (off > 40) return ui.flash("🚡 You've left the line behind: fly back by it", "bad");
@@ -796,7 +799,7 @@ export async function installSki({ meta, hud, layer, skyApi, up = () => {} }) {
     const D = port.deck;
     for (const g of R.gondolas) {
       const along = D.r - DECK_GATE.rail - 0.6, at = { x: port.x + g.ux * along, y: D.y, z: port.z + g.uz * along };
-      offs.push(meta.interact.add({ id: `ski:bay:${g.id}`, at, radius: 2.6, verb: `Ride the ${g.name}:`, label: "pick your stop", enabled: offLift, onInteract: () => askPort(g) }));
+      offs.push(meta.interact.add({ id: `ski:bay:${g.id}`, at, radius: 2.6, verb: `Ride ${the(g.name)}:`, label: "pick your stop", enabled: offLift, onInteract: () => askPort(g) }));
     }
   } else offs.push(meta.interact.add({ id: "ski:sky-port", at: { x: port.x, y: 0.4, z: port.z }, radius: 5, priority: 1.5, verb: "Ride a Sky Gondola:", label: "pick your stop", enabled: offLift, onInteract: () => askPort() })); // (priority: at its foot it beats a toy by it, a quirk's 0.1, which took its E)
   offs.push(meta.interact.add({ id: "ski:start", at: { x: C.hut.x, y: C.hut.y, z: C.hut.z }, radius: 6, verb: "Race in", label: "the next Send Cup heat", onInteract: () => joinHeat() }));

@@ -1512,9 +1512,17 @@ test("gondola: E asks where to first, at every boarding spot", async () => {
   assert.match(ski, /function askStops\(key, spec, ride\)[\s\S]*?card\.open\(/, "the card opens before the ride");
   assert.match(src("meta/controls.js"), /cursorUp = [^\n]*\.stop-card:not\(\[hidden\]\)/, "the cursor is free while it's up");
   assert.match(src("engine/input.js"), /overlay = [^\n]*\.stop-card:not\(\[hidden\]\)/, "its Esc is its own");
+  // (all its stops in view on every screen: two beside each other, each with its ride's time and a word of what's there)
+  const { AREAS } = await import("../../public/js/meta/ski/resort.js");
+  for (const A of AREAS) assert.ok(A.say && A.say.length <= 13 && A.name.length <= 18, `${A.id}: "${A.say}" fits under its name on a phone`);
+  assert.match(src("meta/stop-card.js"), /h\("span\.stop-card-time", s\.time\)[^\n]*s\.say \?\? s\.about/);
+  const css = src("../css/meta-stops.css");
+  assert.match(css, /\.stop-card-list \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.doesNotMatch(css, /text-overflow|ellipsis/, "nothing of it is cut off");
   const { rideTime } = await import("../../public/js/meta/ski/hop.js");
   assert.equal(rideTime(44.6), "45 s");
-  assert.equal(rideTime(80), "1 min 20 s");
+  assert.equal(rideTime(92.4), "92 s", "short: two lines of it fit a phone's card");
+  assert.equal(rideTime(130), "2 min 10 s");
   assert.equal(rideTime(120), "2 min");
   assert.equal(rideTime(null), "");
 });

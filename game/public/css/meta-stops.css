@@ -1,66 +1,114 @@
 /* A ride's "Where to?" card (js/meta/stop-card.js): every stop it reaches, one picked, then Ride. The portal card's look
-   and place (css/meta-portal.css): in the HUD's middle band; on a phone, under the minimap, clear of the chips beside it
-   and the touch cluster below. Green and white; pink stays an accent. */
-.stop-card { position: absolute; z-index: 30; left: var(--mid-l); right: var(--mid-r); top: calc(var(--g) + 64px); margin-inline: auto; width: min(430px, 100%); max-height: calc(100cqh - var(--g) - 64px - var(--band-b)); overflow: hidden; display: flex; flex-direction: column; pointer-events: auto; border-radius: var(--r-3, 18px); background: rgba(8, 12, 6, 0.95); border: 1.5px solid rgba(255, 255, 255, 0.55); box-shadow: 0 10px 34px rgba(0, 0, 0, 0.55), 0 0 22px rgba(198, 240, 0, 0.18); color: var(--text, #f2f6ec); animation: stop-card-in 0.18s var(--ease-out, ease-out); }
+   and place (css/meta-portal.css): in the HUD's middle band; on a phone, from the top to the touch buttons. The stops
+   stand two beside each other (three on a phone on its side), so all of them are in view with nothing to scroll and
+   nothing cut off. Green and white; pink stays an accent. */
+.stop-card { position: absolute; z-index: 30; left: var(--mid-l); right: var(--mid-r); top: calc(var(--g) + 64px); margin-inline: auto; max-width: 600px; container-type: inline-size; max-height: calc(100cqh - var(--g) - 64px - var(--band-b)); overflow: hidden; display: flex; flex-direction: column; pointer-events: auto; border-radius: var(--r-3, 18px); background: rgba(8, 12, 6, 0.95); border: 1.5px solid rgba(255, 255, 255, 0.55); box-shadow: 0 10px 34px rgba(0, 0, 0, 0.55), 0 0 22px rgba(198, 240, 0, 0.18); color: var(--text, #f2f6ec); animation: stop-card-in 0.18s var(--ease-out, ease-out); }
 .stop-card[hidden] { display: none; }
 @keyframes stop-card-in { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
 @media (prefers-reduced-motion: reduce) { .stop-card { animation: none; } }
 .stop-card-head { flex: 0 0 auto; padding: 0.7rem 0.9rem 0.35rem; }
 .stop-card-kicker { margin: 0; font-weight: 800; font-size: max(var(--text-floor), 0.74rem); letter-spacing: 0.08em; text-transform: uppercase; color: var(--meta-lime, #c6f000); text-wrap: balance; }
 .stop-card-title { margin: 0.1rem 0 0; font-size: max(var(--text-floor), 1.25rem); line-height: 1.15; color: #ffffff; }
-/* the stops: the list scrolls when there's little room, the head and the buttons always show */
-.stop-card-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 0.1rem 0.5rem; list-style: none; display: grid; gap: 0.3rem; }
-.stop-card-stop { width: 100%; min-height: 48px; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 0.55rem; padding: 0.4rem 0.55rem; border-radius: 12px; border: 1.5px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.05); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+/* the stops (up to three: one under the other; the last of an odd number takes its whole row). Only a screen too short for
+   them scrolls its list: the head and the buttons always show */
+.stop-card-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 0.1rem 0.5rem; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35rem; }
+.stop-card-list:not(:has(> :nth-child(4))) { grid-template-columns: minmax(0, 1fr); }
+.stop-card-list > li { display: grid; }
+.stop-card-list > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.stop-card-stop { width: 100%; min-height: 48px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.55rem; padding: 0.4rem 0.55rem; border-radius: 12px; border: 1.5px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.05); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .stop-card-stop:hover { border-color: rgba(255, 255, 255, 0.5); background: rgba(255, 255, 255, 0.09); }
 .stop-card-stop:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
 /* the one picked: a green edge and a soft green wash, its name white */
 .stop-card li.on .stop-card-stop { border-color: var(--meta-lime, #c6f000); background: rgba(198, 240, 0, 0.13); box-shadow: inset 4px 0 0 var(--meta-lime, #c6f000); }
-.stop-card-mark { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: color-mix(in srgb, var(--k, #c6f000) 26%, var(--ink-2, #0c0e09)); border: 2px solid var(--k, #c6f000); font-size: max(var(--text-floor), 1rem); }
-.stop-card-name { display: grid; min-width: 0; }
-.stop-card-name b { font-size: max(var(--text-floor), 0.98rem); color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* (one line of what's there: its trails and lifts first; all of it on hover and read out) */
-.stop-card-name small { font-size: max(var(--text-floor), 0.8rem); line-height: 1.3; color: #e9e6da; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stop-card-time { font-size: max(var(--text-floor), 0.78rem); font-weight: 800; color: #e9e6da; white-space: nowrap; }
+/* (its line's color, as on the map) */
+.stop-card-mark { width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--k, #c6f000); box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55), 0 0 9px color-mix(in srgb, var(--k, #c6f000) 60%, transparent); }
+.stop-card-name { display: grid; gap: 0.1rem; min-width: 0; }
+.stop-card-name b { font-size: max(var(--text-floor), 0.98rem); line-height: 1.15; color: #ffffff; text-wrap: balance; }
+.stop-card-name small { font-size: max(var(--text-floor), 0.8rem); line-height: 1.25; color: #e9e6da; text-wrap: pretty; }
+.stop-card-time { font-weight: 800; color: #ffffff; white-space: nowrap; }
 .stop-card-acts { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.55rem 0.9rem 0.8rem; }
-.stop-card-acts .btn { flex: 1 1 auto; min-height: 44px; justify-content: center; }
-.stop-card-go { flex: 2 1 0; }
+.stop-card-acts .btn { flex: 1 1 0; min-height: 44px; justify-content: center; }
+.stop-card-acts .stop-card-go { flex: 2 1 0; }
 /* (in a headset the key beside it has a long name, "Right trigger": where there's no room, the words take a second line) */
 .stop-card-go-say { min-width: 0; text-wrap: balance; }
 /* the keys as solid keycaps, white on ink (as the portal card's), on the rows and the buttons alike */
 .stop-card kbd { display: inline-grid; place-items: center; min-width: 1.9em; padding: 0.05rem 0.4rem; border-radius: 6px; border: 2px solid var(--ink-3, #14170f); background: var(--ink-3, #14170f); color: #ffffff; font: inherit; font-weight: 900; font-size: max(var(--text-floor), 0.78rem); line-height: 1.3; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
 .stop-card-acts kbd { margin-left: 0.4rem; }
 .stop-card-stop kbd { border-color: rgba(255, 255, 255, 0.7); }
-/* a phone: under the minimap, as wide as the room left of the chips, down to the touch buttons; a tap on a stop rides
-   there (no keys to show) */
+html.in-vr .stop-card-stop kbd { display: none; } /* (a headset has no number keys: point at a stop) */
+/* a narrow card (a small window's, a headset's, a phone's): the room is the names' (the stop picked is the one lit) */
+@container (max-width: 520px) { .stop-card-go-to { display: none; } }
+@container (max-width: 440px) { .stop-card-mark { display: none; } .stop-card-stop { grid-template-columns: minmax(0, 1fr) auto; } }
+/* a small window: over the minimap; a short one: from the top, where its banners step aside (at the end of this file) */
+@media (min-width: 761px) and (max-width: 1000px) and (pointer: fine) {
+  .stop-card { right: var(--g-r); }
+  body:has(.stop-card:not([hidden])) .meta-layer > .meta-minimap-wrap { opacity: 0; visibility: hidden; transition-delay: 0s; }
+}
+@media (max-height: 700px) { .stop-card { top: var(--g); max-height: calc(100cqh - 2 * var(--g) - var(--band-b)); } }
+/* a phone: as wide as the screen, over the minimap, down to the touch buttons; a tap on a stop rides there (no keys to
+   show) */
 @media (max-width: 760px), (pointer: coarse) {
-  .stop-card { left: var(--g-l); right: calc(var(--g-r) + 72px); top: calc(var(--map) + 2 * var(--g)); width: auto; margin-inline: 0; max-height: calc(100cqh - var(--map) - 3 * var(--g) - var(--band-b)); }
+  .stop-card { left: var(--g-l); right: var(--g-r); top: var(--g); width: auto; margin-inline: 0; max-height: calc(100cqh - 2 * var(--g) - var(--band-b)); }
   .stop-card-head { padding: 0.45rem 0.6rem 0.25rem; }
   .stop-card-kicker { font-size: max(var(--text-floor), 0.68rem); }
   .stop-card-title { font-size: max(var(--text-floor), 1rem); }
   .stop-card-list { padding: 0.1rem 0.35rem; gap: 0.25rem; }
-  .stop-card-stop { min-height: 44px; padding: 0.3rem 0.45rem; gap: 0.45rem; grid-template-columns: auto 1fr auto; }
-  .stop-card-mark { width: 1.7rem; height: 1.7rem; font-size: max(var(--text-floor), 0.85rem); }
+  .stop-card-stop { min-height: 44px; padding: 0.35rem 0.5rem; gap: 0.45rem; }
+  .stop-card-mark { width: 0.65rem; height: 0.65rem; }
   .stop-card-name b { font-size: max(var(--text-floor), 0.88rem); }
   .stop-card-name small { font-size: max(var(--text-floor), 0.74rem); }
-  .stop-card-time { font-size: max(var(--text-floor), 0.72rem); }
   .stop-card-acts { flex-wrap: nowrap; padding: 0.4rem 0.6rem 0.5rem; }
-  .stop-card-go-to, .stop-card kbd { display: none; }
+  .stop-card kbd { display: none; }
 }
-/* a phone on its side has no room under the minimap: between the stick's corner and the touch buttons, top to bottom */
-@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
-  .stop-card { left: var(--g-l); right: var(--mid-r-low); top: var(--g); width: auto; max-width: 480px; margin-inline: auto; max-height: calc(100cqh - var(--g) - var(--g-b)); }
+@media (max-width: 760px) {
+  body:has(.stop-card:not([hidden])) .meta-layer > .meta-minimap-wrap { opacity: 0; visibility: hidden; transition-delay: 0s; }
 }
-/* a small phone held upright: no room under the minimap either, so it lies over it, as wide as the screen */
+/* a tablet: between the chat and the minimap, as wide as on a computer */
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 560px) {
+  .stop-card { right: calc(var(--g-r) + var(--right-w) + var(--g)); max-width: 600px; margin-inline: auto; }
+}
+/* a short touch screen (a phone on its side): the buttons beside the title (not in a headset: its keys' names need the room) */
+@media (pointer: coarse) and (min-width: 560px) and (max-height: 700px) {
+  html:not(.in-vr) .stop-card:not([hidden]) { display: grid; grid-template: auto minmax(0, auto) / minmax(0, 1fr) auto; }
+  html:not(.in-vr) .stop-card-acts { grid-area: 1 / 2; align-items: center; padding: 0.4rem 0.5rem 0.3rem; }
+  html:not(.in-vr) .stop-card-acts .btn { flex: 0 0 auto; }
+  html:not(.in-vr) .stop-card-go-to { display: none; }
+  html:not(.in-vr) .stop-card-list { grid-area: 2 / 1 / auto / span 2; padding-bottom: 0.5rem; }
+}
+/* a small phone held upright: a ride's card lies over the touch buttons too, and a portal's over the minimap */
 @media (max-width: 760px) and (max-height: 720px) and (orientation: portrait) {
-  .portal-card, .stop-card { right: var(--g-r); top: var(--g); max-height: calc(100cqh - 2 * var(--g) - var(--band-b)); }
-  .meta-layer:has(> :is(.portal-card, .stop-card):not([hidden])) > :is(.meta-social, .meta-minimap-wrap) { visibility: hidden; }
+  .stop-card { max-height: calc(100cqh - var(--g) - var(--g-b)); }
+  body:has(.stop-card:not([hidden])) .meta-layer > .meta-touch { opacity: 0; visibility: hidden; }
+  body:has(.stop-card:not([hidden])) .meta-layer .meta-tbtn { visibility: hidden; }
+  body:has(.portal-card:not([hidden])) .meta-layer > .meta-minimap-wrap { opacity: 0; visibility: hidden; transition-delay: 0s; }
 }
-/* (on a phone these two lie where Ask Sendy, the chips and the name tags are: they're all back when it closes) */
-@media (max-width: 760px), (pointer: coarse) {
-  body:has(:is(.portal-card, .stop-card):not([hidden])) .sg-root:not(.open) .sg-dock { display: none; }
-  .meta-layer:has(> :is(.portal-card, .stop-card):not([hidden])) > :is(.fun-hud, .meta-hint, .sky-alt) { visibility: hidden; }
-  html:not(.in-vr) .meta-layer:has(> :is(.portal-card, .stop-card):not([hidden])) > .meta-labels { opacity: 0; } /* (in VR they hang in the world) */
-}
+/* a phone on its side: between the stick's corner and the touch buttons, from the top to the bottom, the stops three
+   beside each other */
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
-  .meta-layer:has(> :is(.portal-card, .stop-card):not([hidden])) > .meta-social { visibility: hidden; }
+  .stop-card { right: var(--mid-r-low); max-width: 660px; margin-inline: auto; max-height: calc(100cqh - var(--g) - var(--g-b)); }
+  .stop-card-list:has(> :nth-child(4)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stop-card-list > :last-child:nth-child(odd) { grid-column: auto; }
+  body:has(:is(.portal-card, .stop-card):not([hidden])) .meta-layer .meta-stance { visibility: hidden; }
+}
+/* the smallest screens: the question alone over the stops, and on a very low one each ride's time alone under its name */
+@media (max-width: 340px), (pointer: fine) and (max-height: 620px), (pointer: coarse) and (orientation: landscape) and (max-height: 380px) {
+  html:not(.in-vr) .stop-card-kicker { display: none; }
+  html:not(.in-vr) .stop-card-head { align-self: center; }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 340px) { html:not(.in-vr) .stop-card-say { display: none; } }
+/* (this card and a portal's lie where a phone and a tablet have Ask Sendy, the chips, the chat, the Go card and the name
+   tags, and a headset's page Enter VR: all of them are back when it closes. In VR the tags hang in the world) */
+body:has(> .portal-card:not([hidden])) > .vr-enter { visibility: hidden; }
+@media (max-height: 700px) {
+  body:has(.stop-card:not([hidden])) > .vr-enter { visibility: hidden; }
+  body:has(.stop-card:not([hidden])) .meta-layer > .fw-bar { opacity: 0; visibility: hidden; transition-delay: 0s; }
+  body:has(.stop-card:not([hidden])) .sg-root:not(.open) .sg-dock { display: none; }
+}
+/* (and a toast goes to the bottom edge, never over its title: a phone's are there already) */
+@media (min-width: 761px) and (max-height: 700px) { body:has(.stop-card:not([hidden])) #toast-zone { top: auto; bottom: 1rem; } }
+@media (max-width: 760px), (pointer: coarse) {
+  body:has(:is(.portal-card, .stop-card):not([hidden])) > .vr-enter { visibility: hidden; }
+  body:has(:is(.portal-card, .stop-card):not([hidden])) .sg-root:not(.open) .sg-dock { display: none; }
+  body:has(:is(.portal-card, .stop-card):not([hidden])) .meta-layer > :is(.fun-hud, .meta-social, .meta-go, .meta-hint, .sky-alt, .fw-bar) { opacity: 0; visibility: hidden; transition-delay: 0s; }
+  html:not(.in-vr) body:has(:is(.portal-card, .stop-card):not([hidden])) .meta-layer > .meta-labels { opacity: 0; }
 }

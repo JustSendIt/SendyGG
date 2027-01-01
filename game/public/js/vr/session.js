@@ -26,6 +26,7 @@ import { VP, onPref } from "./prefs.js";
 import { createQuiet } from "./quiet.js";
 import { chipOf, createReport } from "./report.js";
 import { createScreen } from "./screen.js";
+import { createUntouched } from "./untouched.js";
 import { SEE, standalone } from "./see.js";
 import { createView } from "./view.js";
 import { createVisor } from "./visor.js";
@@ -248,6 +249,7 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
   SEE.words = HANDS.words = words;
   S.screen.words = words;
   S.screen.phrase = (text) => phrase(text, words);
+  S.styles.update();
   document.documentElement.classList.add("in-vr");
   frames.start();
   S.screen.start();
@@ -452,6 +454,7 @@ function watch(s) {
   const id = setInterval(() => {
     if (S !== s) return clearInterval(id);
     if (empty(s)) return;
+    s.styles.update();
     const came = s.n - n, drew = s.drawn - drawn;
     (n = s.n), (drawn = s.drawn);
     if ((s.session.visibilityState ?? "visible") !== "visible") return void (still = bad = 0); // (off your head, or behind the headset's own menu: no fault)
@@ -506,8 +509,10 @@ function take() {
   }
   // (a headset may call itself a touch screen: in VR nothing on the page is touched. A page VR was carried over to asks that
   // once as it's made, for good, and may be played on the screen later: until it's all there it's told as it would be then)
-  const { get } = Object.getOwnPropertyDescriptor(MediaQueryList.prototype, "matches");
+  const { get } = Object.getOwnPropertyDescriptor(MediaQueryList.prototype, "matches"), touch = get.call(matchMedia("(pointer: coarse)"));
   own(MediaQueryList.prototype, "matches", { get() { return document.readyState === "complete" && !globalThis.SendyLoading?.isOpen && /pointer:\s*coarse/.test(this.media) ? false : get.call(this); } });
+  S.styles = createUntouched({ on: touch }); // (and its styles)
+  S.undo.push(S.styles.dispose);
   const st = SEE.world?.controls.state;
   if (st?.touch) (st.touch = false), S.undo.push(() => (st.touch = true));
   S.undo.push(onPref(() => S && (middle(), S.arms.reset())));

@@ -17,15 +17,18 @@ export function chipOf(gl) {
   return String(gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) ?? "").slice(0, 80);
 }
 
+/** The page as the headset's own browser has it: how big, and whether it calls itself a touch screen (untouched.js). */
+const pageOf = () => (globalThis.innerWidth ? `${innerWidth}×${innerHeight}${globalThis.matchMedia?.("(pointer: coarse)").matches ? " touch" : ""}` : "");
+
 export function createReport({ send = post, now = () => performance.now() } = {}) {
-  const t0 = now(), at = {}, bad = new Map();
+  const t0 = now(), at = {}, bad = new Map(), view = pageOf();
   let frames = 0, sum = 0, worst = 0, room = 0, rooms = 0, roomSum = 0, chip = "", size = "", state = "", over = false, sent = 0, came = 0, drew = 0, slept = 0;
   const cost = { n: 0, work: 0, plays: 0, paints: 0, draws: 0, tris: 0, less: 0, tier: 0, sharp: 0, hz: 0, gpu: 0, away: 0, inTime: 0, behind: 0, way: "" }, trail = [];
   const say = (part) => {
     if (sent >= 6) return;
     sent++;
     const each = (v) => (cost.n ? Math.round(v / cost.n) : 0);
-    send({ part, page: globalThis.location?.pathname.split("/")[1] || "home", device: device(), chip, size, state, at, s: Math.round((now() - t0) / 1000), slept, frames, fps: sum ? Math.round(frames / sum) : 0, worst: Math.round(worst * 1000), room: Math.round(room * 1000), came, drew, work: each(cost.work), plays: each(cost.plays), paints: each(cost.paints), draws: each(cost.draws), tris: each(cost.tris / 1000), less: cost.less, tier: cost.tier, sharp: Math.round(cost.sharp * 100), hz: Math.round(cost.hz), gpu: Math.round(cost.gpu), away: each(cost.away), inTime: each(100 * cost.inTime), behind: Math.round(100 * cost.behind), way: cost.way, roomFps: roomSum ? Math.round(rooms / roomSum) : 0, trail: trail.join(" > "), bad: [...bad].slice(0, 6).map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)) });
+    send({ part, page: globalThis.location?.pathname.split("/")[1] || "home", device: device(), chip, size, view, state, at, s: Math.round((now() - t0) / 1000), slept, frames, fps: sum ? Math.round(frames / sum) : 0, worst: Math.round(worst * 1000), room: Math.round(room * 1000), came, drew, work: each(cost.work), plays: each(cost.plays), paints: each(cost.paints), draws: each(cost.draws), tris: each(cost.tris / 1000), less: cost.less, tier: cost.tier, sharp: Math.round(cost.sharp * 100), hz: Math.round(cost.hz), gpu: Math.round(cost.gpu), away: each(cost.away), inTime: each(100 * cost.inTime), behind: Math.round(100 * cost.behind), way: cost.way, roomFps: roomSum ? Math.round(rooms / roomSum) : 0, trail: trail.join(" > "), bad: [...bad].slice(0, 6).map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)) });
   };
   let soon = 0;
   return {
