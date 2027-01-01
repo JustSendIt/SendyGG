@@ -237,7 +237,7 @@ export function createWorld({ net, sessions, facts, progress, barks = () => [], 
   ski?.attach({ toInstance, one: (pl, obj) => send(pl, obj), open: newInstance, shut });
   // the Send Sky Circuit (circuit.mjs): races and laps go to an instance or one driver; a car chosen shows at once; the grid
   // lets a racer's next move land in their box
-  circuit?.attach({ toInstance, one: (pl, obj) => send(pl, obj), look: (pl) => pl.instance && toInstance(pl.instance, lookMsg(pl)), leap: (pl) => (pl.warp = true), open: newInstance, shut });
+  circuit?.attach({ toInstance, one: (pl, obj) => send(pl, obj), look: (pl) => pl.instance && toInstance(pl.instance, lookMsg(pl)), leap: (pl) => ((pl.warp = true), (pl.border = false)), open: newInstance, shut });
 
   // Send Sports (sports.mjs): a field's news to its crowd and players, snapshots as one string to many, promos to all
   sports?.attach({
@@ -593,6 +593,11 @@ export function createWorld({ net, sessions, facts, progress, barks = () => [], 
     if (party) for (const msg of party.hello(pl)) send(pl, msg); // AirDrop Parties: the open parties, every drop in the world now, your catches so far
   }
 
+  /** Could they have got from `a` to `b` in `ms` by themselves? (Up to 3 s: a page that crosses many borders holds its moves back till its next region message may go, link.js flushRegion.) */
+  function inStride(a, b, ms) {
+    const s = Math.min(3000, Math.max(0, ms)) / 1000, dy = b[1] - a[1];
+    return Math.hypot(b[0] - a[0], b[2] - a[2]) <= L.maxSpeed * s + L.slack && dy <= L.maxRise * s + L.slack && -dy <= L.maxFall * s + L.slack;
+  }
   function onMove(pl, m) {
     if (!pl.buckets.mv(clock())) return; // over 15 a second: dropped
     pl.activeAt = clock();
@@ -605,10 +610,14 @@ export function createWorld({ net, sessions, facts, progress, barks = () => [], 
     let p = m.p;
     // a warp's first move lands anywhere (and never passes a ring); a warp into the Holo Moon only in the club
     // (a racer's car put in its grid box lands there whenever that move comes: circuit.mjs gridLeap)
-    const from = pl.p, leap = pl.warp === true || (pl.warp === "club" && Boolean(sky?.inClub(p, t))) || Boolean(circuit?.gridLeap(pl, p)) || Boolean(ski?.backLeap(pl, p)), prevT = pl.lastMvAt;
-    pl.warp = false;
+    const from = pl.p, prevT = pl.lastMvAt;
+    // (walking or flying over a district's border sends a region message too, as a warp does: a next move no farther off
+    // than they could have got by themselves is a step like any other, no leap: rings, drops, laps and travel go on)
+    const border = pl.warp === true && pl.border === true && inStride(from, p, t - prevT);
+    const leap = (pl.warp === true && !border) || (pl.warp === "club" && Boolean(sky?.inClub(p, t))) || Boolean(circuit?.gridLeap(pl, p)) || Boolean(ski?.backLeap(pl, p));
+    pl.warp = pl.border = false;
     let bank = 0;
-    if (!leap) {
+    if (!leap && !border) {
       // the network bunches moves (two in one packet, a late one and then the next at once): the time a move didn't need
       // carries over to the next (up to L.mvBank), so a car at speed isn't clamped back each time its packets arrive together
       const dt = Math.min(1000, Math.max(0, t - pl.lastMvAt)) / 1000, dtH = Math.min(1, dt + (pl.mvBank ?? 0)); // (the bank: across only)
@@ -636,10 +645,10 @@ export function createWorld({ net, sessions, facts, progress, barks = () => [], 
     pl.p = p.map((v) => round(v, 100));
     // real travel (travel.mjs): a leap's landing starts the count again (but for a page put back where it was), a kept
     // move adds its metres
-    if (leap) {
-      leapt(pl, t, { back: Boolean(pl.backSpot?.settled) && backAt(pl.backSpot, pl.region, pl.p) });
-      pl.backSpot = null;
-    } else stepped(pl, from, pl.p);
+    const back = (leap || border) && Boolean(pl.backSpot?.settled) && backAt(pl.backSpot, pl.region, pl.p);
+    if (leap || back) leapt(pl, t, { back });
+    else stepped(pl, from, pl.p);
+    if (leap || border) pl.backSpot = null;
     if (race) leap ? race.leapt(pl, pl.p) : race.moved(pl, from, pl.p); // the sky race: a pass through its ring, as kept (clamped or not)
     if (ski) ski.moved(pl, from, pl.p, t, prevT, a, ry, leap); // the ski resort: gates, finish lines, the moves a trick is checked against
     if (circuit) circuit.moved(pl, from, pl.p, t, prevT, a, ry, leap); // the Send Sky Circuit: its gates, laps and races
@@ -793,6 +802,7 @@ export function createWorld({ net, sessions, facts, progress, barks = () => [], 
       if (pl.account && pl.region && pl.left) save(pl);
       // the region you're in keeps your instance (a warp beside someone here never drops you in another)
       const prefer = friendInstance ?? (pl.region === m.region ? pl.instance : null);
+      pl.border = pl.region !== m.region; // (another district: a border crossed, or a warp: onMove tells by where the next move lands)
       leaveInstance(pl, prefer);
       // the next move may land anywhere in the new region; space is flown into, but for a warp into the Holo Moon
       pl.warp = m.region !== SKY_REGION ? true : m.to === "holomoon" && sky ? "club" : false;

@@ -247,6 +247,40 @@ test("world: speed is clamped; a region message allows one warp", async () => {
   }
 });
 
+test("world: a district's border crossed on foot or in flight is a step, not a leap: whoever flies in has travelled there; a warp still hasn't", async () => {
+  const w = setup();
+  try {
+    const a = await w.join(7, "town", [0, 12, 0]);
+    let x = 0;
+    const mv = (ms, m) => (w.clock.advance(ms), (x += m), a.ws.msg({ t: "mv", p: [x, 12, 0], ry: 0, a: 9 }));
+    const fly = (m) => { for (let d = 0; d < m; d += 2) mv(1000 / 15, 2); }; // (nitro in flight: 30 m/s)
+    const cross = (region) => a.ws.msg({ t: "region", region }); // (the page says so as it crosses: social/index.js enterRegion)
+    for (const region of ["valley", "town", "valley", "town", "valley"]) fly(76), cross(region);
+    fly(4);
+    assert.equal(a.ws.last("welcome").region, "valley");
+    assert.equal(w.world.whereIs(7).settled, true, "five borders in thirteen seconds, and there as they land");
+    // a page that crosses many borders holds its moves back till its next region message may go: two seconds at nitro
+    cross("town");
+    mv(2000, 60);
+    assert.deepEqual([w.world.whereIs(7).p[0], w.world.whereIs(7).settled], [x, true], "where they say, and still travelling");
+    assert.equal(a.ws.of("err").length, 0, "nothing clamped, no message refused");
+    // a warp to another district lands farther off than a step: the count starts again
+    w.clock.advance(4000);
+    cross("valley");
+    mv(100, 300);
+    assert.equal(a.ws.of("err").length, 0);
+    assert.equal(w.world.whereIs(7).settled, false, "a warp");
+    fly(100);
+    assert.equal(w.world.whereIs(7).settled, true, "and three seconds and ten meters on, there");
+    // a region message with no border to it (a door, a lift, a respawn in the same district) is a leap however near it lands
+    cross("valley");
+    mv(100, 2);
+    assert.equal(w.world.whereIs(7).settled, false, "a door");
+  } finally {
+    w.done();
+  }
+});
+
 test("world: rocket flight: codes 6 (fly) and 7 (float) go out; a blast-off passes, faster is clamped; climbs and falls keep their checks", async () => {
   const w = setup();
   try {

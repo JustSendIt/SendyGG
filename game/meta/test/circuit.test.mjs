@@ -530,6 +530,32 @@ test("server: a flying lap is timed from the kept moves, its 16 sectors with it,
   }
 });
 
+test("server: off the track, over a border and back onto it somewhere else: the next lap counts", async () => {
+  const w = setup();
+  try {
+    const a = await w.join(7);
+    w.drive(a, 400); // on the track, the lap's clock started
+    a.ws.msg({ t: "region", region: "town" }); // a warp off it…
+    a.at = [a.at[0], a.at[1] + 30, a.at[2]];
+    w.clock.advance(STEP);
+    a.ws.msg({ t: "mv", p: a.at, ry: 0, a: 9 });
+    const s = T.length * 0.6, f = T.at(s, {}), [x, y, z] = [f.x, f.y + 0.5, f.z]; // …flown round to its far side
+    for (let i = 1, n = Math.ceil(Math.hypot(x - a.at[0], z - a.at[2]) / 2), [x0, y0, z0] = a.at; i <= n; i++) {
+      w.clock.advance(STEP);
+      a.ws.msg({ t: "mv", p: [x0 + ((x - x0) * i) / n, y0 + ((y - y0) * i) / n, z0 + ((z - z0) * i) / n], ry: 0, a: 9 });
+    }
+    a.s = s;
+    a.ws.msg({ t: "region", region: CIRCUIT_REGION }); // onto it: a step
+    w.drive(a, T.length * 0.4 + 60);
+    w.drive(a, T.length);
+    assert.equal(sentOf(a.ws, "err").length, 0);
+    const lap = sentOf(a.ws, "circuitLap").at(-1);
+    assert.ok(lap?.ok, JSON.stringify(lap));
+  } finally {
+    w.done();
+  }
+});
+
 test("server: laps thrown out — too fast for any car, off the deck, out of the car, a warp; a guest's are never timed", async () => {
   const w = setup();
   try {

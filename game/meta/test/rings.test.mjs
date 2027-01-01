@@ -177,6 +177,24 @@ test("rings: a warp or a hello landing in the air near a ring that's up sits it 
   }
 });
 
+test("rings: a district's border crossed on the way, however near the ring, is flying in: the pass wins", async () => {
+  const w = setup({ leapNear: LEAP_NEAR });
+  try {
+    const a = await w.join(7, [0, 60, -600]);
+    w.clock.advance(1000);
+    const ring = w.race._place([0, 60.9, -300], [0, 0, 1]);
+    for (const [z, region] of [[-540, "valley"], [-420, "town"], [-330, "valley"], [-302, "town"]]) {
+      w.fly(a, [0, 60, z], 30);
+      a.ws.msg({ t: "region", region });
+    }
+    w.fly(a, [0, 60, -280], 30);
+    assert.equal(a.ws.of("err").length, 0);
+    assert.equal(a.ws.last("ringWon")?.id, ring.id);
+  } finally {
+    w.done();
+  }
+});
+
 test("rings: space is one more shard of the world: flown into (no warp), flyers there see each other", async () => {
   const w = setup();
   try {

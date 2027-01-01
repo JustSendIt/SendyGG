@@ -139,6 +139,7 @@ export function createCircuit({ db, clock = Date.now, log = () => {}, random = M
     const st = stOf(pl);
     if (pl.region !== CIRCUIT_REGION) {
       if (st.lap) st.lap = null;
+      st.hint = -1; // (back on the track anywhere: looked for all round it)
       return;
     }
     const race = raceOf(pl), racer = race?.racers.get(pl.id);

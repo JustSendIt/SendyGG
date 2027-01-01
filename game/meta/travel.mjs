@@ -2,11 +2,12 @@
  * Has a player really travelled to where they stand?
  *
  * The world socket lets one move "land anywhere" after a warp (a `region` message: every Menu warp, door, lift and
- * respawn sends one) and after hello. A drop of an AirDrop Party and a present are for whoever gets to them, so a warp
- * onto one, then a single step, must not count as getting there (it used to: world.mjs kept one flag that the first
- * step lifted). Now a leap starts a count again: until the player's kept moves since it add up to TRAVEL.m metres and
- * TRAVEL.ms have passed, they are "not settled" and take nothing that asks for it (party.mjs, presents.mjs). A player
- * who leaps more than TRAVEL.leaps times inside TRAVEL.windowMs waits TRAVEL.manyMs after each further one.
+ * respawn sends one) and after hello. (So does walking or flying over a district's border: its next move is a step like
+ * any other, never a leap, world.mjs inStride.) A drop of an AirDrop Party and a present are for whoever gets to them,
+ * so a warp onto one, then a single step, must not count as getting there (it used to: world.mjs kept one flag that the
+ * first step lifted). Now a leap starts a count again: until the player's kept moves since it add up to TRAVEL.m metres
+ * and TRAVEL.ms have passed, they are "not settled" and take nothing that asks for it (party.mjs, presents.mjs). A
+ * player who leaps more than TRAVEL.leaps times inside TRAVEL.windowMs waits TRAVEL.manyMs after each further one.
  *
  * Ordinary play never notices: a Menu warp lands at a region's arrival, a walk or a flight away from any drop or
  * present; and a page that comes back to where the server last saw its Send ID (a reload, a deploy's refresh) is as
