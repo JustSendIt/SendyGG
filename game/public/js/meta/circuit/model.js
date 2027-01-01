@@ -57,6 +57,7 @@ function paintMat(color, accent, finish = 0) {
   paints.set(k, m);
   return m;
 }
+const blackOf = (S) => paintMat("#0d0d12", S.accent, 0);
 const tints = new Map();
 /** The windows' tint: dark, smoke, mirror, or the car's own neon. */
 function glassMat(tint, accent) {
@@ -163,16 +164,18 @@ function loft(rings, closed = true, caps = [true, true]) {
   g.computeVertexNormals();
   return g;
 }
-const built = new Map();
-/** A car (cars.js id) in a paint (PAINTS index) with its Pit Stop mods (cars.js MODS): a clone of the one built for that. */
+const built = new Map(); // (a car's shape, once for all its paints: { root, paint (the one it was built in) })
+/** A car (cars.js id) in a paint (PAINTS index) with its Pit Stop mods (cars.js MODS): a clone of the one built for that, in its paint. */
 export function carModel(id, paint = null, mods = null) {
   const S = carById(id) ?? CARS[0];
   const own = normalizeHex(paint); // (the driver's own color, from the Pit Stop's wheel or hex)
   const pi = Number.isInteger(paint) && paint >= 0 && paint < PAINTS.length ? paint : S.paint;
-  const md = cleanMods(mods, S);
-  const k = `${S.id}|${own ?? pi}|${JSON.stringify(md)}`;
-  if (!built.has(k)) built.set(k, build(S, own ?? PAINTS[pi].c, md));
-  const root = built.get(k).clone(true);
+  const md = cleanMods(mods, S), color = own ?? PAINTS[pi].c, paint1 = paintMat(color, S.accent, md.finish);
+  // (two-tone: its roof is black whatever its paint, and a car painted that very black is all one)
+  const k = `${S.id}|${md.livery === 4 && paint1 === blackOf(S)}|${JSON.stringify(md)}`;
+  if (!built.has(k)) built.set(k, { root: build(S, color, md), paint: paint1 });
+  const was = built.get(k), root = was.root.clone(true);
+  if (was.paint !== paint1) root.traverse((o) => o.material === was.paint && (o.material = paint1));
   const ud = root.userData;
   ud.body = root.getObjectByName("body");
   ud.wheels = ["wFL", "wFR", "wRL", "wRR"].map((n) => root.getObjectByName(n));
@@ -182,7 +185,7 @@ export function carModel(id, paint = null, mods = null) {
   root.traverse((o) => o.name === "exFlame" && ud.flames.push(o));
   ud.spec = S;
   ud.mods = md;
-  ud.color = own ?? PAINTS[pi].c;
+  ud.color = color;
   return root;
 }
 /** A car as it's built, before its parts are baked together (tests: its "shell" and its "face" by name). */
@@ -462,11 +465,11 @@ function build(S, color, md, baked = true) {
     for (const [u0, u1, a0, a1] of [[1 - screenU, 1, 0.12, 0.2], [0, rearU, 0.5, 0.14]])
       for (const sx of [1, -1]) {
         const rows = Array.from({ length: 13 }, (_, i) => { const u = lerp(u0, u1, i / 12), a = lerp(a0, a1, i / 12); return [-1, -0.5, 0, 0.5, 1].map((k) => { const p = edge(u, k * a * (k < 0 ? 1.5 : 0.7)); return [sx * (p[0] + 0.007), p[1] + 0.007, p[2]]; }); });
-        body.add(new THREE.Mesh(sheet(rows, sx), md.livery === 4 ? paintMat("#0d0d12", S.accent, 0) : paint));
+        body.add(new THREE.Mesh(sheet(rows, sx), md.livery === 4 ? blackOf(S) : paint));
         const seal = Array.from({ length: 25 }, (_, i) => { const u = i / 24, t = lerp(c0, c1, u), y = top(t) - 0.02, w = ghW(t, u)[0]; return [[sx * (w + 0.016), y - 0.004, zOf(t)], [sx * (w + 0.008), y + 0.012, zOf(t)], [sx * (w - 0.004), y + 0.014, zOf(t)]]; });
         if (u0) body.add(new THREE.Mesh(sheet(seal, sx), m.trim));
       }
-    const roofM = md.livery === 4 ? paintMat("#0d0d12", S.accent, 0) : paint; // (two-tone: a black roof)
+    const roofM = md.livery === 4 ? blackOf(S) : paint; // (two-tone: a black roof)
     // (a targa's roof is its lift-out panel, in carbon)
     if (roofR.length > 2) body.add(new THREE.Mesh(loft(roofR), L.roof === "targa" ? m.carbon : roofM));
     // an off-roader's light bar across the roof's front edge: a black bar, four lamps in it
@@ -493,7 +496,7 @@ function build(S, color, md, baked = true) {
     // the mirrors, on stalks off the doors at the windscreen's foot
     for (const sx of [-1, 1]) {
       const tm = c1 - 0.025, zm = zOf(tm), [xm, ym] = surf(tm, 0.68, sx);
-      const mir = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8).scale(0.12, 0.055, 0.075), md.livery === 4 ? paintMat("#0d0d12", S.accent, 0) : paint);
+      const mir = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8).scale(0.12, 0.055, 0.075), md.livery === 4 ? blackOf(S) : paint);
       mir.position.set(xm + sx * 0.2, ym + 0.1, zm - 0.02);
       const stalk = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.022, 0.035), m.carbon);
       stalk.position.set(xm + sx * 0.1, ym + 0.07, zm);

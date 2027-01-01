@@ -3,7 +3,9 @@
 // nitro too) but on open ground: the island's height under it is its deck, a building's wall or the sea's edge stops
 // it, and it's held to the speed the match allows a car (meta/royale-match.mjs RIDE.car). E gets in and out; you sit
 // out of sight in it (world.js hides you, entities.js draws others the same way: their anim, CAR_ANIM). Its driver
-// shoots out of the window: over the shoulder or first person, the crosshair works as on foot (leanout.js).
+// shoots out of the window: over the shoulder or first person, the crosshair works as on foot (leanout.js). On a headset's
+// own chip one that's further off is drawn from copies of its parts with fewer triangles (far.js): all 48,000 of them, for
+// both eyes, were a good deal for something the size of a thumbnail.
 //
 //   const cars = await createCars({ meta, map, spots, free, groundAt, wallAt, ui, lean })   lean: leanout.js; spots: [{ id, x, y, z, yaw }] (kept live)
 //   cars.update(dt, t, reduced)   every frame;   hullAt(i), rideIndex(), getOff(), dispose()   as the other rides' (rides.js)
@@ -16,15 +18,25 @@ import { openDeck } from "./deck.js";
 import { nitroStep } from "../rocket.js";
 import { mountWrap, unmountWrap } from "../wrap.js";
 import { hash01 } from "../layout.js";
+import { at as copyAt, copies } from "./far.js";
+import { standalone } from "../../vr/see.js";
 import { breath } from "../../engine/breath.js";
 import { pin as clamp } from "../../helpers.js";
 
 /** The car's top speed here (m/s): a little under the match's own cap for one (RIDE.car 45), so the server never balks. */
 export const CAR_TOP = 43;
 const REACH = 3.4, FAR = 420;
+/** How fine its copies for afar are, in meters: from 36, 72 and 180 m on. */
+export const CELLS = [0.05, 0.1, 0.25];
+/** A copy of a part (far.js) as its material wants it. */
+function shapeOf(c) {
+  const g = new THREE.BufferGeometry().setIndex(new THREE.BufferAttribute(c.index, 1));
+  for (const [name, a, n] of [["position", c.position, 3], ["normal", c.normal, 3], ["color", c.color, 3], ["aFinish", c.finish, 2]]) if (a) g.setAttribute(name, new THREE.BufferAttribute(a, n));
+  return g;
+}
 
 /** (a car at a time: engine/breath.js) */
-export async function createCars({ meta, map, spots, free = () => true, groundAt, wallAt = () => false, ui = null, lean = null }) {
+export async function createCars({ meta, map, spots, free = () => true, groundAt, wallAt = () => false, ui = null, lean = null, lite = standalone() }) {
   const { player, bus, interact, scene } = meta;
   const pos = player.pos, vel = player.vel, s = player.state;
   const group = new THREE.Group();
@@ -34,7 +46,26 @@ export async function createCars({ meta, map, spots, free = () => true, groundAt
   // the open ground as the Circuit's physics asks of a track: all of it deck, its slope its grade (deck.js); no barriers
   // (walls: wallAt, below)
   const T = openDeck(groundAt);
-  const cars = [];
+  const cars = [], shapes = new Map(); // (a part's own shape → it and its copies, finest first; all cars have the same)
+  let gone = false;
+  function partsOf(root) {
+    const parts = [];
+    root.traverse((o) => {
+      const g = o.geometry;
+      if (!/^baked-/.test(o.name) || !g.attributes.normal) return;
+      parts.push([o, g]);
+      if (shapes.has(g)) return;
+      shapes.set(g, [g]);
+      // (its skin a step later: the stickers lie on it, closer than the first copy is fine)
+      const skin = o.material.name === "CarPaint" ? [g] : [];
+      copies(g, CELLS.slice(skin.length)).then((list) => {
+        if (!list || gone) return;
+        shapes.set(g, [g, ...skin, ...list.map(shapeOf)]);
+        for (const k of cars) k.far = null;
+      });
+    });
+    return parts;
+  }
   for (const [i, m] of spots.entries()) {
     await breath();
     const paint = Math.floor(hash01(m.id, 3) * PAINTS.length) % PAINTS.length; // (carModel takes its index)
@@ -43,7 +74,7 @@ export async function createCars({ meta, map, spots, free = () => true, groundAt
     root.rotation.order = "YXZ";
     group.add(root);
     const c = createCar(spec, { x: m.x, y: groundAt(m.x, m.z), z: m.z, yaw: m.yaw });
-    cars.push({ i, m, root, c, off: null });
+    cars.push({ i, m, root, c, off: null, parts: lite ? partsOf(root) : null, far: null });
   }
   const snd = createCarSound();
   let ride = null, told = false;
@@ -182,6 +213,10 @@ export async function createCars({ meta, map, spots, free = () => true, groundAt
         const c = k.c, r = k.root, ud = r.userData;
         r.visible = (cam.x - c.x) ** 2 + (cam.z - c.z) ** 2 < FAR * FAR && c.x > -1e4;
         if (!r.visible && k !== ride) continue;
+        if (k.parts) {
+          const n = k === ride ? -1 : copyAt(Math.hypot(cam.x - c.x, cam.y - c.y, cam.z - c.z) - spec.look.L / 2, CELLS);
+          if (n !== k.far) for (const [o, g] of ((k.far = n), k.parts)) o.geometry = shapes.get(g)[n + 1] ?? g;
+        }
         if (k !== ride && (Math.hypot(c.vx, c.vz) > 0.05 || c.air)) {
           Object.assign(from, { x: c.x, y: c.y, z: c.z });
           stepCar(c, Math.min(dt, 0.05), { brake: 0.4 }, T); // (let go of moving: it rolls to a stop)
@@ -198,7 +233,9 @@ export async function createCars({ meta, map, spots, free = () => true, groundAt
     dispose() {
       if (ride) lostRide();
       if (player.hooks.car === update) player.hooks.car = null;
+      gone = true;
       for (const k of cars) k.off?.();
+      for (const [own, ...list] of shapes.values()) for (const g of list) if (g !== own) g.dispose();
       snd.dispose?.();
       group.removeFromParent();
     },

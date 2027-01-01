@@ -192,6 +192,28 @@ test("royale guns: held guns and the view model wear their Sendling's wrap (your
   g3.dispose();
 });
 
+test("royale loot: every ring under what lies near you in one draw, each at its place and in its color, and none left of what's gone", async () => {
+  const { createLoot3d } = await import("../../public/js/meta/royale/loot3d.js");
+  const scene = new THREE.Scene(), L = createLoot3d({ scene, map: { chests: [{ x: 5, y: 0, z: 5 }] }, guns3d: { model: () => new THREE.Group() } }), rings = scene.getObjectByName("loot-rings");
+  const drop = (id, x, kind, name, rarity) => ({ id, x, y: 2, z: -3, items: [{ kind, id: name, rarity, n: 1 }] }), me = { x: 0, y: 0, z: 0 };
+  const M = new THREE.Matrix4(), C = new THREE.Color(), now = () => {
+    const out = {};
+    for (let i = 0; i < rings.count; i++) rings.getMatrixAt(i, M), rings.getColorAt(i, C), assert.deepEqual([M.elements[13], M.elements[14]].map((v) => Math.round(v * 100) / 100), [2.06, -3]), (out[M.elements[12]] = `#${C.multiplyScalar(1 / 1.6).getHexString()}`);
+    return out;
+  };
+  assert.equal(rings.count, 0);
+  L.set([drop("a", 1, "gun", "carbine", 2), drop("b", 2, "item", "medkit"), drop("far", 300, "gun", "carbine", 1)]), L.update(0.016, 0, me);
+  assert.deepEqual(now(), { 1: RARITY_COLOR[2].toLowerCase(), 2: "#f4f6f2" }, "the two near you, not the one far off");
+  L.gone("a"), L.update(0.016, 0, me), assert.deepEqual(Object.keys(now()), ["2"], "taken: its ring is gone in the very next picture");
+  L.drop(drop("b", 2, "gun", "carbine", 4)), L.update(0.016, 0, me), assert.deepEqual(now(), { 2: RARITY_COLOR[4].toLowerCase() }, "something better on the same spot");
+  L.update(1, 0, { x: 300, y: 0, z: 0 }), assert.deepEqual(now(), { 300: RARITY_COLOR[1].toLowerCase() }, "and it goes where you go");
+  // (it's drawn while any of it is in view: its ball is of what's there now)
+  assert.ok(rings.boundingSphere.center.distanceTo(new THREE.Vector3(300, 2.06, -3)) < 0.01);
+  let n = 0;
+  scene.traverse((o) => (n += o.geometry?.type === "TorusGeometry")), assert.equal(n, 1);
+  L.dispose();
+});
+
 test("royale guns: a muzzle flash is a burst of rays, hot in the middle and gone at its edges, never a hard-edged block", () => {
   const g = flashShape(), P = g.attributes.position, C = g.attributes.color, far = new Set();
   assert.equal(P.count, C.count);

@@ -98,7 +98,8 @@ test("vr: what stands still isn't worked out again, and nothing in view is missi
           } else if (what < 0.9) {
             const c = thing();
             c.position.set(some(2), some(2), some(2)), c.matrixAutoUpdate || c.updateMatrix(), up.add(c);
-          } else if (o.isMesh) o.geometry = o.geometry === box ? ball : box;
+          } else if (what < 0.95) o.isMesh && (o.geometry = o.geometry === box ? ball : box);
+          else o.layers.mask = o.layers.mask ? 0 : 1; // (left out of every camera, or not any more)
         }
         const eye = look(some(1) + 20 * Math.sin(n / 200), 1.7, 20 * Math.cos(n / 170), n / 50, 0.1), F = sidesOf(eye), truth = places(scene), kids = new Map([...truth.keys()].map((o) => [o, [o.children, [...o.children]]]));
         works = 0;
@@ -114,7 +115,10 @@ test("vr: what stands still isn't worked out again, and nothing in view is missi
         };
         go(scene), assert.equal(scene.matrixWorldAutoUpdate, false, "three.js needn't work it out again");
         for (const [o, { at, on }] of truth) {
-          if (!on || !o.isMesh) continue;
+          if (!on || !o.isMesh || o.layers.mask === 0) {
+            late.delete(o);
+            continue;
+          }
           B.copy(o.geometry.boundingSphere).applyMatrix4(at);
           const near = B.center.distanceTo(eye.position) < 6;
           if (o.frustumCulled && !F.intersectsSphere(B)) {
@@ -244,6 +248,63 @@ test("vr: what joins a place at rest is there in the very next picture, and what
     still.stop();
   }
   assert.equal(THREE.Object3D.prototype.add, ADD), assert.deepEqual(met, []);
+});
+
+test("vr: what every camera leaves out isn't gone through, and it's there again in the picture after that's over", () => {
+  // (a parked bike's fifty parts, while a stand-in of it is shown: meta/stream.js)
+  const scene = new THREE.Scene(), box = new THREE.BoxGeometry(1, 1, 1), eye = look(0, 1.7, 5), still = createStill(), bike = new THREE.Group(), stand = new THREE.Mesh(box);
+  box.computeBoundingSphere(), scene.add(bike, stand);
+  for (let i = 0; i < 50; i++) bike.add(new THREE.Group().add(new THREE.Mesh(box)));
+  const parts = bike.children.map((g) => g.children[0]), walk = () => {
+    const seen = new Set(), go = (o) => o.visible && (seen.add(o), o.children.forEach(go)), F = sidesOf(eye);
+    still.before(scene, (b) => F.intersectsSphere(B.set(V.fromArray(b), b[3])), eye.position), go(scene), still.after();
+    return seen;
+  }, drawnOf = (seen) => parts.filter((o) => seen.has(o)).length;
+  try {
+    for (let i = 0; i < 200; i++) assert.equal(drawnOf(walk()), 50, "all of it, while it's shown");
+    for (let k = 0; k < 4; k++) {
+      for (const o of parts) o.layers.mask = 0;
+      let gone = 0;
+      for (let i = 0; i < 200; i++) { const seen = walk(); assert.ok(seen.has(stand)), (gone += drawnOf(seen) === 0); }
+      assert.ok(gone > 180, `gone through in ${200 - gone} of 200 pictures while it's left out`);
+      // (one part is back by itself, then all of them: near you, so at once)
+      parts[k].layers.mask = 1, assert.ok(walk().has(parts[k]), `one of them, the ${k + 1}th time`);
+      for (const o of parts) o.layers.mask = 1;
+      assert.equal(drawnOf(walk()), 50, `all of it, the ${k + 1}th time`);
+    }
+  } finally {
+    still.stop();
+  }
+});
+
+test("vr: one that stands in many places is seen where they are now, not where they were when it came to rest", () => {
+  // (the rings under the loot near you, all of them one thing: none of them at first, and others with every few steps you take. On its own, and as one of more than one part holds)
+  for (const beside of [0, 20, 150]) for (const first of [0, 60, -24]) {
+    const scene = new THREE.Scene(), loot = new THREE.Group(), box = new THREE.BoxGeometry(1, 1, 1), eye = look(0, 1.7, 0), still = createStill(), rings = new THREE.InstancedMesh(box, new THREE.MeshBasicMaterial(), 8), M4 = new THREE.Matrix4();
+    (rings.count = 0), box.computeBoundingSphere(), scene.add(loot), loot.add(rings);
+    for (let i = 0; i < beside; i++) loot.add(new THREE.Mesh(box)), loot.children[i + 1].position.set(i, 0, 40);
+    const lay = (n, x, z) => {
+      for (let i = 0; i < n; i++) rings.setMatrixAt(i, M4.makeTranslation(x + i, 0, z));
+      (rings.count = n), rings.computeBoundingSphere();
+    }, F = sidesOf(eye), walk = (times = 1) => {
+      let seen = false;
+      const go = (o) => o.visible && ((seen ||= o === rings), o.children.forEach(go));
+      for (; times > 0; times--) (seen = false), still.before(scene, (b) => F.intersectsSphere(B.set(V.fromArray(b), b[3])), eye.position), go(scene), still.after();
+      return seen;
+    };
+    try {
+      // (laid anew a few times, somewhere else or in front of you, and then left alone: it's taken to stand still there)
+      for (let k = 0; k < 9; k++) lay(k % 2 && first ? 4 : first ? 5 : 0, k / 9, first), walk(18);
+      walk(500);
+      for (const rest of [3, 30, 300, 700]) for (const z of [-20, -28]) {
+        for (let k = 0; k < 4; k++) lay(3 + k, k, z), assert.ok(walk(20), `in front of you at ${z}: ${beside} beside it, at ${first} at first, ${rest} pictures at rest`);
+        assert.ok(walk(rest), "and still, at rest");
+        lay(4, 0, 60), walk(20), assert.ok(!F.intersectsSphere(rings.boundingSphere)), walk(rest), lay(0, 0, 0), walk(rest);
+      }
+    } finally {
+      still.stop();
+    }
+  }
 });
 
 test("vr: what's switched off on somebody who's never still sleeps on as they walk, and on it's there at once, where they are by then", () => {

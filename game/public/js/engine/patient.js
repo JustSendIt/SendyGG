@@ -9,6 +9,7 @@
 //   P.meet(o)                          something has joined the scene (engine/lean.js hears of it)
 //   P.look(scene)                      all that has joined one that isn't drawn yet
 //   P.ahead(scene, camera, target)     between two pictures
+//   P.ask(some, scene, camera, target) the shaders of these at once, whether they're in the scene or not
 //   await P.whole(ms)                  until a picture has come out with nothing left out, or that long
 
 /**
@@ -104,6 +105,18 @@ export function patience(r) {
     return any;
   }
 
+  /** Shaders asked for. (three.js would go through the whole scene for its lights: here they're known) */
+  function ask(some, scene, camera, target, draws = (fn) => fn()) {
+    const lit = Object.create(scene, { traverseVisible: { value: (fn) => lights.forEach((l) => (home(l) ? shines(l) && fn(l) : lights.delete(l))) } });
+    const was = r.getRenderTarget();
+    listen();
+    draws(() => {
+      if (target) r.setRenderTarget(target);
+      r.compile({ traverse: (fn) => some.forEach(fn), traverseVisible() {} }, camera, lit);
+    });
+    if (target) r.setRenderTarget(was);
+  }
+
   const P = {
     /** In a patient picture right now. */
     on: false,
@@ -153,7 +166,7 @@ export function patience(r) {
      * A few of the shaders for what has joined since. target: what the scene is drawn onto (a shader is made for that).
      * draws(fn): how, where that isn't the plain way (a headset's: vr/draw.js).
      */
-    ahead(scene, camera, target, draws = (fn) => fn()) {
+    ahead(scene, camera, target, draws) {
       if (!queue.length || P.on) return 0;
       listen();
       const busy = P.busy;
@@ -164,17 +177,10 @@ export function patience(r) {
         const o = queue.shift();
         if (home(o) && news(o)) some.push(o);
       }
-      if (!some.length) return 0;
-      // (three.js would go through the whole scene for its lights: here they're known)
-      const lit = Object.create(scene, { traverseVisible: { value: (fn) => lights.forEach((l) => (home(l) ? shines(l) && fn(l) : lights.delete(l))) } });
-      const was = r.getRenderTarget();
-      draws(() => {
-        if (target) r.setRenderTarget(target);
-        r.compile({ traverse: (fn) => some.forEach(fn), traverseVisible() {} }, camera, lit);
-      });
-      if (target) r.setRenderTarget(was);
+      if (some.length) ask(some, scene, camera, target, draws);
       return some.length;
     },
+    ask,
     whole(ms = 8000) {
       return new Promise((ok) => {
         const done = (is) => (waits.delete(done), clearTimeout(end), ok(is)), end = setTimeout(done, ms, false);

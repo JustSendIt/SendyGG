@@ -10,7 +10,7 @@
 import * as THREE from "three";
 import { PAL } from "./mats.js";
 
-const OPTS = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide };
+const OPTS = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide, forceSinglePass: true }; // (flat: three.js needn't draw the far side first, there's none)
 const MARK = "img/logo-mark-sm.png";
 let mats = null, markImg = null;
 const plates = new Map();

@@ -4,7 +4,9 @@
 // as a whole (a boat) has only its own place worked out; and while a part is out of your view three.js never sees it. Of one
 // that stands still for good (a tree, a wall) not even that is asked for every picture: only whether the ball it's in is in
 // view, and those balls lie side by side in one row, for a processor that waits longer for its memory than it takes to think.
-// Of one that's switched off (the forest you're too far from) it's only asked whether it's on again.
+// Of one that's switched off (the forest you're too far from) it's only asked whether it's on again. And what's left out of
+// every camera (a parked bike's fifty parts, while a stand-in of it is shown or nothing at all: meta/stream.js) isn't gone
+// through either: that it's back is seen at the next look, or at once where it's near.
 // Whatever else moves is worked out in every picture, as ever.
 import * as THREE from "three";
 
@@ -27,17 +29,22 @@ function adding(...list) {
   return ADD.apply(this, list);
 }
 const drawn = (o) => o.isMesh || o.isLine || o.isPoints || o.isSprite;
+const left = (o) => o.layers.mask === 0; // (by every camera. What's in it isn't)
 /** The ball a thing is drawn in, in its own space, as three.js has it (null: not worked out yet). */
 const ballOf = (o) => (o.boundingSphere !== undefined ? o.boundingSphere : o.geometry?.boundingSphere) ?? null;
 const marks = (o) => (o.matrixAutoUpdate ? 1 : 0) + (o.castShadow ? 2 : 0) + (o.frustumCulled ? 4 : 0) + (o.matrixWorldAutoUpdate ? 8 : 0);
 
-/** All that says whether a thing is as it was: its place, what's in it, how it's drawn, and its ball. */
-function tell(o, to, j) {
+/** Its place, kept. */
+function spot(o, to, j) {
   if (o.matrixAutoUpdate) {
     const { position: a, quaternion: q, scale: s } = o;
     (to[j] = a.x), (to[j + 1] = a.y), (to[j + 2] = a.z), (to[j + 3] = q.x), (to[j + 4] = q.y), (to[j + 5] = q.z), (to[j + 6] = q.w);
     (to[j + 7] = s.x), (to[j + 8] = s.y), (to[j + 9] = s.z);
   } else for (let i = 0, e = o.matrix.elements; i < 16; i++) to[j + i] = e[i];
+}
+/** All that says whether a thing is as it was: its place, what's in it, how it's drawn, and its ball. */
+function tell(o, to, j) {
+  spot(o, to, j);
   const b = ballOf(o);
   (to[j + 16] = marks(o)), (to[j + 17] = o.children.length), (to[j + 18] = o.geometry?.id ?? -1);
   (to[j + 19] = b ? b.radius : -2), (to[j + 20] = b ? b.center.x : 0), (to[j + 21] = b ? b.center.y : 0), (to[j + 22] = b ? b.center.z : 0);
@@ -47,6 +54,10 @@ function same(o, w, j) {
     const { position: a, quaternion: q, scale: s } = o;
     if (w[j] !== a.x || w[j + 1] !== a.y || w[j + 2] !== a.z || w[j + 3] !== q.x || w[j + 4] !== q.y || w[j + 5] !== q.z || w[j + 6] !== q.w || w[j + 7] !== s.x || w[j + 8] !== s.y || w[j + 9] !== s.z) return false;
   } else for (let i = 0, e = o.matrix.elements; i < 16; i++) if (w[j + i] !== e[i]) return false;
+  return asMade(o, w, j);
+}
+/** Whether it's the thing it was, wherever it is: drawn in the same way, with the same shape, in the same ball (one that stands in many places has another ball when there are more of them). */
+function asMade(o, w, j) {
   if (w[j + 16] !== marks(o) || w[j + 18] !== (o.geometry?.id ?? -1)) return false;
   const b = ballOf(o);
   return b ? w[j + 19] === b.radius && w[j + 20] === b.center.x && w[j + 21] === b.center.y && w[j + 22] === b.center.z : w[j + 19] === -2;
@@ -92,11 +103,11 @@ export function createStill(fresh = () => {}) {
   };
   /** Everything in a part, in the tree's order, and how it is now. */
   function take(p) {
-    const list = [], up = [], slot = [], on = [], off = [];
+    const list = [], up = [], slot = [], on = [], off = [], out = [];
     const go = (o, u, i, lit) => {
       if (list.length > PART) return;
       const k = list.length;
-      list.push(o), up.push(u), slot.push(i), on.push(lit && o.visible);
+      list.push(o), up.push(u), slot.push(i), on.push(lit && o.visible), out.push(left(o));
       if (lit && !o.visible) off.push(o);
       for (let j = 0; j < o.children.length; j++) go(o.children[j], k, j, on[k]);
     };
@@ -106,7 +117,7 @@ export function createStill(fresh = () => {}) {
       if (p.o.updateMatrixWorld === PLAIN) return void open(p);
       p.never = true; // (it works its own out, and all of it with that)
     }
-    Object.assign(p, { list, up, slot, on, off, was: new Float64Array(list.length * ROW) });
+    Object.assign(p, { list, up, slot, on, off, out, was: new Float64Array(list.length * ROW) });
     for (let k = 0; k < list.length; k++) tell(list[k], p.was, k * ROW), known(list[k]);
   }
   /** Something not seen before: and what's drawn by where others are says who they are (a body's joints, what a light looks at). */
@@ -118,22 +129,24 @@ export function createStill(fresh = () => {}) {
   /** Too much for one part, or only some of it moves: what's in it is taken part by part. */
   function open(p) {
     known(p.o);
-    Object.assign(p, { list: null, up: null, slot: null, on: null, off: null, was: null, rests: false, kids: [], kept: [] });
+    Object.assign(p, { list: null, up: null, slot: null, on: null, off: null, out: null, was: null, rests: false, kids: [], kept: [] });
     p.world.fill(NaN);
   }
   /**
    * What in it isn't as it was, which is how it is from here on. → -1: all is; 0: only the whole of it is somewhere else;
-   * more: the first thing in it; -2: other things are in it now, or on.
+   * more: something in it, or what it is itself; -2: other things are in it now, or on.
    */
   function stirred(p) {
-    const { list, up, slot, on, was } = p;
+    const { list, up, slot, on, out, was } = p;
     let first = -1;
     looks++;
     for (let k = 0, j = 0; k < list.length; k++, j += ROW) {
       const o = list[k];
       if (k && list[up[k]].children[slot[k]] !== o) return -2;
-      if (on[k] !== ((k ? on[up[k]] : true) && o.visible) || was[j + 17] !== o.children.length) return -2;
-      if (!same(o, was, j)) tell(o, was, j), first < 1 && (first = k);
+      if (on[k] !== ((k ? on[up[k]] : true) && o.visible) || out[k] !== left(o) || was[j + 17] !== o.children.length) return -2;
+      if (same(o, was, j)) continue;
+      if (first < 1) first = k || (asMade(o, was, 0) ? 0 : 1); // (another ball: the one it was seen by won't do, wherever it goes)
+      tell(o, was, j);
     }
     return first;
   }
@@ -149,7 +162,7 @@ export function createStill(fresh = () => {}) {
       if (asked.has(o)) p.told = true;
       if (!p.on[k]) continue;
       if (o.isLight || o.isLOD || o.isLightProbeGrid) p.always = true;
-      if (!drawn(o)) continue;
+      if (!drawn(o) || p.out[k]) continue;
       if (o.castShadow) p.casts = true;
       if (!o.frustumCulled) {
         p.always = true;
@@ -192,13 +205,13 @@ export function createStill(fresh = () => {}) {
     return false;
   };
 
-  /** Something in one at rest was switched on or off, and that's all: its ball is another one then, and it rests on. */
+  /** Something in one at rest was switched on or off (or left out by the cameras, or not any more), and that's all: its ball is another one then, and it rests on. */
   function relit(p) {
-    const { list, up, on, off, goes } = p;
+    const { list, up, on, off, out, goes } = p;
     off.length = 0;
     for (let k = 0; k < list.length; k++) {
       const lit = k ? on[up[k]] : true, o = list[k];
-      on[k] = lit && o.visible;
+      (on[k] = lit && o.visible), (out[k] = left(o));
       if (lit && !o.visible) off.push(o);
     }
     if (stirred(p) !== -1) return false;
@@ -219,7 +232,7 @@ export function createStill(fresh = () => {}) {
         if (!moved && k === -1) {
           put(o);
           if (other(p.world, o.matrixWorld.elements)) (p.stale = true), (p.sat = 0), round(p);
-          else if (++p.sat > SAT && !p.stale) (p.goes = false), (p.roams = true), (p.sat = 0), tell(o, p.was, 0);
+          else if (++p.sat > SAT && !p.stale) (p.goes = false), (p.roams = true), (p.sat = 0), spot(o, p.was, 0);
           const to = on && o.visible && (p.always || (p.ball[3] >= 0 && sees(p.ball, p.casts)));
           // (what's in it goes along when it's drawn, when it's near, when something else is drawn by it, and once in a few
           // pictures for whoever asks)

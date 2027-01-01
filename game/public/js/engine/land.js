@@ -10,6 +10,8 @@
 // A recipe's colors are its own; a photo gives only its grain (each is divided by its own mean).
 import * as THREE from "three";
 import { atOnce } from "./breath.js";
+import { NEAR, dull, thrown } from "./thrown.js";
+import { standalone } from "../vr/see.js";
 
 const loader = new THREE.TextureLoader(), scans = new Map();
 /** A photo surface's picture ("c" color, "n" normal), loaded once for the page. */
@@ -21,7 +23,7 @@ export function scan(id, kind = "c") {
   if (!scans.has(k)) {
     let t;
     coming.push(new Promise((ok) => (t = loader.load(`/img/arena/${k}.jpg`, ok, undefined, ok)))); // (a missing picture never holds the game)
-    (t.wrapS = t.wrapT = THREE.RepeatWrapping), (t.anisotropy = 8);
+    (t.wrapS = t.wrapT = THREE.RepeatWrapping), (t.anisotropy = standalone() ? (kind === "c" ? 4 : 2) : 8); // (a headset's own chip pays for each)
     if (kind === "c") t.colorSpace = THREE.SRGBColorSpace;
     scans.set(k, t);
   }
@@ -103,24 +105,72 @@ vec3 glowIn(vec3 p, vec2 t, float rough) {
 }
 #endif`;
 
+// The open country below as a headset's own chip can take it: the same picture, from three looks at thrown.js's (730 m wide,
+// 109 m and 19 m, each turned another way) for some twenty throws of the dice, and one look into a photo for three, only
+// where you're near enough to see it, only for what lies there.
+const COUNTRY = (dA, dB) => /* glsl */ `
+      vec2 q = vG.xz; vec3 Nw = normalize(vNw); float px = max(length(dFdx(vG)), length(dFdy(vG))), steep = 1.0 - Nw.y;
+      vec4 wide = texture2D(uNz, q / 730.0), part = texture2D(uNz, TURN * q / 109.0 + 0.31), small = texture2D(uNz, q * TURN / 19.0 + 0.77);
+      gNear = smoothstep(0.1, 0.008, px); gH = 0.0; gSlab = 0.0; gFine = small.g;
+      float big = wide.r, mid = part.b, k2 = smoothstep(0.28, 0.07, px);
+      vec3 leaf = nearBy(uA, q * uS.x, ${dA}, gNear), c = mix(cA1, cA2, smoothstep(0.28, 0.72, big)) * leaf * (0.7 + 0.32 * gFine + 0.28 * mid);
+      #ifdef TURF
+        float dryness = wide.g * 0.85 + mid * 0.15;
+        c = mix(c, c * vec3(1.42, 1.13, 0.66), smoothstep(0.52, 0.74, dryness) * 0.75); c *= mix(vec3(1.0), vec3(0.62, 0.8, 0.66), smoothstep(0.42, 0.24, dryness) * 0.8);
+        gTuss = mix(0.5, small.b, k2) + (clamp(leaf.g, 0.4, 1.6) - 1.0) * 0.2;
+        c *= 0.62 + 0.76 * smoothstep(0.12, 0.9, gTuss);
+      #endif
+      #ifdef SLABS
+        vec2 sl = q / vec2(uP.z, uP.z * 0.62); sl.x += 0.5 * mod(floor(sl.y), 2.0); vec2 sf = abs(fract(sl) - 0.5), sw = fwidth(sl) + 0.012;
+        gSlab = max(smoothstep(0.5 - sw.x, 0.5 - sw.x * 0.3, sf.x), smoothstep(0.5 - sw.y, 0.5 - sw.y * 0.3, sf.y)) * smoothstep(0.35, 0.05, max(fwidth(sl.x), fwidth(sl.y)));
+        c *= (0.86 + 0.26 * h21(floor(sl) + 3.0)) * (1.0 - 0.45 * gSlab);
+      #endif
+      gBare = clamp(uP.x * smoothstep(0.5, 0.78, wide.a * 0.7 + gFine * 0.3) + smoothstep(uL.x * 0.3, uL.x, steep + (gFine - 0.5) * 0.1), 0.0, 1.0);
+      gBare = max(gBare, uP.y * (1.0 - smoothstep(0.3, 2.4, vRd + (gFine - 0.5) * 2.2)));
+      if (gBare > 0.004) c = mix(c, cB * nearBy(uB, q * uS.y, ${dB}, gNear) * (0.82 + 0.36 * gFine), gBare);
+      gRock = smoothstep(uL.x, uL.y, steep + (wide.a - 0.5) * 0.18 + (gFine - 0.5) * 0.08) * (1.0 - step(500.0, vRd));
+      if (gRock > 0.01) { // (its ridges, beds and streaks out of the same picture, on its two upright sides)
+        #ifdef ROCKM
+        vec3 p = vG * ROCKM;
+        #else
+        vec3 p = vG;
+        #endif
+        vec2 w = Nw.zx * Nw.zx + 0.001; w /= w.x + w.y; vec3 s1 = p * vec3(0.0044, 0.0073, 0.0044), s2 = p * vec3(0.03, 0.045, 0.03);
+        vec4 m1 = texture2D(uNz, s1.xy) * w.x + texture2D(uNz, s1.zy + 0.5) * w.y, m2 = texture2D(uNz, s2.xy + 0.2) * w.x + texture2D(uNz, s2.zy + 0.7) * w.y;
+        vec2 rg = 1.0 - abs(2.0 * vec2(m1.b, m1.a) - 1.0); float h = 0.42 * rg.x * rg.x + 0.24 * rg.y * rg.y + 0.3 * (m2.a - 0.36), by = p.y * uS.w + 3.2 * wide.g + 0.25 * mid;
+        vec4 beds = texture2D(uNz, vec2(0.13, by / 58.0)); float bed = mix(0.5, 0.6 * beds.a + 0.4 * texture2D(uNz, vec2(0.61, by * 0.0638)).a, smoothstep(6.0, 1.2, px * uS.w * 5.0));
+        vec3 r = mix(cR2, cR1, smoothstep(0.12, 0.62, h)) * (0.78 + 0.44 * m2.g);
+        r *= mix(1.0, 0.62 + 0.76 * bed, uS.z) * mix(vec3(1.0), mix(vec3(1.12, 0.94, 0.82), vec3(0.92, 1.02, 1.1), bed), uS.z * 0.7);
+        r *= 0.82 + 0.3 * texture2D(uNz, vec2(q.x + q.y, vG.y * 0.07) / 58.0).a;
+        c = mix(c, r, gRock); gH = (h * 1.9 + bed * uS.z * 1.5) * gRock * smoothstep(3.0, 0.7, px);
+      }
+      gTop = smoothstep(uL.z, uL.z + 34.0, vG.y + (big - 0.5) * 70.0) * (1.0 - smoothstep(0.34, 0.6, steep + (gFine - 0.5) * 0.2));
+      c = mix(c, cT * (0.93 + 0.1 * gFine), gTop);
+      float up = vG.y - uL.w + (gFine - 0.5) * 0.7, sand = (1.0 - smoothstep(1.6, 3.6, up)) * (1.0 - gRock);
+      if (sand > 0.004) c = mix(c, cS * (0.88 + 0.2 * gFine) * nearBy(uB, q * 0.33, ${dB}, 0.5 * gNear), sand);
+      gWet = max(uP.w * smoothstep(0.35, 0.6, part.g * 0.6 + gFine * 0.4), 1.0 - smoothstep(0.15, 0.8, up));
+      c *= 1.0 - 0.42 * gWet;
+      diffuseColor.rgb = c;`;
+
 /**
  * Open country. R: a [scan, 1/m, color, color] what grows or lies there; b [scan, 1/m, color] the earth under it;
  * rock [lit, shaded] (and rockM: how many times bigger its forms are, for mountains across a bay); beds 0 … 1 (and bedsM: a bed's thickness, m); steep [from, to] (1 − the normal's y) where rock
  * shows; bare 0 … 1 how worn; verge 0 … 1 earth along the road's edge; snow the height (m) it lies above; shore the
  * water's height, with its beach's color; slabs: paving (m) in place of open ground; sheen 0 … 1.
+ * lite: worked out shorter, for a headset's own chip (COUNTRY above, and matt: vr/lite.js).
  */
-export function landMaterial(R, { low = false, lit = null } = {}) {
-  const [aId, aK, a1, a2] = R.a, [bId, bK, b1] = R.b, U = {
+export function landMaterial(R, { low = false, lit = null, lite = false } = {}) {
+  const [aId, aK, a1, a2] = R.a, [bId, bK, b1] = R.b, dA = dull(aId), dB = dull(bId), short = lite && Boolean(dA && dB), U = {
     uA: { value: scan(aId) }, uAn: { value: scan(aId, "n") }, uB: { value: scan(bId) }, uBn: { value: scan(bId, "n") },
     cA1: C(a1), cA2: C(a2 ?? a1), cB: C(b1), cR1: C(R.rock?.[0] ?? "#8c8880"), cR2: C(R.rock?.[1] ?? "#57544d"), cT: C(R.snowC ?? "#eef3fa"), cS: C(R.beach ?? "#dcc79a"),
     uS: { value: new THREE.Vector4(aK, bK, R.beds ?? 0.12, 1 / (R.bedsM ?? 5)) },
     uL: { value: new THREE.Vector4(...(R.steep ?? [0.24, 0.42]), R.snow ?? 1e5, R.shore ?? -1e5) },
-    uP: { value: new THREE.Vector4(R.bare ?? 0.35, R.verge ?? 1, R.slabs ?? 0, R.wet ?? 0) },
+    uP: { value: new THREE.Vector4(R.bare ?? 0.35, R.verge ?? 1, R.slabs ?? 0, R.wet ?? 0) }, ...(short ? { uNz: { value: thrown() } } : {}),
   };
   const m = new THREE.MeshPhysicalMaterial({ roughness: 0.94, sheen: low ? 0 : R.sheen ?? 0, sheenRoughness: 0.6, sheenColor: new THREE.Color(a2 ?? a1).lerp(new THREE.Color("#ffffff"), 0.35), envMapIntensity: 0.7 });
   m.name = "Land";
   const turf = R.turf ?? /^Grass/.test(R.a[0]);
-  m.defines = { ...m.defines, OCT: low ? 2 : 4, ...(R.slabs ? { SLABS: "" } : {}), ...(turf ? { TURF: "" } : {}), ...(low ? { LOWFI: "" } : {}), ...(lit ? { GLOWN: lit.n } : {}), ...(R.rockM ? { ROCKM: (1 / R.rockM).toFixed(4) } : {}) };
+  m.defines = { ...m.defines, OCT: low ? 2 : 4, ...(R.slabs ? { SLABS: "" } : {}), ...(turf ? { TURF: "" } : {}), ...(low ? { LOWFI: "" } : {}), ...(lit ? { GLOWN: lit.n } : {}), ...(R.rockM ? { ROCKM: (1 / R.rockM).toFixed(4) } : {}), ...(short ? { MATT: "" } : {}) };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U, lit?.uniforms);
     sh.vertexShader = sh.vertexShader
@@ -129,8 +179,8 @@ export function landMaterial(R, { low = false, lit = null } = {}) {
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>
       varying float vRd; varying vec3 vG, vNw; uniform sampler2D uA, uAn, uB, uBn; uniform vec3 cA1, cA2, cB, cR1, cR2, cT, cS; uniform vec4 uS, uL, uP;
-      float gNear, gBare, gRock, gTop, gWet, gFine, gH, gSlab, gTuss = 0.5;\n${NOISE}\n${ROCK}\n${GLOWS}`)
-      .replace("#include <color_fragment>", `
+      float gNear, gBare, gRock, gTop, gWet, gFine, gH, gSlab, gTuss = 0.5;\n${NOISE}\n${ROCK}\n${GLOWS}${short ? `\nuniform sampler2D uNz;${NEAR}` : ""}`)
+      .replace("#include <color_fragment>", short ? COUNTRY(dA, dB) : `
       vec2 q = vG.xz; vec3 Nw = normalize(vNw); float px = max(length(dFdx(vG)), length(dFdy(vG))), steep = 1.0 - Nw.y;
       gNear = smoothstep(0.1, 0.008, px); gH = 0.0; gSlab = 0.0;
       float big = n21(q * 0.011) * 0.5 + n21(q * 0.043 + 7.0) * 0.3 + n21(q * 0.19 + 3.0) * 0.2, k1 = smoothstep(0.9, 0.25, px), k2 = smoothstep(0.28, 0.07, px); // (each size of detail goes before it would shimmer)
@@ -169,7 +219,10 @@ export function landMaterial(R, { low = false, lit = null } = {}) {
       c *= 1.0 - 0.42 * gWet;
       diffuseColor.rgb = c;`)
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, 0.72, max(gTop, gRock * 0.35)), 0.16, gWet * (1.0 - gRock * 0.5));")
-      .replace("#include <normal_fragment_maps>", `{
+      .replace("#include <normal_fragment_maps>", short ? `{
+        float k = gNear * (1.0 - gRock) * (1.0 - 0.7 * gTop) * (1.0 - 0.75 * gWet);
+        if (k > 0.02) { vec2 t = (texture2D(uAn, vG.xz * uS.x).xy * 2.0 - 1.0) * k; normal = normalize(normal + (viewMatrix * vec4(-t.x * 0.8, 0.0, t.y * 0.8, 0.0)).xyz); }
+      }` : `{
         vec2 t = mix(tilt(uAn, vG.xz * uS.x, gFine), tilt(uBn, vG.xz * uS.y, gFine), gBare) * gNear * (1.0 - gRock) * (1.0 - 0.7 * gTop) * (1.0 - 0.75 * gWet);
         normal = normalize(normal + (viewMatrix * vec4(-t.x * 0.8, 0.0, t.y * 0.8, 0.0)).xyz);
         #ifndef LOWFI
@@ -183,7 +236,7 @@ export function landMaterial(R, { low = false, lit = null } = {}) {
       totalEmissiveRadiance += glowIn(vG, vec2(n21(vG.xz * 3.0) - 0.5, n21(vG.xz * 3.0 + 9.0) - 0.5) * 0.05, mix(0.3, 0.05, gWet)) * (0.35 + gWet);
       #endif`);
   };
-  m.customProgramCacheKey = () => `land3${low}${Boolean(R.slabs)}${turf}${lit?.n ?? 0}${R.rockM ?? ""}`;
+  m.customProgramCacheKey = () => `land3${low}${Boolean(R.slabs)}${turf}${lit?.n ?? 0}${R.rockM ?? ""}${short ? `lite${aId}${bId}` : ""}`;
   return m;
 }
 

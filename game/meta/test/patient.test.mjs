@@ -129,6 +129,21 @@ test("what joins has its shader asked for ahead, a few at a time, and then it's 
   a.P.meet(o), a.P.ahead(a.W.scene, a.cam, target), assert.equal(a.made.n, m), assert.equal(a.P.queued, 0);
 });
 
+test("ask(): the shaders of things that aren't in the scene, at once, for the light there is, and nobody waits", () => {
+  const a = drawer(), target = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }), paint = () => (a.r.setRenderTarget(target), a.r.render(a.W.scene, a.cam), a.r.setRenderTarget(null));
+  a.W.step(0), a.W.scene.traverse((o) => a.P.meet(o)), a.P.picture(paint, { ms: 1e9 }), a.made.finish(), a.P.picture(paint, { ms: 1e9 });
+  assert.equal(a.P.left, 0);
+  // (as vr/draw.js asks for a whole bunch's shader before anything of it is drawn that way)
+  const row = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshToonMaterial(), 2), one = new THREE.Mesh(row.geometry, row.material), n = a.made.n;
+  let through = 0;
+  a.P.ask([row, one], a.W.scene, a.cam, target, (fn) => (through++, fn()));
+  assert.deepEqual([a.made.n - n, a.made.waited, through, a.r.getRenderTarget()], [2, 0, 1, null], "one for a row, one for one thing alone");
+  a.made.finish();
+  const m = a.made.n;
+  a.W.scene.add(row, one), a.P.picture(paint, { ms: 1e9 });
+  assert.deepEqual([a.P.left, a.P.old, a.made.n - m, a.made.waited], [0, 0, 0, 0], "they're the ones it's drawn with");
+});
+
 test("a shader that doesn't come out right still says so, though nobody asks for every one's log", () => {
   const said = [], was = console.error;
   console.error = (...x) => said.push(x.join(" "));

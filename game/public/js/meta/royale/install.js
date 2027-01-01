@@ -20,7 +20,7 @@ Chip.define("royalePad", (c, o, { k = 0.7 } = {}) => {
 });
 import { createRoyaleGame } from "./game.js";
 import { Menu } from "../menu.js";
-import { lightChip } from "../../vr/see.js";
+import { lightChip, standalone } from "../../vr/see.js";
 
 export async function install({ meta, spec, hud, layer, lights, sky }) {
   const { scene, player, colliders } = meta;
@@ -30,7 +30,7 @@ export async function install({ meta, spec, hud, layer, lights, sky }) {
   // loading screen's film, goes on moving)
   const light = createRoyaleLight({ meta, lights, sky, seed: spec.seed, map, low: phone || (meta.engine?.tier ?? 3) < 2 });
   await breath();
-  const floor = await inSteps(groundSteps(map, { low: phone || (meta.engine?.tier ?? 3) < 2 }));
+  const floor = await inSteps(groundSteps(map, { low: phone || (meta.engine?.tier ?? 3) < 2, lite: standalone() }));
   T.material = floor.material; // (the photo-textured ground, its roads and paving: setting.js)
   const land = await inSteps(streamLandSteps({ scene, meta, A: T, ground, phone, terrain: T }));
   await inSteps(land.prime(player.pos.x, player.pos.z));

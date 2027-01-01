@@ -216,11 +216,11 @@ test("what held in a place is kept for that place and that headset, and nonsense
     assert.deepEqual(held.get("A", "golf"), { sharp: 6, less: 0, level: 3, top: { level: 2, t: 5 } });
     assert.equal(held.get("B", "world"), null);
     for (let i = 0; i < 90; i++) held.set("A", `p${i}`, { sharp: 1, less: 1 });
-    assert.ok(Object.keys(JSON.parse(box.get("send.vr.best"))).length <= 40);
+    assert.ok(Object.keys(JSON.parse(box.get("send.vr.best2"))).length <= 40);
     assert.deepEqual(held.get("A", "p89"), { sharp: 1, less: 1, level: null, top: null });
     // (a level that isn't one is none, and the rest of it is good)
-    box.set("send.vr.best", '{"A|world":{"sharp":4,"less":1,"level":7,"top":{"level":0,"t":1}}}'), assert.deepEqual(held.get("A", "world"), { sharp: 4, less: 1, level: null, top: null });
-    for (const bad of ["7", "[]", "null", "{", '{"A|world":{"sharp":99,"less":1}}', '{"A|world":{"sharp":"2","less":-1}}']) box.set("send.vr.best", bad), assert.equal(held.get("A", "world"), null, bad);
+    box.set("send.vr.best2", '{"A|world":{"sharp":4,"less":1,"level":7,"top":{"level":0,"t":1}}}'), assert.deepEqual(held.get("A", "world"), { sharp: 4, less: 1, level: null, top: null });
+    for (const bad of ["7", "[]", "null", "{", '{"A|world":{"sharp":99,"less":1}}', '{"A|world":{"sharp":"2","less":-1}}']) box.set("send.vr.best2", bad), assert.equal(held.get("A", "world"), null, bad);
   } finally {
     delete globalThis.localStorage;
   }
@@ -245,8 +245,8 @@ test("two ways to draw: the other one is tried where the first doesn't hold all 
     // the same either way: no going to and fro
     ways.note("A", "q", "two", { full: 0.8, sharp: 1, less: 5 }, T), ways.note("A", "q", "one", { full: 0.81, sharp: 1, less: 5 }, T), assert.equal(ways.pick("A", "q", T), "two");
     for (let i = 0; i < 90; i++) ways.note("A", `n${i}`, "two", all, T);
-    assert.ok(Object.keys(JSON.parse(box.get("send.vr.ways"))).length <= 41);
-    for (const bad of ["7", "[]", "null", "{", '{"A|world":7}', '{"A|world":{"two":{"full":"x"}}}', '{"A|world":{"two":null}}']) box.set("send.vr.ways", bad), assert.equal(ways.pick("A", "world", T), "two", bad);
+    assert.ok(Object.keys(JSON.parse(box.get("send.vr.ways2"))).length <= 41);
+    for (const bad of ["7", "[]", "null", "{", '{"A|world":7}', '{"A|world":{"two":{"full":"x"}}}', '{"A|world":{"two":null}}']) box.set("send.vr.ways2", bad), assert.equal(ways.pick("A", "world", T), "two", bad);
   } finally {
     delete globalThis.localStorage;
   }
@@ -315,11 +315,11 @@ test("vr: a place that's too much for a headset with all left out is built small
 test("vr: a visit that doesn't get all its pictures one way is drawn the other way next time, and goes on with the better", () => {
   const store = new Map(), day = 864e5, pick = (at) => { globalThis.localStorage = { getItem: (k) => store.get(k) ?? null }; try { return ways.pick("Chip", at, day); } finally { delete globalThis.localStorage; } };
   // (a door opened, a look inside: too short to say anything)
-  visit({ store, two: true }).play(engine(), 15, () => 30, () => 9), assert.equal(store.get("send.vr.ways"), undefined);
+  visit({ store, two: true }).play(engine(), 15, () => 30, () => 9), assert.equal(store.get("send.vr.ways2"), undefined);
   // both eyes at once: the page is quick, and the chip has too much to do, however small and empty the picture gets
   visit({ store, two: true }).play(engine(), 90, () => 5, () => 21);
-  const o = () => JSON.parse(store.get("send.vr.ways"))["Chip|world"];
-  assert.ok(o().two.full > 0.45 && o().two.full < 0.55, store.get("send.vr.ways")), assert.equal(pick("world"), "one"), assert.equal(pick("golf"), "two");
+  const o = () => JSON.parse(store.get("send.vr.ways2"))["Chip|world"];
+  assert.ok(o().two.full > 0.45 && o().two.full < 0.55, store.get("send.vr.ways2")), assert.equal(pick("world"), "one"), assert.equal(pick("golf"), "two");
   visit({ store }).play(engine(), 90, () => 9, () => 9);
   assert.ok(o().one.full > 0.98 && o().two), assert.equal(pick("world"), "one");
   // somewhere that all goes well: that's how it stays

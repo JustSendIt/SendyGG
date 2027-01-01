@@ -13,6 +13,7 @@ import { PLAZA, STREET } from "./map.js";
 import { createOrbit } from "./orbit.js";
 import { GREENS } from "./wild.js";
 import { PITCH, planSteps, REACH, RING } from "./streets.js";
+import { LAID_SHORT } from "./laid-short.js";
 
 const HOURS = ["day", "golden", "day", "golden", "sunset"];
 /** The match's hour. */
@@ -99,29 +100,29 @@ const LAID = /* glsl */ `
       }
       diffuseColor.rgb = c;`;
 
-/** The island's ground for a level of the streamed land. */
-export function* groundSteps(map, { low = false } = {}) {
+/** The island's ground for a level of the streamed land. (lite: for a headset's own chip, engine/land.js) */
+export function* groundSteps(map, { low = false, lite = false } = {}) {
   const P = yield* planSteps(map, low ? 1024 : 2048), plan = new THREE.DataTexture(P.data, P.n, P.n, THREE.RGBAFormat, THREE.UnsignedByteType);
   (plan.minFilter = plan.magFilter = THREE.LinearFilter), (plan.generateMipmaps = false), (plan.needsUpdate = true);
   const R = { a: ["Grass004", 0.4, GREENS.a, GREENS.b], b: ["Ground054", 0.36, "#8b7756"], rock: ["#a39c90", "#585349"], beds: 0.35, bedsM: 6, steep: [0.2, 0.36], bare: 0.34, sheen: 0.3, snow: 112, shore: map.SEA_Y, beach: "#e2cf9f" };
   const towns = map.places.filter((p) => p.kind === "city"), city = [0, 1].map((i) => { const p = towns[i]; return new THREE.Vector4(p?.x ?? -9e3, p?.z ?? -9e3, p?.ang ?? 0, p?.r ?? 0); });
-  const uniforms = { uCity: { value: city }, uPlan: { value: plan }, uPlanM: { value: map.size[0] }, uT: { value: scan("Asphalt031") }, uC: { value: scan("Concrete034") }, uG: { value: scan("Gravel043") } };
+  const uniforms = { uCity: { value: city }, ...(lite ? { uCityT: { value: city.map((c) => new THREE.Vector2(Math.cos(c.z), Math.sin(c.z))) } } : {}), uPlan: { value: plan }, uPlanM: { value: map.size[0] }, uT: { value: scan("Asphalt031") }, uC: { value: scan("Concrete034") }, uG: { value: scan("Gravel043") } };
   const made = [];
   const material = (level, mask) => {
-    const m = landMaterial(R, { low }), base = m.onBeforeCompile;
+    const m = landMaterial(R, { low, lite }), base = m.onBeforeCompile;
     m.name = `RoyaleGround${level}`;
     m.onBeforeCompile = (sh) => {
       base(sh);
       Object.assign(sh.uniforms, uniforms, { uMask: mask.uMask });
       sh.vertexShader = sh.vertexShader.replace("attribute float aRd;", "").replace("vRd = aRd;", "vRd = 400.0;");
       sh.fragmentShader = fairDice(sh.fragmentShader)
-        .replace("#include <common>", "#include <common>\nuniform sampler2D uPlan, uT, uC, uG, uMask; uniform float uPlanM; uniform vec4 uCity[2]; float gLaid = 0.0, gLaidR = 0.85;")
+        .replace("#include <common>", `#include <common>\nuniform sampler2D uPlan, uT, uC, uG, uMask; uniform float uPlanM; uniform vec4 uCity[2]; ${lite ? "uniform vec2 uCityT[2]; " : ""}float gLaid = 0.0, gLaidR = 0.85;`)
         .replace("void main() {", `void main() {\n${mask.cut("vG", "clamp((cameraPosition.y - 60.0) * 0.02, 0.0, 8.0)")}\nif (vG.y < ${(map.SEA_Y - 5).toFixed(1)} && cameraPosition.y > 90.0) discard; // (from up there the sea hides its bed)\n`)
-        .replace("diffuseColor.rgb = c;", LAID)
+        .replace("diffuseColor.rgb = c;", lite ? LAID_SHORT : LAID)
         .replace("gWet * (1.0 - gRock * 0.5));", "gWet * (1.0 - gRock * 0.5)); roughnessFactor = mix(roughnessFactor, gLaidR, gLaid);")
         .replace("* (1.0 - 0.75 * gWet);\n", "* (1.0 - 0.75 * gWet) * (1.0 - gLaid);\n");
     };
-    m.customProgramCacheKey = () => `royaleGround4:${level}:${low}`;
+    m.customProgramCacheKey = () => `royaleGround4:${level}:${low}:${lite}`;
     made.push(m);
     return m;
   };

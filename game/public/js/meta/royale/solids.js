@@ -15,6 +15,8 @@
 // aFace: how much of an edge it is (0 … 1), meters up from its foot, meters down from its top.
 import * as THREE from "three";
 import { fairDice, NOISE, scan } from "../../engine/land.js";
+import { SIDE, thrown } from "../../engine/thrown.js";
+import { standalone } from "../../vr/see.js";
 import { softBox as roundBox } from "../../skiing/dressing.js";
 import { fbm } from "../nature.js";
 import { MATS } from "./arenas/kit.js";
@@ -220,9 +222,31 @@ const KIND = {
 export const kindOf = (name) => KIND[name] ?? "mineral";
 // the drawn finishes' grain: a scan's light and dark over their own color [file, meters it covers, how much]
 const GRAIN = { wood: ["Wood099", 1.5, 0.95], rock: ["Rock064", 2.6, 0.9], stone: ["Concrete034", 2.2, 0.9], matte: ["Concrete034", 2.6, 0.7], metal: ["Metal027", 1.6, 0.7], sheet: ["Metal027", 1.6, 0.7], painted: ["Metal027", 1.8, 0.5], cloth: ["Carpet016", 0.7, 0.4] };
-export function weathered(m, kind = "mineral", { low = false, tag = "", wear = 1 } = {}) {
-  const A = AGE[kind] ?? AGE.mineral, base = m.onBeforeCompile, G = low ? null : GRAIN[tag];
-  const U = { ...(G ? { uGrain: { value: scan(G[0]) } } : {}), uEdge: { value: new THREE.Vector3(...A.edge) }, uAge: { value: new THREE.Vector4(A.worn * (0.4 + 0.6 * wear), A.bare, A.rain * wear, A.dirt * wear) } };
+// The same wear for a headset's own chip: from two looks at the picture of throws (engine/thrown.js), 50 m and 5 m wide, and
+// a third, drawn out long, for a wall's rain and a tree's bark. (at: how fine a copy of it a dot can show, so it never shimmers)
+const at = (p, wide, k = 1) => `textureLod(uNz, (${p}) / ${wide}.0, fine0 + ${Math.log2((SIDE * k) / wide).toFixed(3)})`;
+const SHORT = (kind) => /* glsl */ `
+        vec3 an = abs(normalize(vAn)); float px = max(length(dFdx(vAt)), length(dFdy(vAt))), wall = 1.0 - smoothstep(0.5, 0.8, an.y), fine0 = log2(max(px, 1e-5));
+        vec2 f = an.y > 0.66 ? vAt.xz : vec2(an.x > an.z + 0.05 ? vAt.z : vAt.x, vAt.y), g = f + dot(floor(vAt * 0.11 + 0.5), vec3(3.1, 0.0, 7.7));
+        vec4 broad = ${at("g", 50)}, close = ${at("TURN * g", 5)};
+        float big = broad.g, fine = close.b, k = 1.0 - smoothstep(0.012, 0.12, px), kf = 1.0 - smoothstep(0.0035, 0.015, px), edge = max(vAge.x, 0.0), rain = 0.0;
+        aHigh = 0.5; aRough = 0.0;
+        diffuseColor.rgb *= ${kind === "metal" || kind === "painted" || kind === "toy" ? "0.94 + 0.12 * big" : "0.84 + 0.32 * big"};
+        if (wall > 0.01 && vAge.z < 7.0) { rain = wall * smoothstep(0.5, 0.86, ${at("vec2(g.x * 3.1, g.y * 0.16)", 36, 3.1)}.b) * exp(-vAge.z * 0.55) * uAge.z; diffuseColor.rgb *= 1.0 - rain; }
+        aDirt = uAge.w * (exp(-vAge.y * mix(5.5, 1.7, big)) * (0.55 + 0.75 * fine) * wall + (1.0 - wall) * 0.32 * smoothstep(0.52, 0.8, big));
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.44, 0.38, 0.31) + vec3(0.012, 0.009, 0.006), clamp(aDirt, 0.0, 0.85));
+        float chip = mix(0.5, close.g * 0.62 + fine * 0.38, kf), e = smoothstep(0.5, 1.0, edge * (0.5 + 0.8 * chip) + 0.1 * big) * uAge.x * (0.35 + 0.65 * smoothstep(0.3, 0.62, broad.a)); aBare = e * uAge.y;
+        diffuseColor.rgb = mix(diffuseColor.rgb, uEdge * (0.72 + 0.4 * chip), e);
+        aRough = 0.12 * (fine - 0.5) * k + 0.2 * rain + 0.35 * aDirt;
+        ${kind === "rock" ? "float rk = 1.0 - abs(2.0 * mix(broad.a, broad.b, 0.4) - 1.0); aHigh = rk * 0.55 + close.g * 0.15 + 0.15; diffuseColor.rgb *= 0.72 + 0.5 * aHigh;" : ""}
+        ${kind === "bark" ? `vec4 bk = ${at("vec2(f.x * 5.2, vAt.y * 0.75)", 58, 5.2)}; float br = 1.0 - abs(2.0 * bk.a - 1.0); aHigh = smoothstep(0.25, 0.85, br) * 0.75 + bk.b * 0.3; diffuseColor.rgb *= mix(1.0, 0.42 + 0.72 * aHigh, smoothstep(0.3, 0.05, px)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.17, 0.06), smoothstep(0.62, 0.85, big) * 0.45 * exp(-vAge.y * 0.35));` : ""}`;
+/** The kinds with no shine to speak of (vr/lite.js: a headset's own chip lights them as plain matt things). */
+const DULL = new Set(["mineral", "stone", "rock", "wood", "bark", "soft"]);
+
+export function weathered(m, kind = "mineral", { low = false, tag = "", wear = 1, lite = standalone() } = {}) {
+  const A = AGE[kind] ?? AGE.mineral, base = m.onBeforeCompile, G = low || lite ? null : GRAIN[tag];
+  const U = { ...(G ? { uGrain: { value: scan(G[0]) } } : {}), uEdge: { value: new THREE.Vector3(...A.edge) }, uAge: { value: new THREE.Vector4(A.worn * (0.4 + 0.6 * wear), A.bare, A.rain * wear, A.dirt * wear) }, ...(lite ? { uNz: { value: thrown() } } : {}) };
+  if (lite && DULL.has(kind) && m.roughness >= 0.72 && !(m.metalness > 0.05)) m.defines = { ...m.defines, MATT: "" };
   m.onBeforeCompile = (sh, r) => {
     base?.call(m, sh, r);
     Object.assign(sh.uniforms, U);
@@ -232,8 +256,8 @@ export function weathered(m, kind = "mineral", { low = false, tag = "", wear = 1
         vAt = (instanceMatrix * vec4(position, 1.0)).xyz; vAn = mat3(instanceMatrix) * normal;
       #endif`);
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", `#include <common>\nvarying vec3 vAge, vAt, vAn; uniform vec3 uEdge; uniform vec4 uAge; ${G ? "uniform sampler2D uGrain; " : ""}float aBare, aDirt, aRough, aHigh;\n${fairDice(NOISE)}`)
-      .replace("#include <color_fragment>", `#include <color_fragment>
+      .replace("#include <common>", `#include <common>\nvarying vec3 vAge, vAt, vAn; uniform vec3 uEdge; uniform vec4 uAge; ${G ? "uniform sampler2D uGrain; " : ""}${lite ? "uniform sampler2D uNz; " : ""}float aBare, aDirt, aRough, aHigh;\n${fairDice(NOISE)}`)
+      .replace("#include <color_fragment>", lite ? `#include <color_fragment>\n{${SHORT(kind)}\n}` : `#include <color_fragment>
       {
         vec3 an = abs(normalize(vAn)); float px = max(length(dFdx(vAt)), length(dFdy(vAt))), wall = 1.0 - smoothstep(0.5, 0.8, an.y);
         // (which way it faces, never a tie: an edge cut at 45° would pick anew at every pixel)
@@ -268,7 +292,7 @@ export function weathered(m, kind = "mineral", { low = false, tag = "", wear = 1
       }${low ? "" : `\nnormal = bumped(normal, -vViewPosition, aHigh * ${kind === "rock" ? "0.16" : kind === "bark" ? "0.05" : "0.006"} * smoothstep(${kind === "rock" || kind === "bark" ? "0.6, 0.08" : "0.05, 0.004"}, length(vViewPosition) * 0.0014));`}`);
   };
   const key = m.customProgramCacheKey?.bind(m);
-  m.customProgramCacheKey = () => `aged5:${kind}:${low}:${tag}:${m.name.startsWith("poi-") || m.name.startsWith("arena-") ? "" : key?.() ?? ""}`;
+  m.customProgramCacheKey = () => `aged5:${lite ? "lite:" : ""}${kind}:${low}:${tag}:${m.name.startsWith("poi-") || m.name.startsWith("arena-") ? "" : key?.() ?? ""}`;
   return m;
 }
 

@@ -86,6 +86,7 @@ const maskCut = (level, CW, v = "vTW", lap = null) => level < 2
         for (int k = 0; k < 4; k++) {
           vec2 mc = floor((${v}.xz + lap * vec2(k < 2 ? -1.0 : 1.0, k == 0 || k == 2 ? -1.0 : 1.0)) / ${NEAR.size.toFixed(1)});
           lv = min(lv, (mc.x < 0.0 || mc.y < 0.0 || mc.x >= ${CW.toFixed(1)} || mc.y >= ${CW.toFixed(1)}) ? 0.0 : texture2D(uMask, (mc + 0.5) / ${CW.toFixed(1)}).r * 255.0);
+          if (lap < 0.001) break; // (all four are one place)
         }
         if (lv > ${level}.5) discard;` : `vec2 mc = floor(${v}.xz / ${NEAR.size.toFixed(1)});
         float lv = (mc.x < 0.0 || mc.y < 0.0 || mc.x >= ${CW.toFixed(1)} || mc.y >= ${CW.toFixed(1)}) ? 0.0 : texture2D(uMask, (mc + 0.5) / ${CW.toFixed(1)}).r * 255.0;

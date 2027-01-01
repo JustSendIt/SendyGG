@@ -37,8 +37,8 @@ function live(src) {
 }
 const PLACE = /^(projectionMatrix|viewMatrix|modelViewMatrix|modelMatrix|instanceMatrix|position)$/;
 /** A vertex shader's text → { stays: its points stay where the model has them (or go altogether), less: or nearer its middle, rows: each of many where its row says, ids: it asks which of many it is, many: it's made for many }. */
-export function reads(src) {
-  const text = live(src), from = Math.max(0, text.search(/void\s+main\s*\(/)), main = text.slice(from), head = text.slice(0, from);
+export function reads(src, text = live(src)) {
+  const from = Math.max(0, text.search(/void\s+main\s*\(/)), main = text.slice(from), head = text.slice(0, from);
   // (what main hands to a function that may change it)
   const lent = new Set();
   for (const [, f] of head.matchAll(/(\w+)\s*\([^(){}]*\b(?:inout|out)\b[^(){}]*\)\s*\{/g)) for (const [, list] of main.matchAll(new RegExp(`\\b${f}\\s*\\(([^;]*)\\)`, "g"))) for (const n of list.match(/[a-zA-Z_]\w*/g) ?? []) lent.add(n);
@@ -67,6 +67,28 @@ export function reads(src) {
   const stays = fine("gl_Position") && (by.has("modelViewMatrix") || by.has("modelMatrix"));
   return { stays, less, rows: by.has("instanceMatrix"), ids: /\bgl_(InstanceID|VertexID)\b/.test(text), many: /^[ \t]*#[ \t]*define[ \t]+USE_INSTANCING\b/m.test(src) };
 }
+// Where a thing stands, three.js says in these lines, and with each comes one for many in one send (USE_BATCHING).
+const LINES = [
+  ["project_vertex", "mvPosition = modelViewMatrix * mvPosition;"],
+  ["defaultnormal_vertex", "transformedNormal = normalMatrix * transformedNormal;"],
+  ["defaultnormal_vertex", "transformedTangent = ( modelViewMatrix * vec4( transformedTangent, 0.0 ) ).xyz;"],
+  ["worldpos_vertex", "worldPosition = modelMatrix * worldPosition;"],
+];
+/** (One of those pieces has a number in its first line that's filled in on the way: what's between that and its last.) */
+const piece = (k) => (/NUM_/.test(THREE.ShaderChunk[k]) ? THREE.ShaderChunk[k].split("\n").slice(1, -1).join("\n") : THREE.ShaderChunk[k]);
+const OWN = /\b(modelMatrix|modelViewMatrix|normalMatrix)\b/, TOLD = /uniform\s+(?:highp\s+)?mat[34]\s+(?:modelMatrix|modelViewMatrix|normalMatrix)\s*;/g;
+const times = (text, s) => text.split(s).length - 1, without = (text, list) => list.reduce((t, s) => t.split(s).join(""), text).replace(TOLD, "");
+/**
+ * Whether a thing with this vertex shader is drawn the same as one of many in one send (vr/bunch.js): nothing but three.js's own
+ * lines asks where it stands (or what does knows of that, too), and it doesn't count its points.
+ */
+export function bunches(src, text = live(src)) {
+  if (/\bgl_(InstanceID|VertexID)\b/.test(text) || !src.includes("getBatchingMatrix( getIndirectIndex( gl_DrawID ) )")) return false;
+  if (LINES.some(([k, line]) => times(src, line) !== times(src, piece(k)))) return false;
+  return !OWN.test(without(text, LINES.map(([, line]) => line))) || times(src, "batchingMatrix *") > times(src, piece("project_vertex")) + times(src, piece("worldpos_vertex"));
+}
+const SEEN = ["normalmap_pars_fragment", "normal_fragment_maps", "transmission_pars_fragment", "transmission_fragment"].map(piece);
+const ALONE = new WeakSet(); // fragment shaders that ask where the thing stands
 const SAID = new WeakMap(); // a shader on the chip → its text, then what reads() says of it
 const FACES = new WeakSet(); // those that work out from one dot to the next how a face is turned
 /** Hears each shader's text on its way to the chip, while the headset's picture is made. as(text): what the chip gets for one that places points. → the way back. */
@@ -74,7 +96,10 @@ export function hears(g, as = null) {
   const say = g.shaderSource, own = Object.hasOwn(g, "shaderSource");
   g.shaderSource = function (shader, text) {
     if (text.includes("gl_Position")) SAID.has(shader) || SAID.set(shader, text), as && (text = as(text)); // (whoever hears it first: later on it may be made over for two eyes)
-    else if (/#define FLAT_SHADED|cross\(\s*dFd[xy]/.test(text)) FACES.add(shader);
+    else {
+      if (/#define FLAT_SHADED|cross\(\s*dFd[xy]/.test(text)) FACES.add(shader);
+      if (OWN.test(text) && OWN.test(without(text, SEEN))) ALONE.add(shader);
+    }
     return say.call(this, shader, text);
   };
   return () => (own ? (g.shaderSource = say) : delete g.shaderSource);
@@ -279,13 +304,15 @@ export function createThin(r) {
       if (typeof s === "string") {
         if (!now) return unread.add(m), null;
         try {
-          s = { ...reads(s), flat: FACES.has(p.fragmentShader) };
+          // (one made for a bunch says nothing of a thing alone)
+          const text = live(s);
+          s = /^[ \t]*#[ \t]*define[ \t]+USE_BATCHING\b/m.test(s) ? { batch: true } : { ...reads(s, text), flat: FACES.has(p.fragmentShader), bunch: bunches(s, text) && !ALONE.has(p.fragmentShader) };
         } catch {
           s = { stays: false }; // (a text this can't read: its points may be anywhere)
         }
         SAID.set(p.vertexShader, s);
       }
-      if (s && (many === null || s.many === many)) said = said ? { stays: said.stays && s.stays, less: said.less || s.less, rows: said.rows || s.rows, ids: said.ids || s.ids, flat: said.flat || s.flat } : s;
+      if (s && !s.batch && (many === null || s.many === many)) said = said ? { stays: said.stays && s.stays, less: said.less || s.less, rows: said.rows || s.rows, ids: said.ids || s.ids, flat: said.flat || s.flat, bunch: said.bunch && s.bunch } : s;
     }
     return said;
   }
@@ -594,6 +621,8 @@ export function createThin(r) {
     work,
     /** A material's shaders are in: read now, there's no time for it in a picture. */
     read: (m) => void saysOf(m),
+    /** What they say of a thing that's alone in its place (null: not there yet). */
+    says: (m) => saysOf(m, false),
     /** Both eyes' view (or a screen's), for this picture. dot: how wide one of its dots is, × a headset's. */
     look(both, dot = 1) {
       pic++, aim.fill(NaN), (dots = dot);

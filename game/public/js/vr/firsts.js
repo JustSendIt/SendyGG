@@ -20,8 +20,8 @@ function alone(o) {
   const own = { children: { value: [] }, visible: { value: true }, frustumCulled: { value: false }, modelViewMatrix: { value: new THREE.Matrix4() }, normalMatrix: { value: new THREE.Matrix3() } };
   if (!o.isBatchedMesh && !o.isLight) (own.onBeforeRender = none), (own.onAfterRender = none);
   if (o.isInstancedMesh) own.count = { value: Math.max(1, o.count) };
-  // (a batch lists what's in view of it with every draw, and here that may be nothing: all of it)
-  if (o.isBatchedMesh) for (const [k, value] of [["perObjectFrustumCulled", false], ["sortObjects", false], ["_visibilityChanged", true], ["_multiDrawCount", 0]]) own[k] = { value, writable: true };
+  // (a batch lists what's in view of it with every draw, and here that may be nothing: all of it. A bunch has one of its own on its list)
+  if (o.isBatchedMesh && !o.bunch) for (const [k, value] of [["perObjectFrustumCulled", false], ["sortObjects", false], ["_visibilityChanged", true], ["_multiDrawCount", 0]]) own[k] = { value, writable: true };
   return Object.create(o, own);
 }
 const kept = (a) => `${a.itemSize}${(a.data ?? a).array?.constructor.name.slice(0, -5)}${a.normalized ? "n" : ""}${a.data ? `/${a.data.stride}/${a.offset}` : ""}${a.isInstancedBufferAttribute || a.data?.isInstancedInterleavedBuffer ? "i" : ""}`;

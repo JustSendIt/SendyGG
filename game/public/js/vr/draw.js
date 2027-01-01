@@ -6,9 +6,11 @@ import * as THREE from "three";
 import { FILM } from "../engine/film.js";
 import { LEAN, leanOf } from "../engine/lean.js";
 import { patienceOf } from "../engine/patient.js";
+import { createBunches } from "./bunch.js";
 import { createClock } from "./clock.js";
 import { NO_FIRSTS, firstUses } from "./firsts.js";
 import { ways } from "./govern.js";
+import { LITE, LITE_OK, uniforms as LIT, matt, skyIn } from "./lite.js";
 import { chipOf } from "./report.js";
 import { TWO_SHEETS, createSheets, keptSheets, onTrial, pairOf, paired, tryPair } from "./pair.js";
 import { SEE, standalone } from "./see.js";
@@ -81,6 +83,19 @@ export function curved(color, tone, out = new THREE.Color()) {
 }
 const luma = (c) => c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722, lit = (out, c, sat, l = luma(c)) => out.setRGB(...c.map((v) => Math.max(0, Math.min(1, l + sat * (v - l)))));
 
+// A headset's own chip has its light worked out shorter (lite.js). (SEE.long: not in here; a test's own switch, too)
+const LONG = Object.fromEntries(Object.keys(LITE).map((k) => [k, THREE.ShaderChunk[k]]));
+const short = () => standalone() && LITE_OK.is && !SEE.long;
+/** What a scene's surfaces reflect, for the short light. Should that go wrong, it's three.js's own from there on. */
+function sky(r, scene, oops) {
+  if (!short()) return;
+  try {
+    skyIn(r, scene);
+  } catch (e) {
+    (SEE.long = true), oops(e);
+  }
+}
+
 // A shader written for the composer ends in plain light; drawn straight to the headset it needs the last lines every
 // built-in material has. Added as it compiles, and only for what's compiled while the headset's picture is drawn. Its haze
 // it mixes in by itself, wherever it likes.
@@ -100,6 +115,7 @@ export function finished(src) {
 // for good every shader the page has already would be made again)
 function finishing(p) {
   if (this.isShaderMaterial && !this.isRawShaderMaterial) p.fragmentShader = finished(p.fragmentShader);
+  if (short()) p.fragmentShader = `${matt(this) ? "#define MATT\n" : ""}${this.envMap ? "#define OWN_ENV\n" : ""}${p.fragmentShader}`;
   if (lays(this)) p.fragmentShader = `#define VR_LAID ${lays(this)}\n${p.fragmentShader}`;
 }
 const { onBeforeCompile: PLAINLY, customProgramCacheKey: NAME } = THREE.Material.prototype;
@@ -109,7 +125,7 @@ function naming() {
   const as = lays(this);
   as === GLOW ? glows.has(this) || glows.set(this, Object.assign(Object.create(this), SCREEN)) : glows.delete(this);
   // (one this changes nothing in keeps the page's name: the shadows' shaders are the page's own, never made again in a picture)
-  return as + (this.isShaderMaterial || this.onBeforeCompile !== finishing ? NAME.call(this) : PLAINLY.toString());
+  return as + (this.isShaderMaterial || this.onBeforeCompile !== finishing ? NAME.call(this) : PLAINLY.toString() + (short() ? `${matt(this) ? "matt" : ""}${this.envMap ? "own" : ""}` : ""));
 }
 /** Three.js's own way to set a material's blending, with a glow's. One that isn't a glow any more (a spark that's dust by now) is named anew for the next picture. */
 const laying = (blend) => (m, turned) => {
@@ -198,7 +214,8 @@ const OURS = new WeakSet(); // (the shaders made in here: a material has the pag
 /** What fn draws or compiles is the headset's own: its target, and the game's grade in every shader. Then all as it was. */
 export function dressed(e, target, fn) {
   const r = e.renderer, made = r.info?.programs ?? [], had = made.length, blend = r.state.setMaterial, was = { rt: r.getRenderTarget(), tone: r.toneMapping, light: r.toneMappingExposure, auto: r.autoClear };
-  Object.assign(THREE.ShaderChunk, { tonemapping_pars_fragment: HEAD + TONE, tonemapping_fragment: AIRED, colorspace_fragment: LAID, fog_fragment: "" });
+  Object.assign(THREE.ShaderChunk, { tonemapping_pars_fragment: HEAD + TONE, tonemapping_fragment: AIRED, colorspace_fragment: LAID, fog_fragment: "" }, short() && LITE);
+  if (short()) for (const k of ["physical", "lambert", "phong"]) Object.assign(THREE.ShaderLib[k].uniforms, LIT); // (whatever takes the sky's light in)
   (r.toneMapping = THREE.CustomToneMapping), (r.toneMappingExposure = toneOf(e)), (r.autoClear = true);
   Object.assign(THREE.Material.prototype, { onBeforeCompile: finishing, customProgramCacheKey: naming });
   r.state.setMaterial = laying(blend);
@@ -212,12 +229,24 @@ export function dressed(e, target, fn) {
     for (let i = had; i < made.length; i++) OURS.add(made[i]);
     r.state.setMaterial = blend;
     Object.assign(THREE.Material.prototype, { onBeforeCompile: PLAINLY, customProgramCacheKey: NAME });
-    Object.assign(THREE.ShaderChunk, { tonemapping_pars_fragment: PARS, tonemapping_fragment: CURVE, colorspace_fragment: SHOWN, fog_fragment: HAZE });
+    Object.assign(THREE.ShaderChunk, { tonemapping_pars_fragment: PARS, tonemapping_fragment: CURVE, colorspace_fragment: SHOWN, fog_fragment: HAZE }, LONG);
     (r.toneMapping = was.tone), (r.toneMappingExposure = was.light), (r.autoClear = was.auto);
     r.setRenderTarget(was.rt);
   }
 }
 const targetOf = (w, h, two = false) => Object.assign(new THREE.WebGLRenderTarget(w, h, { colorSpace: two ? TWO_SHEETS : THREE.SRGBColorSpace, depthBuffer: true }), { isXRRenderTarget: true });
+
+// On a headset's own chip what's small goes over in bunches (bunch.js). (A waiting room has next to nothing in it.)
+export const BUNCHES = new Map(); // engine → its own
+function bunchesOf(e, oops) {
+  if (!standalone() || e.room) return null;
+  if (!BUNCHES.has(e)) {
+    BUNCHES.set(e, createBunches(e.renderer, leanOf(e).thin.says, oops));
+    e.renderer.domElement.addEventListener("webglcontextlost", () => letGo(e), { once: true });
+  }
+  return BUNCHES.get(e);
+}
+const letGo = (e) => (BUNCHES.get(e)?.stop(), BUNCHES.delete(e));
 
 /** What a place is called, for what's kept of it. (A race started from the world is another place, on the same page.) */
 export const placeOf = (E) => `${globalThis.location?.pathname?.split("/")[1] ?? ""}${SEE.world && SEE.world.api.engine !== E ? "+" : ""}`;
@@ -248,17 +277,18 @@ export async function prepare(next, gone = () => false, { so = () => {}, easy = 
   // (a land's own files are part of it: waited for as the page's loading screen does, main.js)
   if (!only && SEE.world?.api.engine === next) await Promise.race([SEE.world.api.landReady, wait(15000)]);
   if (gone()) return;
-  const seen = new Set(), mats = new Set(), still = targetOf(4, 4, two), last = performance.now() + (easy ? 180000 : 90000), few = easy ? 2 : standalone() ? 8 : 24;
+  sky(r, next.scene, oops);
+  const seen = new Set(), mats = new Set(), still = targetOf(4, 4, two), latest = performance.now() + (easy ? 180000 : 90000), few = easy ? 2 : standalone() ? 8 : 24;
   // (waited for as long as it gets on: only a chip that brings nothing for 20 s is stuck, and what it still owes is forced)
   const stuck = easy ? 180000 : 20000;
-  let t = performance.now(), end = Math.min(last, t + stuck);
+  let t = performance.now(), end = Math.min(latest, t + stuck);
   const breathe = async () => {
     if (performance.now() - t < 6) return;
     await turn();
     t = performance.now();
   };
   // (what's heavy in it is sorted meanwhile, while the chip has the shaders to make: the first picture's as light as any)
-  const thin = only ? null : leanOf(next).thin;
+  const thin = only ? null : leanOf(next).thin, bunches = only ? null : bunchesOf(next, oops);
   /** A material's pictures, one by one. */
   const pictures = async (k) => {
     for (const x of [...Object.values(k), ...Object.values(k.uniforms ?? {}).map((u) => u?.value)]) {
@@ -299,7 +329,12 @@ export async function prepare(next, gone = () => false, { so = () => {}, easy = 
   // (a sign or a light marked toneMapped: false has no curve from three.js, but on the page the composer's is over it as over
   // all else, haze and all: so it is here. The mark does nothing there. What's VR's own stays as it is)
   const graded = (o) => ([o.material].flat().forEach((m) => (m.toneMapped = true)), o);
-  const all = () => [...own.flatMap((o) => pieces(o, seen)), ...(only ? [] : pieces(next.scene, seen).map(graded))];
+  // (and once all their shaders are in, those of what goes together: they tell what may)
+  let last = !bunches;
+  const all = () => {
+    const list = [...own.flatMap((o) => pieces(o, seen)), ...(only ? [] : pieces(next.scene, seen).map(graded))];
+    return list.length || due.size || last ? list : ((last = true), bunches.meant(next.scene));
+  };
   // (a world's late parts count too: let in before the race circuit, you'd stand still in front of it while it's put up)
   const due = new Set((!only && !easy && SEE.world?.api.engine === next && SEE.world.api.parts) || []);
   for (const p of due) p.then(() => due.delete(p));
@@ -310,7 +345,8 @@ export async function prepare(next, gone = () => false, { so = () => {}, easy = 
     const part = list.slice(i, i + few);
     if (!i && thin) next.scene.traverse(thin.meet);
     // (the scene's own lights count once: the part brings none)
-    const some = [...dressed(next, still, () => r.compile({ traverse: (fn) => part.forEach(fn), traverseVisible() {} }, next.camera, next.scene))].filter((k) => !mats.has(k));
+    const some = [...dressed(next, still, () => r.compile({ traverse: (fn) => part.forEach(fn), traverseVisible() {} }, next.camera, next.scene))].filter((k) => !mats.has(k) || part.some((o) => o.bunch && o.material === k));
+    for (const o of part) if (o.bunch) bunches.asked(o);
     // (a few at a time, each lot in before the next is asked for: a headset's chip makes them one by one, and the place
     // you stand in meanwhile, the page before you, even the headset's own picture would wait behind all of them)
     // (and while it's at it, the lot before gets its first use)
@@ -319,12 +355,13 @@ export async function prepare(next, gone = () => false, { so = () => {}, easy = 
     for (const k of some) mats.add(k), r.properties.get(k).currentProgram?.getUniforms(), thin?.read(k), await breathe();
     ready = [part, some];
     so((i + part.length) / list.length);
-    if (some.length && performance.now() < end) end = Math.min(last, performance.now() + stuck);
+    if (some.length && performance.now() < end) end = Math.min(latest, performance.now() + stuck);
     if (easy) await wait(some.length ? 60 : 0);
   }
   await use(...ready);
   for (let k = 0; late.length && !gone() && k < 60; k++) await nap(), await use(late.splice(0), []);
   first.stop(), still.dispose();
+  while (bunches?.fill() && !gone() && performance.now() < end) await turn();
   for (const k of two ? [...r.info.programs] : []) {
     if (gone()) return;
     if (!k.cacheKey.includes(TWO_SHEETS) || !k.isReady() || g.getProgramParameter(k.program, g.LINK_STATUS) || g.isContextLost()) continue;
@@ -512,7 +549,7 @@ export function createDrawer(session, oops = () => {}, { carried = false, sharp:
     /** One frame: the scene from your head. pose: the viewer's (or .last); rig: the room's place in the world; sharp: there's a page to read; close: something may be right at your eyes. */
     draw(pose, rig, sharp = false, close = true) {
       if (sheets && !sheets.kept && pose === last) return; // (your head's lost for a moment: there's no sheet to be had then, and the last picture stands)
-      const r = E.renderer, lean = leanOf(E), waits = patienceOf(r), views = pose.views, scene = E.scene, src = E.camera, extra = made.get(E)?.own === false ? [] : adds, front = sheets?.layer ?? layer;
+      const r = E.renderer, lean = leanOf(E), waits = patienceOf(r), bunches = bunchesOf(E, oops), views = pose.views, scene = E.scene, src = E.camera, extra = made.get(E)?.own === false ? [] : adds, front = sheets?.layer ?? layer;
       while (eyes.length < views.length) eyes.push(Object.assign(new THREE.PerspectiveCamera(), { matrixAutoUpdate: false, matrixWorldAutoUpdate: false, viewport: new THREE.Vector4() }));
       both.cameras.length = 0;
       const scale = Math.max(sharp ? 0.85 : 0.6, Math.min(top(), wanted())), size = sheets?.size ?? made0, edge = sharp ? 0 : softOf(scale);
@@ -549,6 +586,7 @@ export function createDrawer(session, oops = () => {}, { carried = false, sharp:
       both.projectionMatrix.makePerspective(-a.l * k, a.r * k, a.t * k, -a.b * k, near, far), both.projectionMatrixInverse.copy(both.projectionMatrix).invert();
       both.position.setFromMatrixPosition(both.matrixWorld);
       (both.near = near), (both.far = far), (both.layers.mask = src.layers.mask);
+      sky(r, scene, oops);
       // onto the headset's surface
       const back = scene.background, ask = at && (doubt > 0 || pics === 0 || pics === 2 || pics % OFTEN === OFTEN - 1);
       if (back?.isColor && E.grade) scene.background = curved(back, toneOf(E), BACK); // (a waiting room has no grade: its color is as it is)
@@ -559,13 +597,14 @@ export function createDrawer(session, oops = () => {}, { carried = false, sharp:
         if (ask) while (gl.getError()); // (what others left there isn't this picture's)
         at || clock.begin(gl); // (never with two sheets: a chip draws nothing at all on them while a timer runs)
         // (it waits for no shader: what joins while you're in there comes a moment later, and the picture never stands still)
-        waits.picture(() => lean.draw(both, () => (r.info.reset(), dressed(E, rt, () => (at && sheets.lay(r.state), r.render(scene, both), sheets?.kept || solid(gl), at && sheets.done(r)))), oops, E.look?.every ?? 1));
+        waits.picture(() => lean.draw(both, () => (r.info.reset(), dressed(E, rt, () => (at && sheets.lay(r.state), bunches ? bunches.round(scene, rt, both.position, () => r.render(scene, both)) : r.render(scene, both), sheets?.kept || solid(gl), at && sheets.done(r)))), oops, E.look?.every ?? 1));
       } finally {
         clock.end(), clock.sent(gl);
         for (const o of extra) scene.remove(o);
         scene.background = back;
       }
       waits.ahead(scene, src, null, (fn) => dressed(E, rt, fn));
+      bunches?.rest((o) => waits.ask([o], scene, src, null, (fn) => dressed(E, rt, fn)));
       // (its own things are only good inside this frame)
       last = { transform: { matrix: pose.transform.matrix.slice() }, views: views.map((v, i) => ({ projectionMatrix: v.projectionMatrix.slice(), transform: { matrix: v.transform.matrix.slice() }, port: { x: eyes[i].viewport.x, y: eyes[i].viewport.y, width: eyes[i].viewport.z, height: eyes[i].viewport.w } })) };
       sharpNow = (eyes[0].viewport.width / (at ? sheets.framebufferWidth : layer.framebufferWidth / views.length)) * size;
@@ -597,6 +636,7 @@ export function createDrawer(session, oops = () => {}, { carried = false, sharp:
       over = true;
       made.clear();
       for (const k of [...LEAN.values()]) k.stop();
+      for (const e of [...BUNCHES.keys()]) letGo(e);
       leave(), rt?.dispose(), onTrial.over();
       rt = E = layer = last = null;
     },

@@ -138,7 +138,7 @@ function decals() {
   g.fillText("SEND", 256, 68);
   const word = new THREE.CanvasTexture(c);
   word.colorSpace = THREE.SRGBColorSpace;
-  const opts = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide };
+  const opts = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide, forceSinglePass: true }; // (flat, as in brand.js)
   decalMats = { logo: new THREE.MeshBasicMaterial({ map: tex, ...opts }), word: new THREE.MeshBasicMaterial({ map: word, ...opts }) };
   return decalMats;
 }

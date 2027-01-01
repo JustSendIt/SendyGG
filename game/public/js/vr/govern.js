@@ -176,7 +176,7 @@ export function createGovernor({ most = () => 1, rates = [], from = {}, floor = 
 
 // What held in each place, for the next time: { "Adreno (TM) 740|world": { sharp, less, level, top } }: level: how much is
 // built there at all (meta/engine.js: 1 … 3), top: { level, t }: more than that was too much, then.
-const KEY = "send.vr.best";
+const KEY = "send.vr.best2"; // (a number on, with WAYS, when everything's drawn lighter: what a headset managed before that says nothing now)
 const store = () => {
   try {
     return globalThis.localStorage;
@@ -216,7 +216,7 @@ export const held = {
  * to be had then); "one" is one eye after the other. Which of them a headset waits for nobody can say beforehand: so the
  * other one is tried where the first doesn't hold all there is, and the better one stays, for two weeks.
  */
-const WAYS = "send.vr.ways", LASTS = 14 * 864e5;
+const WAYS = "send.vr.ways2", LASTS = 14 * 864e5;
 const worth = ({ full, sharp, less }) => full - 0.3 * Math.max(0, 1 - sharp) - 0.03 * less;
 export const ways = {
   pick(chip, place, now = Date.now()) {

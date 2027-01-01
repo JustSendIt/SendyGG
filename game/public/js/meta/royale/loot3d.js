@@ -3,13 +3,15 @@
 // swings up as one's opened) and what's on the floor (each spot's best thing turning over a ring of its rarity's color). Only what's near is drawn (a pool of floor spots, the chests all
 // instanced). The nearest within reach is what E takes (loot.near(), through the world's interact list).
 //
-//   const L = createLoot3d({ scene, map, guns3d, low = false });
+//   const L = createLoot3d({ scene, map, guns3d, low = false, lean });   lean: a headset's own chip (near-far.js)
 //   L.set(drops, chests)  L.drop(d)  L.gone(id)  L.opened(i)   L.update(dt, t, me)   L.near(me) → { kind, id|i, label } | null
 import * as THREE from "three";
 import { AMMO, GUNS, ITEMS, RARITY, RARITY_COLOR } from "./arsenal.js";
 import { neon } from "../mats.js";
 import { crystalMaterial } from "../palace.js";
 import { chestParts, gearModel } from "./gear3d.js";
+import { nearFar } from "./near-far.js";
+import { standalone } from "../../vr/see.js";
 import { OUT, roundHull } from "./rides.js";
 import { finish } from "./solids.js";
 
@@ -30,7 +32,7 @@ function beamMaterial() {
   });
 }
 
-export function createLoot3d({ scene, map, guns3d, low = false }) {
+export function createLoot3d({ scene, map, guns3d, low = false, lean = standalone() }) {
   const group = new THREE.Group();
   group.name = "royale-loot";
   scene.add(group);
@@ -47,6 +49,7 @@ export function createLoot3d({ scene, map, guns3d, low = false }) {
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S1 = new THREE.Vector3(1, 1, 1), P = new THREE.Vector3(), C = new THREE.Color();
   const L4 = new THREE.Matrix4(), LQ = new THREE.Quaternion(), HINGE = new THREE.Vector3(0, 0.55, -0.36), X = new THREE.Vector3(1, 0, 0);
   const open = new Uint8Array(N), swing = new Float32Array(N), swinging = new Map(); // (chest → seconds since it was opened)
+  let gilding = null; // (a chest's edges and ribs, near and far)
   function placeChest(i) {
     const c = map.chests[i];
     E.set(0, c.ry ?? 0, 0);
@@ -54,10 +57,10 @@ export function createLoot3d({ scene, map, guns3d, low = false }) {
     P.set(c.x, c.y, c.z);
     M4.compose(P, Q, S1);
     body.setMatrixAt(i, M4);
-    trim.setMatrixAt(i, M4);
+    gilding ? gilding[0].set(i, M4) : trim.setMatrixAt(i, M4);
     // the lid: shut, or swung back on its hinge (swing: how far, 0 … 1)
     M4.multiply(L4.compose(HINGE, LQ.setFromAxisAngle(X, -1.95 * swing[i]), S1));
-    lid.setMatrixAt(i, M4), ribs.setMatrixAt(i, M4);
+    lid.setMatrixAt(i, M4), gilding ? gilding[1].set(i, M4) : ribs.setMatrixAt(i, M4);
     M4.compose(P, Q, S1);
     glow.setMatrixAt(i, open[i] ? new THREE.Matrix4().makeScale(0, 0, 0) : M4);
     C.set(c.hub ? "#ffd27a" : "#f1ecff");
@@ -65,33 +68,42 @@ export function createLoot3d({ scene, map, guns3d, low = false }) {
   }
   for (let i = 0; i < N; i++) placeChest(i);
   for (const m of [body, trim, lid, ribs, glow]) (m.instanceMatrix.needsUpdate = true), group.add(m);
+  if (lean && N) (gilding = [trim, ribs].map((m) => nearFar(m, 0.08))), group.add(...gilding.map((T) => T.far));
   glow.instanceColor.needsUpdate = true;
 
   // ---- the floor: a pool of spots near you ----
   const drops = new Map(); // id → { id, x, y, z, items }
-  const ringGeo = new THREE.TorusGeometry(0.45, 0.022, 8, 48).rotateX(Math.PI / 2);
+  // (their rings go over in one draw, whatever their colors: first of all you see through, and what's behind them stays behind)
+  const rings = new THREE.InstancedMesh(new THREE.TorusGeometry(0.45, 0.022, 8, 48).rotateX(Math.PI / 2), neon("#ffffff", 1, { transparent: true, opacity: 0.85, depthWrite: true }), FLOOR_SLOTS);
+  (rings.name = "loot-rings"), (rings.renderOrder = -1), (rings.count = 0);
+  rings.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(FLOOR_SLOTS * 3), 3);
+  group.add(rings);
+  let moved = false; // (a spot came or went: they're laid anew)
+  function layRings() {
+    let n = 0;
+    for (const S of slots) if (S.g.visible) rings.setMatrixAt(n, M4.makeTranslation(S.g.position.x, S.g.position.y + 0.06, S.g.position.z)), rings.setColorAt(n++, S.tint);
+    (rings.count = n), (rings.instanceMatrix.needsUpdate = rings.instanceColor.needsUpdate = true), (moved = false);
+    if (n) rings.computeBoundingSphere();
+  }
   const slots = Array.from({ length: FLOOR_SLOTS }, () => {
     const g = new THREE.Group();
-    const ring = new THREE.Mesh(ringGeo, neon("#ffffff", 1.6, { transparent: true, opacity: 0.85 }));
-    ring.position.y = 0.06;
-    g.add(ring);
     const holder = new THREE.Group();
     holder.position.y = 0.55;
     g.add(holder);
     g.visible = false;
     group.add(g);
-    return { g, ring, holder, id: null, key: "" };
+    return { g, holder, tint: new THREE.Color(), id: null, key: "" };
   });
   function show(S, d) {
     S.id = d.id;
     S.g.position.set(d.x, d.y, d.z);
-    S.g.visible = true;
+    S.g.visible = moved = true;
     const it = best(d.items), key = it ? `${it.kind}|${it.id}|${it.rarity ?? 0}` : "";
     if (key === S.key) return;
     S.key = key;
     S.holder.clear();
     if (!it) return;
-    S.ring.material = neon(it.kind === "gun" ? RARITY_COLOR[it.rarity ?? 0] : it.kind === "ammo" ? AMMO_COLOR[it.id] ?? "#ffffff" : ITEM_COLOR[it.id] ?? "#ffffff", 1.6, { transparent: true, opacity: 0.85 });
+    S.tint.set(it.kind === "gun" ? RARITY_COLOR[it.rarity ?? 0] : it.kind === "ammo" ? AMMO_COLOR[it.id] ?? "#ffffff" : ITEM_COLOR[it.id] ?? "#ffffff").multiplyScalar(1.6);
     if (it.kind === "gun") {
       const m = guns3d.model(it.id, it.rarity ?? 0);
       m.rotation.z = Math.PI / 2;
@@ -113,7 +125,7 @@ export function createLoot3d({ scene, map, guns3d, low = false }) {
     near.sort((a, b) => a[0] - b[0]);
     const want = new Set(near.slice(0, FLOOR_SLOTS).map(([, d]) => d.id));
     const free = [];
-    for (const S of slots) if (!S.id || !want.has(S.id)) (S.id = null), (S.g.visible = false), free.push(S);
+    for (const S of slots) if (!S.id || !want.has(S.id)) (moved ||= S.g.visible), (S.id = null), (S.g.visible = false), free.push(S);
     const shown = new Set(slots.filter((S) => S.id).map((S) => S.id));
     for (const id of want) if (!shown.has(id)) { const S = free.pop(); if (S) show(S, drops.get(id)); }
   }
@@ -139,7 +151,7 @@ export function createLoot3d({ scene, map, guns3d, low = false }) {
     gone(id) {
       drops.delete(id);
       const S = slots.find((s) => s.id === id);
-      if (S) (S.id = null), (S.g.visible = false);
+      if (S) (S.id = null), (S.g.visible = false), (moved = true);
     },
     opened(i) {
       if (open[i]) return;
@@ -156,7 +168,8 @@ export function createLoot3d({ scene, map, guns3d, low = false }) {
         placeChest(i), (lid.instanceMatrix.needsUpdate = ribs.instanceMatrix.needsUpdate = true);
         k < 1 ? swinging.set(i, at + dt) : swinging.delete(i);
       }
-      if ((relook -= dt) <= 0) (relook = 0.4), pickSlots(me);
+      if ((relook -= dt) <= 0) (relook = 0.4), pickSlots(me), gilding?.forEach((T) => T.sort(me.x, me.y, me.z));
+      if (moved) layRings();
       for (const S of slots) if (S.g.visible) (S.holder.rotation.y = t * 1.3 + S.g.position.x), (S.holder.position.y = 0.55 + 0.06 * Math.sin(t * 2 + S.g.position.z));
     },
     /** On foot, round every chest, open or shut (me: your feet, moved; shut(x, z): a wall's there). */

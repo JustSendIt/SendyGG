@@ -144,6 +144,25 @@ test("the Pit Stop's mods: every one checked (an index in its list, a flag, a ra
   }
 });
 
+test("a car's shape is built once for all its paints: only the paint is another, and a black one with a black roof stays what it was", () => {
+  const meshes = (root) => { const out = []; root.traverse((o) => o.isMesh && out.push(o)); return out; };
+  const [a, b, own] = [carModel("nightfall", 1), carModel("nightfall", 4), carModel("nightfall", "#123456")].map(meshes);
+  assert.ok(a.length > 8 && a.length === b.length && a.length === own.length);
+  let painted = 0;
+  a.forEach((o, i) => {
+    assert.equal(o.geometry === b[i].geometry && o.geometry === own[i].geometry, true, `${o.name}: one shape for all`);
+    if (o.material.name !== "CarPaint") return assert.equal(o.material === b[i].material, true, `${o.name}: as it was`);
+    painted++;
+    assert.deepEqual([o, b[i], own[i]].map((x) => `#${x.material.color.getHexString()}`), [PAINTS[1].c, PAINTS[4].c, "#123456"]);
+  });
+  assert.ok(painted > 0);
+  assert.deepEqual([carModel("nightfall", 1).userData.color, carModel("nightfall", "#123456").userData.color], [PAINTS[1].c, "#123456"]);
+  // two-tone, in the very black of its roof: that one's all paint, and the next color's roof is black all the same
+  const roofs = (paint) => meshes(carModel("nightfall", paint, { livery: 4, finish: 0 })).filter((o) => o.material.name === "CarPaint").map((o) => o.geometry.attributes.position.count).join();
+  const black = roofs("#0d0d12"), red = roofs("#ff0000");
+  assert.notEqual(black, red), assert.equal(roofs("#00ff00"), red);
+});
+
 test("fronts: every car's nose ahead of its front wheels is skin facing out all round (no fold, no trench along a corner, no face inside out); a stand-in of the car is drawn from the same front", () => {
   const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), n = new THREE.Vector3(), e = new THREE.Vector3(), c = new THREE.Vector3();
   const key = (v) => `${v.x.toFixed(4)},${v.y.toFixed(4)},${v.z.toFixed(4)}`;

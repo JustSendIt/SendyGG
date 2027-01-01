@@ -3,7 +3,8 @@
 // The buildings are the Universe's own models (models/meta/place-*.glb), each baked once to its surface kinds (bake.js
 // bakeForInstancing: satin, gloss, glass, neon) and every copy on the island drawn by one BatchedMesh a kind: four
 // draws for every building there is, however many. They load nearest first, two at a time; until a model is in, its
-// buildings stand as pale blocks of their own size (one instanced mesh). The trees, the rocks and the lawn: wild.js.
+// buildings stand as pale blocks of their own size (one instanced mesh). On a headset's own chip a building that's far off
+// is drawn from a copy of its model with fewer triangles (far.js). The trees, the rocks and the lawn: wild.js.
 //
 //   const I = yield* islandSteps({ scene, map, catalogue, stream, plan, light, tier, phone })     in short steps (engine/breath.js)
 //   I.update(dt, t, x, z, camera)   every frame
@@ -21,9 +22,12 @@ import { crystalMaterial } from "../palace.js";
 import { flushPools } from "../land/pool.js";
 import { grace } from "./grace.js";
 import { fuse } from "./placed.js";
+import { nearFar } from "./near-far.js";
+import { FAR_ROOM, ROOM, at as copyAt, copies, done as copiesDone } from "./far.js";
 import { faced, finish, softBox, turned, weathered } from "./solids.js";
 import { lampsOf } from "./streets.js";
 import { wildSteps } from "./wild.js";
+import { standalone } from "../../vr/see.js";
 
 const KINDS = ["satin", "gloss", "glass", "neon"];
 const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), c4 = new THREE.Color();
@@ -52,7 +56,7 @@ function lampParts() {
 }
 
 
-export function* islandSteps({ scene, map, catalogue, stream, plan, light = null, tier = 3, phone = false }) {
+export function* islandSteps({ scene, map, catalogue, stream, plan, light = null, tier = 3, phone = false, lean = standalone() }) {
   const group = new THREE.Group();
   group.name = "royale-island";
   scene.add(group);
@@ -80,14 +84,14 @@ export function* islandSteps({ scene, map, catalogue, stream, plan, light = null
   const batches = {};
   const need = (k) => {
     if (batches[k]) return batches[k];
-    const bm = new THREE.BatchedMesh(map.buildings.length, 200_000, 400_000, F.of(k));
+    const [verts, index] = ROOM[k].map((n, i) => n + (lean ? FAR_ROOM[k][i] : 0)), bm = new THREE.BatchedMesh(map.buildings.length, verts, index, F.of(k));
     bm.name = `royale-buildings-${k}`;
     bm.castShadow = k !== "glass" && k !== "neon";
     bm.receiveShadow = k !== "neon";
     bm.perObjectFrustumCulled = true;
     bm.sortObjects = k === "glass";
     group.add(bm);
-    return (batches[k] = { bm, verts: 200_000, index: 400_000, usedV: 0, usedI: 0 });
+    return (batches[k] = { bm, verts, index, usedV: 0, usedI: 0 });
   };
   function addGeometry(k, geo) {
     const B = need(k), v = geo.attributes.position.count, n = geo.index ? geo.index.count : v;
@@ -118,6 +122,7 @@ export function* islandSteps({ scene, map, catalogue, stream, plan, light = null
         if (!geo.attributes.color) paint(geo, "#ffffff");
         faced(geo);
         const gid = addGeometry(k, geo);
+        if (lean && k !== "glass") farther(key, k, geo, gid);
         map.buildings.forEach((b) => {
           if (b.key !== key) return;
           const id = batches[k].bm.addInstance(gid);
@@ -130,6 +135,30 @@ export function* islandSteps({ scene, map, catalogue, stream, plan, light = null
       stand.instanceMatrix.needsUpdate = true;
       loaded.add(key);
     });
+  }
+  // ---- a model's copies for afar: [the model's own number, then theirs, finest first] by its kind and key, and which each building's drawn from ----
+  const shapes = new Map(), drawn = new Map(), eye = new THREE.Vector3();
+  const reach = new Map(map.buildings.map((b) => [b, Math.hypot(Math.max(-b.body[0], b.body[1]), Math.max(-b.body[2], b.body[3]))]));
+  function farther(key, k, geo, gid) {
+    copies(geo).then((list) => {
+      if (disposed || !list) return;
+      shapes.set(`${k} ${key}`, [gid, ...list.map((c) => {
+        const g = new THREE.BufferGeometry();
+        for (const name of ["position", "normal", "color"]) g.setAttribute(name, new THREE.BufferAttribute(c[name], 3));
+        return addGeometry(k, faced(g.setIndex(new THREE.BufferAttribute(c.index, 1))));
+      })]);
+      for (const b of map.buildings) if (b.key === key) drawn.delete(b);
+    });
+  }
+  /** Every building from the copy that's fine enough from here. */
+  function shape(camera) {
+    eye.setFromMatrixPosition(camera.matrixWorld);
+    for (const b of map.buildings) {
+      const k = copyAt(Math.hypot(b.x - eye.x, b.y - eye.y, b.z - eye.z) - reach.get(b));
+      if (drawn.get(b) === k) continue;
+      drawn.set(b, k);
+      for (const [kind, id] of inst.get(b.id) ?? []) { const S = shapes.get(`${kind} ${b.key}`); if (S) batches[kind].bm.setGeometryIdAt(id, S[k + 1]); }
+    }
   }
   /** Which models to fetch next: the nearest buildings' first (all of them come in, the island is seen whole from above). */
   function feed(x, z) {
@@ -168,6 +197,7 @@ export function* islandSteps({ scene, map, catalogue, stream, plan, light = null
     if (beds.length) put(edge, "#b9b2a4", F.of("satin")), put(soil.map((g) => faced(g)), "#4a3826", F.of("satin"));
   }
   yield;
+  let posts = null; // (the lamps' posts, near and far)
   {
     const at = lampsOf(map), [iron, bulb] = lampParts();
     for (const [geo, mat] of [[iron, F.of("gloss")], [bulb, new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffe3ad").multiplyScalar(night ? 2.2 : 0.95), toneMapped: false, name: "royale-lamp" })]]) {
@@ -175,6 +205,7 @@ export function* islandSteps({ scene, map, catalogue, stream, plan, light = null
       const im = new THREE.InstancedMesh(geo, mat, at.length);
       at.forEach(([x, z, a], i) => im.setMatrixAt(i, m4.compose(p4.set(x, map.heightAt(x, z), z), q4.setFromAxisAngle(UP, a), s4.set(1, 1, 1))));
       (im.name = "royale-lamps"), (im.castShadow = !phone && geo === iron), im.computeBoundingSphere(), group.add(im);
+      if (lean && geo === iron) (posts = nearFar(im, 0.2)), group.add(posts.far);
     }
   }
 
@@ -237,6 +268,7 @@ export function* islandSteps({ scene, map, catalogue, stream, plan, light = null
       wild.update(dt, t, x, z, camera);
       if ((slow -= dt) <= 0) {
         (slow = 0.25), feed(x, z);
+        if (lean && camera) shape(camera), posts?.sort(eye.x, eye.y, eye.z);
         for (const { g, f, far } of graces) g.visible = Math.hypot(f.x - x, f.z - z) < far;
       }
       flushPools();
@@ -244,6 +276,7 @@ export function* islandSteps({ scene, map, catalogue, stream, plan, light = null
     stats: () => ({ loaded: loaded.size, keys: keys.length, standins: map.buildings.length - map.buildings.filter((b) => loaded.has(b.key)).length, ...wild.stats(), live: live.size }),
     dispose() {
       disposed = true;
+      if (lean) copiesDone();
       wild.dispose();
       scene.remove(group);
       for (const B of Object.values(batches)) B.bm.dispose();
