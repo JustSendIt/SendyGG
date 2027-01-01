@@ -1516,14 +1516,18 @@ after The Ascension (`meta/loops.js`)
 - Tests: `meta/test/climbing.test.mjs` (every wall can be climbed from every start, by every level; the server's checks).
 
 **Send Tournaments** (`/tournaments`: `public/js/tournaments/`, `public/js/party/cup.js`, `game/meta/tournaments.mjs`; 2026-12-23)
-- Two to eight players (computer players if the host adds them), 3, 5 or 10 different games, one table of points. Under
+- Two to eight players (computer players if the host adds them), 3, 5 or 10 games, one table of points. Under
   🎮 Games in the Menu and on the launch pad only, never a place in Sendy Universe.
 - The rules are one pure file, `rules.js`: the coin (two) or a die each (more) for the first pick, the pick going round
   in that order, a point to the winner one on one or by place in a bigger party, and a tiebreaker for a tie at the top.
 - **Its games are the launch pad's own list** (`launchplan.js` `LAUNCH_SPORTS`). A game added there is in every
   tournament; `meta/test/tournaments.test.mjs` fails until its server can play one, which is `meta/cupgame.mjs`'s small
-  contract: `cup: { games, most, open, has, drop }`, its own party started by the clock, its people let in by a pass
+  contract: `cup: { games, most, ways, open, has, drop }`, its own party started by the clock, its people let in by a pass
   (`?cup=`), and `cupOver()` with everyone's place. Every tournament game has a time limit.
+- **Any mode of any game** (2026-12-31): each game server lists its own modes, tracks, maps and lengths (`cup.ways`), and
+  whoever's turn it is takes their pick of them; what they leave is a surprise, or the usual length. `ways.js` is the one
+  rule book for it, page and server: what fits how many players, what's been played (a game comes up again only in
+  another way), what a surprise may draw. Everyone sees what the picker has open, and it's played if their minute runs out.
 - The page is the party, the toss, the picks and the table, in a 3D hall (`stage.js`). It sends each player to the game's
   own page with their pass (`party/cuppass.js`); there `party/cup.js` shows who it's waiting for, the time left and the
   result, and brings them back. Socket `/api/rh/tournaments`.
@@ -1719,6 +1723,8 @@ and which are relayable, the calibration, Season 2's challenges); the items' nam
   Chat text is not kept, on disk or in the log, except in a report: the reported player's last 10 lines, for 30 days
   (PRIVACY.md `chat_reports`).
 
+### The socket's messages
+
 **Messages** (JSON text frames; positions in metres, `ry` in radians, `a` an animation
 code 0 idle, 1 walk, 2 run, 3 jump, 4 fall, 5 emote, 6 fly, 7 float, 8 nitro, 9 nitro flying, 10 treading
 water, 11 swimming, 12 under water).
@@ -1749,6 +1755,8 @@ water, 11 swimming, 12 under water).
 | s→c | `{t:"ringWon", id, xp, p, all, today, rankAll, rankToday}` (to the winner only) |
 | s→c | `{t:"launch", id, pad}` (a player's launch from a pad, to the rest of their instance) |
 | s→c | `{t:"wave", from, name, region}` (a friend waved: to them only) and `{t:"waved", to, name}` (to the one who waved) |
+
+### As built
 
 **Additions (as built).**
 - c→s `{t:"look"}` after equipping re-reads your loadout and your active Sendling (at most once per 5 s) and sends `look` again.

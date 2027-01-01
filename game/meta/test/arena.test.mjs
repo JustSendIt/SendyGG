@@ -183,6 +183,25 @@ test("arenas: a respawn is safe for a moment (until it shoots); a fallen player'
   assert.equal(P.G.score[P.all[1].team], 1);
 });
 
+test("arenas: nobody's left alone on a map: once everyone else, or the whole other side, has left, whoever's still there has won", () => {
+  const M = createArenaMatch({ id: "t", seed: 2, mode: "ffa", map: ARENA_IDS[0], people: ["a", "b", "c"].map((pid) => ({ pid, name: pid })), fill: false });
+  const go = (s) => { for (let t = 0; t < s && !M.over; t += 1 / 30) M.tick(1 / 30); };
+  go(10), M.input("b", { t: "leave" }), go(10);
+  assert.equal(M.over, null, "two are left");
+  M.input("c", { t: "leave" }), M.input("c", { t: "leave" });
+  assert.deepEqual(M.over.places.map((p) => [p.pid, p.place, Boolean(p.gone)]).slice(0, 1), [["a", 1, false]]);
+  assert.equal(M.out("a").find((m) => m.t === "you")?.won, true);
+  // a duel the same; and a side whose people have gone but not its computer players plays on
+  const D = pair("duel");
+  for (let t = 0; t < 8; t += 1 / 30) D.tick(1 / 30);
+  D.input("b", { t: "leave" });
+  assert.equal(D.over.places[0].pid, "a");
+  const F = createArenaMatch({ id: "t", seed: 2, mode: "tdm", map: ARENA_IDS[0], people: [{ pid: "a", name: "A" }, { pid: "b", name: "B" }], fill: true });
+  for (let t = 0; t < 8; t += 1 / 30) F.tick(1 / 30);
+  F.input("b", { t: "leave" });
+  assert.equal(F.over, null);
+});
+
 test("arenas: Gun Game: every takedown is the next gun; the last one wins", () => {
   const M = createArenaMatch({ id: "t", seed: 2, mode: "gun", map: ARENA_IDS[0], people: [{ pid: "a", name: "A" }, { pid: "b", name: "B" }], fill: false });
   live(M);

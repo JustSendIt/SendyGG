@@ -468,6 +468,7 @@ export function createRoyaleHud({ layer, hud, map, arena = false }) {
     },
     results(r) {
       results.hidden = !r;
+      root.classList.toggle("ended", Boolean(r)); // (your slots and gear go with you: css/royale.css)
       if (!r) return;
       const how = r.by ? `Out to ${esc(r.by)}` : HOW[r.how] ?? "";
       results.innerHTML = `<h2>${r.place === 1 ? "Last one standing!" : r.wait ? "You're out: your team fights on" : `#${r.place} of ${r.of}`}</h2>

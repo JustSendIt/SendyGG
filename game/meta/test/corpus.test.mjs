@@ -64,7 +64,7 @@ test("corpus: the README's sections for developers and the machine stay out; the
     const u = buildCorpus({ root: r.root }).knowledge;
     assert.ok(u.includes("Everyone.") && u.includes("Walk around.") && !u.includes("triangle budgets"));
     const universe = readFileSync(path.join(ROOT, "game", "UNIVERSE.md"), "utf8");
-    for (const title of FACTORY_SECTIONS) assert.ok(universe.includes(`\n## ${title}\n`), title);
+    for (const title of FACTORY_SECTIONS) assert.ok(new RegExp(`\n###? ${title.replace(/[()+]/g, "\\$&")}\n`).test(universe), title);
   } finally {
     r.done();
   }

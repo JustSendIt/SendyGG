@@ -99,6 +99,7 @@
 .ry-drop small { display: block; font-weight: 700; line-height: 1.25; font-size: max(var(--text-floor), 0.9rem); }
 .ry-drop:disabled { cursor: default; color: #fff; background: var(--ry-glass); border-color: var(--ry-rule); }
 .ry.up :is(.ry-slots, .ry-items, .ry-jet, .ry-quick, .ry-vitals.whole) { display: none; }
+.ry.ended :is(.ry-slots, .ry-items, .ry-jet, .ry-quick) { display: none; } /* (out of it, or it's over: nothing of yours is left to use, and Sendy's button comes back there) */
 .ry.up .ry-vitals { bottom: calc(var(--g-b, 18px) + 78px); }
 body:has(.ry.up) :is(.meta-nitro-gauge, .meta-touch .ry-t, .meta-touch .ry-aimstick, .meta-prompt) { display: none !important; }
 /* (by touch it is the jump button, where your right thumb is; the left side stays free to steer) */
@@ -339,7 +340,10 @@ body:has(.ry) .meta-hint { display: none !important; }
 .ar-mid i { font-style: normal; font-weight: 800; font-size: max(var(--text-floor), 0.75rem); letter-spacing: 0.08em; color: var(--ry-gold); }
 .ar-mid strong { font-size: max(var(--text-floor), 1.1rem); }
 .ar-mid small { font-size: max(var(--text-floor), 0.72rem); color: var(--ry-pearl); }
-.ar-goal { position: absolute; top: calc(max(10px, var(--g-t, 10px)) + 58px); left: 50%; transform: translateX(-50%); margin: 0; padding: 3px 12px; border-radius: 9px; background: rgba(12, 14, 9, 0.62); font-weight: 700; font-size: max(var(--text-floor), 0.9rem); max-width: calc(100% - 24px); overflow-wrap: anywhere; text-align: center; }
+/* (a round's number is a line more in the score box: what's under it stands a line lower) */
+.ry-arena { --ar-more: 0px; }
+.ry-arena.ar-rounds { --ar-more: calc(var(--text-floor) * 1.15); }
+.ar-goal { position: absolute; top: calc(max(10px, var(--g-t, 10px)) + 58px + var(--ar-more)); left: 50%; transform: translateX(-50%); margin: 0; padding: 3px 12px; border-radius: 9px; background: rgba(12, 14, 9, 0.62); font-weight: 700; font-size: max(var(--text-floor), 0.9rem); max-width: calc(100% - 24px); overflow-wrap: anywhere; text-align: center; }
 .ry-arena .ry-feed { top: auto; bottom: calc(var(--g-b, 18px) + 120px); left: auto; right: 12px; transform: none; justify-items: end; }
 /* (a narrow window: on the other side, over the hint and the guns, clear of the map) */
 @media (min-width: 901px) and (max-width: 1180px) and (pointer: fine) { .ry-arena .ry-feed { left: 12px; right: auto; bottom: calc(var(--g-b, 18px) + 205px); justify-items: start; } }
@@ -347,7 +351,7 @@ body:has(.ry) .meta-hint { display: none !important; }
   .ry-arena .ry-feed { top: calc(2 * var(--g, 8px) + var(--map, 128px) + 6px); bottom: auto; max-width: min(260px, 62%); }
   .ry-arena .ry-feed li:nth-child(n + 4) { display: none; }
 }
-.ar-banner { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); display: grid; justify-items: center; gap: 2px; padding: 10px 26px; border-radius: 16px; background: var(--ry-glass); border: 1px solid var(--ry-rule); text-align: center; }
+.ar-banner { position: absolute; left: 50%; top: max(22%, calc(max(10px, var(--g-t, 10px)) + 96px + var(--ar-more))); /* (under the line that says what to do) */ transform: translateX(-50%); display: grid; justify-items: center; gap: 2px; padding: 10px 26px; border-radius: 16px; background: var(--ry-glass); border: 1px solid var(--ry-rule); text-align: center; }
 .ar-banner b { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.04em; font-size: max(var(--text-floor), 2rem); color: var(--ry-pearl); }
 .ar-banner small { font-size: max(var(--text-floor), 1rem); color: var(--ry-gold); }
 .ar-back { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); margin: 0; padding: 8px 20px; border-radius: 14px; background: var(--ry-glass); border: 1px solid var(--ry-rule); font-family: var(--font-disp); font-weight: 400; font-size: max(var(--text-floor), 1.6rem); }
@@ -387,7 +391,7 @@ body:has(.ry) .meta-hint { display: none !important; }
   .ar-board { grid-template-columns: 1fr; max-height: calc(100% - 120px); overflow: auto; }
   .ar-score > b { font-size: max(var(--text-floor), 1.25rem); padding: 3px 9px; }
   .ar-banner b { font-size: max(var(--text-floor), 1.5rem); }
-  .ar-goal { top: calc(max(10px, var(--g-t, 10px)) + 50px); }
+  .ar-goal { top: calc(max(10px, var(--g-t, 10px)) + 50px + var(--ar-more)); }
 }
 /* by touch: only the guns you carry; on a phone held upright the score and the goal stand left of the minimap, your
    guns under them */
@@ -401,7 +405,16 @@ body:has(.ry) .meta-hint { display: none !important; }
   .ar-score { left: var(--ry-l, 12px); transform: none; }
   .ar-mid { padding: 3px 9px; }
   .ar-goal { left: var(--ry-l, 12px); transform: none; max-width: calc(100% - var(--ry-l, 12px) - var(--map, 128px) - var(--g-r, 18px) - 2 * var(--g, 8px)); box-sizing: border-box; text-align: left; }
-  .ry-arena .ry-slots { top: calc(max(10px, var(--g-t, 10px)) + 104px); }
+  .ry-arena .ry-slots { top: calc(max(10px, var(--g-t, 10px)) + 104px + var(--ar-more)); }
+  /* (what's called out stands under the minimap, between your guns and the buttons; who took out whom waits for it) */
+  .ar-banner { left: calc(50% + 22px); top: max(22%, calc(2 * var(--g, 8px) + var(--map, 128px) + 6px), calc(max(10px, var(--g-t, 10px)) + 96px + var(--ar-more))); width: max-content; max-width: max(130px, calc(100% - 190px)); box-sizing: border-box; padding: 10px 18px; }
+  :has(> .ar-banner:not([hidden])) .ry-feed { visibility: hidden; }
+}
+@media (max-width: 380px) { .ar-score > b { min-width: 2em; padding: 3px 7px; } } /* (clear of the scoreboard's button) */
+/* (on a phone one thing at a time: first what's called out, then the scoreboard, with the screen to itself) */
+@media (pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 560px) {
+  :has(> .ar-banner:not([hidden])) .ar-board { visibility: hidden; }
+  :has(> .ar-board:not([hidden])) :is(.ar-goal, .ry-slots, .ry-feed) { visibility: hidden; }
 }
 /* the Arenas' lobby on a phone: every choice and Play in view, no scrolling (the minimap and the help dock step aside
    while it's up, the chips sit six a row, map and fill share a line) */

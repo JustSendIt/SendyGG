@@ -16,6 +16,7 @@ import { faceBox } from "../results/faces.js";
 import { expose } from "../testhooks.js";
 import { LENGTHS, PLAYERS_MAX, PLAYERS_MIN, lengthOf } from "./rules.js";
 import { listOf, nth, tableOf } from "./table.js";
+import { anyOf, groupsOf, kept, openIn, optionOf, sayWay, standard, whyNot } from "./ways.js";
 
 Zen.play("colosseum", { intensity: 0.2 });
 
@@ -47,7 +48,9 @@ const PICKS = "send.tournaments.picks", WENT = "send.cup.went";
 const picks = { games: 3, npcs: 1, level: "normal", ...store.get(PICKS, {}) };
 let asked = readCode(new URLSearchParams(location.search).get("party") ?? "");
 
-const S = { connected: false, guest: true, you: null, token: null, cup: null, pass: null, until: 0, goAt: 0, shown: "", tossed: "", said: "" };
+const S = { connected: false, guest: true, you: null, token: null, cup: null, pass: null, until: 0, goAt: 0, shown: "", tossed: "", said: "", ways: null, how: null };
+// (ways: how each game can be played, from the server. how: the game being picked: { id, way, at: the group a small screen
+// shows, set: { group: which of its sets is up } })
 
 // --- the screen --------------------------------------------------------------------------------------------------------------
 const ui = document.getElementById("ui"), host = document.getElementById("tournaments");
@@ -69,7 +72,8 @@ function fit() {
   stage.view(r.width > innerWidth * 0.75 ? { bottom: innerHeight - r.top } : { right: innerWidth - r.left });
 }
 new ResizeObserver(fit).observe(panel);
-addEventListener("resize", fit);
+addEventListener("resize", () => (fitHow(), fit()));
+addEventListener("keydown", (e) => e.key === "Escape" && S.how && !e.defaultPrevented && (e.preventDefault(), look(null)));
 import("./stage.js")
   .then((m) => {
     stage = m.createStage(host, { reduced });
@@ -91,6 +95,7 @@ function onMsg(m) {
     case "hello": {
       S.guest = m.guest;
       note.hidden = true;
+      if (!S.ways) send({ op: "ways" });
       const kept = keptGame(WORD), mine = S.cup?.code ?? (kept && (!asked || asked === kept.code) ? kept.code : null);
       if (mine) send({ op: "join", code: mine, token: S.token ?? kept?.token ?? undefined });
       else if (asked && invitedTo(asked)) send({ op: "join", code: asked });
@@ -106,10 +111,16 @@ function onMsg(m) {
       Object.assign(S, { cup: m.cup, you: m.you, pass: m.pass ?? null, until: m.cup.left == null ? 0 : performance.now() + m.cup.left });
       if (m.cup.phase === "play" && S.pass && !went(m.cup.game.code)) S.goAt ||= performance.now() + 3200;
       else S.goAt = 0;
+      // (your pick, as far as you'd got: a page that came back has it from the server)
+      if (m.cup.phase !== "pick" || m.cup.picker !== m.you) S.how = null;
+      else if (m.cup.draft && was?.phase !== "pick") S.how = { id: m.cup.draft.id, way: m.cup.draft.way, at: null, set: {} };
       if (was?.phase !== m.cup.phase) sound(m.cup);
       hall();
       return draw();
     }
+    case "ways":
+      S.ways = m.ways;
+      return draw();
     case "say":
       return tell(m.text);
     case "gone":
@@ -190,9 +201,11 @@ function headline(C) {
     }
     case "pick":
       if (C.tie) return ["Tiebreaker!", `${listOf(C.tie.map(nameOf))} play one more`];
-      return [me ? "Your pick!" : `${nameOf(C.picker)} ${C.picker === S.you ? "pick" : "is picking"}`, `Game ${n} of ${C.games}`];
+      if (me && S.how) return [`${GAME.get(S.how.id).icon} ${GAME.get(S.how.id).name}`, sayHow(C)];
+      if (me) return ["Your pick!", `Game ${n} of ${C.games}`];
+      return [`${nameOf(C.picker)} is picking`, C.draft ? `${GAME.get(C.draft.id)?.icon} ${GAME.get(C.draft.id)?.name}${C.draft.says ? ` · ${C.draft.says}` : ""}?` : `Game ${n} of ${C.games}`];
     case "play":
-      return [`${GAME.get(g.id)?.icon ?? "🎮"} ${g.name}`, g.tie ? "Tiebreaker" : `Game ${n} of ${C.games} · ${g.by === S.you ? "your pick" : g.by ? `${nameOf(g.by)}'s pick` : "Sendy's pick"}`];
+      return [`${GAME.get(g.id)?.icon ?? "🎮"} ${g.name}`, `${g.tie ? "Tiebreaker" : `Game ${n} of ${C.games}`} · ${g.says || (g.by === S.you ? "your pick" : g.by ? `${nameOf(g.by)}'s pick` : "Sendy's pick")}`];
     case "board": {
       const r = C.results.at(-1), first = r.places.filter((p) => p.place === 1).map((p) => p.id);
       return [first.length ? `${listOf(first.map(nameOf))} ${first.length > 1 ? "tie" : first[0] === S.you ? "win" : "wins"} ${GAME.get(r.game)?.name}` : `${GAME.get(r.game)?.name}: no winner`, C.n >= C.games ? "That was the last game" : `${C.games - C.n} to play`];
@@ -234,7 +247,7 @@ function track(C) {
   const main = C.results.filter((r) => !r.tie), extra = C.results.filter((r) => r.tie);
   const dot = (r, k) => {
     const on = !r && k === main.length && C.phase !== "over", g = GAME.get(r?.game ?? (on ? C.game?.id : null)), won = r?.places.filter((p) => p.place === 1).map((p) => nameOf(p.id)) ?? [];
-    return h(`li${r ? ".done" : ""}${on ? ".on" : ""}`, { "data-tip": r ? `${g?.name}: ${won.length ? listOf(won) : "no winner"}` : on ? "This game" : `Game ${k + 1}`, "aria-label": r ? `${g?.name}: ${won.length ? listOf(won) : "no winner"}` : `Game ${k + 1}` }, g?.icon ?? String(k + 1));
+    return h(`li${r ? ".done" : ""}${on ? ".on" : ""}`, { "data-tip": r ? `${g?.name}${r.says ? `, ${r.says}` : ""}: ${won.length ? listOf(won) : "no winner"}` : on ? "This game" : `Game ${k + 1}`, "aria-label": r ? `${g?.name}${r.says ? `, ${r.says}` : ""}: ${won.length ? listOf(won) : "no winner"}` : `Game ${k + 1}` }, g?.icon ?? String(k + 1));
   };
   return h("ol.st-track", { "aria-label": "The games" }, Array.from({ length: C.games }, (_, k) => dot(main[k], k)), extra.map((r, k) => dot(r, C.games + k)));
 }
@@ -252,6 +265,77 @@ const mine = (C) => {
 };
 const table = (C, last = null) => tableOf(C, { you: S.you, last, face });
 
+// --- how it's played: any mode of any game ------------------------------------------------------------------------------------------
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+/** Everyone sees what the picker has open, and it's what's played if the time runs out (the server keeps it). */
+function look(how) {
+  S.how = how;
+  send({ op: "pick", hold: true, game: how?.id ?? null, way: how?.way ?? {} });
+  draw();
+}
+/** A game pressed: on to how it's played, or straight into one with a single way. */
+const choose = (id) => (S.ways && !S.ways[id] ? send({ op: "pick", game: id }) : look({ id, way: {}, at: null, set: {} }));
+/** → { ways, groups, way, n, played }: the game being picked as it can be, `way` with what nobody has to say. */
+function howNow(C) {
+  const how = S.how, ways = S.ways?.[how.id] ?? [], n = C.of, played = C.offers.find((o) => o.id === how.id)?.played ?? [];
+  how.way = kept(ways, how.way, n, played);
+  const groups = groupsOf(ways, how.way), way = { ...how.way };
+  for (const q of groups) way[q.id] ??= standard(ways, q, n, played, how.way) ?? undefined;
+  return { ways, groups, way, n, played };
+}
+/** "Any track · 2 laps": what Play it would play. */
+function sayHow(C) {
+  const { ways, groups, way } = howNow(C);
+  const s = groups.map((q) => (way[q.id] ? sayWay([{ ...q, when: null }], way) : anyOf(q))).join(" · ");
+  return cap(s);
+}
+function howScreen(C, leave) {
+  const how = S.how, { ways, groups, way, n, played } = howNow(C), at = groups.find((q) => q.id === how.at) ?? groups[0];
+  const take = (q, id) => {
+    SFX.play("select");
+    const next = { ...how.way, [q.id]: id ?? undefined };
+    // (one group at a time on a small screen: a press moves on to the next)
+    look({ ...how, way: next, at: groupsOf(ways, next)[groups.indexOf(q) + 1]?.id ?? q.id });
+  };
+  const button = (q, o, open, cls) => {
+    const why = open.has(o.id) ? "" : whyNot(o, n) || "Played";
+    return h(`button.${cls}`, { type: "button", "aria-pressed": String(way[q.id] === o.id), disabled: Boolean(why), "data-tip": why ? `${o.name}: ${why.toLowerCase()}` : `${q.name}: ${o.say ?? o.name}`, onclick: () => take(q, o.id) }, o.icon ? h("span", { "aria-hidden": "true" }, o.icon) : null, h("b", o.name), why ? h("small", why) : null);
+  };
+  const group = (q) => {
+    const open = new Set(openIn(ways, q, n, played, how.way).map((o) => o.id)), on = q === at ? ".on" : "";
+    if (q.options.length < 6 && !q.tabs) return h(`div.st-group.row${on}`, h("h2", q.name), h("div.st-seg", { role: "group", "aria-label": q.name }, q.options.map((o) => button(q, o, open, "st-opt"))));
+    const any = () => h("button.st-tile.any", { type: "button", "aria-pressed": String(!way[q.id]), "data-tip": `A surprise: Sendy draws ${anyOf(q)}`, onclick: () => take(q, null) }, h("span", { "aria-hidden": "true" }, "🎲"), h("b", cap(anyOf(q))));
+    // (no surprise among those it never draws: a battle royale is picked by name)
+    const tiles = (ids) => [ids.every((id) => optionOf(q, id).long) ? null : any(), ...ids.map((id) => button(q, optionOf(q, id), open, "st-tile"))];
+    if (!q.tabs) return h(`div.st-group${on}`, h("h2", q.name), h("div.st-tiles", { role: "group", "aria-label": q.name }, tiles(q.options.map((o) => o.id))));
+    const up = how.set[q.id] ?? Math.max(0, q.tabs.findIndex((t) => t.of.includes(way[q.id])));
+    return h(
+      `div.st-group${on}`,
+      h("h2", q.name),
+      h(`div.st-sets${q.tabs.length > 4 ? ".many" : ""}`, { role: "group", "aria-label": `Kinds of ${q.name.toLowerCase()}` }, q.tabs.map((t, k) => h("button.st-set", { type: "button", "aria-pressed": String(k === up), "data-tip": `Show ${t.name}`, onclick: () => (SFX.play("tap"), (how.set = { ...how.set, [q.id]: k }), draw()) }, h("span", { "aria-hidden": "true" }, t.icon), h("b", t.name)))),
+      h("div.st-pages", q.tabs.map((t, k) => h(`div.st-tiles${k === up ? "" : ".off"}`, { role: "group", "aria-label": t.name }, tiles(t.of)))),
+    );
+  };
+  const about = (q) => optionOf(q, way[q.id])?.about;
+  return {
+    head: [h("div.st-top", btn("← Games", "Back to all the games", () => (SFX.play("tap"), look(null))), groups.length > 1 ? h("div.st-tabs", { role: "group", "aria-label": "What to pick" }, groups.map((q) => h("button.st-tab", { type: "button", "aria-pressed": String(q === at), "data-tip": `Pick the ${q.name.toLowerCase()}`, onclick: () => (SFX.play("tap"), (how.at = q.id), draw()) }, q.name))) : null)],
+    body: [h("div.st-how", groups.map(group)), h("p.st-about", groups.map(about).filter(Boolean).join(" "))],
+    foot: [btn("▶ Play it", "Off to the game, for everyone", () => send({ op: "pick", game: how.id, way: how.way }), ".primary"), h("span.st-time", count(), " s"), leave],
+  };
+}
+/** Every choice in view: all of it where there's room, else without the words about it, else a group at a time. */
+const FITS = ["all", "all tight", "tabbed", "tabbed tight"];
+function fitHow() {
+  const body = panel.querySelector(".st-body");
+  if (!panel.querySelector(".st-how")) return delete panel.dataset.fit;
+  for (const f of FITS) {
+    panel.dataset.fit = f;
+    if (body.scrollHeight <= body.clientHeight + 1) return;
+  }
+}
+
+/** Who's still in the game that's on. */
+const standing = (C) => C.seats.filter((s) => !s.gone && !C.game.out?.includes(s.id) && (!C.tie || C.tie.includes(s.id))).map((s) => nameOf(s.id));
 /** → { head, body, foot } of nodes for where things stand. */
 function screen() {
   const C = S.cup;
@@ -288,20 +372,23 @@ function screen() {
     }
     case "pick": {
       const me = C.picker === S.you, free = C.offers.filter((o) => !o.why);
+      if (me && S.how) return howScreen(C, leave);
       return {
         head: [h("div.st-top", track(C), mine(C))],
         body: [
           h("div.st-games", { role: "group", "aria-label": me ? "Pick the next game" : "The games" }, C.offers.map((o) => {
             const g = GAME.get(o.id);
-            return h("button.st-game", { type: "button", disabled: !me || Boolean(o.why), "data-tip": o.why ? `${g.name}: ${o.why.toLowerCase()}` : me ? `Play ${g.name}` : g.name, onclick: () => (SFX.play("select"), send({ op: "pick", game: o.id })) }, h("span", { "aria-hidden": "true" }, g.icon), h("b", g.name), o.why ? h("small", o.why) : null);
+            return h(`button.st-game${C.draft?.id === o.id ? ".eyed" : ""}`, { type: "button", disabled: !me || Boolean(o.why), "data-tip": o.why ? `${g.name}: ${o.why.toLowerCase()}` : me ? `${g.name}: pick how it's played` : g.name, onclick: () => (SFX.play("select"), choose(o.id)) }, h("span", { "aria-hidden": "true" }, g.icon), h("b", g.name), o.why ? h("small", o.why) : null);
           })),
           C.n ? table(C) : null,
         ],
-        foot: [me ? btn("🎲 Surprise me", "Let Sendy draw the game", () => send({ op: "pick", game: "any" }), free.length ? "" : ".primary") : h("span.st-wait", C.tie ? "Sendy draws the game" : `${nameOf(C.picker)} picks`), h("span.st-time", count(), " s"), leave],
+        foot: [me ? btn("🎲 Surprise me", "Let Sendy draw the game and how it's played", () => send({ op: "pick", game: "any" }), free.length ? "" : ".primary") : h("span.st-wait", C.tie ? "Sendy draws the game" : `${nameOf(C.picker)} picks`), h("span.st-time", count(), " s"), leave],
       };
     }
     case "play": {
       const g = C.game, going = S.goAt > 0;
+      // (out of a battle royale, or too late for its start: the others play it out)
+      if (g.out?.includes(S.you)) return { head: [track(C)], body: [h("p.st-big", g.late?.includes(S.you) ? "You missed the start" : "You're out"), h("p.gf-dim", `${g.late?.includes(S.you) ? "Playing" : "Still standing"}: ${listOf(standing(C))}`), g.left != null ? h("p.st-time", count(), " left at most") : null, table(C)], foot: [leave] };
       if (S.pass) return { head: [track(C)], body: [h("p.st-big", going ? ["Going in ", h("b.st-count", { "data-go": "" }, String(Math.max(1, Math.ceil((S.goAt - performance.now()) / 1000))))] : `${g.name} is on`), C.n ? table(C) : null], foot: [h("button.gf-btn.primary", { type: "button", "data-tip": `Into ${g.name}`, onclick: enter }, going ? "▶ Go now" : "▶ Back into the game"), leave] };
       return { head: [track(C)], body: [h("p.st-big", `${listOf((C.tie ?? C.seats.map((s) => s.id)).map(nameOf))} ${C.tie ? "play the tiebreaker" : "are playing"}`), g.left != null ? h("p.st-time", count(), " left at most") : null, table(C)], foot: [leave] };
     }
@@ -341,16 +428,18 @@ addEventListener("pointercancel", lifted);
 function draw() {
   if (pressing) return void (later = true);
   const C = S.cup, phase = C?.phase ?? "home", typed = panel.querySelector("input.gf-code"), text = typed?.value, on = typed && document.activeElement === typed;
-  const [big, small] = headline(C);
+  const [big, line] = headline(C), small = line.split(" · ").map((p) => p.replaceAll(" ", "\u00a0")).join(" · "); // (a line too long breaks between its parts)
   if (call.dataset.said !== `${big}|${small}`) (call.dataset.said = `${big}|${small}`), call.replaceChildren(...[big && h("b", big), small && h("span", small)].filter(Boolean));
-  const { head = [], body = [], foot = [] } = screen(), back = S.shown === phase ? holdFocus(panel) : null;
+  const { head = [], body = [], foot = [] } = screen(), step = `${phase}${S.how ? ":how" : ""}`, same = S.shown === step, keys = !same && panel.querySelector(":focus-visible"), back = same ? holdFocus(panel) : null;
   panel.dataset.phase = phase;
   panel.replaceChildren(h("div.st-head", head), h("div.st-body", body), h("div.st-foot", foot));
   const input = panel.querySelector("input.gf-code");
   if (input && text) input.value = text;
   if (on && input) input.focus();
+  else if (keys) panel.querySelector('.st-body [aria-pressed="true"], .st-body button:not(:disabled), .st-foot button')?.focus({ preventScroll: true }); // (on by the keyboard)
   else back?.();
-  S.shown = phase;
+  S.shown = step;
+  fitHow();
   fit();
 }
 setInterval(() => {

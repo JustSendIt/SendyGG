@@ -8,10 +8,16 @@
  * A game server's side of it (`cup` on what it returns; tournaments.mjs asks nothing else of it):
  *   cup.games            the launch pad's ids it plays (launchplan.js LAUNCH_SPORTS)
  *   cup.most(game)       the most players one of its games takes
- *   cup.open({ game, key, seats, level })   → the party's code (level: easy | normal | hard)
+ *   cup.ways(game)       how it can be played: its modes, courses, lengths (public/js/tournaments/ways.js; [] for one way)
+ *   cup.open({ game, key, seats, level, way })   → the party's code (level: easy | normal | hard; way: one of its ways)
  *   cup.has(code) · cup.drop(code)          is it still there · it's called off
  * and it calls cups.begun(key, ms) once it's on (ms: how long it can take at most) and cups.over(key, [{ seat, place }]) once, at the end (place 1 the best; null: they never played it).
+ * A game that can go on long after one of them is out says so as it happens: cups.fell(key, seat) (a battle royale). So does
+ * one that can't let anybody in once it's on, of whoever wasn't there yet: cups.fell(key, seat, true) (every other game lets
+ * them in late, or keeps their place for them).
  */
+import { settle } from "../public/js/tournaments/ways.js";
+
 export const CUPGAME = {
   joinMs: 75_000, // the game waits this long for everyone's page
   breathMs: 3_000, // …and once all of them are there, a breath
@@ -21,6 +27,9 @@ export const CUPGAME = {
 export const CUP_OFF = new Set(["ready", "stake", "locked", "anyway", "lock", "set", "team", "side"]);
 export const CUP_LEVELS = ["easy", "normal", "hard"];
 export const NOT_YOURS = "That's a Send Tournaments game: join the tournament with its own code.";
+
+/** The way a game's opened in, whole and its own: `way` as the tournament has it (a part that's missing or unknown: the standard, or drawn). */
+export const cupWay = (ways, way, seats, random = Math.random) => settle(ways, way, seats.length, { random }) ?? settle(ways, null, 2, { random });
 
 export const cupOf = ({ key, seats }, t) => ({ key, seats: seats.map(({ seat, name, npc = null, colors = null }) => ({ seat, name, npc, colors })), who: {}, by: t + CUPGAME.joinMs, inAt: 0, told: false });
 /** The computer players in it: [{ seat, name, npc (their id in the cast), colors }]. */
@@ -49,6 +58,12 @@ export function cupOn(R, ms, cups, t) {
 export const cupLate = (R, t) => Boolean(R.cup?.ends && t >= R.cup.ends);
 /** Nobody came at all: the game's off. */
 export const cupEmpty = (R, here, t) => !here && t >= R.cup.by;
+/** One alone came (`ids`: who's there) to a game nobody gets into late, and no computer player's in the tournament: it's theirs, whatever they'd play. → was it? */
+export function cupAlone(R, ids, cups) {
+  if (ids.length !== 1 || cupNpcs(R).length) return false;
+  cupOver(R, [{ id: ids[0] }], cups);
+  return true;
+}
 /**
  * It's over: `rows` best first, [{ id (the game's own) or npc (their cast id), place? }]; without a `place`, the order is
  * the place. Everyone of the tournament's not among them never played it.

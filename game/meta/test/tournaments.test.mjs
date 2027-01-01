@@ -21,6 +21,10 @@ import { createSkate } from "../skate.mjs";
 import { createRoyale } from "../royale.mjs";
 import { createGolf } from "../golf.mjs";
 import { createArenaMatch } from "../arena-match.mjs";
+import { createMatch } from "../royale-match.mjs";
+import { catalogueOf } from "../../public/js/meta/royale/map.js";
+import { MODES as ARENA_MODES } from "../../public/js/meta/royale/modes.js";
+import { anyOf, canBe, groupsOf, keyOf, kept, known, openIn, refusal, sayWay, settle, standard, wrongWith } from "../../public/js/tournaments/ways.js";
 import { mulberry } from "../../public/js/helpers.js";
 import { clockAt, fakeSocket, store } from "./helpers.mjs";
 
@@ -94,7 +98,7 @@ test("a game's end as a tournament reads it: its own extra players left out, lev
 function setup({ make = null, clock = clockAt(), st = store(clock), seed = 5, servers = null } = {}) {
   const random = mulberry(seed), logs = [];
   let T = null;
-  const cups = { begun: (...a) => T.begun(...a), over: (...a) => T.over(...a) }, ctx = { db: st.db, clock, random, cups, log: (x) => logs.push(x) };
+  const cups = { begun: (...a) => T.begun(...a), fell: (...a) => T.fell(...a), over: (...a) => T.over(...a) }, ctx = { db: st.db, clock, random, cups, log: (x) => logs.push(x) };
   const game = make ? make(ctx) : null;
   // the stand-in: `opened` its games as they were asked for; end(places) finishes the one that's on
   const opened = [], on = new Map();
@@ -271,6 +275,28 @@ test("a restart in the middle: the table, the game that's on and everyone's plac
   w.st.close();
 });
 
+test("a restart in the middle of a pick: what was open is open still, and played when the time's up", async () => {
+  const ways = [{ id: "course", name: "Track", options: [{ id: "a", name: "A" }, { id: "b", name: "B" }] }], opened = [];
+  const server = { cup: { games: LAUNCH_SPORTS.map((g) => g.id), most: () => 8, ways: (id) => (id === "racing" ? ways : []), open: (o) => (opened.push(o), "YYYYYY"), has: () => true, drop() {} } };
+  const w = setup({ servers: [server] }), a = await w.page({ account: 7, name: "@ann" }), b = await w.page({ account: 8, name: "@bo" });
+  a.op({ op: "new", games: 3 });
+  b.op({ op: "join", code: a.cup().cup.code });
+  a.op({ op: "start" });
+  w.till(a, ["pick"]);
+  const { code, picker } = a.cup().cup, me = picker === a.cup().you ? a : b;
+  me.op({ op: "pick", game: "racing", way: { course: "b" }, hold: true });
+  w.T.stop();
+  const w2 = setup({ clock: w.clock, st: w.st, servers: [server] });
+  w2.T.wake();
+  const back = await w2.page({ account: me === a ? 7 : 8, name: "@x" });
+  back.op({ op: "join", code });
+  assert.deepEqual([back.cup().cup.phase, back.cup().cup.draft], ["pick", { id: "racing", way: { course: "b" }, says: "B" }]);
+  w2.wait(TOURNAMENTS.pickMs + 1000);
+  assert.deepEqual(opened.map((o) => [o.game, o.way]), [["racing", { course: "b" }]]);
+  w2.T.stop();
+  w.st.close();
+});
+
 /* ---------- every game server plays one ---------- */
 const run = (srv, extra = () => {}) => (clock, ms, step, done) => {
   for (let k = 0; k < ms && !done(); k += step) clock.advance(step), extra(srv), srv.tick();
@@ -284,10 +310,10 @@ const PLAYS = {
   colosseum: { make: (o) => createColosseum({ ...o, realm: null }), step: 100, mins: 10 },
   skate: { make: createSkate, step: 100, mins: 5, t: true },
 };
-for (const id of ["soccer", "football", "hoops", "tennis", "slugger", "bowling", "hockey", "volley"]) PLAYS[id] = { make: createSports, step: 1000 / 30, mins: 11 };
+for (const id of ["soccer", "football", "hoops", "tennis", "slugger", "bowling", "hockey", "volley"]) PLAYS[id] = { make: createSports, step: 1000 / 30, mins: 24 };
 
 /** A tournament of `people` and `npcs` up to the first pick, which is `id`; everyone's page then goes to it. */
-async function sendTo(id, { people = 2, npcs = 1, P = PLAYS[id], seed = 5 } = {}) {
+async function sendTo(id, { people = 2, npcs = 1, P = PLAYS[id], seed = 5, way } = {}) {
   const w = setup({ make: P.make, seed }), pages = [];
   for (let k = 0; k < people; k++) pages.push(await w.page(k ? null : { account: 7, name: "@ann" }));
   pages[0].op({ op: "new", games: 3, npcs, level: "easy" });
@@ -297,7 +323,7 @@ async function sendTo(id, { people = 2, npcs = 1, P = PLAYS[id], seed = 5 } = {}
   w.till(pages[0], ["pick"]);
   const C = w.T.rooms.get(code);
   C.picker = pages[0].cup().you; // (whoever won the toss: the test picks)
-  pages[0].op({ op: "pick", game: id });
+  pages[0].op({ op: "pick", game: id, ...(way ? { way } : {}) });
   assert.equal(pages[0].cup().cup.phase, "play", `${id}: ${pages[0].said().at(-1)} ${w.logs.join(" | ")}`);
   return { ...w, pages, C, code: pages[0].cup().cup.game.code };
 }
@@ -334,10 +360,10 @@ for (const [id, P] of Object.entries(PLAYS))
     const pa = await gamePage(w, a, P), pb = await gamePage(w, b, P);
     assert.deepEqual([said(pa), said(pb)], [[], []], id);
     const R = [...w.game.rooms?.values?.() ?? []].find((r) => r.code === w.code);
-    if (R) assert.equal(R.phase, "room");
+    if (R?.phase) assert.equal(R.phase, "room");
     const done = () => w.C.phase !== "play", t0 = w.clock();
     go(w.clock, CUPGAME.breathMs + 2000, P.step, done);
-    if (R) assert.notEqual(R.phase, "room", `${id}: it's off once both are in`);
+    if (R?.phase) assert.notEqual(R.phase, "room", `${id}: it's off once both are in`);
     assert.ok(a.cup().cup.game.left > 60_000, `${id}: how long it can take is said`);
     // one page drops and comes back with its pass, to the same place
     pb.close();
@@ -415,7 +441,7 @@ test("golf: the computer golfers swing for real, truer the harder", () => {
 test("arenas: a free-for-all of the tournament's own, its computer players by name; places from the match; a duel for two", async () => {
   const spawned = [];
   const make = (o) => createRoyale({ ...o, spawn: (spec) => { const h = {}, x = { spec, on: (e, f) => (h[e] = f), emit: (e, m) => h[e]?.(m), postMessage() {}, terminate() { h.exit?.(); } }; spawned.push(x); return x; } });
-  const w = await sendTo("royale", { people: 3, npcs: 3, P: { make } });
+  const w = await sendTo("royale", { people: 3, npcs: 3, P: { make }, way: { mode: "ffa" } });
   assert.match(w.pages[0].cup().cup.game.href, /^\/arenas\?map=[\w-]+&party=[A-Z]{6}$/);
   const [pa, pb] = [await gamePage(w, w.pages[0], { t: true }), await gamePage(w, w.pages[1], { t: true })];
   const tick = (ms) => { for (let k = 0; k < ms; k += 250) w.clock.advance(250), w.game.tick(); };
@@ -424,9 +450,11 @@ test("arenas: a free-for-all of the tournament's own, its computer players by na
   tick(CUPGAME.joinMs);
   assert.equal(spawned.length, 1);
   const { spec } = spawned[0], names = w.C.seats.filter((s) => s.npc).map((s) => s.name);
-  assert.deepEqual([spec.arena, spec.mode, spec.people.length, spec.bots], [true, "ffa", 2, names]);
+  assert.deepEqual([spec.arena, spec.mode, spec.people.length, spec.bots, spec.fill], [true, "ffa", 2, names, false]);
   assert.ok(pa.sent.some((m) => m.t === "start" && m.arena) && pb.sent.some((m) => m.t === "start"));
-  // the third turns up now: the next game, then
+  // the third turns up now: the next game, then (and everyone's page, the hall's too, knows who missed the start)
+  const late = w.pages[2].cup().you;
+  for (const p of w.pages) assert.deepEqual([p.cup().cup.game.out, p.cup().cup.game.late], [[late], [late]]);
   const pc = await gamePage(w, w.pages[2], { t: true });
   assert.match(said(pc).at(-1), /started without you/);
   // the match really plays the six (five here), by those names
@@ -440,7 +468,8 @@ test("arenas: a free-for-all of the tournament's own, its computer players by na
   w.T.stop();
   w.game.stop();
   w.st.close();
-  const two = await sendTo("royale", { people: 2, npcs: 0, P: { make } });
+  const two = await sendTo("royale", { people: 2, npcs: 0, P: { make }, way: { mode: "duel", map: "market" } });
+  assert.match(two.pages[0].cup().cup.game.href, /^\/arenas\?map=market&/);
   for (const p of two.pages) await gamePage(two, p, { t: true });
   for (let k = 0; k < 20; k++) two.clock.advance(250), two.game.tick();
   assert.deepEqual([spawned[1].spec.mode, spawned[1].spec.people.length], ["duel", 2]);
@@ -451,6 +480,398 @@ test("arenas: a free-for-all of the tournament's own, its computer players by na
   two.T.stop();
   two.game.stop();
   two.st.close();
+});
+
+test("only one of them turned up, and nobody else to meet: an arena, a battle royale or a fight is theirs at once, and nothing's started", async () => {
+  const spawned = [], royale = (o) => createRoyale({ ...o, spawn: (spec) => (spawned.push(spec), { on() {}, postMessage() {}, terminate() {} }) });
+  for (const [id, way, P, people = 2] of [["royale", { mode: "ffa" }, { make: royale, t: true }], ["royale", { mode: "squad" }, { make: royale, t: true }], ["royale", { mode: "tdm" }, { make: royale, t: true }], ["colosseum", { mode: "duel" }, PLAYS.colosseum], ["colosseum", { mode: "ffa" }, PLAYS.colosseum, 3]]) {
+    const w = await sendTo(id, { people, npcs: 0, P, way }), [a, ...rest] = w.pages.map((p) => p.cup().you);
+    await gamePage(w, w.pages[0], P);
+    const go = (ms) => { for (let k = 0; k < ms && w.C.phase === "play"; k += 250) w.clock.advance(250), w.game.tick(); };
+    go(CUPGAME.joinMs - 5000);
+    assert.equal(w.C.phase, "play", `${id} ${way.mode}: the rest have their time to get there`);
+    go(6000);
+    assert.equal(w.C.phase, "board", `${id} ${way.mode}`);
+    assert.deepEqual([Object.fromEntries(w.C.results[0].places.map((p) => [p.id, p.place])), w.C.results[0].points[a] > 0], [{ [a]: 1, ...Object.fromEntries(rest.map((b) => [b, null])) }, true], `${id} ${way.mode}`);
+    w.T.stop(), w.game.stop?.(), w.st.close();
+  }
+  assert.equal(spawned.length, 0);
+});
+
+test("late to a team sport: a computer player has held their place, and it's theirs as they come in; one who never comes has no place", async () => {
+  for (const comes of [true, false]) {
+    const P = PLAYS.soccer, w = await sendTo("soccer", { people: 2, npcs: 1 }), go = run(w.game), [a, b] = w.pages.map((p) => p.cup().you), pa = await gamePage(w, w.pages[0], P);
+    const R = [...w.game.rooms.values()].find((r) => r.code === w.code), name = w.C.seats.find((s) => s.id === b).name, mine = () => R.match.roster.find((r) => r.name === name);
+    go(w.clock, CUPGAME.joinMs - 5000, 250, () => false);
+    assert.equal(R.phase, "room", "everyone has a while to get there");
+    go(w.clock, 30_000, P.step, () => R.phase === "live");
+    assert.deepEqual([R.phase, R.members.length, R.match.S.humans.length, mine().away, mine().human], ["live", 2, 1, true, true], "theirs, and an NPC plays it");
+    assert.equal(R.cup.sides[a] === R.cup.sides[b], false);
+    assert.equal(w.pages[1].cup().cup.game.late, undefined, "they've missed nothing");
+    go(w.clock, 20_000, P.step, () => false);
+    let pb = null;
+    if (comes) {
+      pb = await gamePage(w, w.pages[1], P);
+      assert.deepEqual([said(pb), R.match.S.humans.length, mine().away, mine().human], [[], 2, undefined, true], "straight in");
+      const key = String(mine().id), h = R.match.S.humans.find((x) => x.key === key), at = R.match.S.ath[h.ath], was = [at.x, at.z];
+      assert.deepEqual([h.side, R.members.some((p) => p.never)], [R.cup.sides[b], false]);
+      assert.ok(pb.sent.some((m) => m.op === "snap"), "and sees the match at once");
+      const pl = R.members.find((p) => String(p.id) === key);
+      for (let k = 0; k < 60; k++) pb.msg({ op: "in", x: 1, z: 0 }), w.clock.advance(P.step), w.game.tick();
+      const now = R.match.S.ath[R.match.S.humans.find((x) => x.key === String(pl.id)).ath];
+      assert.ok(Math.hypot(now.x - was[0], now.z - was[1]) > 0.5, "they steer it");
+    }
+    go(w.clock, P.mins * 60_000, P.step, () => w.C.phase !== "play");
+    const at = Object.fromEntries(w.C.results[0].places.map((p) => [p.id, p.place]));
+    assert.ok(at[a] >= 1 && (comes ? at[b] >= 1 : at[b] === null), JSON.stringify(at));
+    if (!comes) assert.ok(!R.members.some((p) => p.never) && pa.sent.some((m) => m.op === "over"));
+    w.T.stop(), w.game.stop?.(), w.st.close();
+  }
+});
+
+/* ---------- how it's played: any mode of any game ---------- */
+const WAYS = [
+  { id: "mode", name: "Mode", tabs: [{ name: "Small", of: ["duel", "tag"] }, { name: "Big", of: ["war"] }], options: [{ id: "duel", name: "Duel", most: 2 }, { id: "tag", name: "Tag" }, { id: "war", name: "War", say: "The whole war", long: true, least: 3 }] },
+  { id: "map", name: "Map", when: { group: "mode", of: ["duel", "tag"] }, options: [{ id: "a", name: "A" }, { id: "b", name: "B" }] },
+  { id: "laps", name: "Laps", amount: true, std: "2", options: [{ id: "1", name: "1" }, { id: "2", name: "2", say: "2 laps" }, { id: "9", name: "9", most: 2 }] },
+];
+
+test("ways: what fits how many, what's left unsaid is the usual or a surprise, what's been played is gone, in words", () => {
+  assert.deepEqual(wrongWith(WAYS), []);
+  const map = (o) => o.map((x) => x.id);
+  assert.deepEqual(map(openIn(WAYS, WAYS[0], 2)), ["duel", "tag"]);
+  assert.deepEqual(map(openIn(WAYS, WAYS[0], 5)), ["tag", "war"]);
+  assert.equal(standard(WAYS, WAYS[2], 2), "2");
+  assert.equal(standard(WAYS, WAYS[0], 2), null, "nobody's word is a surprise");
+  // whole from a part; a map is nothing to a war; a page's odd words are nobody's
+  assert.deepEqual(settle(WAYS, { mode: "war", map: "b", laps: "1" }, 4), { mode: "war", laps: "1" });
+  assert.deepEqual(settle(WAYS, { mode: "tag", map: "b" }, 4), { mode: "tag", map: "b", laps: "2" });
+  assert.deepEqual(known(WAYS, { mode: "toString", map: { a: 1 }, laps: "1", __proto__: null, other: "x" }), { laps: "1" });
+  for (const odd of [null, 7, "x", [], ["tag"], { mode: ["tag"] }, { constructor: "a" }]) assert.ok(settle(WAYS, odd, 4)?.mode, JSON.stringify(odd));
+  // a surprise never draws the long one, nor one that doesn't fit
+  const random = mulberry(3), drawn = new Set();
+  for (let k = 0; k < 200; k++) drawn.add(settle(WAYS, null, 4, { random }).mode);
+  assert.deepEqual([...drawn], ["tag"]);
+  assert.equal(refusal(WAYS, { mode: "duel" }, 4), "Duel: 2 at most");
+  assert.equal(refusal(WAYS, { mode: "war" }, 2), "War: 3 or more");
+  assert.equal(refusal(WAYS, { mode: "tag", laps: "9" }, 4), "9: 2 at most");
+  assert.equal(refusal(WAYS, { mode: "tag", map: "b" }, 4), "");
+  // played: told apart by the mode and the map, never mind the laps
+  const played = [{ mode: "tag", map: "a", laps: "1" }, { mode: "war", laps: "2" }].map((w) => keyOf(WAYS, w));
+  assert.deepEqual(played, ["/tag/a", "/war"]);
+  assert.equal(refusal(WAYS, { mode: "tag", map: "a", laps: "2" }, 4, played), "A: played already");
+  assert.equal(refusal(WAYS, { mode: "war" }, 4, played), "War: played already");
+  assert.deepEqual(map(openIn(WAYS, WAYS[1], 4, played, { mode: "tag" })), ["b"]);
+  assert.deepEqual(settle(WAYS, { mode: "tag" }, 4, { played }), { mode: "tag", map: "b", laps: "2" });
+  assert.equal(canBe(WAYS, {}, 4, played), true);
+  assert.equal(canBe(WAYS, {}, 4, [...played, "/tag/b"]), false, "every way of it played");
+  assert.equal(settle(WAYS, null, 4, { played: [...played, "/tag/b"] }), null);
+  assert.deepEqual([canBe([], {}, 4, []), canBe([], {}, 4, [""]), keyOf([], {})], [true, false, ""], "a game with one way is played once");
+  assert.equal(sayWay(WAYS, { mode: "war", laps: "2" }), "The whole war · 2 laps");
+  // on the way there: a map taken before the mode counts till a war's picked; what can't go with the rest is let go
+  assert.deepEqual([map(groupsOf(WAYS, {})), map(groupsOf(WAYS, { mode: "war" }))], [["mode", "map", "laps"], ["mode", "laps"]]);
+  assert.deepEqual(kept(WAYS, { map: "b", laps: "1" }, 4), { map: "b", laps: "1" });
+  assert.deepEqual(kept(WAYS, { mode: "war", map: "b", laps: "9" }, 4), { mode: "war" });
+  assert.deepEqual(kept(WAYS, { mode: "tag", map: "a" }, 4, played), { mode: "tag" });
+  assert.deepEqual([sayWay(WAYS, { map: "b" }), settle(WAYS, { map: "b" }, 4).map], ["B", "b"]);
+  // "this map, in any mode": drawn from the modes it's still free in
+  for (let k = 0; k < 40; k++) assert.deepEqual(settle(WAYS, { map: "b" }, 2, { played: ["/tag/b"] }), { mode: "duel", map: "b", laps: "2" });
+  assert.deepEqual([anyOf(WAYS[1]), anyOf({ name: "Mode", any: "any small one" })], ["any map", "any small one"]);
+});
+
+/** Every game server there is, and each game's list of ways. */
+function everyServer(extra = {}) {
+  const clock = clockAt(), st = store(clock), o = { db: st.db, clock, random: mulberry(8), ...extra };
+  const servers = { golf: createGolf({ ...o, caddies: [{ id: "sendy", name: "Sendy" }] }), sports: createSports(o), colosseum: createColosseum(o), racing: createRacing(o), skiing: createSkiing(o), royale: createRoyale({ ...o, spawn: () => ({ on() {}, postMessage() {}, terminate() {} }) }), skate: createSkate(o), surfing: createSurfing(o), climbing: createClimbing(o) };
+  return { clock, st, o, servers, of: new Map(Object.values(servers).flatMap((s) => s.cup.games.map((id) => [id, s]))) };
+}
+const seatsOf = (n, npcs = 0) => Array.from({ length: n }, (_, k) => ({ seat: k + 1, name: `p${k + 1}`, npc: k >= n - npcs ? `npc${k}` : null }));
+
+test("every game on the launch pad lists how it can be played, with all its own modes in it, and opens exactly what was picked", () => {
+  const w = everyServer(), lists = Object.fromEntries(LAUNCH_SPORTS.map((g) => {
+    const cup = w.of.get(g.id).cup;
+    assert.equal(typeof cup.ways, "function", `${g.id}: give its server's cup its ways (public/js/tournaments/ways.js): [] when there's one way to play it`);
+    return [g.id, cup.ways(g.id)];
+  }));
+  for (const [id, ways] of Object.entries(lists)) {
+    assert.deepEqual(wrongWith(ways), [], id);
+    for (let n = 2; n <= Math.min(PLAYERS_MAX, w.of.get(id).cup.most(id)); n++) assert.ok(settle(ways, null, n), `${id} for ${n}`);
+  }
+  const ids = (id, g) => lists[id].find((x) => x.id === g).options.map((o) => o.id);
+  assert.deepEqual([ids("racing", "course").length, ids("racing", "laps")], [10, ["1", "2", "3", "5"]]);
+  assert.equal(ids("skiing", "course").length, 28);
+  assert.ok(ids("skiing", "course").includes("curling"));
+  assert.deepEqual([ids("surfing", "spot").length, ids("surfing", "format"), ids("climbing", "wall").length], [10, ["heat", "jam", "tubes", "airs"], 10]);
+  assert.deepEqual([ids("golf", "holes"), ids("skate", "secs"), ids("tennis", "size"), ids("bowling", "size")], [["3", "9", "18"], ["60", "120", "180", "300"], ["1", "2"], ["1", "2", "3", "4"]]);
+  assert.deepEqual([ids("colosseum", "mode"), ids("colosseum", "rounds")], [["duel", "ffa", "teams"], ["1", "3", "5"]]);
+  assert.deepEqual([ids("royale", "mode"), ids("royale", "map").length], [[...Object.keys(ARENA_MODES), "solo", "duo", "squad"], 10]);
+  // opened as it was picked, every option of every game once (the lists take turns, so each is asked for with others)
+  const room = (s, code) => [...s.rooms.values()].find((r) => r.code === code);
+  const as = {
+    racing: (s, c) => { const R = room(s, c); return { course: R.course, laps: String(R.laps) }; },
+    skiing: (s, c) => ({ course: room(s, c).course }),
+    surfing: (s, c) => { const R = room(s, c); return { spot: R.spot, format: R.format, secs: String(R.secs) }; },
+    climbing: (s, c) => ({ wall: room(s, c).wall }),
+    skate: (s, c) => ({ secs: String(room(s, c).cup.secs) }),
+    colosseum: (s, c) => { const R = room(s, c); return { mode: R.mode, rounds: String(R.rounds) }; },
+    tennis: (s, c) => ({ size: String(room(s, c).size) }),
+    bowling: (s, c) => ({ size: String(room(s, c).size) }),
+  };
+  for (const [id, look] of Object.entries(as)) {
+    const s = w.of.get(id), ways = lists[id], most = Math.max(...ways.map((g) => g.options.length));
+    for (let k = 0; k < most; k++) for (const n of [2, 4]) {
+      const ask = Object.fromEntries(ways.map((g) => [g.id, g.options[k % g.options.length].id]));
+      if (refusal(ways, ask, n)) continue;
+      const code = s.cup.open({ game: id, key: `${id}${k}${n}:1`, seats: seatsOf(n), level: "normal", way: ask });
+      assert.deepEqual(look(s, code), ask, id);
+      s.cup.drop(code);
+    }
+  }
+  // Send Royale says where by its page: an arena's map, or an island of its own
+  const r = w.servers.royale;
+  assert.match(r.cup.open({ game: "royale", key: "a:1", seats: seatsOf(4), way: { mode: "ctf", map: "temple" } }).page, /^\/arenas\?map=temple$/);
+  assert.match(r.cup.open({ game: "royale", key: "b:1", seats: seatsOf(4), way: { mode: "squad", map: "temple" } }).page, /^\/royale\?seed=\d+$/);
+  w.st.close();
+});
+
+test("the picker's word: a game and how it's played; what they have open is seen and played when the time runs out; nothing twice the same way", async () => {
+  const clock = clockAt(), st = store(clock), opened = [];
+  const s = everyServer({ clock, db: st.db }), real = new Map([...s.of].map(([id, x]) => [id, x.cup]));
+  const stand = { cup: { games: LAUNCH_SPORTS.map((g) => g.id), most: (g) => real.get(g).most(g), ways: (g) => real.get(g).ways(g), open: (o) => (opened.push(o), `ZZZZZ${String.fromCharCode(65 + opened.length)}`), has: () => true, drop() {} } };
+  const w = setup({ clock, st, servers: [stand] }), a = await w.page(), b = await w.page();
+  a.op({ op: "new", games: 10 });
+  b.op({ op: "join", code: a.cup().cup.code });
+  a.op({ op: "ways" });
+  const lists = a.sent.find((m) => m.op === "ways").ways;
+  assert.deepEqual([lists.racing.length, lists.soccer, lists.skiing[0].tabs.length], [2, undefined, 8]);
+  a.op({ op: "start" });
+  w.till(a, ["pick"]);
+  const by = { [a.cup().you]: a, [b.cup().you]: b }, me = () => by[a.cup().cup.picker], other = () => (me() === a ? b : a);
+  const end = () => { const g = opened.at(-1); assert.ok(w.T.over(g.key, g.seats.map((x, k) => ({ seat: x.seat, place: k + 1 })))); };
+  assert.equal(a.cup().cup.of, 2);
+  // looked at: everyone sees it, nobody else can
+  other().op({ op: "pick", game: "racing", way: { course: "alpine" }, hold: true });
+  assert.equal(a.cup().cup.draft, undefined);
+  me().op({ op: "pick", game: "racing", way: { course: "nonsense", laps: "5", hasOwnProperty: 1 }, hold: true });
+  assert.deepEqual([b.cup().cup.phase, b.cup().cup.draft], ["pick", { id: "racing", way: { laps: "5" }, says: "5 laps" }]);
+  me().op({ op: "pick", game: null, hold: true });
+  assert.equal(b.cup().cup.draft, undefined, "back at the list of games");
+  // picked
+  const alpine = lists.racing[0].options[1];
+  me().op({ op: "pick", game: "racing", way: { course: alpine.id, laps: "3" } });
+  assert.deepEqual([a.cup().cup.phase, opened[0].game, opened[0].way, a.cup().cup.game.says], ["play", "racing", { course: alpine.id, laps: "3" }, `${alpine.name} · 3 laps`]);
+  end();
+  assert.equal(a.cup().cup.results[0].says, `${alpine.name} · 3 laps`);
+  w.till(a, ["pick"]);
+  // the same track again, no; another, yes, by the clock alone
+  const o = a.cup().cup.offers.find((x) => x.id === "racing");
+  assert.deepEqual([o.why, o.played], [undefined, [`/${alpine.id}`]]);
+  me().op({ op: "pick", game: "racing", way: { course: alpine.id, laps: "1" } });
+  assert.match(me().said().at(-1), /played already/);
+  assert.equal(a.cup().cup.phase, "pick");
+  const dune = lists.racing[0].options[2];
+  me().op({ op: "pick", game: "racing", way: { course: dune.id }, hold: true });
+  w.wait(TOURNAMENTS.pickMs + 500);
+  assert.deepEqual([a.cup().cup.phase, opened[1].game, opened[1].way], ["play", "racing", { course: dune.id, laps: "2" }], "the time ran out on what they had open");
+  end();
+  w.till(a, ["pick"]);
+  // a game with one way is played once; an amount makes no way of its own
+  me().op({ op: "pick", game: "soccer" });
+  assert.deepEqual([opened[2].game, opened[2].way, a.cup().cup.game.says], ["soccer", {}, ""]);
+  end();
+  w.till(a, ["pick"]);
+  me().op({ op: "pick", game: "golf", way: { holes: "9" } });
+  assert.deepEqual(opened[3].way, { holes: "9" });
+  end();
+  w.till(a, ["pick"]);
+  const why = (id) => a.cup().cup.offers.find((x) => x.id === id).why;
+  assert.deepEqual([why("soccer"), why("golf"), why("racing"), why("skiing")], ["Played", "Played", undefined, undefined]);
+  me().op({ op: "pick", game: "golf", way: { holes: "18" } });
+  assert.match(me().said().at(-1), /played/);
+  // a surprise is a game nobody has had yet, in a way that fits
+  for (let k = 4; k < 10; k++) {
+    me().op({ op: "pick", game: "any" });
+    assert.equal(a.cup().cup.phase, "play");
+    end();
+    w.till(a, ["pick", "over"]);
+  }
+  assert.equal(new Set(opened.map((x) => x.game)).size, 9, "only the racing twice, as it was picked");
+  for (const x of opened) assert.equal(refusal(lists[x.game] ?? [], x.way, 2), "", x.game);
+  w.T.stop();
+  st.close();
+});
+
+test("whoever's out of a battle royale while the others play on: everyone's told who still stands, once each, in this game alone", async () => {
+  const w = setup(), a = await w.page(), b = await w.page();
+  a.op({ op: "new", games: 3, npcs: 1 });
+  b.op({ op: "join", code: a.cup().cup.code });
+  a.op({ op: "start" });
+  w.till(a, ["pick"]);
+  for (let k = 0; k < 40 && a.cup().cup.phase === "pick"; k++) (a.cup().cup.picker === a.cup().you ? a : b).op({ op: "pick", game: "royale", way: { mode: "solo" } }), w.wait(2000);
+  const { key } = w.opened[0], you = a.cup().you;
+  assert.equal(a.cup().cup.game.out, undefined);
+  w.T.begun(key, 60_000);
+  w.T.fell(key, you);
+  assert.deepEqual([a.cup().cup.game.out, b.cup().cup.game.out], [[you], [you]]);
+  for (const [k, s] of [[key, you], [key, 99], ["nobody:1", b.cup().you], [`${key}9`, b.cup().you]]) w.T.fell(k, s);
+  assert.deepEqual(b.cup().cup.game.out, [you]);
+  w.T.over(key, w.opened[0].seats.map((s, k) => ({ seat: s.seat, place: k + 1 })));
+  w.T.fell(key, b.cup().you);
+  assert.equal(b.cup().cup.phase, "board");
+  w.T.stop();
+  w.st.close();
+});
+
+test("a game that takes longer than half an hour isn't called off while it's on: only once it's past its own time", async () => {
+  const w = setup(), a = await w.page(), b = await w.page();
+  a.op({ op: "new", games: 3 });
+  b.op({ op: "join", code: a.cup().cup.code });
+  a.op({ op: "start" });
+  w.till(a, ["pick"]);
+  (a.cup().cup.picker === a.cup().you ? a : b).op({ op: "pick", game: "golf" });
+  w.T.begun(w.opened[0].key, 74 * 60_000);
+  for (let k = 0; k < 74; k++) w.clock.advance(60_000), w.T.tick();
+  assert.deepEqual([a.cup().cup.phase, w.opened.length], ["play", 1]);
+  for (let k = 0; k < 2; k++) w.clock.advance(60_000), w.T.tick();
+  assert.equal(a.cup().cup.phase, "pick");
+  assert.match(a.said().at(-1), /ran too long/);
+  w.T.stop();
+  w.st.close();
+});
+
+/** `id` played through in a tournament, `way` picked: its results ({ seat: place }) and the room as it was while it was on. */
+async function playThrough(id, way, { people = 2, npcs = 2, seed = 5, mins = PLAYS[id].mins, look = () => null } = {}) {
+  const P = PLAYS[id], w = await sendTo(id, { people, npcs, way, seed }), go = run(w.game, P.extra), pages = [];
+  for (const p of w.pages) pages.push(await gamePage(w, p, P));
+  const R = [...w.game.rooms.values()].find((r) => r.code === w.code), done = () => w.C.phase !== "play";
+  let seen = null;
+  go(w.clock, 30_000, P.step, () => done() || (seen = look(R, w)));
+  go(w.clock, mins * 60_000, P.step, done);
+  assert.equal(w.C.phase, "board", `${id}: ${w.logs.slice(-3).join(" | ")}`);
+  const r = w.C.results[0], at = Object.fromEntries(r.places.map((p) => [p.id, p.place]));
+  w.T.stop();
+  w.game.stop?.();
+  w.st.close();
+  return { at, r, seen, w, people: w.pages.map((p) => p.cup().you) };
+}
+/** Two sides of a tournament's players: one side's all first, the other's all behind them (or everyone level). */
+function asSides(at, ids, side) {
+  const two = [0, 1].map((k) => [...new Set(ids.filter((id) => side(id) === k).map((id) => at[id]))]);
+  assert.deepEqual(two.map((t) => t.length), [1, 1], `each side one place: ${JSON.stringify(at)}`);
+  assert.ok(two.flat().includes(1));
+}
+
+test("curling in a tournament: four a side, the two people against each other, the winning side's all first", async () => {
+  const { at, seen, people, w } = await playThrough("skiing", { course: "curling" }, {
+    mins: 14,
+    look: (R) => { const four = R.race?.game?.sides; return four && { four: four.map((s) => s.length), ids: four.map((s) => s.map((p) => p.id)), who: { ...R.cup.who }, npcs: R.race.npcs.map((x) => [x.id, x.cast]) }; },
+  });
+  assert.deepEqual(seen.four, [4, 4]);
+  const sideOfGame = (gid) => seen.ids.findIndex((l) => l.includes(gid));
+  const seatSide = (seat) => {
+    const npc = w.C.seats.find((s) => s.id === seat).npc;
+    return sideOfGame(npc ? seen.npcs.find(([, cast]) => cast === npc)[0] : Number(Object.entries(seen.who).find(([, s]) => s === seat)[0]));
+  };
+  assert.notEqual(seatSide(people[0]), seatSide(people[1]), "never two people on one side against computer players");
+  asSides(at, Object.keys(at).map(Number), seatSide);
+});
+
+test("the Colosseum's team fight in a tournament: three a side at least, everyone on the side they were given, places by side; a free-for-all by rounds won", async () => {
+  const { at, seen } = await playThrough("colosseum", { mode: "teams", rounds: "1" }, {
+    npcs: 3, mins: 6,
+    look: (R) => R.match && ({ teams: [...R.match.fighters.values()].map((f) => [f.npc ?? f.id, f.team, Boolean(f.npc)]), sides: { ...R.cup.sides }, seats: R.cup.seats, who: { ...R.cup.who } }),
+  });
+  assert.deepEqual([0, 1].map((t) => seen.teams.filter(([, team]) => team === t).length), [3, 3], "five of theirs and one more");
+  const team = (seat) => {
+    const s = seen.seats.find((x) => x.seat === seat), key = s.npc ?? Number(Object.entries(seen.who).find(([, v]) => v === seat)[0]);
+    return seen.teams.find(([k]) => k === key)[1];
+  };
+  for (const s of seen.seats) assert.equal(team(s.seat), seen.sides[s.seat]);
+  asSides(at, seen.seats.map((s) => s.seat), team);
+  const ffa = await playThrough("colosseum", { mode: "ffa", rounds: "1" }, { npcs: 2, mins: 6, look: (R) => R.match && [R.mode, R.rounds, R.match.fighters.size] });
+  assert.deepEqual(ffa.seen, ["ffa", 1, 4]);
+});
+
+test("longer and shorter: a five-lap race, a one-minute skate and nine holes say how long they can take", async () => {
+  const left = async (id, way) => {
+    const P = PLAYS[id], w = await sendTo(id, { way }), go = run(w.game, P.extra);
+    for (const p of w.pages) await gamePage(w, p, P);
+    go(w.clock, CUPGAME.breathMs + 2000, P.step, () => w.C.game.ends);
+    const ms = w.C.game.ends - w.clock();
+    w.T.stop();
+    w.game.stop?.();
+    w.st.close();
+    return ms / 60_000;
+  };
+  const [one, five, skate] = [await left("racing", { laps: "1" }), await left("racing", { laps: "5" }), await left("skate", { secs: "60" })];
+  assert.ok(one > 4 && one < 6 && five > 12 && five < 14, `${one} ${five}`);
+  assert.ok(skate > 0.9 && skate <= 1, `${skate}`);
+});
+
+test("arena team modes in a tournament: five a side always, the people split between them, its computer players by name, nobody twice", async () => {
+  const spawned = [], make = (o) => createRoyale({ ...o, spawn: (spec) => { const x = { spec, on() {}, postMessage() {}, terminate() {} }; spawned.push(x); return x; } });
+  const w = await sendTo("royale", { people: 2, npcs: 3, P: { make }, way: { mode: "tdm", map: "market" } });
+  for (const p of w.pages) await gamePage(w, p, { t: true });
+  for (let k = 0; k < 20; k++) w.clock.advance(250), w.game.tick();
+  const { spec } = spawned[0], names = w.C.seats.filter((s) => s.npc).map((s) => s.name);
+  assert.deepEqual([spec.mode, spec.map, spec.fill, spec.bots], ["tdm", "market", true, names]);
+  const M = createArenaMatch({ ...spec, botNames: [names[1], "Ann", "Bo", "Cy", "Di", "Ed", names[0], "Flo", "Gus"] }), all = [...M.players.values()];
+  assert.deepEqual([0, 1].map((t) => all.filter((p) => p.team === t).length), [5, 5]);
+  const [x, y] = all.filter((p) => !p.bot);
+  assert.notEqual(x.team, y.team);
+  assert.deepEqual(all.filter((p) => p.bot).slice(0, 3).map((p) => [p.pid, p.name]), names.map((n, k) => [`bot${k}`, n]));
+  assert.equal(new Set(all.map((p) => p.name)).size, 10, all.map((p) => p.name).join());
+  w.T.stop();
+  w.game.stop();
+  w.st.close();
+});
+
+test("a battle royale in a tournament: each at the head of a team, called once one of them alone still stands, the last to fall before the first", async () => {
+  const spawned = [], make = (o) => createRoyale({ ...o, spawn: (spec) => { const h = {}, x = { spec, on: (e, f) => (h[e] = f), emit: (e, m) => h[e]?.(m), postMessage() {}, terminate() {} }; spawned.push(x); return x; } });
+  const w = await sendTo("royale", { people: 2, npcs: 2, P: { make }, way: { mode: "duo" } }), href = w.pages[0].cup().cup.game.href;
+  assert.equal(w.pages[0].cup().cup.game.says, "Battle Royale Duo");
+  const seed = Number(/^\/royale\?seed=(\d+)&party=[A-Z]{6}$/.exec(href)[1]);
+  const pages = [];
+  for (const p of w.pages) pages.push(await gamePage(w, p, { t: true }));
+  for (let k = 0; k < 20; k++) w.clock.advance(250), w.game.tick();
+  const { spec } = spawned[0];
+  assert.deepEqual([spec.seed, spec.mode, spec.arena, spec.bots.length], [seed, "duo", undefined, 2], "the island their pages have up already");
+  assert.ok(pages.every((p) => p.sent.some((m) => m.t === "start" && m.seed === seed && !m.arena)));
+  assert.ok(w.C.game.ends - w.clock() > 29 * 60_000);
+  const dir = (f) => JSON.parse(readFileSync(new URL(`../../public/models/meta/${f}`, import.meta.url), "utf8")), catalogue = catalogueOf(dir("manifest.json").landmarks, dir("rooms.json"), dir("royale-shells.json"));
+  const names = [spec.bots[0], ...Array.from({ length: 110 }, (_, k) => `n${k}`)], M = createMatch({ ...spec, catalogue, botNames: names });
+  assert.equal(M.all.length, 100);
+  assert.equal(new Set(M.all.map((p) => p.name)).size, 100);
+  const heads = [...spec.people.map((p) => M.players.get(p.pid)), M.players.get("bot0"), M.players.get("bot1")];
+  assert.equal(new Set(heads.map((p) => p.team)).size, 4, "each leads their own");
+  for (const p of heads) assert.equal(M.all.filter((q) => q.team === p.team).length, 2);
+  // out one after another: a computer player, a person, a computer player; the last stands
+  for (let k = 0; k < 30; k++) M.tick(1 / 30);
+  const [x, y, p0, p1] = heads, fall = (p) => { M.hurt(p, 999, null, "test"); for (let k = 0; k < 30; k++) M.tick(1 / 30); };
+  fall(p1);
+  assert.equal(M.over, null);
+  fall(x);
+  assert.equal(M.over, null, "two still stand: a person and a computer player");
+  fall(p0);
+  assert.ok(M.over, "one left: it's called there");
+  assert.deepEqual(M.over.cup.map((r) => [r.pid, r.place]), [[y.pid, 1], ["bot0", 2], [x.pid, 3], ["bot1", 4]]);
+  const word = M.out(y.pid).find((m) => m.t === "you");
+  assert.ok(word.won === 1 && word.place > 40, `first of theirs, still one of ${word.place} teams`);
+  spawned[0].emit("message", { t: "over", over: M.over, at: M.t });
+  const at = Object.fromEntries(w.C.results[0].places.map((p) => [p.id, p.place]));
+  assert.deepEqual([...w.pages.map((p) => at[p.cup().you])].sort(), [1, 3]);
+  // (its thread says who's out as it happens, in that order)
+  assert.deepEqual(M.fallen, ["bot1", x.pid, "bot0"]);
+  // everyone's people out: their computer players aren't waited for; one who left has no place
+  const N = createMatch({ ...spec, catalogue, botNames: names });
+  for (let k = 0; k < 30; k++) N.tick(1 / 30);
+  N.input(spec.people[0].pid, { t: "leave" });
+  N.hurt(N.players.get(spec.people[1].pid), 999, null, "test");
+  N.tick(1 / 30);
+  assert.deepEqual(N.over.cup.map((r) => [r.pid, r.place, Boolean(r.gone)]).slice(2), [[spec.people[0].pid, 3, true], [spec.people[1].pid, 3, false]]);
+  w.T.stop();
+  w.game.stop();
+  w.st.close();
 });
 
 /* ---------- the pages ---------- */

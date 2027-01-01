@@ -37,7 +37,7 @@ import { RULES } from "../public/js/meta/sports/rules/index.js";
 import { LEVEL_IDS, TICK, eloP, sideRating } from "../public/js/meta/sports/core.js";
 import { lineOf } from "../public/js/meta/npc-draft.js";
 import { DRAFT } from "./cast.mjs";
-import { CUPGAME, CUP_OFF, cupEmpty, cupIn, cupLate, cupNo, cupNpcs, cupOf, cupOn, cupOver, cupRank, cupReady, cupSides, seatOf as cupSeatOf } from "./cupgame.mjs";
+import { CUPGAME, CUP_OFF, cupEmpty, cupIn, cupLate, cupNo, cupNpcs, cupOf, cupOn, cupOver, cupPeople, cupRank, cupReady, cupSides, cupWay, seatOf as cupSeatOf } from "./cupgame.mjs";
 import { gameTotal, scorecard } from "../public/js/meta/sports/rules/bowling.js";
 import { spanOf, spanStart } from "../public/js/results/rank.js";
 import { FRAMES, frameGate } from "./frames.mjs";
@@ -65,7 +65,8 @@ function addScoreColumn(db) {
   db.exec("UPDATE sport_players SET score = (SELECT json_extract(m.score, '$[' || sport_players.side || ']') FROM sport_matches m WHERE m.id = sport_players.match) WHERE score IS NULL AND match IN (SELECT id FROM sport_matches WHERE sport = 'bowling' AND size = 1 AND ended IS NOT NULL AND score IS NOT NULL)");
 }
 export const SPORTS = {
-  cupMs: 10 * MIN, // a tournament's match: called as it stands by then
+  // a tournament's match is called as it stands after this many minutes (its longest game by computer players, and a quarter over; bowling's grows with its bowlers)
+  cupMin: { soccer: 12, football: 12, volley: 10, tennis: 14, hockey: 15, hoops: 18, slugger: 23, bowling: 6 }, cupBowlerMin: 5,
   snapEvery: 1, overMs: 12_000, roomIdleMs: 20 * MIN, rooms: 500, K: 32, inPerSec: 40, opsPerSec: 6, pingMs: 25_000, awayMs: 30_000,
   // of the 500 stadiums, at most this many for games with no Send ID in them (a guest's practice game, a guests'
   // party): the other 350 are always a Send ID's to take. When the guests' share is full, a new guest game takes the
@@ -314,6 +315,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
     R.members = R.members.filter((p) => p !== pl);
     if (R.match?.players.has(pl)) npcTakesOver(R, pl);
     pl.room = null;
+    if (R.cup && R.members.length && R.members.every((p) => p.never)) return [...R.members].forEach(leave); // (nobody left but those who never came)
     if (R.cup && !R.members.length && R.phase === "room") return; // (a tournament's party waits for its players: cupTick)
     if (!R.members.length) {
       rooms.delete(R.code);
@@ -400,7 +402,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
     R.touched = t;
     Object.assign(R, { heldAt: null, waitTill: 0, goAt: 0 });
     push(R);
-    cupOn(R, SPORTS.cupMs, cups, t);
+    cupOn(R, ((SPORTS.cupMin[R.sport] ?? 15) + (R.sport === "bowling" ? R.size * SPORTS.cupBowlerMin : 0)) * MIN, cups, t);
     log(`sports: match ${id} (${R.code}): ${R.sport} ${S.size} a side, ${R.level}, ${R.members.length} human(s)`);
   }
   /** The room's hold on the draft (the room itself, one match at a time: unique on this server, whatever its code). */
@@ -486,6 +488,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
     return cupRank(rows, R.sport === "bowling" ? (a, b) => b.pins - a.pins : (a, b) => won(b) - won(a));
   }
   function finish(R) {
+    for (const p of R.members.filter((x) => x.never)) leave(p); // (never came: the NPC who stood in played for itself)
     const M = R.match, t = clock(), at = RULES[R.sport].result(M.S), [x, y] = at.score;
     // (a tournament's match called on time: the score as it stands)
     const res = M.S.over ? at : { ...at, over: true, winner: x === y ? -1 : x > y ? 0 : 1, line: `${x}–${y} (time)` };
@@ -600,7 +603,15 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
     const n = R.members.filter((p) => !p.away).length;
     if (R.phase === "over") return t - R.overAt > CUPGAME.afterMs ? shut(R) : undefined;
     if (cupEmpty(R, n, t)) return cupOver(R, [], cups), shut(R);
-    if (cupReady(R, n, t)) start(R);
+    if (!cupReady(R, n, t)) return;
+    // (whoever isn't here yet has their place all the same: an NPC stands in, and they take over as they come in, like one whose page dropped)
+    for (const s of cupPeople(R)) if (!R.members.some((p) => cupSeatOf(R, p.id) === s.seat)) {
+      const p = { id: ++seq, ws: null, account: 0, name: s.name, room: R, side: R.cup.sides[s.seat] ?? 0, ready: false, closed: true, away: true, awayAt: t, never: true, cup: { key: R.cup.key, seat: s.seat } };
+      cupIn(R, p.id, p);
+      R.members.push(p);
+    }
+    start(R);
+    for (const p of R.members) if (p.away) standIn(R, p);
   }
   function shut(R) {
     for (const p of R.members) (p.room = null), send(p, { op: "room", room: null, you: p.id });
@@ -610,12 +621,18 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
     draft.release(castKey(R));
     R.table.drop("the party emptied");
   }
+  /** How a tournament can have it (public/js/tournaments/ways.js): the sports that come in more sizes than their pros' one. */
+  const cupWays = (sport) => {
+    const [lo, hi] = sizes(sport), tennis = sport === "tennis";
+    if (lo === hi) return [];
+    return [{ id: "size", name: tennis ? "Match" : "Players a side", std: true, ...(tennis ? {} : { amount: true }), options: Array.from({ length: hi - lo + 1 }, (_, k) => lo + k).map((n) => ({ id: String(n), name: tennis ? ["", "Singles", "Doubles"][n] : String(n), ...(tennis ? { icon: ["", "🎾", "👥"][n], about: ["", "One on one", "Two a side: computer partners fill in"][n] } : { say: `${n} a side` }), most: 2 * n })) }];
+  };
   /** The most a match of `sport` takes: both sides full. */
   const cupMost = (sport) => 2 * sizes(sport)[1];
-  function openCup({ game, key, seats, level }) {
-    const t = clock(), each = Math.ceil(seats.length / 2);
+  function openCup({ game, key, seats, level, way }) {
+    const t = clock(), ways = cupWays(game), size = ways.length ? Number(cupWay(ways, way, seats, random).size) : sizes(game)[0];
     const cup = { ...cupOf({ key, seats }, t), sides: Object.fromEntries(cupSides(seats, random)) };
-    const R = { code: newCode(), sport: game, host: null, size: clampSize(game, Math.max(sizes(game)[0], each)), level: LEVEL_IDS[["easy", "normal", "hard"].indexOf(level)] ?? "pro", members: [], phase: "room", match: null, solo: false, touched: t, overAt: 0, last: null, cup };
+    const R = { code: newCode(), sport: game, host: null, size, level: LEVEL_IDS[["easy", "normal", "hard"].indexOf(level)] ?? "pro", members: [], phase: "room", match: null, solo: false, touched: t, overAt: 0, last: null, cup };
     R.table = tableFor(R);
     rooms.set(R.code, R);
     return R.code;
@@ -869,7 +886,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
     find: (code) => rooms.get(normCode(code))?.sport ?? null,
     has: (code) => rooms.has(normCode(code)),
     /** Send Tournaments' side of it (cupgame.mjs): every sport here. */
-    cup: { games: PLAYABLE, most: cupMost, open: openCup, has: (code) => rooms.has(code), drop: (code) => rooms.has(code) && shut(rooms.get(code)) },
+    cup: { games: PLAYABLE, most: cupMost, ways: cupWays, open: openCup, has: (code) => rooms.has(code), drop: (code) => rooms.has(code) && shut(rooms.get(code)) },
     /** The game `account` (or a page's `token`, with its code) has a place in: { code, sport, live } (mygame.mjs), or null. */
     seatOf(account, code = null, token = null) {
       const R0 = code ? rooms.get(normCode(code)) : null, h = token ? hashToken(String(token).slice(0, 64)) : null;

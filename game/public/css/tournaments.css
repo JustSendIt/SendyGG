@@ -24,7 +24,7 @@ body { background: #0b100c; }
 /* the words of the moment, over the free part of the hall */
 .st-call { position: absolute; left: calc(118px + env(safe-area-inset-left, 0px)); right: calc(min(500px, 42vw) + 36px); top: max(26px, calc(env(safe-area-inset-top) + 10px)); display: grid; justify-items: center; gap: 4px; text-align: center; pointer-events: none !important; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.8); }
 .st-call b { font-family: var(--font-disp, "Luckiest Guy", system-ui, sans-serif); font-weight: 400; letter-spacing: 0.5px; line-height: 1.02; color: #fff; font-size: max(var(--text-floor), clamp(2rem, 3.5vw, 3.6rem)); text-wrap: balance; overflow-wrap: break-word; }
-.st-call span { padding: 0.1em 0.8em; border-radius: 99px; background: rgba(8, 11, 6, 0.74); font-weight: 700; font-size: max(var(--text-floor), clamp(1rem, 1.5vw, 1.35rem)); color: var(--lime); }
+.st-call span { padding: 0.1em 0.8em; border-radius: 99px; background: rgba(8, 11, 6, 0.74); font-weight: 700; font-size: max(var(--text-floor), clamp(1rem, 1.5vw, 1.35rem)); color: var(--lime); text-wrap: balance; }
 .st-note { position: absolute; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 5; margin: 0; padding: 0.55rem 1.1rem; max-width: calc(100vw - 150px); border-radius: 14px; background: #f4f6f0; color: #0b0f07; font-weight: 700; font-size: max(var(--text-floor), 0.95rem); box-shadow: var(--shadow-2); overflow-wrap: anywhere; }
 
 /* the picks: how long, how many computer players, how good */
@@ -68,7 +68,7 @@ body { background: #0b100c; }
 .st-side b { font-family: var(--font-disp, "Luckiest Guy", system-ui, sans-serif); font-weight: 400; font-size: max(var(--text-floor), 1.5rem); }
 .st-side:hover { filter: brightness(1.06); transform: translateY(-1px); }
 .st-side:active { transform: translateY(3px); box-shadow: 0 2px 0 #a86c10; }
-:is(.st-side, .st-opt, .st-game):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+:is(.st-side, .st-opt, .st-game, .st-tile, .st-set, .st-tab):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* the dice */
 .st-rolls { list-style: none; counter-reset: r; margin: 0; padding: 0; display: grid; gap: 4px; }
@@ -86,6 +86,7 @@ body { background: #0b100c; }
 .st-track li.done { border: 2px solid var(--lime); background: rgba(198, 240, 0, 0.14); font-size: max(var(--text-floor), 1.15rem); }
 .st-track li.on { border: 2px solid var(--gold); color: var(--gold); }
 .st-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.st-top > .gf-btn { flex: none; white-space: nowrap; padding-inline: 0.85rem; }
 .st-mine { display: none; font-weight: 800; font-size: max(var(--text-floor), 0.95rem); color: var(--lime); }
 .st-games { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .st-game { min-height: 82px; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 6px 2px; border-radius: 14px; border: 2px solid rgba(198, 240, 0, 0.55); background: rgba(198, 240, 0, 0.09); color: var(--snow); font: inherit; line-height: 1.1; cursor: pointer; }
@@ -95,6 +96,47 @@ body { background: #0b100c; }
 .st-game:hover:not(:disabled) { background: var(--lime); color: var(--ink); }
 .st-game:disabled { cursor: default; border-color: rgba(242, 246, 236, 0.18); background: rgba(242, 246, 236, 0.05); }
 .st-game:disabled span { filter: grayscale(0.8); opacity: 0.7; }
+.st-game.eyed, .st-game.eyed:disabled { border-color: var(--gold); background: rgba(255, 194, 71, 0.16); } /* (what the picker has open) */
+.st-game.eyed span { filter: none; opacity: 1; }
+
+/* how it's played: a game's own modes, tracks, maps and lengths, all in view. main.js fitHow: everything together where
+   there's room ("all"), without the words about it ("tight"), or a group at a time ("tabbed": its tabs are in the head,
+   and every group and set has the same place, so nothing jumps) */
+.st-how { display: grid; gap: 10px; min-width: 0; }
+.st-group { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.st-group.row { grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 12px; }
+.st-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 6px; align-content: start; }
+.st-pages { display: grid; align-items: start; min-width: 0; }
+.st-pages > .st-tiles { grid-area: 1 / 1; }
+.st-tiles.off { visibility: hidden; }
+.st-tile { min-height: 46px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; column-gap: 7px; padding: 4px 7px; border-radius: 12px; border: 2px solid rgba(242, 246, 236, 0.28); background: rgba(5, 6, 4, 0.55); color: var(--snow); font: inherit; line-height: 1.1; text-align: left; cursor: pointer; }
+.st-tile span { grid-row: 1 / 3; font-size: max(var(--text-floor), 1.2rem); line-height: 1; }
+.st-tile b { grid-column: 2; font-size: max(var(--text-floor), 0.88rem); letter-spacing: -0.01em; }
+.st-tile b:last-child { grid-row: 1 / 3; }
+.st-tile small { grid-column: 2; font-size: max(var(--text-floor), 0.78rem); color: var(--dim); }
+.st-tile:hover:not(:disabled), .st-set:hover, .st-tab:hover { border-color: var(--lime); }
+.st-tile[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: var(--ink); }
+.st-tile[aria-pressed="true"] small { color: var(--ink); }
+:is(.st-tile, .st-opt):disabled { cursor: default; border-color: rgba(242, 246, 236, 0.14); background: rgba(242, 246, 236, 0.04); color: var(--dim); }
+.st-tile:disabled span { filter: grayscale(0.8); opacity: 0.7; }
+.st-group .st-opt { grid-auto-flow: column; justify-content: center; align-items: center; column-gap: 6px; }
+.st-group .st-opt small { grid-column: 1 / -1; grid-row: 2; }
+.st-sets { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: rgba(242, 246, 236, 0.08); }
+.st-set, .st-tab { min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 2px 4px; border-radius: 10px; border: 2px solid transparent; background: none; color: var(--snow); font: inherit; font-weight: 800; font-size: max(var(--text-floor), 0.9rem); line-height: 1.1; cursor: pointer; }
+.st-sets.many { gap: 2px; padding: 3px; }
+.st-sets.many .st-set { flex-direction: column; gap: 1px; padding-inline: 0; border-width: 0; font-size: max(var(--text-floor), 0.8rem); letter-spacing: -0.03em; }
+.st-set[aria-pressed="true"] { background: var(--snow); border-color: var(--snow); color: var(--ink); }
+.st-set b { font-weight: 800; }
+.st-tabs { display: none; flex: 1 1 auto; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.st-tab { min-height: 44px; border-color: rgba(242, 246, 236, 0.28); border-radius: 12px; }
+.st-tab[aria-pressed="true"] { border-color: var(--lime); background: rgba(198, 240, 0, 0.16); } /* (where you are; what's chosen is solid) */
+.st-about { margin: 0; min-height: 2.5em; line-height: 1.25; color: var(--dim); font-size: max(var(--text-floor), 0.92rem); text-wrap: pretty; }
+.st-panel[data-fit~="tight"] .st-about { display: none; }
+.st-panel[data-fit~="tabbed"] .st-tabs { display: grid; }
+.st-panel[data-fit~="tabbed"] .st-group { grid-area: 1 / 1; }
+.st-panel[data-fit~="tabbed"] .st-group:not(.on) { visibility: hidden; }
+.st-panel[data-fit~="tabbed"] .st-group > h2 { display: none; }
+.st-panel[data-fit~="tabbed"] .st-group.row { grid-template-columns: minmax(0, 1fr); }
 html.ui-off #ui { display: none; }
 /* (Ask Sendy and Support, wherever they haven't been dragged to: the corner the panel leaves free) */
 body:has(#tournaments):has(#ui) .sg-root:not(.moved) .sg-dock { left: calc(26px + env(safe-area-inset-left, 0px)); right: auto; top: auto; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); flex-direction: row; }
@@ -111,7 +153,19 @@ body:has(#tournaments):has(#ui) .sg-root:not(.moved) .sg-dock { left: calc(26px 
   .st-panel[data-phase="pick"] .st-table { display: none; }
   .st-mine { display: inline; }
   .st-side { min-height: 118px; }
+  .st-panel[data-fit] { max-height: calc(100dvh - 150px); } /* (picking how: as much of the screen as the words leave) */
+  /* (a tile's picture over its name: the longest word has the whole width) */
+  .st-tile { min-height: 44px; padding: 3px 2px; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; row-gap: 1px; }
+  .st-tile span, .st-tile b:last-child { grid-row: auto; }
+  .st-tile span { font-size: max(var(--text-floor), 1.05rem); }
+  .st-tile :is(b, small) { grid-column: 1; }
+  .st-group .st-opt span { display: none; }
 }
+@media (min-width: 620px) and (max-width: 900px) and (orientation: portrait) { .st-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 400px) { .st-sets.many { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); } .st-sets.many .st-set { flex-direction: row; gap: 4px; min-height: 36px; } }
+/* (short of room: the words alone) */
+.st-panel[data-fit~="tight"] .st-tile span { display: none; }
+@media (max-width: 350px) { .st-sets.many .st-set span { display: none; } .st-tile b { letter-spacing: -0.03em; } .st-tabs { gap: 4px; } .st-tab { padding-inline: 0; letter-spacing: -0.02em; } }
 /* a phone on its side: the panel at the right again, the hall beside it */
 @media (max-height: 520px) and (orientation: landscape) {
   .st-panel { left: auto; right: 0; top: 0; bottom: 0; transform: none; width: min(480px, 64vw); max-height: none; border-radius: 20px 0 0 20px; border-width: 0 0 0 2px; padding: 12px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) 14px; gap: 8px; }
@@ -124,6 +178,16 @@ body:has(#tournaments):has(#ui) .sg-root:not(.moved) .sg-dock { left: calc(26px 
   .st-game span { font-size: max(var(--text-floor), 1.15rem); }
   .st-game :is(b, small) { line-height: 1.15; }
   .st-side { min-height: 96px; }
+  .st-panel[data-fit] { max-height: none; }
+  .st-how { gap: 6px; }
+  .st-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .st-tile { min-height: 42px; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: 2px 4px; }
+  .st-tile span, .st-group .st-opt span { display: none; }
+  .st-tile :is(b, small), .st-tile b:last-child { grid-column: 1; grid-row: auto; }
+  .st-sets { padding: 3px; }
+  .st-set, .st-sets.many .st-set { min-height: 36px; flex-direction: row; gap: 4px; }
+  .st-sets.many { grid-auto-flow: column; grid-template-columns: none; }
+  .st-sets.many .st-set span { display: none; }
   body:has(#tournaments):has(#ui) .sg-root:not(.moved) .sg-dock { left: calc(26px + env(safe-area-inset-left, 0px)); right: auto; top: auto; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); flex-direction: row; }
 }
 @media (max-height: 400px) and (orientation: landscape) { .st-head > .gf-title + .gf-dim { display: none; } .st-panel { padding-top: 8px; } } /* (with the browser's bar there: every choice in view) */

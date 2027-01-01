@@ -4,11 +4,13 @@
  * the chests, every shot and what it hits (the server traces it: public/js/meta/royale/trace.js), health and shield, the
  * zone, the computer players (royale-bots.mjs) and the end.
  *
- *   const M = createMatch({ id, seed, mode, catalogue, people: [{ pid, name, party, look }] })
+ *   const M = createMatch({ id, seed, mode, catalogue, people: [{ pid, name, party, look }], bots })
+ *                            (bots: a tournament's match, its own computer players by name: each leads a team)
  *   M.input(pid, msg)        a person's page: mv (where it is; w: out of a car's window, aiming there: lean.js), jump, glide, shot, pick, open, use, slot, reload, leave
  *   M.tick(dt)               a step (1/30 s); M.t is the match's clock (s since the rocket set off)
  *   M.out(pid)               what that person's page is told now: [msg…] (the snapshot at 15 Hz, and every event)
- *   M.over                   null, or { winner, places }
+ *   M.over                   null, or { winner, places, cup } (cup: a tournament's own players as they came: it's
+ *                            called once one of them alone still stands)
  *
  * The page moves its own Sendling with the Universe's physics and says where it is (mv); the match keeps it honest: no
  * faster than the fastest run (with a little banked time), no flying without a jetpack's fuel, never inside a wall. Its
@@ -54,11 +56,11 @@ const str = (v) => (typeof v === "string" ? v.slice(0, 64) : typeof v === "numbe
 const vec3 = (a) => (Array.isArray(a) && a.length === 3 ? a.map(num) : null);
 let BOT_NAMES = null;
 
-export function createMatch({ id, seed, mode = "solo", catalogue, people = [], botNames = [], fill = true }) {
+export function createMatch({ id, seed, mode = "solo", catalogue, people = [], botNames = [], fill = true, bots: named = null }) {
   const map = createIsland(seed, catalogue), plan = matchPlan(seed, map), W = worldOf(map);
   const rand = mulberry((seed ^ 0x51ab7e11) >>> 0);
   const teamSize = ROYALE.teams[mode] ?? 1;
-  BOT_NAMES = botNames;
+  BOT_NAMES = named ? botNames.filter((name) => !named.includes(name)) : botNames; // (nobody twice)
 
   /* ---------- who plays: the people in their parties' teams, the computer players in the rest ---------- */
   const players = new Map(); // pid → player
@@ -66,6 +68,9 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
   for (const h of people) (byParty.get(h.party ?? h.pid) ?? byParty.set(h.party ?? h.pid, []).get(h.party ?? h.pid)).push(h);
   const teams = [];
   for (const list of byParty.values()) for (let i = 0; i < list.length; i += teamSize) teams.push(list.slice(i, i + teamSize));
+  let n = 0;
+  for (const name of named ?? []) teams.push([{ pid: `bot${n++}`, name, bot: true }]);
+  const own = named && teams.flat().map((h) => h.pid); // (a tournament's: its people and its computer players)
   // a party's team short of its size is filled with computer players (or kept short: "just my party")
   const newPlayer = (o) => ({
     pid: o.pid, name: o.name, bot: Boolean(o.bot), look: o.look ?? null, team: o.team, hp: ROYALE.health, sh: 0,
@@ -73,9 +78,8 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
     slots: Array(SLOTS).fill(null), cur: 0, ammo: Object.fromEntries(Object.keys(AMMO).map((k) => [k, 0])), items: {},
     jet: null, // { fuel } with a jetpack
     kills: 0, dmg: 0, place: 0, tOut: 0, zoneDebt: 0, nextShot: 0, burstLeft: 0, reloadAt: 0, using: null,
-    hist: [], bank: BANK, ub: RISE_SLACK, ceil: Infinity, floorY: null, jetIdle: 0, jumped: false, lastMv: 0, sent: 0, dirty: true, out: [], gone: false,
+    hist: [], bank: BANK, ub: RISE_SLACK, ceil: Infinity, floorY: null, jetIdle: 0, jumped: false, lastMv: 0, sent: 0, dirty: true, out: [], gone: false, outAt: 0,
   });
-  let n = 0;
   teams.forEach((list, ti) => {
     for (const h of list) players.set(h.pid, newPlayer({ ...h, team: ti }));
     if (fill) for (let k = list.length; k < teamSize; k++) players.set(`bot${n}`, newPlayer({ pid: `bot${n}`, name: botName(n++), bot: true, team: ti }));
@@ -102,7 +106,7 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
   const aliveTeams = () => new Set(all.filter((p) => p.alive).map((p) => p.team));
 
   const M = {
-    id, seed, mode, map, plan, W, t: 0, over: null, players, drops, chests, rand, vehs, burning,
+    id, seed, mode, map, plan, W, t: 0, over: null, fallen: [], players, drops, chests, rand, vehs, burning,
     /* ---------- the people's pages ---------- */
     input(pid, msg) {
       const p = players.get(pid);
@@ -155,6 +159,7 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
       const alive = aliveTeams();
       if (alive.size <= 1 && M.t > 5) finish(alive.size ? [...alive][0] : null);
       else if (M.t * 1000 >= ROYALE.matchMs) finish(bestTeam());
+      else if (own && decided()) call();
     },
     /** What the person's page is told now: the snapshot (its sendHz) and everything said since. */
     out(pid) {
@@ -565,6 +570,9 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
     q.hp = 0;
     q.state = "dead";
     q.using = null;
+    q.outAt = M.t;
+    if (own?.includes(q.pid)) M.fallen.push(q.pid);
+    if (how === "left") q.gone = true;
     if (by && by !== q) by.kills++;
     const left = new Set(all.filter((p) => p.alive).map((p) => p.team));
     if (!left.has(q.team))
@@ -617,12 +625,33 @@ export function createMatch({ id, seed, mode = "solo", catalogue, people = [], b
   }
   function finish(team) {
     if (M.over) return;
+    const cup = own && standings(); // (as they stand, before the clock puts anyone out)
     for (const p of all) if (p.alive && p.team !== team) die(p, null, "time");
     for (const p of all) if (p.team === team) p.place = 1;
     const places = all.map((p) => ({ pid: p.pid, name: p.name, bot: p.bot, team: p.team, place: p.place || 1, kills: p.kills, dmg: Math.round(p.dmg) })).sort((a, b) => a.place - b.place || b.kills - a.kills);
-    M.over = { winner: team, places, t: M.t };
+    M.over = { winner: team, places, t: M.t, ...(cup ? { cup } : {}) };
     say({ t: "end", winner: team, places: places.slice(0, 20), t: Math.round(M.t) });
     for (const p of all) if (!p.bot && (p.alive || p.waiting || p.team === team)) (p.waiting = false), tell(p, { t: "you", place: p.place || 1, kills: p.kills, dmg: Math.round(p.dmg), played: p.jumped });
+  }
+  /* a tournament's match: its own players against each other, among everyone else */
+  /** Is it settled between them? One left standing at most, or computer players alone. */
+  function decided() {
+    const up = own.map((pid) => players.get(pid)).filter((p) => p.alive);
+    return up.length <= 1 || !up.some((p) => !p.bot);
+  }
+  /** How they came: whoever still stands first (the more health and shield, then takedowns), then by how long each lasted; level ones share a place. */
+  function standings() {
+    const rows = own.map((pid) => players.get(pid)).map((p) => ({ pid: p.pid, bot: p.bot, ...(p.gone ? { gone: true } : {}), by: p.alive ? [1, Math.round(p.hp + p.sh), p.kills] : [0, p.outAt, 0] }));
+    const cmp = (a, b) => b.by[0] - a.by[0] || b.by[1] - a.by[1] || b.by[2] - a.by[2];
+    rows.sort(cmp);
+    return rows.map(({ by, ...r }, k) => ({ ...r, place: 1 + rows.findIndex((o) => cmp(o, rows[k]) === 0) }));
+  }
+  /** It's called there: nobody waits for the other ninety. Whoever's still in it is placed as the worst they could finish. */
+  function call() {
+    const cup = standings(), left = aliveTeams().size, best = new Set(cup.filter((r) => r.place === 1).map((r) => r.pid));
+    M.over = { winner: null, places: [], cup, t: M.t };
+    say({ t: "end", winner: null, places: [], t: Math.round(M.t) });
+    for (const p of all) if (!p.bot && (p.alive || p.waiting)) (p.waiting = false), (p.place = left), tell(p, { t: "you", place: left, ...(best.has(p.pid) ? { won: 1 } : {}), kills: p.kills, dmg: Math.round(p.dmg), played: p.jumped });
   }
   /** A person's final word (out, or its place): sent, and kept for a page that comes back (hello). */
   function tell(p, msg) {

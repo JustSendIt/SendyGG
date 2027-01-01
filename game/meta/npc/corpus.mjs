@@ -130,8 +130,9 @@ const read = (f) => (existsSync(f) ? readFileSync(f, "utf8") : null);
 /** The README's sections for developers and the machine (building, running, deploying, cutting facets), which NPCs never
  *  need: they explain the game. */
 export const DEV_SECTIONS = ["Layout", "Commands", "Adding your own facet", "Upgrading a facet", "What `diamondCut` rejects", "Deploying to Robinhood Chain", "Sendy Universe (game/)", "How sendy.gg runs", "One ABI for the diamond", "Compiler"];
-/** UNIVERSE.md's chapter on how the 3D models are made (rigs, clips, triangle budgets): the factory's, not a player's. */
-export const FACTORY_SECTIONS = ["3. Assets (Blender factory → GLB + sprites)"];
+/** UNIVERSE.md's chapter on how the 3D models are made (rigs, clips, triangle budgets) and the list of what the world's
+ * socket says, frame by frame: the factory's, not a player's. */
+export const FACTORY_SECTIONS = ["3. Assets (Blender factory → GLB + sprites)", "The socket's messages"];
 /** A section of a markdown text, from its heading to the next heading of the same or a higher level, left out. */
 const withoutSections = (text, titles) =>
   titles.reduce((t, title) => {

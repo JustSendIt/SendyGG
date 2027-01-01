@@ -30,7 +30,7 @@ import { createRider } from "../public/js/surfing/rider.js";
 import { SURFER_LEVEL_IDS, createSurfer, surferInput } from "../public/js/surfing/npc.js";
 import { checkWave, heatTotal } from "../public/js/surfing/tricks.js";
 import { DRAFT } from "./cast.mjs";
-import { CUPGAME, CUP_OFF, cupEmpty, cupIn, cupNo, cupNpcs, cupOf, cupOn, cupOver, cupRank, cupReady, seatOf as cupSeatOf } from "./cupgame.mjs";
+import { CUPGAME, CUP_OFF, cupEmpty, cupIn, cupNo, cupNpcs, cupOf, cupOn, cupOver, cupRank, cupReady, cupWay, seatOf as cupSeatOf } from "./cupgame.mjs";
 import { normCode } from "./sports.mjs";
 import { BLOCKED_TEXT, createStakes, placeBlocked, placeOf } from "./stakes.mjs";
 import { CODE_WORDS, PARTY_LOCKED, isCode, makeCode } from "../public/js/partycode.js";
@@ -76,6 +76,13 @@ const ROW = 15;
 const r2 = (v) => Math.round(v * 100) / 100;
 const clampN = (v, lo, hi, d = lo) => (Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Number(v))) : d);
 const num = (v) => typeof v === "number" && Number.isFinite(v);
+
+/** How a tournament can have it (public/js/tournaments/ways.js): what a party's host picks in the lobby. */
+const CUP_WAYS = [
+  { id: "spot", name: "Spot", options: SPOTS.map((s) => ({ id: s.id, name: s.name, icon: s.emoji, about: s.blurb })) },
+  { id: "format", name: "Heat", std: FORMAT_IDS[0], options: FORMAT_IDS.map((id) => ({ id, name: FORMATS[id].name, icon: FORMATS[id].emoji, about: FORMATS[id].blurb })) },
+  { id: "secs", name: "Minutes", amount: true, std: String(HEATS[0]), options: HEATS.map((s) => ({ id: String(s), name: String(s / 60), say: `${s / 60} minutes` })) },
+];
 
 /**
  * @param o.db        the net's meta store (store.mjs) for the board, or null
@@ -626,10 +633,10 @@ export function createSurfing({ db = null, clock = Date.now, log = () => {}, ran
     for (const p of everyone(R)) Object.assign(p, { room: null, seat: null, watching: false }), send(p, { op: "room", room: null });
     close(R);
   }
-  function openCup({ key, seats, level }) {
-    const t = clock();
+  function openCup({ key, seats, level, way }) {
+    const t = clock(), { spot, secs, format } = cupWay(CUP_WAYS, way, seats, random);
     const npcs = seats.filter((s) => s.npc).length;
-    const R = { code: newCode(), host: null, spot: SPOT_IDS[Math.floor(random() * SPOT_IDS.length)], secs: HEATS[0], format: FORMAT_IDS[0], npcs, level: SURFER_LEVEL_IDS.includes(level) ? level : "normal", phase: "room", seats: new Map(), watchers: new Set(), heat: null, last: null, touched: t, overAt: 0, emptyAt: 0, cup: cupOf({ key, seats }, t) };
+    const R = { code: newCode(), host: null, spot, secs: Number(secs), format, npcs, level: SURFER_LEVEL_IDS.includes(level) ? level : "normal", phase: "room", seats: new Map(), watchers: new Set(), heat: null, last: null, touched: t, overAt: 0, emptyAt: 0, cup: cupOf({ key, seats }, t) };
     R.table = tableFor(R);
     rooms.set(R.code, R);
     return R.code;
@@ -866,7 +873,7 @@ export function createSurfing({ db = null, clock = Date.now, log = () => {}, ran
     /** A party (any phase) holds this code. */
     has: (code) => rooms.has(normCode(code)),
     /** Send Tournaments' side of it (cupgame.mjs). */
-    cup: { games: ["surfing"], most: () => SURFING.max, open: openCup, has: (code) => rooms.has(code), drop: (code) => rooms.has(code) && shut(rooms.get(code)) },
+    cup: { games: ["surfing"], most: () => SURFING.max, ways: () => CUP_WAYS, open: openCup, has: (code) => rooms.has(code), drop: (code) => rooms.has(code) && shut(rooms.get(code)) },
     /** The party `account` (or a page's `token`, with its code) has a seat in: { code, live, away } (mygame.mjs), or null. */
     seatOf(account, code = null, token = null) {
       const R0 = code ? rooms.get(normCode(code)) : null, h = token ? hash(String(token).slice(0, 64)) : null;

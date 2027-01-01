@@ -15,8 +15,8 @@
 .cup-go i { font-style: normal; font-variant-numeric: tabular-nums; }
 /* each game's own ready room (it starts by itself here), and its Play again and Leave (the card has what's next) */
 html.cup-waiting :is(.gf-lobby, .ry-card, .co-panel) { visibility: hidden !important; }
-html.cup-on :is(.ar-endbtns, .co-foot, .rs-actions, .ry-card) { display: none !important; }
-html.cup-done .rs-pair { visibility: hidden; }
+html.cup-on :is(.ar-endbtns, .co-foot, .rs-actions, .ry-card, .ry-again) { display: none !important; }
+html.cup-done :is(.rs-pair, .ry-results, .ar-results) { visibility: hidden; }
 @keyframes cup-up { from { transform: translate(-50%, 30px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .cup-card { animation: none; } }
 

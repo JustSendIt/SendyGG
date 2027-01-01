@@ -22,7 +22,7 @@ import { normCode } from "./sports.mjs";
 import { FRAMES, frameGate } from "./frames.mjs";
 import { ipTag } from "../sendrh/util.mjs";
 import { CODE_MISSES_TEXT, createCodeMisses, missKeys } from "./codemiss.mjs";
-import { CUPGAME, cupEmpty, cupIn, cupNo, cupNpcs, cupOf, cupOn, cupOver, cupRank, cupReady, seatOf as cupSeatOf } from "./cupgame.mjs";
+import { CUPGAME, cupEmpty, cupIn, cupNo, cupNpcs, cupOf, cupOn, cupOver, cupRank, cupReady, cupWay, seatOf as cupSeatOf } from "./cupgame.mjs";
 
 export const SKATE_SCHEMA = `
 -- Sendy Skate: a Send ID's best line (its points, the tricks' names) and when
@@ -43,7 +43,7 @@ export const SKATE_SERVER = {
   lineXp: 2000, // a line worth this much pays skateLine
   board: 10,
   tickMs: 100,
-  cupSecs: 120, // a tournament's session
+  cupSecs: 120, // a tournament's session, when nobody says
   pingMs: 25_000,
 };
 const SEND_BUFFER = 256 * 1024;
@@ -52,6 +52,9 @@ const num = (v) => typeof v === "number" && Number.isFinite(v);
 // a computer skater's lines in a tournament's session: how much one is worth, and how long till the next (s)
 const NPC_LINES = { easy: [250, 1100, 9, 16], normal: [600, 2400, 7, 13], hard: [1500, 4800, 6, 11] };
 const NPC_TRICKS = ["Kickflip", "Heelflip", "Pop shove-it", "50-50", "Boardslide", "Nosegrind", "Manual", "Indy grab", "Melon", "360 flip", "Tailslide", "Backside air"];
+
+/** How a tournament can have it (public/js/tournaments/ways.js): what a party's host picks in the lobby. */
+const CUP_WAYS = [{ id: "secs", name: "Minutes", amount: true, std: String(SKATE_SERVER.cupSecs), options: SKATE_SERVER.sessions.map((s) => ({ id: String(s), name: String(s / 60), say: s === 60 ? "1 minute" : `${s / 60} minutes` })) }];
 
 export function createSkate({ db = null, clock = Date.now, log = () => {}, random = Math.random, score = () => 0, looksOf = null, codeTaken = () => false, misses = createCodeMisses({ clock }), cups = null } = {}) {
   if (db) db.exec(SKATE_SCHEMA);
@@ -172,10 +175,10 @@ export function createSkate({ db = null, clock = Date.now, log = () => {}, rando
 
   /* ---------- a tournament's session (cupgame.mjs) ---------- */
   const pl2seat = (R, p) => cupSeatOf(R, p.id);
-  function openCup({ key, seats, level }) {
+  function openCup({ key, seats, level, way }) {
     let code;
     do code = makeCode(random); while (rooms.has(code) || codeTaken(code));
-    const t = clock(), cup = { ...cupOf({ key, seats }, t), totals: {}, next: {}, level: NPC_LINES[level] ? level : "normal", came: [], on: false, overAt: 0 };
+    const t = clock(), cup = { ...cupOf({ key, seats }, t), secs: Number(cupWay(CUP_WAYS, way, seats, random).secs), totals: {}, next: {}, level: NPC_LINES[level] ? level : "normal", came: [], on: false, overAt: 0 };
     rooms.set(code, { key: code, where: "park", code, host: null, members: new Set(), session: null, cup });
     return code;
   }
@@ -187,8 +190,8 @@ export function createSkate({ db = null, clock = Date.now, log = () => {}, rando
     if (!cupReady(R, here, t)) return;
     C.on = true;
     for (const s of cupNpcs(R)) C.next[s.seat] = t + (4 + random() * 8) * 1000;
-    begin(R, SKATE_SERVER.cupSecs);
-    cupOn(R, SKATE_SERVER.cupSecs * 1000, cups, t);
+    begin(R, C.secs);
+    cupOn(R, C.secs * 1000, cups, t);
   }
   /** The computer skaters land theirs as the session goes, so everyone sees who's ahead. */
   function npcLines(R, t) {
@@ -381,7 +384,8 @@ export function createSkate({ db = null, clock = Date.now, log = () => {}, rando
       return Boolean(R?.code);
     },
     /** Send Tournaments' side of it (cupgame.mjs). */
-    cup: { games: ["skate"], most: () => SKATE_SERVER.partyMax, open: openCup, has: (code) => Boolean(rooms.get(code)?.code), drop: (code) => rooms.has(code) && shut(rooms.get(code)) },
+    rooms,
+    cup: { games: ["skate"], most: () => SKATE_SERVER.partyMax, ways: () => CUP_WAYS, open: openCup, has: (code) => Boolean(rooms.get(code)?.code), drop: (code) => rooms.has(code) && shut(rooms.get(code)) },
     /** A party's code as the invites read it (invites.mjs partyPeek): who's in, and room for one more. */
     peek(code) {
       const R = rooms.get(normCode(code));

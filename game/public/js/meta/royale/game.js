@@ -34,6 +34,7 @@ import { createJetpack } from "./jetpack.js";
 import { hash01 } from "../layout.js";
 import { wrapOfLook } from "../wrap.js";
 import { playing } from "../../engine/rejoin.js";
+import { cupHere } from "../../party/cuppass.js";
 
 const SEAT_KEY = "royale.seat";
 const STATES = [null, "rocket", "fall", "glide", "ground", "dead"];
@@ -84,7 +85,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
   // ---- the socket ----
   const net = createRoyaleNet({ onMsg, onState: (st, why) => (st === "open" ? hello() : why && ((S.status = why), lobbyView())) });
   function hello() {
-    const q = new URLSearchParams(location.search), seat = seatNow(), want = q.get("match"), code = q.get("party");
+    const q = new URLSearchParams(location.search), seat = seatNow(), want = q.get("match"), code = cupHere()?.party ?? q.get("party");
     // a party's code from another page (not a match's): straight into it, once, over any old seat; else back to its match
     if (code && !want && !joinedFrom) (joinedFrom = code), sessionStorage.removeItem(SEAT_KEY), net.send({ t: "join", code });
     else if (seat && (!want || want === seat.id)) net.send({ t: "back", token: seat.token });
@@ -239,7 +240,7 @@ export function createRoyaleGame({ meta, hud, layer, map, seed }) {
       }
       case "out": S.results = { place: m.place, wait: m.wait, of: S.roster.size, kills: m.kills, dmg: Math.round(m.dmg), by: m.by ? nameOf(m.by) : null, how: m.by ? null : m.how ?? null, xp: S.xp }; H.results(S.results); S.phase = "over"; Object.assign(S.me, { alive: false, hp: 0, sh: 0 }); drop.serverSays("ground"); return;
       // (the final place: yours, or your team's once it's decided)
-      case "you": S.results = { ...(S.results ?? {}), place: m.place, wait: 0, of: S.roster.size, kills: m.kills, dmg: m.dmg, xp: S.xp }; H.results(S.results); S.phase = "over"; SEE.feel?.(m.place === 1 ? "win" : "lose"); return;
+      case "you": S.results = { ...(S.results ?? {}), place: m.place, wait: 0, of: S.roster.size, kills: m.kills, dmg: m.dmg, xp: S.xp }; H.results(S.results); S.phase = "over"; SEE.feel?.(m.place === 1 || m.won ? "win" : "lose"); return;
       case "end": return;
     }
   }

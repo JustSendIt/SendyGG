@@ -16,7 +16,7 @@ const el = (tag, cls, ...kids) => {
 /** C: the server's view of the tournament (meta/tournaments.mjs view). `face(seat, k)`: a face for the row, optional. */
 export function tableOf(C, { you = null, last = null, face = null } = {}) {
   const t = el("table", "st-table"), body = el("tbody", ""), at = new Map(last?.places.map((p) => [p.id, p.place]) ?? []);
-  t.append(el("caption", "sr", last ? `After ${gameOf(last.game).name}` : "The table"), body);
+  t.append(el("caption", "sr", last ? `After ${gameOf(last.game).name}${last.says ? `, ${last.says}` : ""}` : "The table"), body);
   for (const r of C.table) {
     const k = C.seats.findIndex((s) => s.id === r.id), s = C.seats[k];
     if (!s) continue;

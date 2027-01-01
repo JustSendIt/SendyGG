@@ -52,7 +52,7 @@
  */
 import { KEEP, createShelf, fillIn, hashToken as hash, newToken, plain, shiftTimes } from "./keep.mjs";
 import { HttpError, LIMIT, MIN, fail, ipTag, noteRefusal, sendJson } from "../sendrh/util.mjs";
-import { COURSES, COURSE_IDS, COURSES_VERSION, RULES, countTurn, courseCard, courseOf, featureAt, finishAt, judgeGates, onCourse, parkScore } from "../public/js/skiing/courses.js";
+import { COURSES, COURSE_IDS, COURSES_VERSION, GROUPS, RULES, countTurn, courseCard, courseOf, featureAt, finishAt, judgeGates, onCourse, parkScore } from "../public/js/skiing/courses.js";
 import { SKIER_LEVEL_IDS, createSkier, flank, jumpInput, makeRoom, nordicInput, parkInput, shoulders, skateInput, skierInput, sledInput } from "../public/js/skiing/npc.js";
 import { createSled, sledFlags } from "../public/js/skiing/sled.js";
 import { isDownhill } from "../public/js/skiing/downhill.js";
@@ -64,7 +64,7 @@ import { PACE, RANGE, createShooting, hitsOf, legsKept, nordicStep, paceBound, p
 import { SKI, createRide } from "../public/js/meta/ski/ride.js";
 import { TRICK, cleanGear, trickScore } from "../public/js/meta/ski/resort.js";
 import { DRAFT } from "./cast.mjs";
-import { CUPGAME, CUP_OFF, cupEmpty, cupIn, cupNo, cupNpcs, cupOf, cupOn, cupOver, cupReady, seatOf as cupSeatOf } from "./cupgame.mjs";
+import { CUPGAME, CUP_OFF, cupEmpty, cupIn, cupNo, cupNpcs, cupOf, cupOn, cupOver, cupReady, cupWay, seatOf as cupSeatOf } from "./cupgame.mjs";
 import { normCode } from "./sports.mjs";
 import { CODE_WORDS, PARTY_LOCKED, isCode, makeCode } from "../public/js/partycode.js";
 import { spanOf, spanStart } from "../public/js/results/rank.js";
@@ -136,6 +136,15 @@ function gearOf(g) {
     return null;
   }
 }
+
+/** How a tournament can have it (public/js/tournaments/ways.js): what a party's host picks in the lobby. */
+const CUP_WAYS = [
+  {
+    id: "course", name: "Event",
+    tabs: GROUPS.map((g) => ({ name: g.tab, icon: g.emoji, of: g.list.map((c) => c.id) })),
+    options: COURSES.map((c) => ({ id: c.id, name: c.name.replace(/^Send /, ""), say: c.name, icon: c.emoji, about: c.blurb })),
+  },
+];
 
 /**
  * @param o.db        the net's meta store (store.mjs) for the board, or null
@@ -1059,10 +1068,10 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
     for (const p of everyone(R)) Object.assign(p, { room: null, seat: null, watching: false }), send(p, { op: "room", room: null });
     close(R);
   }
-  function openCup({ key, seats, level }) {
-    const t = clock();
-    const npcs = seats.filter((s) => s.npc).length, ids = COURSE_IDS.filter((id) => !courseOf(id).curl); // (curling: a throw each in turn, no race for a party)
-    const R = { code: newCode(), host: null, course: ids[Math.floor(random() * ids.length)], npcs, level: SKIER_LEVEL_IDS.includes(level) ? level : "normal", phase: "room", seats: new Map(), watchers: new Set(), race: null, last: null, touched: t, overAt: 0, emptyAt: 0, cup: cupOf({ key, seats }, t) };
+  function openCup({ key, seats, level, way }) {
+    const t = clock(), { course } = cupWay(CUP_WAYS, way, seats, random);
+    const npcs = seats.filter((s) => s.npc).length;
+    const R = { code: newCode(), host: null, course, npcs, level: SKIER_LEVEL_IDS.includes(level) ? level : "normal", phase: "room", seats: new Map(), watchers: new Set(), race: null, last: null, touched: t, overAt: 0, emptyAt: 0, cup: cupOf({ key, seats }, t) };
     R.table = tableFor(R);
     rooms.set(R.code, R);
     return R.code;
@@ -1319,7 +1328,7 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
     /** A party (any phase) holds this code. */
     has: (code) => rooms.has(normCode(code)),
     /** Send Tournaments' side of it (cupgame.mjs). */
-    cup: { games: ["skiing"], most: () => SKIING.max, open: openCup, has: (code) => rooms.has(code), drop: (code) => rooms.has(code) && shut(rooms.get(code)) },
+    cup: { games: ["skiing"], most: () => SKIING.max, ways: () => CUP_WAYS, open: openCup, has: (code) => rooms.has(code), drop: (code) => rooms.has(code) && shut(rooms.get(code)) },
     /** The party `account` (or a page's `token`, with its code) has a seat in: { code, live, away } (mygame.mjs), or null. */
     seatOf(account, code = null, token = null) {
       const R0 = code ? rooms.get(normCode(code)) : null, h = token ? hash(String(token).slice(0, 64)) : null;

@@ -99,7 +99,7 @@ export function createArenaHud({ H, hud, map, mode }) {
       put("theirs", s.theirs ?? s.top, (v) => (score.querySelector(".ar-theirs").textContent = v ?? ""));
       put("mode", M.short, (v) => (score.querySelector(".ar-mode").textContent = v));
       put("clock", mmss(s.clock), (v) => (score.querySelector(".ar-clock").textContent = v));
-      put("round", s.round ?? "", (v) => (score.querySelector(".ar-round").textContent = v));
+      put("round", s.round ?? "", (v) => ((score.querySelector(".ar-round").textContent = v), root.classList.toggle("ar-rounds", Boolean(v))));
       put("alone", s.me != null, (v) => score.classList.toggle("alone", v)); // (everyone alone: you, and the leader)
       put("topName", s.topName ?? "", (v) => (score.querySelector(".ar-theirs").title = v ? `Leader: ${v}` : ""));
     },
@@ -151,7 +151,7 @@ export function createArenaHud({ H, hud, map, mode }) {
     dispose() {
       offLayer?.();
       for (const e of [score, goal, banner, back, kits, boardBtn, board, results]) e.remove();
-      root.classList.remove("ry-arena");
+      root.classList.remove("ry-arena", "ar-rounds");
     },
   };
 }

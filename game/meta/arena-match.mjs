@@ -6,7 +6,7 @@
  * as well as the ground.
  *
  *   const M = createArenaMatch({ id, seed, mode, map, people: [{ pid, name, party, look }], botNames, fill, bots })
- *                       (bots: a tournament's own computer players by name, in place of the empty seats')
+ *                       (bots: a tournament's own computer players by name, seated before the empty seats' own)
  *   M.input(pid, msg)   mv, shot, reload, slot, pick, kit (your kit from your next spawn: now, in a freeze), act (held:
  *                       plant or defuse the charge), leave
  *   M.tick(dt) · M.out(pid) · M.hello(pid) · M.over (null, or { winner, places, t, score })
@@ -65,7 +65,8 @@ export function createArenaMatch({ id, seed = 1, mode = "tdm", map: mapId, peopl
     return p;
   };
   let n = 0;
-  const botName = () => { const N = botNames.length ? botNames : ["Sender"], i = n++; return i < N.length ? N[i] : `${N[i % N.length]} ${Math.floor(i / N.length) + 1}`; };
+  const pool = named ? botNames.filter((name) => !named.includes(name)) : botNames; // (nobody twice)
+  const botName = () => { const N = pool.length ? pool : ["Sender"], i = n++; return i < N.length ? N[i] : `${N[i % N.length]} ${Math.floor(i / N.length) + 1}`; };
   if (TEAMS) {
     // parties stay together (filled, a party is one team's), else everyone is split evenly (just my party: two teams of it)
     const size = [0, 0];
@@ -78,7 +79,7 @@ export function createArenaMatch({ id, seed = 1, mode = "tdm", map: mapId, peopl
       for (const h of g) { const team = t ?? (size[0] <= size[1] ? 0 : 1); newPlayer(h, team); size[team]++; }
     }
     if (named) for (const name of named) { const t = size[0] <= size[1] ? 0 : 1; newPlayer({ pid: `bot${n++}`, name, bot: true }, t); size[t]++; }
-    else if (fill) for (const t of [0, 1]) while (size[t] < MODE.size) (newPlayer({ pid: `bot${n}`, name: botName(), bot: true }, t), size[t]++);
+    if (fill) for (const t of [0, 1]) while (size[t] < MODE.size) (newPlayer({ pid: `bot${n}`, name: botName(), bot: true }, t), size[t]++);
   } else {
     people.forEach((h, i) => newPlayer(h, i));
     if (named) for (const name of named) newPlayer({ pid: `bot${n++}`, name, bot: true }, all.length);
@@ -531,6 +532,9 @@ export function createArenaMatch({ id, seed = 1, mode = "tdm", map: mapId, peopl
     if (p.alive) die(p, null, "left");
     p.gone = true;
     p.respawnAt = 0;
+    // (everyone on the other side has left, or everyone else: whoever's still there has won it, and isn't left alone till the time's up)
+    const sides = new Set(all.filter((q) => !q.gone).map((q) => q.team));
+    if (sides.size === 1) finish([...sides][0]);
   }
 
   /* ---------- the end ---------- */

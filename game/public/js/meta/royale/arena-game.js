@@ -227,7 +227,7 @@ export function createArenaGame({ meta, hud, layer, map }) {
     if (m.clear) loot.set([], []);
     if (m.ph === "freeze") {
       const atk = m.atk != null ? (m.atk === S.team ? "You attack" : "You defend") : "";
-      A?.banner(MODE().rounds ? `Round ${m.n + 1}` : MODE().name, m.half ? `Sides switch · ${atk}` : atk || "Pick your kit", 2.4);
+      A?.banner(MODE().rounds ? `Round ${m.n + 1}` : MODE().name, m.half ? `Sides switch · ${atk}` : atk || (MODE().kits === "pick" ? "Pick your kit" : "Get ready"), 2.4);
       S.kitOpen = MODE().kits === "pick";
     } else if (m.ph === "live") {
       A?.banner("Go!", "", 0.9);

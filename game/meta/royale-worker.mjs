@@ -8,7 +8,8 @@
  *   in           { t: "in", pid, msg } a page's message · { t: "hello", pid } (a page back: the match as it stands)
  *                { t: "stop" }
  *   out          { t: "out", batch: [[pid, [msg…]]…] } every tick anyone has news · { t: "stats", ms, alive, t }
- *                every 5 s · { t: "over", over, t } once, at the end (or when no person is left in it)
+ *                every 5 s · { t: "fell", pid } one of a tournament's own is out · { t: "over", over, t } once, at the
+ *                end (or when no person is left in it)
  */
 import { readFileSync } from "node:fs";
 import { parentPort, workerData } from "node:worker_threads";
@@ -27,7 +28,7 @@ for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 
 // (an arena is a map of its own: no island, so none of the island's buildings to read)
 const M = arena
   ? createArenaMatch({ id, seed, mode, map, people, botNames: names, fill, bots })
-  : createMatch({ id, seed, mode, catalogue: catalogueOf(read("manifest.json").landmarks, read("rooms.json"), read("royale-shells.json")), people, botNames: names, fill });
+  : createMatch({ id, seed, mode, catalogue: catalogueOf(read("manifest.json").landmarks, read("rooms.json"), read("royale-shells.json")), people, botNames: names, fill, bots });
 const humans = people.map((h) => h.pid);
 
 const DT = 1 / ROYALE.tickHz;
@@ -41,6 +42,7 @@ function step() {
   if (n === 5) acc = 0; // (a stall: never a burst to catch up)
   ticks += n;
   flush();
+  while (M.fallen?.length) parentPort.postMessage({ t: "fell", pid: M.fallen.shift() });
   busy += performance.now() - now;
   // over: the match's own end, or nobody's left to play it (every person out: in an arena, where the fallen come back,
   // every person gone)

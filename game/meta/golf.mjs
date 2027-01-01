@@ -40,7 +40,7 @@ import { CODE_WORDS, PARTY_LOCKED, isCode, makeCode, readCode } from "../public/
 import { COURSE_VERSION, buildCourse } from "../public/js/golf/course.js";
 import { BAG_MAX, CLUB, DEFAULT_BAG, caddyRead, playShot } from "../public/js/golf/physics.js";
 import { spanOf, spanStart } from "../public/js/results/rank.js";
-import { CUPGAME, NOT_YOURS, cupEmpty, cupIn, cupNo, cupNpcs, cupOf, cupOn, cupOver, cupRank, cupReady, seatOf as cupSeatOf } from "./cupgame.mjs";
+import { CUPGAME, NOT_YOURS, cupEmpty, cupIn, cupNo, cupNpcs, cupOf, cupOn, cupOver, cupRank, cupReady, cupWay, seatOf as cupSeatOf } from "./cupgame.mjs";
 import { createShelf, shiftTimes } from "./keep.mjs";
 
 export const GOLF_SCHEMA = `
@@ -59,7 +59,7 @@ CREATE INDEX IF NOT EXISTS golf_shots_round ON golf_shots(round);
 `;
 export const GOLF = { stakeGoneMs: 10 * MIN, stakePowerMs: 330 * MIN, stakeChainMs: 110 * MIN, // (a stake's: gone this long is out of it; how long it has)
   maxStrokes: 10, shotGapMs: 1200, groupMax: 8, sidesMax: 4, turnIdleMs: 45_000, groupIdleMs: 120_000, roomSeenMs: 30_000, anywayMs: 45_000, roundsPerDay: 30, windMax: 7.5, aimEveryMs: 1000, aimFreshMs: 8000,
-  cupHoles: 3, cupMs: 14 * MIN, cupGoneMs: 90_000 }; // (a tournament's round: its holes, how long it may take, gone this long the others don't wait)
+  cupHoles: [3, 9, 18], cupMs: 2 * MIN, cupHoleMs: 4 * MIN, cupGoneMs: 90_000 }; // (a tournament's round: how many holes it can have, how long it may take and more for each hole, gone this long the others don't wait)
 // a computer golfer in a tournament: how far off, about, its line (radians), its pace and its strike (the meter's -3 to 3) are, and the wait between its swings (s)
 // (over the three holes, par 12: about 15, 13 and 12)
 const GOLFERS = { easy: [0.075, 0.16, 1.4, 9, 15], normal: [0.032, 0.065, 0.6, 8, 13], hard: [0.01, 0.025, 0.2, 7, 11] };
@@ -76,6 +76,9 @@ function codeOf(v) {
   if (!isCode(g) && !OLD_CODE.test(g)) fail(400, CODE_WORDS);
   return g;
 }
+
+/** How a tournament can have it (public/js/tournaments/ways.js): what a party's host picks in the lobby. */
+const CUP_WAYS = [{ id: "holes", name: "Holes", amount: true, std: String(GOLF.cupHoles[0]), options: GOLF.cupHoles.map((n) => ({ id: String(n), name: String(n), say: `${n} holes` })) }];
 
 /** @param o.caddies the NPCs a round may take as its caddy: [{ id, name }] */
 export function createGolf({ db, clock = Date.now, random = Math.random, caddies = [], codeTaken = () => false, score = () => 0, stakes = null, log = () => {}, cups = null } = {}) {
@@ -177,14 +180,14 @@ export function createGolf({ db, clock = Date.now, random = Math.random, caddies
   const cupRounds = new Map(); // the party's code → R { code, level, on, until, overAt, next: { a computer golfer's round: its next swing }, cup }
   const shelf = createShelf({ db, game: "golf", clock, log });
   const keepCups = () => shelf.save([...cupRounds.values()].map((R) => ({ code: R.code, state: { R } })));
-  function openCup({ key, seats, level }) {
-    const t = clock(), { code } = newGroup();
+  function openCup({ key, seats, level, way }) {
+    const t = clock(), { code } = newGroup(), holes = Number(cupWay(CUP_WAYS, way, seats, random).holes);
     issued.delete(code);
-    const R = { code, level: GOLFERS[level] ? level : "normal", on: false, until: 0, overAt: 0, next: {}, cup: cupOf({ key, seats }, t) };
+    const R = { code, holes, level: GOLFERS[level] ? level : "normal", on: false, until: 0, overAt: 0, next: {}, cup: cupOf({ key, seats }, t) };
     cupRounds.set(code, R);
     const ids = [...caddyIds];
     for (const s of cupNpcs(R)) {
-      const { id } = addRound({ account: 0, name: s.name }, { grp: code, caddy: ids[Math.floor(random() * ids.length)] ?? "sendy", bag: DEFAULT_BAG, holes: GOLF.cupHoles, go: 0 });
+      const { id } = addRound({ account: 0, name: s.name }, { grp: code, caddy: ids[Math.floor(random() * ids.length)] ?? "sendy", bag: DEFAULT_BAG, holes, go: 0 });
       R.cup.who[id] = s.seat;
       R.next[id] = 0;
     }
@@ -197,7 +200,7 @@ export function createGolf({ db, clock = Date.now, random = Math.random, caddies
     const mine = g.find((r) => R.cup.who[r.id] === who.cup.seat), t = clock();
     if (mine) return rejoin(mine, g, null);
     const bag = [...new Set(Array.isArray(o.bag) ? o.bag.map(String) : DEFAULT_BAG)].filter((c) => CLUB.has(c)).slice(0, BAG_MAX);
-    const r = addRound(who, { grp: R.code, caddy: caddyIds.has(o.caddy) ? o.caddy : [...caddyIds][0] ?? "sendy", bag: bag.length ? bag : DEFAULT_BAG, holes: GOLF.cupHoles, go: R.on ? t : 0 });
+    const r = addRound(who, { grp: R.code, caddy: caddyIds.has(o.caddy) ? o.caddy : [...caddyIds][0] ?? "sendy", bag: bag.length ? bag : DEFAULT_BAG, holes: R.holes ?? GOLF.cupHoles[0], go: R.on ? t : 0 });
     cupIn(R, r.id, who);
     keepCups();
     return r;
@@ -209,9 +212,10 @@ export function createGolf({ db, clock = Date.now, random = Math.random, caddies
       const here = people.filter((r) => r.state === 0 && t - r.seen < 10_000).length;
       if (cupEmpty(R, here, t)) return cupOver(R, [], cups), dropCup(R);
       if (!cupReady(R, here, t)) return;
-      Object.assign(R, { on: true, until: t + GOLF.cupMs });
+      const ms = GOLF.cupMs + (R.holes ?? GOLF.cupHoles[0]) * GOLF.cupHoleMs;
+      Object.assign(R, { on: true, until: t + ms });
       q.go.run(t, t, R.code);
-      cupOn(R, GOLF.cupMs, cups, t);
+      cupOn(R, ms, cups, t);
       for (const id of Object.keys(R.next)) R.next[id] = t + (4 + random() * 8) * 1000;
       return keepCups();
     }
@@ -638,7 +642,7 @@ export function createGolf({ db, clock = Date.now, random = Math.random, caddies
     inParty,
     lock,
     /** Send Tournaments' side of it (cupgame.mjs). */
-    cup: { games: ["golf"], most: () => GOLF.groupMax, open: openCup, has: (code) => cupRounds.has(code), drop: (code) => cupRounds.has(code) && dropCup(cupRounds.get(code)) },
+    cup: { games: ["golf"], most: () => GOLF.groupMax, ways: () => CUP_WAYS, open: openCup, has: (code) => cupRounds.has(code), drop: (code) => cupRounds.has(code) && dropCup(cupRounds.get(code)) },
     cupsTick,
     cupHas: (code) => cupRounds.has(readCode(code)),
     locked: (code) => isLocked(readCode(code)),

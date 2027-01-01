@@ -50,7 +50,7 @@ import { PACE, paced } from "./realm.mjs";
 import { spanOf, spanStart } from "../public/js/results/rank.js";
 import { FRAMES, frameGate } from "./frames.mjs";
 import { CODE_MISSES_TEXT, createCodeMisses, missKeys } from "./codemiss.mjs";
-import { CUPGAME, CUP_OFF, cupEmpty, cupIn, cupNo, cupNpcs, cupOf, cupOn, cupOver, cupRank, cupReady, seatOf as cupSeatOf } from "./cupgame.mjs";
+import { CUPGAME, CUP_OFF, cupAlone, cupEmpty, cupIn, cupNo, cupNpcs, cupOf, cupOn, cupOver, cupRank, cupReady, cupSides, cupWay, seatOf as cupSeatOf } from "./cupgame.mjs";
 import { BOT_WEAPONS, CBOT, createMinds, shownHp } from "./colosseum-bots.mjs";
 import { DRAFT } from "./cast.mjs";
 import { lineOf } from "../public/js/meta/npc-draft.js";
@@ -73,6 +73,13 @@ const FIRST_LEVEL = 0.12; // how sharp the first ones you meet are (0..1)
 /** Who a page fights as: its Send ID, or a guest's own number for the visit. */
 const keyOf = (p) => p.account || -100_000 - p.id;
 const clampN = (v, lo, hi) => (Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Number(v))) : lo);
+
+/** How a tournament can have it (public/js/tournaments/ways.js): what a party's host picks in the lobby. */
+const CUP_WAYS = [
+  // (a free-for-all of two is a duel)
+  { id: "mode", name: "Fight", options: MODE_IDS.map((id) => ({ id, name: MODES[id].name, icon: MODES[id].icon, about: MODES[id].blurb, ...(id === "duel" ? { most: 2 } : id === "ffa" ? { least: 3 } : {}) })) },
+  { id: "rounds", name: "Rounds", amount: true, std: "3", options: ROUNDS.map((n) => ({ id: String(n), name: n === 1 ? "1" : `Best of ${n}`, say: n === 1 ? "1 round" : `best of ${n}` })) },
+];
 
 /**
  * @param o.realm     realm.mjs createRealm: its socket's rooms (hook, hitCap)
@@ -208,11 +215,11 @@ export function createColosseum({ db = null, realm = null, pets = null, clock = 
   /** How many fight in each mode when computer fighters fill it (a team fight: so many a side). */
   const FILL = { duel: 2, ffa: 5, teams: 3 };
   const filled = (R) => Boolean(R.fill && R.table.free);
-  /** The computer fighters R's fight needs, by the team each is on. */
-  function toFill(R) {
-    if (!filled(R)) return [];
+  /** The computer fighters R's fight needs, by the team each is on (`own`: a tournament's own computer players, who have their places already). */
+  function toFill(R, own = []) {
+    if (R.cup ? !MODES[R.mode].teams : !filled(R)) return [];
     if (!MODES[R.mode].teams) return Array(Math.max(0, FILL[R.mode] - R.members.length)).fill(0);
-    const n = TEAMS.map((t) => R.members.filter((p) => p.team === t.id).length), side = Math.max(FILL.teams, ...n);
+    const n = TEAMS.map((t) => R.members.filter((p) => p.team === t.id).length + own.filter((k) => k === t.id).length), side = Math.max(FILL.teams, ...n);
     return TEAMS.flatMap((t) => Array(side - n[t.id]).fill(t.id));
   }
   const hasNpcs = (R) => Boolean(R.match && [...R.match.fighters.values()].some((f) => f.npc));
@@ -294,7 +301,7 @@ export function createColosseum({ db = null, realm = null, pets = null, clock = 
     if (fight) {
       const count = (t) => R.members.filter((p) => p.team === t).length;
       Object.assign(pl, { room: R, role: "fighter", team: count(1) < count(0) ? 1 : 0, ready: false });
-      if (R.cup) cupIn(R, pl.id, pl), (pl.seat = pl.account ? null : randomUUID());
+      if (R.cup) cupIn(R, pl.id, pl), (pl.team = R.cup.sides[pl.cup.seat] ?? pl.team), (pl.seat = pl.account ? null : randomUUID());
       R.members.push(pl);
       dress(pl);
     } else {
@@ -493,7 +500,9 @@ export function createColosseum({ db = null, realm = null, pets = null, clock = 
     for (const p of R.members) fighters.set(keyOf(p), { ...fighter0(), key: String(keyOf(p)), account: keyOf(p), id: p.id, name: p.name, team: md.teams ? p.team : 0, pl: p });
     // the empty places: the Universe's own NPCs, as strong as the strongest person here (fifteen or so of their blows)
     draft.release(castKey(R));
-    const own = cupNpcs(R).map((s) => ({ id: s.npc, name: s.name, colors: s.colors })), seats = R.cup ? own.map(() => 0) : toFill(R), cast = R.cup ? own : draft.take(castKey(R), seats.length), byConn = new Map();
+    // (a tournament's own computer players first, each on their side; then whoever a team fight is short of)
+    const npcs = cupNpcs(R), sides = npcs.map((s) => (md.teams ? R.cup.sides[s.seat] ?? 0 : 0)), more = toFill(R, sides), seats = [...sides, ...more];
+    const cast = [...npcs.map((s) => ({ id: s.npc, name: s.name, colors: s.colors })), ...draft.take(castKey(R), more.length)], byConn = new Map();
     const caps = R.members.map((p) => (p.account ? realm?.hitCap?.(p.account) : COLOSSEUM.guestCap) ?? COLOSSEUM.guestCap);
     const hp = Math.round(clampN((Math.max(...caps) / FIGHT.capMult) * 16, 130, COLOSSEUM.maxHp)), arms = Math.floor(random() * BOT_WEAPONS.length);
     cast.forEach((c, k) => {
@@ -617,9 +626,9 @@ export function createColosseum({ db = null, realm = null, pets = null, clock = 
       for (const p of everyone(R)) send(p, { op: "stakes", stakes: msg });
     });
     if (R.cup) {
-      // (a round won first, then takedowns, then the blows landed)
+      // (a team fight: the winning side's all first; else a round won first, then takedowns, then the blows landed)
       const rows = [...M.fighters.values()].map((f) => ({ ...(f.npc ? { npc: f.npc } : { id: f.id }), out: f.gone, won: M.winner === "draw" ? 0 : Number(sideOf(R, f) === M.winner), wins: f.wins, kos: f.kos, dmg: Math.round(f.dmg) }));
-      cupOver(R, cupRank(rows, M.fighters.size === 2 ? (a, b) => b.won - a.won : (a, b) => b.won - a.won || b.wins - a.wins || b.kos - a.kos || b.dmg - a.dmg), cups);
+      cupOver(R, cupRank(rows, M.fighters.size === 2 || MODES[R.mode].teams ? (a, b) => b.won - a.won : (a, b) => b.won - a.won || b.wins - a.wins || b.kos - a.kos || b.dmg - a.dmg), cups);
     }
     for (const p of everyone(R)) send(p, { op: "over", res, ...(stakes ? { stakes } : {}) });
     R.last = { line: res.line, winner: res.winner };
@@ -817,17 +826,19 @@ export function createColosseum({ db = null, realm = null, pets = null, clock = 
     const n = R.members.filter((p) => !p.away).length;
     if (R.phase === "over") return t - R.overAt > CUPGAME.afterMs ? shut(R) : undefined;
     if (cupEmpty(R, n, t)) return cupOver(R, [], cups), shut(R);
-    if (cupReady(R, n, t)) start(R);
+    if (!cupReady(R, n, t)) return;
+    if (cupAlone(R, R.members.map((p) => p.id), cups)) return shut(R);
+    start(R);
   }
   function shut(R) {
     for (const p of everyone(R)) (p.room = null), send(p, { op: "room", room: null, you: p.id });
     close(R);
   }
   const CUP_SHARP = { easy: FIRST_LEVEL, normal: 0.45, hard: 0.85 };
-  function openCup({ key, seats, level }) {
-    const t = clock();
+  function openCup({ key, seats, level, way }) {
+    const t = clock(), { mode, rounds } = cupWay(CUP_WAYS, way, seats, random);
     if (rooms.size >= COLOSSEUM.rooms) fail(503, "The Colosseum is full just now");
-    const R = { code: newCode(), host: null, mode: seats.length === 2 ? "duel" : "ffa", rounds: 3, members: [], watchers: [], phase: "room", match: null, touched: t, overAt: 0, last: null, fill: false, quick: false, level: CUP_SHARP[level] ?? CUP_SHARP.normal, cup: cupOf({ key, seats }, t) };
+    const R = { code: newCode(), host: null, mode, rounds: Number(rounds), members: [], watchers: [], phase: "room", match: null, touched: t, overAt: 0, last: null, fill: false, quick: false, level: CUP_SHARP[level] ?? CUP_SHARP.normal, cup: { ...cupOf({ key, seats }, t), sides: Object.fromEntries(cupSides(seats, random)) } };
     R.table = tableFor(R);
     rooms.set(R.code, R);
     hookRoom(R);
@@ -1027,7 +1038,7 @@ export function createColosseum({ db = null, realm = null, pets = null, clock = 
     /** A party (any phase) holds this code. */
     has: (code) => rooms.has(normCode(code)),
     /** Send Tournaments' side of it (cupgame.mjs). */
-    cup: { games: ["colosseum"], most: () => MODES.ffa.max, open: openCup, has: (code) => rooms.has(code), drop: (code) => rooms.has(code) && shut(rooms.get(code)) },
+    cup: { games: ["colosseum"], most: () => MODES.ffa.max, ways: () => CUP_WAYS, open: openCup, has: (code) => rooms.has(code), drop: (code) => rooms.has(code) && shut(rooms.get(code)) },
     /** The party `account` fights in: { code, live, away } (mygame.mjs), or null. */
     seatOf(account) {
       const R = account ? [...rooms.values()].find((x) => x.members.some((p) => p.account === account)) : null;

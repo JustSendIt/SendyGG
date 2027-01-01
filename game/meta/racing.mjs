@@ -34,7 +34,7 @@ import { createCar, speeds, stepCar, wearOff } from "../public/js/meta/circuit/p
 import { NPC_LEVEL_IDS, NPC_MAX, createDriver, npcInput, npcLineup } from "../public/js/meta/circuit/npc.js";
 import { bump } from "../public/js/meta/bump.js";
 import { DRAFT } from "./cast.mjs";
-import { CUPGAME, CUP_OFF, cupEmpty, cupIn, cupLate, cupNo, cupNpcs, cupOf, cupOn, cupOver, cupReady, seatOf as cupSeatOf } from "./cupgame.mjs";
+import { CUPGAME, CUP_OFF, cupEmpty, cupIn, cupLate, cupNo, cupNpcs, cupOf, cupOn, cupOver, cupReady, cupWay, seatOf as cupSeatOf } from "./cupgame.mjs";
 import { normCode } from "./sports.mjs";
 import { BLOCKED_TEXT, createStakes, placeBlocked, placeOf } from "./stakes.mjs";
 import { CODE_WORDS, PARTY_LOCKED, isCode, makeCode } from "../public/js/partycode.js";
@@ -66,7 +66,7 @@ export const RACING = {
   awayMs: 60_000, // a dropped page's seat is kept this long
   afterWinMs: 45_000,
   maxMs: 12 * MIN,
-  cupMs: 7 * MIN, // …and a tournament's race, two laps
+  cupMs: 3 * MIN, cupLapMs: 2 * MIN, // …and a tournament's race, and more for each lap
   overMs: 14_000, // the results, then the room again
   roomIdleMs: 20 * MIN,
   emptyMs: 90_000, // nobody's page in it: closed
@@ -82,6 +82,12 @@ export const RACING = {
 const r2 = (v) => Math.round(v * 100) / 100;
 const clampN = (v, lo, hi, d = lo) => (Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Number(v))) : d);
 const num = (v) => typeof v === "number" && Number.isFinite(v);
+
+/** How a tournament can have it (public/js/tournaments/ways.js): what a party's host picks in the lobby. */
+const CUP_WAYS = [
+  { id: "course", name: "Track", options: COURSES.map((c) => ({ id: c.id, name: c.name, icon: c.emoji, about: c.blurb })) },
+  { id: "laps", name: "Laps", amount: true, std: "2", options: LAPS.map((n) => ({ id: String(n), name: String(n), say: n === 1 ? "1 lap" : `${n} laps` })) },
+];
 
 /**
  * @param o.db        the net's meta store (store.mjs) for the board, or null
@@ -406,7 +412,7 @@ export function createRacing({ db = null, clock = Date.now, log = () => {}, rand
         race.slots.add(g.n);
       });
     }
-    cupOn(R, RACING.cupMs, cups, race.goAt);
+    cupOn(R, RACING.cupMs + race.laps * RACING.cupLapMs, cups, race.goAt);
     log(`racing: party ${R.code}: race ${race.n} on ${R.course}, ${racers.size} racing, ${race.npcs.length} NPCs`);
     push(R);
     toRoom(R, { op: "race", race: raceView(R) });
@@ -719,10 +725,10 @@ export function createRacing({ db = null, clock = Date.now, log = () => {}, rand
     for (const p of everyone(R)) Object.assign(p, { room: null, seat: null, watching: false }), send(p, { op: "room", room: null });
     close(R);
   }
-  function openCup({ key, seats, level }) {
-    const t = clock();
+  function openCup({ key, seats, level, way }) {
+    const t = clock(), { course, laps } = cupWay(CUP_WAYS, way, seats, random);
     const npcs = seats.filter((s) => s.npc).length;
-    const R = { code: newCode(), host: null, course: COURSE_IDS[Math.floor(random() * COURSE_IDS.length)], laps: 2, npcs, level: NPC_LEVEL_IDS.includes(level) ? level : "normal", phase: "room", seats: new Map(), watchers: new Set(), race: null, last: null, touched: t, overAt: 0, emptyAt: 0, cup: cupOf({ key, seats }, t) };
+    const R = { code: newCode(), host: null, course, laps: Number(laps), npcs, level: NPC_LEVEL_IDS.includes(level) ? level : "normal", phase: "room", seats: new Map(), watchers: new Set(), race: null, last: null, touched: t, overAt: 0, emptyAt: 0, cup: cupOf({ key, seats }, t) };
     R.table = tableFor(R);
     rooms.set(R.code, R);
     return R.code;
@@ -958,7 +964,7 @@ export function createRacing({ db = null, clock = Date.now, log = () => {}, rand
     /** A party (any phase) holds this code. */
     has: (code) => rooms.has(normCode(code)),
     /** Send Tournaments' side of it (cupgame.mjs). */
-    cup: { games: ["racing"], most: () => RACING.max, open: openCup, has: (code) => rooms.has(code), drop: (code) => rooms.has(code) && shut(rooms.get(code)) },
+    cup: { games: ["racing"], most: () => RACING.max, ways: () => CUP_WAYS, open: openCup, has: (code) => rooms.has(code), drop: (code) => rooms.has(code) && shut(rooms.get(code)) },
     /** The party `account` (or a page's `token`, with its code) has a seat in: { code, live, away } (mygame.mjs), or null. */
     seatOf(account, code = null, token = null) {
       const R0 = code ? rooms.get(normCode(code)) : null, h = token ? hash(String(token).slice(0, 64)) : null;

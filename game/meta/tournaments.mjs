@@ -6,15 +6,20 @@
  *   the party   a code of the one code space (partycode.js): the Menu's and the launch pad's Join boxes know it too. Its
  *               host picks how many games, how many computer players and how good they are.
  *   the toss    two: a coin, called by the one who didn't start the party. More: a die each, high to low. Judged here.
- *   the pick    round the party in that order, a game each. A game is played once a tournament. No pick in PICK time: a
- *               surprise. The games are the launch pad's own list (LAUNCH_SPORTS): one added there is in this too, and
- *               test/tournaments.test.mjs fails until its server can play one (cupgame.mjs).
+ *   the pick    round the party in that order: a game, and how it's played (owner, 2026-12-31: "pick from any mode of
+ *               any game"): its modes, courses and lengths, as its own server lists them (public/js/tournaments/ways.js);
+ *               what nobody says is the usual, or a surprise. A game is played once in the same way, and can be picked
+ *               again in another. No pick in PICK time: what the picker had open, else a surprise. The games are the
+ *               launch pad's own list (LAUNCH_SPORTS): one added there is in this too, and test/tournaments.test.mjs
+ *               fails until its server can play one (cupgame.mjs).
  *   the game    a party of the tournament's own on that game's server; every page is sent there with a pass (?cup=) that
  *               is good for that game alone, and it begins when everyone's in.
  *   the points  one on one, the winner's; more, by place. Level at the top after the last game: one more between them.
  *
  * Socket /api/rh/tournaments (tournaments/main.js, party/cup.js): { op: "new" | "join" | "set" | "start" |
- * "call" | "pick" | "leave" | "again" }; a page hears { op: "cup", cup, you } whenever anything changes. A seat is its
+ * "call" | "pick" | "ways" | "leave" | "again" }; a page hears { op: "cup", cup, you } whenever anything changes, and the
+ * games' ways once, when it asks ("ways"). A pick is { game, way: { group: option } }, with `hold` while it's only being
+ * looked at (everyone sees it; it's what's played if the time runs out). A seat is its
  * player's till the tournament's over: a token (its page's) or their Send ID takes it back, from the tournament's page
  * or a game's.
  */
@@ -25,6 +30,7 @@ import { CODE_WORDS, isCode, makeCode, readCode } from "../public/js/partycode.j
 import { CODE_MISSES_TEXT, createCodeMisses, missKeys } from "./codemiss.mjs";
 import { FRAMES, frameGate } from "./frames.mjs";
 import { LAUNCH_SPORTS } from "../public/js/meta/sendlings/launchplan.js";
+import { canBe, keyOf, known, refusal, sayWay, settle } from "../public/js/tournaments/ways.js";
 import { PLAYERS_MAX, PLAYERS_MIN, lengthOf, openingToss, pickerOf, pointsFor, standings, tiebreak } from "../public/js/tournaments/rules.js";
 import { CUP_LEVELS } from "./cupgame.mjs";
 import { DRAFT } from "./cast.mjs";
@@ -36,10 +42,10 @@ export const TOURNAMENTS = {
   callMs: 15_000, // to call the coin
   coinMs: 5_000, // the coin in the air, and what it said
   diceMs: 7_500,
-  pickMs: 45_000,
+  pickMs: 60_000,
   awayPickMs: 12_000, // …for someone whose page isn't there
   npcPickMs: 3_500,
-  playMs: 30 * 60_000, // a game that never ends is called off
+  playMs: 30 * 60_000, lateMs: 60_000, // a game that never begins is called off; one that's on, this long after it can take at most
   boardMs: 6_000, // the table after a game, at least
   backMs: 25_000, // …and at most, for everyone to be back
   overMs: 10 * 60_000, // the last table stays up
@@ -60,7 +66,7 @@ export function createTournaments({ db = null, servers = [], clock = Date.now, l
   const cups = new Map(); // code → C
   const pages = new Set();
   const passes = new Map(); // pass → { key, seat, name } (good for one game)
-  let seq = 0, timers = [], savedAt = 0, saveDue = false;
+  let seq = 0, timers = [], savedAt = 0, saveDue = false, waysWord = null;
   const shelf = createShelf({ db, game: "tournaments", clock, log });
 
   const send = (pl, obj) => {
@@ -79,11 +85,15 @@ export function createTournaments({ db = null, servers = [], clock = Date.now, l
   const inNext = (C) => (C.tie ? C.tie.map((id) => seatAt(C, id)).filter((s) => s && !s.gone) : playing(C));
 
   /* ---------- what a page sees ---------- */
+  const waysOf = (id) => games.get(id)?.ways?.(id) ?? [];
+  /** The ways of a game this tournament has had, each by its key (ways.js). */
+  const playedOf = (C, id) => C.results.filter((r) => r.game === id).map((r) => keyOf(waysOf(id), r.way));
   function offers(C) {
-    const n = inNext(C).length, played = new Set(C.results.map((r) => r.game));
+    const n = inNext(C).length;
     return LAUNCH_SPORTS.map((g) => {
-      const cup = games.get(g.id), most = cup?.most(g.id) ?? 0;
-      return { id: g.id, ...(!cup ? { why: "Not open just now" } : played.has(g.id) ? { why: "Played" } : n > most ? { why: `${most} at most` } : {}) };
+      const cup = games.get(g.id), most = cup?.most(g.id) ?? 0, played = playedOf(C, g.id);
+      const why = !cup ? "Not open just now" : n > most ? `${most} at most` : canBe(waysOf(g.id), {}, n, played) ? "" : "Played";
+      return { id: g.id, ...(why ? { why } : {}), ...(played.length ? { played } : {}) };
     });
   }
   function view(C) {
@@ -96,8 +106,8 @@ export function createTournaments({ db = null, servers = [], clock = Date.now, l
       ...(C.toss ? { toss: C.toss } : {}),
       n: C.results.filter((r) => !r.tie).length, // (games played)
       ...(C.tie ? { tie: C.tie } : {}),
-      ...(C.phase === "pick" ? { picker: C.picker, offers: offers(C) } : {}),
-      ...(C.game ? { game: { id: C.game.id, name: nameOf.get(C.game.id), by: C.game.by, code: C.game.code, href: `${C.game.page ?? pageOf.get(C.game.id)}${C.game.page?.includes("?") ? "&" : "?"}party=${C.game.code}`, tie: Boolean(C.game.tie), ...(C.game.ends ? { left: Math.max(0, C.game.ends - t) } : {}) } } : {}),
+      ...(C.phase === "pick" ? { picker: C.picker, offers: offers(C), of: inNext(C).length, ...(C.draft ? { draft: { ...C.draft, says: sayWay(waysOf(C.draft.id), C.draft.way) } } : {}) } : {}), // (of: how many play it)
+      ...(C.game ? { game: { id: C.game.id, name: nameOf.get(C.game.id), says: C.game.says ?? "", by: C.game.by, code: C.game.code, href: `${C.game.page ?? pageOf.get(C.game.id)}${C.game.page?.includes("?") ? "&" : "?"}party=${C.game.code}`, tie: Boolean(C.game.tie), ...(C.game.out ? { out: C.game.out } : {}), ...(C.game.late ? { late: C.game.late } : {}), ...(C.game.ends ? { left: Math.max(0, C.game.ends - t) } : {}) } } : {}),
       results: C.results,
       table: standings(ids(C), C.results.filter((r) => !r.tie)),
       ...(C.champs ? { champs: C.champs } : {}),
@@ -133,7 +143,7 @@ export function createTournaments({ db = null, servers = [], clock = Date.now, l
     if (!pl.account && [...cups.values()].filter((C) => people(C).every((s) => !s.account)).length >= TOURNAMENTS.guestMax) return say(pl, "The guests' tournament rooms are full just now: sign up (free) and one is always yours, or try again in a minute.");
     leave(pl);
     const t = clock();
-    const C = { code: newCode(), phase: "lobby", host: 0, games: lengthOf(m.games).games, npcs: 0, level: "normal", seats: [], until: 0, at: t, touched: t, emptyAt: 0, caller: null, toss: null, picker: null, tie: null, ties: 0, game: null, round: 0, lost: 0, results: [], champs: null };
+    const C = { code: newCode(), phase: "lobby", host: 0, games: lengthOf(m.games).games, npcs: 0, level: "normal", seats: [], until: 0, at: t, touched: t, emptyAt: 0, caller: null, toss: null, picker: null, draft: null, tie: null, ties: 0, game: null, round: 0, lost: 0, results: [], champs: null };
     cups.set(C.code, C);
     C.host = sit(C, pl).id;
     set(C, m);
@@ -250,7 +260,7 @@ export function createTournaments({ db = null, servers = [], clock = Date.now, l
   function toPick(C) {
     const t = clock(), order = C.toss.order, gone = (id) => seatAt(C, id)?.gone;
     C.phase = "pick";
-    C.game = null;
+    C.game = C.draft = null;
     // (a tiebreaker's game is nobody's pick: Sendy draws it)
     C.picker = C.tie ? null : pickerOf(order, C.results.filter((r) => !r.tie).length, gone);
     const s = seatAt(C, C.picker);
@@ -258,36 +268,59 @@ export function createTournaments({ db = null, servers = [], clock = Date.now, l
     push(C);
   }
   const open = (C) => offers(C).filter((o) => !o.why).map((o) => o.id);
+  /** A game nobody had in mind, and a way to play it: { id, way }, or null. (One that hasn't been played yet, while there is one.) */
   function surprise(C) {
-    const list = open(C);
-    // (every game that takes this many has been played: any of them again)
-    const all = list.length ? list : LAUNCH_SPORTS.map((g) => g.id).filter((id) => games.get(id)?.most(id) >= inNext(C).length);
-    return all[Math.floor(random() * all.length)] ?? null;
+    const n = inNext(C).length, list = open(C), fresh = list.filter((id) => !playedOf(C, id).length);
+    // (every game that takes this many has been played every way: any of them again)
+    const all = fresh.length ? fresh : list.length ? list : LAUNCH_SPORTS.map((g) => g.id).filter((id) => games.get(id)?.most(id) >= n);
+    const id = all[Math.floor(random() * all.length)];
+    return id ? { id, way: settle(waysOf(id), null, n, { random, played: playedOf(C, id) }) ?? settle(waysOf(id), null, n, { random }) } : null;
   }
-  function play(C, id, by) {
-    const cup = games.get(id), who = inNext(C), t = clock();
+  /** The picker's word: `m.game` and `m.way`; with `m.hold` only what they have open now. */
+  function pick(C, pl, m) {
+    const o = offers(C).find((x) => x.id === m.game), n = inNext(C).length;
+    if (m.hold) {
+      C.draft = o && !o.why ? { id: o.id, way: known(waysOf(o.id), m.way) } : null;
+      return push(C);
+    }
+    if (m.game !== "any" && !o) return;
+    if (o?.why) return say(pl, `${nameOf.get(o.id)}: ${o.why.toLowerCase()}.`);
+    const no = o && refusal(waysOf(o.id), m.way, n, playedOf(C, o.id));
+    if (no) return say(pl, `${no}.`);
+    const got = o ? { id: o.id, way: settle(waysOf(o.id), m.way, n, { random, played: playedOf(C, o.id) }) } : surprise(C);
+    if (got?.way) play(C, got, pl.seat.id);
+  }
+  /** The time's up: what the picker had open (a part they hadn't named: the usual, or a surprise), else a surprise. */
+  function timeUp(C) {
+    const d = C.draft, way = d && settle(waysOf(d.id), d.way, inNext(C).length, { random, played: playedOf(C, d.id) });
+    return way ? { id: d.id, way } : surprise(C);
+  }
+  function play(C, { id, way }, by) {
+    const cup = games.get(id), who = inNext(C), t = clock(), says = sayWay(waysOf(id), way);
     const key = `${C.code}:${++C.round}`;
     let code, page = null;
     try {
-      code = cup.open({ game: id, key, level: C.level, seats: who.map((s) => ({ seat: s.id, name: s.name, npc: s.npc, colors: s.colors })) });
+      code = cup.open({ game: id, key, level: C.level, way, seats: who.map((s) => ({ seat: s.id, name: s.name, npc: s.npc, colors: s.colors })) });
       if (code?.code) ({ code, page } = code); // (a page of its own: an arena's map)
     } catch (e) {
       log(`tournaments: party ${C.code}: ${id} didn't open: ${e.message}`);
-      for (const s of people(C)) say(s.pl, `${nameOf.get(id)} is full just now: pick another game.`);
+      for (const s of people(C)) say(s.pl, `${nameOf.get(id)}${says ? ` (${says})` : ""} is full just now: pick something else.`);
+      C.draft = null;
       C.until = t + TOURNAMENTS.pickMs;
       return push(C);
     }
-    C.game = { id, key, code, page, by, tie: Boolean(C.tie), passes: {} };
+    C.game = { id, key, code, page, way, says, by, tie: Boolean(C.tie), passes: {} };
     for (const s of who) if (!s.npc) {
       const pass = randomBytes(15).toString("base64url");
       C.game.passes[s.id] = pass;
       passes.set(pass, { key, seat: s.id, name: s.name });
     }
     C.phase = "play";
+    C.draft = null;
     C.until = 0;
     C.touched = t;
     push(C);
-    log(`tournaments: party ${C.code}: game ${C.round} is ${id} (${code})`);
+    log(`tournaments: party ${C.code}: game ${C.round} is ${id}${says ? `: ${says}` : ""} (${code})`);
   }
   function callOff(C) {
     if (!C.game) return;
@@ -307,6 +340,15 @@ export function createTournaments({ db = null, servers = [], clock = Date.now, l
     push(C);
   }
 
+  /** One of its players is out of the game `key` (or `missed` its start), and the rest play on: whoever's out is told who still stands. */
+  function fell(key, seat, missed = false) {
+    const C = cups.get(String(key).split(":")[0]);
+    if (!C || C.phase !== "play" || C.game?.key !== key || !seatAt(C, seat) || C.game.out?.includes(seat)) return;
+    (C.game.out ??= []).push(seat);
+    if (missed) (C.game.late ??= []).push(seat);
+    push(C);
+  }
+
   /* ---------- the points ---------- */
   /** A game's end, from its server: [{ seat, place }]. (key: which game of which tournament; anything else is none of ours) */
   function over(key, places) {
@@ -314,7 +356,7 @@ export function createTournaments({ db = null, servers = [], clock = Date.now, l
     if (!C || C.phase !== "play" || C.game?.key !== key) return false;
     const g = C.game, rows = places.filter((p) => seatAt(C, p.seat)).map((p) => ({ id: p.seat, place: p.place }));
     for (const p of Object.values(g.passes)) passes.delete(p);
-    C.results.push({ game: g.id, by: g.by, places: rows, points: pointsFor(rows), ...(g.tie ? { tie: true } : {}) });
+    C.results.push({ game: g.id, ...(g.says ? { way: g.way, says: g.says } : {}), by: g.by, places: rows, points: pointsFor(rows), ...(g.tie ? { tie: true } : {}) });
     C.phase = "board";
     C.until = clock() + TOURNAMENTS.backMs;
     C.at = clock();
@@ -347,7 +389,7 @@ export function createTournaments({ db = null, servers = [], clock = Date.now, l
   function again(C) {
     C.seats = people(C).filter(here);
     for (const s of C.seats) s.back = true;
-    Object.assign(C, { phase: "lobby", until: 0, touched: clock(), caller: null, toss: null, picker: null, tie: null, ties: 0, game: null, lost: 0, results: [], champs: null });
+    Object.assign(C, { phase: "lobby", until: 0, touched: clock(), caller: null, toss: null, picker: null, draft: null, tie: null, ties: 0, game: null, lost: 0, results: [], champs: null });
     if (!C.seats.some((s) => s.id === C.host)) C.host = C.seats[0]?.id ?? 0;
     set(C, {});
     push(C);
@@ -373,7 +415,7 @@ export function createTournaments({ db = null, servers = [], clock = Date.now, l
         const cup = games.get(C.game.id);
         // its server let it go (a restart that couldn't keep it, a bug), or it never ends: it's picked again
         if (t - C.touched > 5000 && !cup?.has(C.game.code)) lost(C, "broke off");
-        else if (t - C.touched > TOURNAMENTS.playMs) callOff(C), lost(C, "ran too long");
+        else if (C.game.ends ? t > C.game.ends + TOURNAMENTS.lateMs : t - C.touched > TOURNAMENTS.playMs) callOff(C), lost(C, "ran too long");
         continue;
       }
       if (C.phase === "board") {
@@ -385,8 +427,8 @@ export function createTournaments({ db = null, servers = [], clock = Date.now, l
       if (C.phase === "call") flip(C, null);
       else if (C.phase === "toss") toPick(C);
       else if (C.phase === "pick") {
-        const id = surprise(C);
-        if (id) play(C, id, C.picker);
+        const got = timeUp(C);
+        if (got) play(C, got, C.picker);
         else crown(C, standings(ids(C), C.results).filter((r) => r.place === 1).map((r) => r.id));
       } else if (C.phase === "over") close(C, "done");
     } catch (e) {
@@ -470,12 +512,10 @@ export function createTournaments({ db = null, servers = [], clock = Date.now, l
         return begin(C);
       case "call":
         return C?.phase === "call" && C.caller === s.id ? flip(C, m.side) : undefined;
-      case "pick": {
-        if (C?.phase !== "pick" || C.picker !== s.id) return;
-        const o = m.game === "any" ? { id: surprise(C) } : offers(C).find((x) => x.id === m.game);
-        if (!o?.id) return;
-        return o.why ? say(pl, `${nameOf.get(o.id)}: ${o.why.toLowerCase()}.`) : play(C, o.id, s.id);
-      }
+      case "pick":
+        return C?.phase === "pick" && C.picker === s.id ? pick(C, pl, m) : undefined;
+      case "ways":
+        return send(pl, (waysWord ??= JSON.stringify({ op: "ways", ways: Object.fromEntries(LAUNCH_SPORTS.map((g) => [g.id, waysOf(g.id)]).filter(([, w]) => w.length)) })));
       case "again":
         if (C?.phase !== "over") return;
         return host ? again(C) : say(pl, "The tournament's host starts the next one.");
@@ -539,7 +579,7 @@ export function createTournaments({ db = null, servers = [], clock = Date.now, l
   }
 
   return {
-    connect, begun, over, tick, save, wake, view,
+    connect, begun, fell, over, tick, save, wake, view,
     has: (code) => cups.has(code),
     /** A game page's pass (its socket's ?cup=, golf's `cup`): { key, seat, name }, or null. */
     pass: (p) => (typeof p === "string" && p.length < 64 && passes.get(p)) || null,

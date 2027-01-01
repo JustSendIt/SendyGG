@@ -208,7 +208,7 @@ export function createMeta({ rh, root, log = (...a) => console.log(`[meta ${new 
       for (const [game, has] of Object.entries(holds)) if (game !== me) { const at = has(c); if (at) return at === true ? game : at; }
       return false;
     };
-    const cups = { begun: (key, ms) => tournaments?.begun(key, ms), over: (key, places) => tournaments?.over(key, places) }; // (a game Send Tournaments sent its players to is over: cupgame.mjs)
+    const cups = { begun: (key, ms) => tournaments?.begun(key, ms), fell: (key, seat, missed) => tournaments?.fell(key, seat, missed), over: (key, places) => tournaments?.over(key, places) }; // (a game Send Tournaments sent its players to is over: cupgame.mjs)
     const sports = createSports({ db, clock, log, stakes, misses: codeMisses, codeTaken: takenBut("sports"), cups, looksOf: (a) => sendlings.lookOf(a), score }); // Send Sports (sports.mjs): every sport's party rooms by code, their matches at 30 Hz, the ratings; its tables live in this store
     const golf = createGolf({ db, clock, log, score, stakes, caddies: npcs.filter((x) => !x.home.land).map((x) => ({ id: x.id, name: x.name })), codeTaken: takenBut("golf"), cups }); // Send Golf (golf.mjs): rounds, every shot played here, the leaderboard
     const circuit = createCircuit({ db, clock, log, score }); // the Send Sky Circuit (circuit.mjs): laps, races, the fastest-lap board; its table lives in this store
