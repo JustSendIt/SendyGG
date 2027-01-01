@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { breath } from "../../engine/breath.js";
 import { fileUrl, getManifest, loadGLB } from "../assets.js";
-import { SKATE_LIFT, athleteParts, bladeGeometry, brimGeometry, cageGeometry, gearGeometry, limbGeometry, shoeGeometry, studsGeometry } from "./parts.js";
+import { SKATE_LIFT, athleteParts, bladeGeometry, brimGeometry, cageGeometry, gearGeometry, gloveGeometry, limbGeometry, shoeGeometry, studsGeometry } from "./parts.js";
 
 const NOISE = /* glsl */ `
 float h31(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -313,6 +313,8 @@ export function createAthletes(scene, { cap = 48, gltf: given = null, shadows = 
     mesh("cage", cageGeometry(), steel);
     for (const g of ["bat", "racket", "stick", "putter"]) await breath(), mesh(g, gearGeometry(g), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.32, metalness: g === "putter" ? 0.7 : 0.05, clearcoat: 0.7, clearcoatRoughness: 0.2 }));
     await breath();
+    mesh("glove", gloveGeometry(), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.62, clearcoat: 0.18, clearcoatRoughness: 0.5, side: THREE.DoubleSide }));
+    await breath();
     // the limbs: four an athlete
     const lg = limbGeometry(), lm = limbMaterials();
     for (const [k, size] of [["iA", 3], ["iB", 3], ["iC", 3], ["iR", 4], ["iCut", 2], ["iU", 3], ["iS", 3], ["iL", 3], ["iT", 3]]) at(lg, k, (a[k] = inst(4, size)));
@@ -360,7 +362,7 @@ export function createAthletes(scene, { cap = 48, gltf: given = null, shadows = 
     /**
      * One athlete: how they're moving (motion.js), and their look: { tint, kit { shirt, trim, shorts, socks, shoe },
      * style, number, head ("cap" | "helmet" | "headband" | "visor" | null), cage, gear, feet ("studs" | "skates" |
-     * null), sleeves ("long" | "short"), gloves (a colour, or null: their own mittens) }.
+     * null), sleeves ("long" | "short"), gloves (a colour, or null: their own mittens), mitt (true: a fielder's glove on the left) }.
      */
     put(M, k) {
       if (!kit || n >= cap) return;
@@ -373,7 +375,8 @@ export function createAthletes(scene, { cap = 48, gltf: given = null, shadows = 
       const long = k.sleeves === "long", skates = k.feet === "skates";
       for (const s of [0, 1]) {
         const glove = k.gloves ? col(k.gloves) : null;
-        place(`mitt${s}`, M.mitt[s].pos, M.mitt[s].quat, glove ?? t.s);
+        if (!s && k.mitt) place("glove", M.mitt[0].pos, M.mitt[0].quat);
+        else place(`mitt${s}`, M.mitt[s].pos, M.mitt[s].quat, glove ?? t.s);
         V.copy(M.shoe[s].pos);
         if (skates) V.add(X.set(0, SKATE_LIFT, 0).applyQuaternion(M.shoe[s].quat));
         else if (k.feet === "studs") V.add(X.set(0, 0.012, 0).applyQuaternion(M.shoe[s].quat));

@@ -93,6 +93,15 @@ const triple = (a, lo, hi) => {
   return out.includes(null) ? null : out;
 };
 /**
+ * What a page says it did, where the moment and the spot are its own picture's (baseball's swing and pitch:
+ * rules/slugger.js), cleaned: { n (its number: each one's played once), s (what it was), at (the match's own time in its
+ * picture), x, y (where over the plate), h (s the button was held) }. null: nothing of the kind.
+ */
+export function goOf(m) {
+  if (!isObj(m) || !Number.isSafeInteger(m.n) || typeof m.s !== "string") return null;
+  return { n: m.n, s: m.s.slice(0, 8), at: Number.isFinite(m.at) ? m.at : null, x: num(m.x, -2, 2) ?? 0, y: num(m.y, 0, 3) ?? 0, h: num(m.h, 0, 5) ?? 0 };
+}
+/**
  * What a page that plays by hand adds to its input, cleaned: `hv` (1 the right hand, 2 the left), `at` (the match's own
  * time in its picture), and now and then a move `m`: { n (its number), s (what it was), b (where the ball was), v (how it
  * left), w (its twist) }. null: nothing of the kind.

@@ -47,7 +47,7 @@ export function haptic(kind, k = 1, told = false) {
   if (!p) return;
   const [ms, strong, weak] = p;
   try {
-    if (navigator.vibrate) navigator.vibrate(Array.isArray(ms) ? ms : Math.max(4, Math.round(ms * k)));
+    if (navigator.vibrate) navigator.userActivation?.hasBeenActive !== false && navigator.vibrate(Array.isArray(ms) ? ms : Math.max(4, Math.round(ms * k)));
     else if (ios()) tick();
     for (const pad of navigator.getGamepads?.() ?? []) {
       const a = pad?.vibrationActuator;

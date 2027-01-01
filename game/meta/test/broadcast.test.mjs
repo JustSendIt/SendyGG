@@ -42,7 +42,7 @@ test("broadcast: the bug reads each sport the way its scoreboard does", () => {
   const fb = bugOf("football", { sc: [7, 3], c: 61, p: 2, o: 0, msg: "2nd & 7 at the 34" });
   assert.deepEqual([fb.clock, fb.period, fb.chips, fb.sides[0].on], ["1:01", "2nd quarter", ["2nd & 7 at the 34"], true]);
   const ball = bugOf("slugger", { sc: [3, 2], inn: 3, top: false, outs: 2, cnt: [3, 2], bases: [1, 0, 1] });
-  assert.deepEqual([ball.period, ball.chips, ball.bases, ball.sides.map((s) => s.on)], ["Bottom of the 3rd", ["3–2", "2 out"], [true, false, true], [false, true]]);
+  assert.deepEqual([ball.period, ball.chips, ball.bases, ball.sides.map((s) => s.on)], ["Bottom of the 3rd", ["3–2", "2 out"], [true, false, true], [true, false]]); // (the home side bats last)
   const tennis = bugOf("tennis", { sc: [3, 2], pt: [3, 1], tb: false, srv: 1, f: 1 });
   assert.deepEqual([tennis.sides.map((s) => s.sub), tennis.period, tennis.chips, tennis.sides[1].on], [["40", "15"], "Games", ["Second serve"], true]);
   assert.equal(bugOf("tennis", { sc: [3, 3], pt: [3, 3], tb: false, srv: 0 }).period, "Deciding point");

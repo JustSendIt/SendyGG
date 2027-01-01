@@ -4,13 +4,14 @@
 //   volley    a taped net, striped antennas, padded posts, the referee's stand
 //   hockey    white boards with a kick plate and a cap rail, panes of glass between posts, goals with nets
 //   football  padded goosenecks and uprights with a ribbon on top, pylons at the end zones' corners
-//   slugger   round foul poles with their screens, the backstop's net, bases, dugouts with a bench
+//   slugger   the chalk, the plate, the mound's rubber and the bags, dugouts with a bench, foul poles, the net behind home (diamond-draw.js)
 //   const W = yield* wareSteps(sport, into)   → { group, goals: [createGoal …], update(dt, ball (the ground's frame), radius) } | null
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clamp } from "../../helpers.js";
 import { createGoal, threads } from "./goalnet.js";
 import { coreSamples } from "./scene.js";
+import { ballpark } from "./diamond-draw.js";
 
 const INK = "#141d16", STEEL = "#c9d1ca", WHITE = "#f4f7f0", LIME = "#9ee81f", GREEN = "#1f8a45", PAD = "#17673a";
 const V = (a) => new THREE.Vector3(...a);
@@ -199,35 +200,8 @@ const BUILD = {
       for (const x of [-24.38, 24.38]) for (const e of [50, 60]) K.box("#c6f000", 0.11, 0.46, 0.11, x + Math.sign(x) * 0.06, 0.25, s * e * 0.9144, { r: 0.03 });
     }
   },
-  *slugger(K) {
-    const home = -44;
-    for (const s of [-1, 1]) {
-      const x = s * 62 * Math.SQRT1_2 * 0.98, z = home + 62 * 0.98 * 0.9;
-      K.rod("#d7f53a", [x, 0, z], [x, 14, z], 0.1, { kind: "soft" });
-      K.net(() => [x - s * 0.1, 13.9, z], () => [x - s * 0.1, 3, z], 0.8, 10.9, { gap: 0.09, color: "#d7f53a", mm: 3, n: 2 });
-      yield;
-      // a dugout: a sunk bench behind a rail, a roof on posts
-      const dx = s * 13.5, dz = home + 3.2, ry = s * -0.78;
-      const put = (hex, w, h, d, lx, ly, lz, o = {}) => K.box(hex, w, h, d, dx + Math.cos(ry) * lx + Math.sin(ry) * lz, ly, dz - Math.sin(ry) * lx + Math.cos(ry) * lz, { ...o, ry });
-      put(PAD, 8, 0.16, 2.4, 0, 2.35, -1.2, { r: 0.07 }), put(LIME, 8.02, 0.1, 0.06, 0, 2.35, 0.02, { r: 0.02 }), put(INK, 8, 2.3, 0.14, 0, 1.15, -2.3);
-      yield;
-      for (const e of [-3.9, 0, 3.9]) put(STEEL, 0.09, 2.3, 0.09, e, 1.15, -0.1, { kind: "metal" });
-      put("#8a5a33", 7.4, 0.08, 0.42, 0, 0.5, -1.75, { r: 0.03 }), put("#8a5a33", 7.4, 0.4, 0.06, 0, 0.85, -1.98, { r: 0.02 });
-      for (const y of [0.55, 1.05]) put(STEEL, 7.8, 0.05, 0.05, 0, y, 0, { kind: "metal", r: 0.02 });
-    }
-    yield;
-    // the backstop: a tall net bowed round behind the plate, held by cables between five posts
-    const arc = (u) => { const a = -0.62 + 1.24 * u; return [Math.sin(a) * 15, home + 6.5 - Math.cos(a) * 15]; };
-    K.net((u) => { const [x, z] = arc(u); return [x, 8, z]; }, (u) => { const [x, z] = arc(u); return [x, 0.9, z]; }, 18.6, 7.1, { gap: 0.11, color: "#dfe7df", mm: 1.4, near: 16 });
-    for (let k = 0; k <= 4; k++) { const [x, z] = arc(k / 4); K.rod(STEEL, [x, 0, z - 0.05], [x, 8.1, z - 0.05], 0.06); }
-    yield;
-    for (let k = 0; k < 14; k++) { yield; const a = arc(k / 14), b = arc((k + 1) / 14); K.rod(STEEL, [a[0], 8, a[1]], [b[0], 8, b[1]], 0.02), K.box(PAD, Math.hypot(b[0] - a[0], b[1] - a[1]) + 0.05, 0.95, 0.16, (a[0] + b[0]) / 2, 0.48, (a[1] + b[1]) / 2, { r: 0.06, ry: -Math.atan2(b[1] - a[1], b[0] - a[0]) }); }
-    for (const [x, z] of [[15.56, -28.44], [0, -12.89], [-15.56, -28.44]]) K.box(WHITE, 0.42, 0.1, 0.42, x, 0.075, z, { r: 0.04, ry: Math.PI / 4 });
-    yield;
-    // the plate, set flush; the mound's rubber
-    const p = new THREE.Shape([[0, -0.3], [0.215, -0.09], [0.215, 0.15], [-0.215, 0.15], [-0.215, -0.09]].map(([x, z]) => new THREE.Vector2(x, z)));
-    K.add("soft", new THREE.ExtrudeGeometry(p, { depth: 0.03, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, 0.075, home), WHITE);
-    K.box(WHITE, 0.6, 0.06, 0.15, 0, 0.07, -29.2, { r: 0.02 });
+  *slugger(K, W) {
+    yield* ballpark(K, W.group, { PAD, LIME, INK, STEEL, WHITE });
   },
 };
 function bench(K, x, z, w, ry) {

@@ -22,17 +22,19 @@
 .rc-results li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 6px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); font-size: max(var(--text-floor), 0.9rem); }
 .rc-results li.me { outline: 2px solid var(--lime); }
 .rc-results small { grid-column: 1 / -1; color: var(--dim); font-size: max(var(--text-floor), 0.75rem); }
+/* (a phone with a notch, as an app of its own: everything starts under it) */
+:root { --safe-t: max(10px, env(safe-area-inset-top, 0px)); }
 /* the race */
 .rc-hud { position: absolute; inset: 0; pointer-events: none; }
 .rc-top { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 14px; align-items: baseline; padding: 6px 14px; white-space: nowrap; }
 .rc-pos { font-family: var(--font-disp, "Luckiest Guy", system-ui, sans-serif); color: var(--lime); font-size: max(var(--text-floor), 1.6rem); text-shadow: 0 2px 0 var(--ink); }
 .rc-lap, .rc-time { font-weight: 800; font-size: max(var(--text-floor), 0.95rem); font-variant-numeric: tabular-nums; }
-.rc-standings { position: absolute; left: max(10px, env(safe-area-inset-left)); top: 64px; margin: 0; padding: 6px; list-style: none; display: grid; gap: 2px; width: min(230px, 46vw); background: var(--panel); border-radius: 12px; border: 2px solid rgba(198, 240, 0, 0.35); }
+.rc-standings { position: absolute; left: max(10px, env(safe-area-inset-left)); top: calc(var(--safe-t) + 54px); margin: 0; padding: 6px; list-style: none; display: grid; gap: 2px; width: min(230px, 46vw); background: var(--panel); border-radius: 12px; border: 2px solid rgba(198, 240, 0, 0.35); }
 .rc-standings li { display: grid; grid-template-columns: 1.4em minmax(0, 1fr) auto; gap: 6px; align-items: baseline; padding: 2px 6px; border-radius: 8px; font-size: max(var(--text-floor), 0.8rem); }
 .rc-standings li b { min-width: 0; overflow-wrap: anywhere; } /* (a long name wraps: nothing is cut off) */
 .rc-standings li.me { background: rgba(198, 240, 0, 0.22); }
 .rc-standings small { font-variant-numeric: tabular-nums; color: var(--dim); font-size: max(var(--text-floor), 0.72rem); }
-.rc-map { position: absolute; right: max(10px, env(safe-area-inset-right)); top: 64px; width: 150px; height: 150px; border-radius: 14px; background: rgba(12, 14, 9, 0.55); }
+.rc-map { position: absolute; right: max(10px, env(safe-area-inset-right)); top: calc(var(--safe-t) + 54px); width: 150px; height: 150px; border-radius: 14px; background: rgba(12, 14, 9, 0.55); }
 .rc-speed { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); min-width: 130px; padding: 8px 12px 12px; border-radius: 14px; background: var(--panel); text-align: right; }
 .rc-speed b { display: block; font-family: var(--font-disp, "Luckiest Guy", system-ui, sans-serif); font-size: max(var(--text-floor), 2.2rem); color: var(--snow); line-height: 1; }
 .rc-speed small { color: var(--dim); font-size: max(var(--text-floor), 0.75rem); }
@@ -54,7 +56,7 @@
 @media (prefers-reduced-motion: reduce) { #ui > .rc-lines, .rc-speed.no { animation: none; } }
 .rc-count { position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%); font-family: var(--font-disp, "Luckiest Guy", system-ui, sans-serif); font-size: max(var(--text-floor), clamp(3rem, 14vw, 7rem)); color: var(--lime); text-shadow: 0 5px 0 var(--ink); pointer-events: none; }
 .rc-loading { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); padding: 8px 16px; font-weight: 800; font-size: max(var(--text-floor), 0.9rem); }
-.rc-tools { position: absolute; right: max(10px, env(safe-area-inset-right)); top: 222px; display: grid; gap: 6px; }
+.rc-tools { position: absolute; right: max(10px, env(safe-area-inset-right)); top: calc(var(--safe-t) + 212px); display: grid; gap: 6px; }
 .rc-keys { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 6px 12px; border-radius: 999px; background: rgba(12, 14, 9, 0.6); white-space: nowrap; }
 .rc-watch { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 10px; align-items: center; padding: 8px 12px; font-size: max(var(--text-floor), 0.9rem); }
 .rc-touch { position: absolute; inset: auto 0 0 0; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 max(12px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-bottom)); pointer-events: none; }
@@ -68,10 +70,10 @@
 /* a phone: the HUD smaller, the speed above the pedals */
 @media (max-width: 640px) {
   /* (as wide as the map beside it allows: a name keeps its words whole) */
-  .rc-standings { top: 58px; width: min(230px, calc(100vw - 144px)); }
+  .rc-standings { top: calc(var(--safe-t) + 48px); width: min(230px, calc(100vw - 144px)); }
   .rc-standings li:not(.near) { display: none; } /* (the leader, and who's round you) */
-  .rc-map { width: 104px; height: 104px; top: 58px; }
-  .rc-tools { top: 170px; }
+  .rc-map { width: 104px; height: 104px; top: calc(var(--safe-t) + 48px); }
+  .rc-tools { top: calc(var(--safe-t) + 160px); }
   .rc-speed { bottom: max(118px, calc(env(safe-area-inset-bottom) + 104px)); right: max(10px, env(safe-area-inset-right)); min-width: 0; padding: 4px 8px 8px; }
   .rc-touch > div { gap: 6px; }
   .rc-pedal { min-width: 56px; min-height: 64px; border-radius: 14px; }

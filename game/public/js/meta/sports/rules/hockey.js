@@ -1,5 +1,5 @@
 // Send Hockey (pure): ice hockey's rink (60 × 26 m, 8.5 m corners, boards all round, the nets 4 m in from the ends
-// with play behind them), 1 to 6 a side (a goalie from 2), three 3-minute periods, face-offs at centre ice, then
+// with play behind them), 6 a side as the professionals play it, a goalie and five skaters, three 3-minute periods, face-offs at centre ice, then
 // 2 minutes of sudden-death overtime and a shootout. Skaters glide (ice: slow to start, slow to stop), a stick's reach
 // takes the puck, C body-checks it loose. Offside at the blue lines (the puck goes into the zone first) and icing (a dump
 // from your own half over the far goal line untouched) are face-offs; no penalties or power plays (an arcade call). The
@@ -8,14 +8,14 @@ import { G, clamp } from "../core.js";
 import { goalGame, rinkSdf } from "./goalgame.js";
 
 export const SPORT = {
-  id: "hockey", name: "Send Hockey", emoji: "🏒", sizes: [1, 6], real: 6, minutes: 12, draws: false,
+  id: "hockey", name: "Send Hockey", emoji: "🏒", sizes: [6, 6], real: 6, minutes: 12, draws: false,
   blurb: "Six a side on the ice, three 3-minute periods, overtime and a shootout",
   help: { A: "Shoot (hold for a slapshot) · Poke check", B: "Pass · Switch player", C: "Body check", RUN: "Skate hard" },
 };
 const RINK = { L: 60, W: 26, goalW: 1.83, goalH: 1.22, goalZ: 26, rc: 8.5, box: [3.6, 1.8] };
 const NET = 1.0; // the net's depth behind the line
 const game = goalGame({
-  id: "hockey", sizes: SPORT.sizes, field: () => ({ ...RINK }), keeperFrom: 2, duelKeeper: true, blueLine: 7.62, icing: true, postR: 0.03, longShots: 0.3, periods: 3, periodS: 180, otS: 120, shootout: true,
+  id: "hockey", sizes: [1, 6], field: () => ({ ...RINK }), keeperFrom: 2, duelKeeper: true, blueLine: 7.62, icing: true, postR: 0.03, longShots: 0.3, periods: 3, periodS: 180, otS: 120, shootout: true,
   ball: { r: 0.03, g: G, drag: 0.004, rest: 0.15, grip: 0.95, roll: 0.12, stick: 0.8 },
   spec: { walk: 5.5, run: 10, accel: 2.6, decel: 1.2, turn: 6 },
   reach: 1.1, reachY: 0.6, gap: 1.0, shot: [16, 38], pass: [9, 26, 0.6], chargeS: 0.8, lob: false, curl: false, outs: false, check: true, puck: true,

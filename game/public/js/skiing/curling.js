@@ -10,21 +10,24 @@
 // between them. A stone that touches a side line or crosses the back line is out; so is one short of the far hog line
 // that touched nothing.
 //
-// Everyone throws for themselves here, in turn: at the end each racer counts their own best stone (`scoreOf`: the
-// centimetres it lies inside the house's edge, the button the most), and the best count takes it.
+// Four a side, as the real game is played: a lead, a second, a third and a skip, two stones each, the sides in turn:
+// sixteen stones an end. One side throws, two of its four sweep and its skip holds the broom in the house; then the
+// other side does. The end counts the real way (`endOf`): the side with the stone nearest the button gets a point for
+// every stone of its own that's nearer than the other side's best. A stone's `owner` is its side (0 green, 1 white),
+// `by` whoever threw it.
 import { clamp } from "../helpers.js";
 
 /**
- * The sheet (m; x across from its middle line, z down it from the hack) and a stone. `r`: a stone's radius. `slow`,
+ * The sheet (m; x across from its middle line, z down it from the hack: a real one's lines, a house at each end) and a stone. `r`: a stone's radius. `slow`,
  * `die`: m/s² the ice takes off, and how much more as the stone dies (this ice is quicker to stop a stone than a real
  * sheet, so an end isn't a long wait). `curl`: m/s² across, at a crawl; `sweep`: what sweeping leaves of the ice's
  * drag and of the curl. `bounce`: what a knock keeps. `v`: the lightest and the heaviest throw. `aim`: how far either
  * side of the middle the broom can be set, at the tee. `rest`: m/s under which a stone has stopped. `maxS`: no end
  * runs longer. `deliverMs`: from the hack to letting go at the hog line. `aimMs`: the clock on a throw; `npcMs`: an
- * NPC's. `each`: stones a racer.
+ * NPC's. `each`: stones a player.
  */
 export const SHEET = {
-  half: 2.375, hack: 0, hog: 10.06, farHog: 32.01, tee: 38.41, back: 40.24, house: 1.829, rings: [0.152, 0.61, 1.219, 1.829], r: 0.145, len: 42,
+  half: 2.375, hack: 0, nearBack: 1.829, nearTee: 3.658, hog: 10.06, farHog: 32.01, tee: 38.41, back: 40.24, house: 1.829, rings: [0.152, 0.61, 1.219, 1.829], r: 0.145, len: 42,
   slow: 0.4, die: 0.12, curl: 0.115, sweep: { slow: 0.84, curl: 0.5 }, bounce: 0.92, v: [3.9, 7.4], aim: 1.9, rest: 0.04, maxS: 24,
   deliverMs: 1300, aimMs: 15000, npcMs: 1700, restMs: 900, each: 2,
   hand: { v: 0.011, aim: 0.05 }, // no throw leaves a hand quite as it was meant: the weight (× 1 ± this) and the line (± m), at most
@@ -118,11 +121,21 @@ export const fromButton = (s) => Math.hypot(s.x, s.z - SHEET.tee);
 export const inHouse = (s) => !s.out && fromButton(s) <= SHEET.house + SHEET.r;
 /** A stone's score: the centimetres it lies inside the house's edge (a stone on the button the most), 0 out of the house. */
 export const stoneScore = (s) => (inHouse(s) ? Math.max(1, Math.round((SHEET.house + SHEET.r - fromButton(s)) * 100)) : 0);
-/** A racer's count: their best stone's score, its distance from the button (m), and how many they have in the house. */
-export function scoreOf(stones, owner) {
+/** A side's four, and what the sides are called (their stones' handles: `tone`). */
+export const TEAM = 4;
+export const SIDES = [{ name: "Green", tone: "#9ee81f" }, { name: "White", tone: "#f4f6f0" }];
+/** The end as the stones lie: { side (the one that scores; null: nobody), n (its points), d (m: its best stone from the button) }. */
+export function endOf(stones) {
+  const near = [0, 1].map((side) => stones.filter((s) => s.owner === side && inHouse(s)).map(fromButton).sort((a, b) => a - b)), [a = Infinity, b = Infinity] = near.map((l) => l[0]);
+  if (a === b) return { side: null, n: 0, d: null };
+  const side = a < b ? 0 : 1;
+  return { side, n: near[side].filter((d) => d < Math.max(a, b)).length, d: Math.round(near[side][0] * 100) / 100 };
+}
+/** One owner's count: their best stone's score, its distance from the button (m), and how many they have in the house. */
+export function scoreOf(stones, owner, key = "owner") {
   let best = 0, d = null, n = 0;
   for (const s of stones) {
-    if (s.owner !== owner || !inHouse(s)) continue;
+    if (s[key] !== owner || !inHouse(s)) continue;
     n++;
     const sc = stoneScore(s);
     if (sc > best) (best = sc), (d = fromButton(s));
@@ -133,8 +146,8 @@ export function scoreOf(stones, owner) {
 export const CURL_LEVELS = { easy: 0.9, normal: 0.42, hard: 0.08 };
 /**
  * The throw a careful hand would make now, for `owner`, with the stones as they lie: tries the brooms, the weights and
- * both turns, plays each to rest, and keeps the one that leaves `owner` the best count (their own best stone, less a
- * share of the best of anyone else's). `rough`: 0 a master's … 1 a beginner's (fewer tries, and what it throws is off
+ * both turns, plays each to rest, and keeps the one that leaves `owner` (a side) the best end: its points, or the other
+ * side's taken off, and how near its best stone lies. `rough`: 0 a master's … 1 a beginner's (fewer tries, and what it throws is off
  * by more, and nobody sweeps it). `rnd`: its dice. Back: { aim, v, turn, rest: { x, z } (where the stone was meant to
  * lie: sweep it there), sweeps }.
  */
@@ -148,7 +161,7 @@ export function bestThrow(stones, owner, rough = 0, rnd = Math.random) {
     runStones(all, null, 1 / 30);
     let other = 0;
     for (const s of all) if (s.owner !== owner) other = Math.max(other, stoneScore(s));
-    const val = scoreOf(all, owner).score - other * 0.4;
+    const end = endOf(all), val = scoreOf(all, owner).score - other * 0.4 + (end.side === owner ? end.n : -end.n) * 40;
     if (!best || val > best.val) best = { val, aim, v, turn, rest: { x: mine.x, z: mine.out ? SHEET.tee : mine.z } };
   };
   for (const turn of rough > 0.6 ? [1] : [1, -1]) for (const aim of aims) for (const v of vs) tryIt(aim, v, turn);
@@ -165,13 +178,23 @@ export function bestThrow(stones, owner, rough = 0, rnd = Math.random) {
 export const wouldSweep = (s, plan) => Boolean(plan.sweeps) && !s.hit && s.moving && s.z + runOut(Math.hypot(s.vx, s.vz)) < plan.rest.z - 0.25;
 
 /**
- * A game: `order` (the racers' ids, in the order of the start) throw in turn, SHEET.each stones each. State: { stones,
- * order, n (throws made), of, phase ("aim": the thrower has the clock; "deliver": out of the hack; "slide"; "lie": at
- * rest, a breath; "done"), by (whose throw), at (ms the phase began), sweep, plan (an NPC's) }.
+ * A game: `sides` are the two fours, each [{ id, npc }] from its lead to its skip; they throw in turn, `first` before the
+ * other. A side's players take its stones two each, in their order; its computer players throw only where it has nobody
+ * else (one player alone throws all eight). State: { stones, sides, first, n (throws made), of, phase ("aim": the thrower
+ * has the clock; "deliver": out of the hack; "slide"; "lie": at rest, a breath; "done"), side (whose stone it is), by (who
+ * throws it), auto (the server throws it), at (ms the phase began), sweep, brooms (who sweeps), plan (a computer player's) }.
  */
-export function createGame(order, t = 0) {
-  return { stones: [], order: [...order], n: 0, of: order.length * SHEET.each, phase: order.length ? "aim" : "done", by: order[0] ?? null, at: t, sweep: false, plan: null, k: 0 };
+export function createGame(sides, t = 0, { first = 0 } = {}) {
+  const G = { stones: [], sides, first, n: 0, of: 2 * TEAM * SHEET.each, phase: "aim", side: first, by: null, auto: false, at: t, sweep: false, brooms: [], plan: null, k: 0 };
+  return handOn(G, () => false), G;
 }
+/** Who throws stone n (`gone(id)`: a player who isn't there), and whether the server throws it for them: { by, auto }. */
+export function throwerOf(G, n, gone = () => false) {
+  const four = G.sides[(G.first + n) % 2], here = four.filter((p) => !p.npc && !gone(p.id)), bots = four.filter((p) => p.npc), from = here.length ? here : bots.length ? bots : four;
+  return { by: from[(n >> 2) % from.length]?.id ?? null, auto: !here.length };
+}
+/** Gives the stone to whoever's turn it is on its side. */
+const handOn = (G, gone) => Object.assign(G, throwerOf(G, G.n, gone), { plan: null });
 /**
  * A throw as it leaves a real hand: a little off the weight and the line it was meant to have (rnd: 0 to 1; the middle
  * likelier than the ends). Sweeping is how a light one is brought home.
@@ -183,19 +206,20 @@ export function handThrow({ aim = 0, v = TEE_WEIGHT, turn = 1 } = {}, rnd = Math
 /** The thrower's stone goes: params as throwStone's. False if it isn't theirs to throw now. */
 export function gameThrow(G, owner, params, t) {
   if (G.phase !== "aim" || G.by !== owner) return false;
-  G.thrown = throwStone(owner, params, ++G.k);
-  (G.phase = "deliver"), (G.at = t), (G.sweep = false);
+  G.thrown = { ...throwStone(G.side, params, ++G.k), by: owner };
+  (G.phase = "deliver"), (G.at = t), (G.sweep = false), (G.brooms = []);
   return true;
 }
-/** The thrower sweeps (or stops): only their own stone, only while it slides. */
-export function gameSweep(G, owner, on) {
-  if (G.phase !== "slide" || G.by !== owner) return false;
-  G.sweep = Boolean(on);
+/** Somebody on the throwing side sweeps, or stops: only their side's stone, only while it slides (swept while anybody does). */
+export function gameSweep(G, who, on) {
+  if (G.phase !== "slide" || !G.sides[G.side].some((p) => p.id === who)) return false;
+  G.brooms = [...(G.brooms ?? []).filter((id) => id !== who), ...(on ? [who] : [])];
+  G.sweep = G.brooms.length > 0;
   return true;
 }
 /**
- * The game's clock to t (ms): `skip(id)` says a racer has gone (their throws are passed over); `late(id)` a throw for
- * a racer whose clock ran out ({ aim, v, turn }, or null: none). Back: events ({ type: "thrown" | "go" | "knock" |
+ * The game's clock to t (ms): `skip(id)` says a player has gone (the next on their side has the stone, or the server);
+ * `late(id)` a throw for a player whose clock ran out ({ aim, v, turn }). Back: events ({ type: "thrown" | "go" | "knock" |
  * "out" | "rest" | "turn" | "done", … }).
  */
 export function gameStep(G, t, { skip = () => false, late = () => ({}), aimMs = () => SHEET.aimMs, step = 1 / 60 } = {}) {
@@ -203,12 +227,9 @@ export function gameStep(G, t, { skip = () => false, late = () => ({}), aimMs = 
   for (let guard = 0; guard < 40; guard++) {
     if (G.phase === "done") break;
     if (G.phase === "aim") {
-      if (skip(G.by)) next(G, t, evs);
-      else if (t - G.at >= aimMs(G.by)) {
-        const p = late(G.by);
-        if (p) gameThrow(G, G.by, p, G.at + aimMs(G.by)), evs.push({ type: "thrown", by: G.by, late: true });
-        else next(G, t, evs);
-      } else break;
+      if (!G.auto && skip(G.by)) handOn(G, skip), (G.at = t), evs.push({ type: "turn", by: G.by });
+      else if (t - G.at >= aimMs(G.by)) gameThrow(G, G.by, late(G.by) ?? {}, G.at + aimMs(G.by)), evs.push({ type: "thrown", by: G.by, late: true });
+      else break;
     } else if (G.phase === "deliver") {
       if (t - G.at < SHEET.deliverMs) break;
       G.stones.push(G.thrown);
@@ -230,21 +251,20 @@ export function gameStep(G, t, { skip = () => false, late = () => ({}), aimMs = 
       }
       if (!rest) break;
       evs.push({ type: "rest", by: G.by });
-      (G.phase = "lie"), (G.at += G.ran * 1000), (G.sweep = false), (G.thrown = null);
+      (G.phase = "lie"), (G.at += G.ran * 1000), (G.sweep = false), (G.brooms = []), (G.thrown = null);
     } else if (G.phase === "lie") {
       if (t - G.at < SHEET.restMs) break;
       G.at += SHEET.restMs;
-      G.n++;
-      next(G, G.at, evs, true);
+      if (++G.n >= G.of) (G.phase = "done"), (G.by = null), evs.push({ type: "done" });
+      else {
+        G.side = (G.first + G.n) % 2;
+        handOn(G, skip);
+        G.phase = "aim";
+        evs.push({ type: "turn", by: G.by });
+      }
     }
   }
   return evs;
-}
-function next(G, t, evs, counted = false) {
-  if (!counted) G.n++; // (a throw passed over still takes its turn)
-  if (G.n >= G.of) return void ((G.phase = "done"), (G.by = null), evs.push({ type: "done" }));
-  (G.by = G.order[G.n % G.order.length]), (G.phase = "aim"), (G.at = t), (G.plan = null);
-  evs.push({ type: "turn", by: G.by });
 }
 /** Someone stood in their place (nobody skis here): a ride's shape, so what shows a racer can show them. */
 export function createStand() {
@@ -260,5 +280,5 @@ export function createStand() {
     step: () => [],
   };
 }
-/** The stones as rows for a page: [k, owner, x, z, out (1 | 0)] (cm kept). */
+/** The stones as rows for a page: [k, its side, x, z, out (1 | 0)] (cm kept). */
 export const stoneRows = (G) => G.stones.map((s) => [s.k, s.owner, Math.round(s.x * 100) / 100, Math.round(s.z * 100) / 100, s.out ? 1 : 0]);

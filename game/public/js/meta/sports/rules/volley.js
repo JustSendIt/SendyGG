@@ -1,4 +1,4 @@
-// Send Volley (pure): volleyball on a real court (18 × 9 m, the net 2.43 m, attack lines 3 m off it), 1 to 6 a side,
+// Send Volley (pure): volleyball on a real court (18 × 9 m, the net 2.43 m, attack lines 3 m off it), 6 a side as the professionals play it,
 // one set to 15 won by 2 (rally scoring: every rally is a point). A serve from behind the end line; three touches a
 // side at most (no one twice running), pass → set → spike; blocks at the net; a ball landing in is a point to the
 // other side, one landing out is a point against whoever touched it last. The side that wins back the serve rotates.
@@ -12,7 +12,7 @@ import { mulberry } from "./goalgame.js";
 import { near, size as speedOf } from "./hand.js";
 
 export const SPORT = {
-  id: "volley", name: "Send Volley", emoji: "🏐", sizes: [1, 6], real: 6, minutes: 10, draws: false,
+  id: "volley", name: "Send Volley", emoji: "🏐", sizes: [6, 6], real: 6, minutes: 10, draws: false,
   blurb: "Six a side, one set to 15 (win by 2), rally scoring, three touches",
   help: { A: "Spike (jump) · Serve (hold for a jump serve)", B: "Pass · Set", C: "Block", RUN: "Run" },
 };

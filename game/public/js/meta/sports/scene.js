@@ -11,10 +11,12 @@
 //
 //   const scene = buildStadiums(meta.scene, stream, { only, as });   scene.update(dt, t, camera)   (as: the sport its field is painted for)   scene.screen(id, lines)   scene.cheer(id, k)
 import * as THREE from "three";
+import { paintDiamond } from "./diamond-draw.js";
+import { BAGS, BAG_SIZE, FENCE, FENCE_H, POLES } from "./rules/diamond.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { atOnce } from "../../engine/breath.js";
 import { neon, paint, toy, PAL } from "../mats.js";
-import { STADIUMS, bowlDist, inGate, islandIn, standsTop, toWorld } from "./stadiums.js";
+import { STADIUMS, bowlDist, inGate, inPorch, islandIn, standsTop, toWorld } from "./stadiums.js";
 import { bed } from "../ambience.js";
 import { lightChip } from "../../vr/see.js";
 import { HOLES, heightAt as greenAt, GREEN } from "./rules/putt.js";
@@ -231,7 +233,7 @@ function bowlMesh(st) {
   const back = b.seats === "back";
   const open = (s0, s1, d) => {
     const [x0, z0] = at(s0, d), [x1, z1] = at(s1, d), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
-    return !inGate(b, mx, mz) && !(back && mz > 0);
+    return !inGate(b, mx, mz) && !(back && mz > 0) && !inPorch(b, mx, mz, d);
   };
   for (let k = 0; k < tiers; k++) {
     const d0 = k * b.step, d1 = Math.min(b.depth, (k + 1) * b.step), h = (k + 1) * b.rise, c = k % 2 ? seat : seat2;
@@ -540,27 +542,7 @@ export const PAINT = {
     c.rotate(Math.PI);
     c.fillText("SEND", 0, 1.4);
   },
-  slugger(c, st, W, L) {
-    c.fillStyle = "#141a12";
-    c.fillRect(-W / 2, -L / 2, W, L);
-    c.fillStyle = "#2f8f3a";
-    c.beginPath(), c.arc(0, 0, 62, 0, 7), c.fill();
-    for (let k = 0; k < 18; k++) ((c.fillStyle = k % 2 ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.04)"), c.beginPath(), c.moveTo(0, -44), c.arc(0, -44, 120, Math.PI * 0.25 + (k / 18) * Math.PI * 0.5, Math.PI * 0.25 + ((k + 1) / 18) * Math.PI * 0.5), c.fill());
-    c.strokeStyle = "#a8743c";
-    c.lineWidth = 3;
-    c.beginPath(), c.arc(0, 0, 60.5, 0, 7), c.stroke(); // the warning track
-    c.fillStyle = "#b07a45";
-    c.beginPath(), c.moveTo(0, -48), c.lineTo(20, -28.4), c.arc(0, -44, 28.3, Math.PI * 0.25, Math.PI * 0.75), c.lineTo(0, -48), c.fill();
-    c.fillStyle = "#2f8f3a";
-    c.beginPath(), c.moveTo(0, -42), c.lineTo(13.2, -28.4), c.lineTo(0, -15), c.lineTo(-13.2, -28.4), c.closePath(), c.fill();
-    c.fillStyle = "#b07a45";
-    c.beginPath(), c.arc(0, -29.2, 2.4, 0, 7), c.fill();
-    line(c, 0.1);
-    c.beginPath(), c.moveTo(0, -44), c.lineTo(62 * 0.72, -44 + 62 * 1.0), c.moveTo(0, -44), c.lineTo(-62 * 0.72, -44 + 62 * 1.0), c.stroke();
-    c.fillStyle = "#f6f2ff";
-    for (const [x, z] of [[15.56, -28.44], [0, -12.89], [-15.56, -28.44]]) c.fillRect(x - 0.2, z - 0.2, 0.4, 0.4);
-    c.beginPath(), c.moveTo(0, -44.3), c.lineTo(0.22, -44.1), c.lineTo(0.22, -43.8), c.lineTo(-0.22, -43.8), c.lineTo(-0.22, -44.1), c.fill();
-  },
+  slugger: (c, st, W, L) => paintDiamond(c, W, L), // (diamond-draw.js: every line to the real field's measures)
   // the Send Colosseum's sand: raked round the oval, the Send mark in the middle, the hypogeum's trapdoors
   colosseum(c, st, W, L) {
     c.fillStyle = "#e2c58f";
@@ -713,11 +695,15 @@ function propsOf(st, sport = st.sport) {
       break;
     }
     case "slugger":
-      // the fence's pads, the foul poles, the backstop
-      for (const s of [-1, 1]) glow.push(paint(cyl(0.12, 14, s * 62 * Math.SQRT1_2 * 0.98, 7, -44 + 62 * 0.98 * 0.9), PAL.acid));
-      glass.push(box(16, 6, 0.05, 0, 3, -50));
-      white(box(0.45, 0.08, 0.45, 15.56, 0.04, -28.44), box(0.45, 0.08, 0.45, 0, 0.04, -12.89));
-      white(box(0.45, 0.08, 0.45, -15.56, 0.04, -28.44));
+      // the outfield's wall and the walk behind it, the foul poles, the net behind home, the bags (rules/diamond.js)
+      for (let k = 0, { a, rows, h } = st.bowl.porch, n = 30, w = (a * 2 * FENCE) / n, deep = rows * st.bowl.step; k < n; k++) {
+        const t = -a + ((k + 0.5) / n) * 2 * a, at = (g, r) => g.translate(0, 0, r).rotateY(t);
+        solid.push(paint(at(box(w + 0.06, h, 0.2, 0, h / 2, 0), FENCE + 0.06), "#14532d"), paint(at(box(w + 0.3, 0.1, deep, 0, h - 0.06, 0), FENCE + deep / 2), "#1b2a20"));
+        glow.push(paint(at(box(w + 0.06, 0.09, 0.22, 0, h, 0), FENCE + 0.06), PAL.lime));
+      }
+      for (const [x, z] of POLES) glow.push(paint(cyl(0.12, 15, x, 7.5, z), PAL.acid));
+      for (const t of [-0.24, -0.08, 0.08, 0.24]) glass.push(box(11.6, 6.5, 0.05, 0, 0, 0).rotateY(-t).translate(Math.sin(t) * (FENCE - 0.3), FENCE_H + 3.2, -Math.cos(t) * (FENCE - 0.3)));
+      for (const [x, z] of BAGS.slice(1)) white(box(BAG_SIZE, 0.08, BAG_SIZE, 0, 0, 0).rotateY(Math.PI / 4).translate(x, 0.08, z));
       break;
     case "bowling":
       extra = alleyOf(st); // the alley: lanes, gutters, ball returns, masking units, screens, settees (alley.js)
@@ -852,7 +838,7 @@ function crowdOf(st) {
       const seg = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
       for (let u = 0.3; u < seg; u += 0.7) {
         const x = p0[0] + ((p1[0] - p0[0]) * u) / seg, z = p0[1] + ((p1[1] - p0[1]) * u) / seg;
-        if (inGate(b, x, z) || (b.seats === "back" && z > 0) || bowlDist(b, x, z) < 0) continue;
+        if (inGate(b, x, z) || (b.seats === "back" && z > 0) || bowlDist(b, x, z) < 0 || inPorch(b, x, z, d)) continue;
         spots.push([x, (k + 1) * b.rise, z]);
       }
     }

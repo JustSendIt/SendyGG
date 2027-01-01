@@ -38,9 +38,10 @@
  * - Snow cross (motor.js): snowmobiles and snow bikes on a fenced track, laps counted as on an ice oval. NPCs ride the
  *   main world's own machine physics here; a person is never faster than the engine makes them (motorBound), nor
  *   over the fences.
- * - **Curling** (courses.js CURLS, curling.js): everyone throws for themselves, in turn, two stones each; the thrower
- *   says only where the broom is, the weight and the turn (`throw`), and whether they sweep (`sweep`): every stone is
- *   played here (gameStep), so there is nothing a page can make up. Each racer counts their best stone at the end.
+ * - **Curling** (courses.js CURLS, curling.js): two sides of four, as in the real game, computer players in every place
+ *   left (the start's odd places are one side, its even ones the other), sixteen stones in turn; the thrower says only
+ *   where the broom is, the weight and the turn (`throw`), and whether to sweep (`sweep`): every stone is played here
+ *   (gameStep), so there is nothing a page can make up. The end counts the real way, for the whole side (endOf).
  * - **Sliding** (courses.js SLIDES, sled.js): a bobsled, a skeleton and a luge on ice tracks, one sled at a time from
  *   one block (`gapMs` apart, each on their own clock). The checks are a race's: on the track, no faster than a sled
  *   goes, and no time under the track's floor.
@@ -57,7 +58,7 @@ import { createSled, sledFlags } from "../public/js/skiing/sled.js";
 import { isDownhill } from "../public/js/skiing/downhill.js";
 import { createLaps, createSkate, lapOf, lapStep, skateBound } from "../public/js/skiing/skate.js";
 import { createMotor, motorBound, motorInput } from "../public/js/skiing/motor.js";
-import { CURL_LEVELS, SHEET, TEE_WEIGHT, bestThrow, createGame, createStand, gameStep, gameSweep, gameThrow, handThrow, scoreOf, stoneRows, wouldSweep } from "../public/js/skiing/curling.js";
+import { CURL_LEVELS, SHEET, TEE_WEIGHT, bestThrow, createGame, createStand, endOf, gameStep, gameSweep, gameThrow, handThrow, scoreOf, stoneRows, throwerOf, wouldSweep } from "../public/js/skiing/curling.js";
 import { createFlight, createJump, flightJudge, flightMove, judgeSeed, jumpFlags, jumpPoints, jumpStep, styleOf } from "../public/js/skiing/jump.js";
 import { PACE, RANGE, createShooting, hitsOf, legsKept, nordicStep, paceBound, penaltyOf, rangeStep, seedOf, shoot } from "../public/js/skiing/nordic.js";
 import { SKI, createRide } from "../public/js/meta/ski/ride.js";
@@ -388,7 +389,10 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
     if (pl.watching) R.watchers.delete(pl);
     else if (pl.seat) {
       const s = pl.seat, x = R.race?.racers.get(s.id);
-      if (x && !x.result) (x.result = { dnf: "left" }), (R.race.dirty = true);
+      if (x && !x.result) {
+        (x.result = { dnf: "left" }), (R.race.dirty = true);
+        if (R.race.K?.curl && R.race.game) curlerFor(R, x.slot);
+      }
       unseat(R, s);
     }
     Object.assign(pl, { room: null, seat: null, watching: false });
@@ -448,10 +452,12 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
     seats.forEach((s) => addRacer(R, s, false));
     // NPCs in the places left (never more than the host asked for): Sendy Universe NPCs from the server's draft (none
     // racing or playing anywhere else), each on the same skis and the same snow
-    const free = K.slots.filter((g) => !race.slots.has(g.n)).slice(0, R.npcs);
+    // (curling: both sides are always four, so every place left)
+    const free = K.slots.filter((g) => !race.slots.has(g.n)).slice(0, K.curl ? K.slots.length : R.npcs);
     if (free.length) {
       draft.release(R);
-      const cast = R.cup ? cupNpcs(R).map((s) => ({ id: s.npc, name: s.name, colors: s.colors })) : draft.take(R, free.length);
+      const cast = R.cup ? cupNpcs(R).map((s) => ({ id: s.npc, name: s.name, colors: s.colors })) : [];
+      if (cast.length < free.length) cast.push(...draft.take(R, free.length - cast.length));
       free.forEach((g, k) => {
         const c = cast[k] ?? null, ride = rideOf(K);
         ride.place(g.x, g.y, g.z, g.heading, 0);
@@ -464,6 +470,12 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
     log(`skiing: party ${R.code}: race ${race.n} on ${R.course}, ${race.racers.size} racing, ${race.npcs.length} NPCs`);
     push(R);
     toRoom(R, { op: "race", race: raceView(R) });
+  }
+  /** Curling: a computer player in the place of somebody who left, so their side is still four. */
+  function curlerFor(R, slot) {
+    const race = R.race, [c] = draft.take(R, 1), ride = rideOf(race.K);
+    ride.place(slot.x, slot.y, slot.z, slot.heading, 0);
+    race.npcs.push({ ...npc0(R.level), id: Math.min(0, ...race.npcs.map((x) => x.id)) - 1, name: c?.name ?? "Curler", cast: c?.id ?? null, colors: c?.colors ?? null, slot, ride, goAt: race.goAt });
   }
   /** An NPC's ride down (or round) course K: its own sport's physics. */
   const rideOf = (K) => K.motor ? createMotor({ K }) : K.curl ? createStand() : K.rink ? createSkate({ K }) : K.chute ? createSled({ K, kind: K.sled }) : createRide({ heightAt: K.heightAt, normalAt: K.normalAt, treeAt: K.treeAt, railAt: K.railAt, pipeAt: K.pipeAt });
@@ -497,18 +509,22 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
     const zOf = (x) => (x.laps ? x.laps.run : x.ride ? x.ride.s.z : x.pos.z); // (an ice oval: the metres skated)
     const rows = [...[...race.racers.values()].map((x) => ({ id: x.seat.id, name: x.seat.name, x })), ...race.npcs.map((x) => ({ id: x.id, name: x.name, npc: true, x }))];
     const rank = (r) => (r.x.result?.dnf ? 2 : r.x.result ? 0 : 1);
-    // (a park event: by the score, the ones still riding in with theirs so far; out last)
-    if (race.K.event === "park") rows.sort((a, b) => (a.x.result?.dnf ? 1 : 0) - (b.x.result?.dnf ? 1 : 0) || (b.x.result?.score ?? b.x.score) - (a.x.result?.score ?? a.x.score) || rank(a) - rank(b) || (a.x.result?.ms ?? 0) - (b.x.result?.ms ?? 0) || zOf(b.x) - zOf(a.x));
+    // (curling: the side that's ahead, each in the order they stand; a park event: by the score, the ones still riding in
+    // with theirs so far; out last)
+    if (race.K.curl) rows.sort((a, b) => (a.x.result?.dnf ? 1 : 0) - (b.x.result?.dnf ? 1 : 0) || b.x.score - a.x.score || a.x.slot.n - b.x.slot.n);
+    else if (race.K.event === "park") rows.sort((a, b) => (a.x.result?.dnf ? 1 : 0) - (b.x.result?.dnf ? 1 : 0) || (b.x.result?.score ?? b.x.score) - (a.x.result?.score ?? a.x.score) || rank(a) - rank(b) || (a.x.result?.ms ?? 0) - (b.x.result?.ms ?? 0) || zOf(b.x) - zOf(a.x));
     else rows.sort((a, b) => rank(a) - rank(b) || (a.x.result?.ms ?? 0) - (b.x.result?.ms ?? 0) || zOf(b.x) - zOf(a.x));
     return rows;
   }
+  /** Each one's place in those standings: one after the other, but a curling side shares its own. */
+  const placeIn = (race, rows, k) => (race.K.curl && !rows[k].x.result?.dnf ? (rows[k].x.score === rows[0].x.score ? 1 : 2) : k + 1);
   function raceView(R) {
     const race = R.race;
     if (!race) return null;
     const t = R.heldAt ?? clock(); // (a race that waits: its clock stands still with it)
     return {
       n: race.n, course: race.course, phase: R.phase, now: t, goAt: race.goAt, winner: race.winner, winAt: race.winAt || 0, afterWinMs: SKIING.afterWinMs, gates: race.K.gates.length, intro: SKIING.introMs, count: SKIING.countMs, event: race.K.event, ...(race.K.rink ? { laps: race.K.rink.laps } : {}), ...(race.K.curl ? { curl: curlView(race) } : {}),
-      racers: standings(race).map((r, k) => ({ id: r.id, name: r.name, place: k + 1, slot: r.x.slot.n, gate: r.x.next, missed: r.x.missed, ...(r.x.laps ? { lap: lapOf(r.x.laps, race.K.rink) } : {}), ...(race.K.event === "park" ? { score: r.x.score } : {}), ...(race.K.ranges.length ? shotsOf(r) : {}), ...(r.npc ? { npc: true, ...(r.x.colors ? { colors: r.x.colors } : {}) } : {}), ...(r.x.late ? { late: true, goAt: r.x.goAt } : race.K.gapMs ? { goAt: r.x.goAt } : {}), ...(r.x.result ? { result: r.x.result } : {}), ...(!r.npc && !r.x.seat.pl ? { away: true } : {}) })),
+      racers: standings(race).map((r, k, all) => ({ id: r.id, name: r.name, place: placeIn(race, all, k), slot: r.x.slot.n, gate: r.x.next, missed: r.x.missed, ...(r.x.laps ? { lap: lapOf(r.x.laps, race.K.rink) } : {}), ...(race.K.event === "park" ? { score: r.x.score } : {}), ...(race.K.ranges.length ? shotsOf(r) : {}), ...(r.npc ? { npc: true, ...(r.x.colors ? { colors: r.x.colors } : {}) } : {}), ...(r.x.late ? { late: true, goAt: r.x.goAt } : race.K.gapMs ? { goAt: r.x.goAt } : {}), ...(r.x.result ? { result: r.x.result } : {}), ...(!r.npc && !r.x.seat.pl ? { away: true } : {}) })),
     };
   }
   /** A move from seat s's page: kept (and judged) or put back. */
@@ -757,7 +773,7 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
     race.winner = v.racers[0]?.result?.ms != null && !(race.K.curl && !v.racers[0].result.score) ? v.racers[0].id : null; // (the best time, penalties in; a park's best score; curling: nobody, with no stone in the house)
     v.winner = race.winner;
     const xpOf = (id) => race.racers.get(id)?.xp ?? 0; // (the Universe XP the run gave: the results screen's)
-    R.last = { n: race.n, course: race.course, event: race.K.event, winner: race.winner, gates: race.K.gates.length, ...(race.K.sled ? { sled: race.K.sled } : {}), ...(race.K.rink ? { rink: race.K.rink.laps } : {}), ...(race.K.motor ? { motor: race.K.motor } : {}), ...(race.K.curl ? { curl: true } : {}), rows: v.racers.map((r) => ({ id: r.id, name: r.name, place: r.place, result: r.result, npc: r.npc ?? false, late: r.late ?? false, xp: xpOf(r.id) })) };
+    R.last = { n: race.n, course: race.course, event: race.K.event, winner: race.winner, gates: race.K.gates.length, ...(race.K.sled ? { sled: race.K.sled } : {}), ...(race.K.rink ? { rink: race.K.rink.laps } : {}), ...(race.K.motor ? { motor: race.K.motor } : {}), ...(race.K.curl ? { curl: { side: race.end?.side ?? null, n: race.end?.n ?? 0 } } : {}), rows: v.racers.map((r) => ({ id: r.id, name: r.name, place: r.place, result: r.result, npc: r.npc ?? false, late: r.late ?? false, xp: xpOf(r.id) })) };
     // what it was raced for: the best time of those who locked in, or in a park event their best score (nobody home with
     // one, or a dead heat: everyone's own back)
     const park = race.K.event === "park", mark = (x) => (park ? x.result.score : x.result.ms);
@@ -773,36 +789,50 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
     saveDue = true; // (a race that's over is never taken up again)
     toRoom(R, { op: "race", race: { ...v, phase: "over" } });
     toRoom(R, { op: "over", last: R.last });
-    cupOver(R, standings(race).map((r) => (r.npc ? { npc: r.x.cast } : { id: r.id, ...(r.x.result?.dnf === "left" ? { place: null } : {}) })), cups);
+    cupOver(R, standings(race).map((r, k, all) => ({ ...(r.npc ? { npc: r.x.cast } : { id: r.id }), ...(r.x.result?.dnf === "left" ? { place: null } : race.K.curl ? { place: placeIn(race, all, k) } : {}) })), cups);
     log(`skiing: party ${R.code}: race ${race.n} over${why ? ` (${why})` : ""}`);
     push(R);
   }
 
   // --- curling: every stone is played here ------------------------------------------------------------------------------
   const curlers = (race) => [...[...race.racers.values()].map((x) => ({ id: x.seat.id, x })), ...race.npcs.map((x) => ({ id: x.id, x, npc: true }))].sort((a, b) => a.x.slot.n - b.x.slot.n);
-  /** The game for a page: whose stone, which of how many, the phase and when it began, and the stones as they lie. */
+  /** The two fours, by where they stand at the start (whoever left is out of theirs: a computer player has the place). */
+  const sidesOf = (race) => curlers(race).reduce((two, r) => (r.x.result?.dnf || two[r.x.slot.n % 2].push({ id: r.id, npc: Boolean(r.npc) }), two), [[], []]);
+  /** A curler who isn't there to throw: out of it, or their page is away. */
+  const curlerGone = (race) => (id) => { const x = race.racers.get(id); return x ? Boolean(x.result) || !x.seat.pl : id > 0; };
+  /** The game for a page: whose stone, who's next, which of how many, the phase and when it began, the stones as they lie and the count so far. */
   function curlView(race) {
     const G = race.game;
-    return G ? { by: G.by, n: G.n, of: G.of, phase: G.phase, at: Math.round(G.at), aimMs: SHEET.aimMs, deliverMs: SHEET.deliverMs, stones: stoneRows(G), ...(G.thrown && G.phase === "deliver" ? { thrown: [r2(G.thrown.vx), r2(G.thrown.vz), G.thrown.turn] } : {}) } : null;
+    if (!G) return null;
+    const end = endOf(G.stones);
+    return { by: G.by, next: G.n + 1 < G.of ? throwerOf(G, G.n + 1, curlerGone(race)).by : null, side: G.side, n: G.n, of: G.of, phase: G.phase, at: Math.round(G.at), aimMs: SHEET.aimMs, deliverMs: SHEET.deliverMs, stones: stoneRows(G), end: [end.side, end.n], ...(G.plan && G.phase !== "done" ? { broom: r2(G.plan.aim) } : {}), ...(G.thrown && G.phase === "deliver" ? { thrown: [r2(G.thrown.vx), r2(G.thrown.vz), G.thrown.turn] } : {}) };
   }
   function curlTick(R, t) {
-    const race = R.race, K = race.K, all = curlers(race), who = new Map(all.map((r) => [r.id, r]));
-    // the game begins at GO, in the order of the start
-    const G = (race.game ??= ((race.dirty = true), createGame(all.map((r) => r.id), race.goAt)));
-    // an NPC's stone: thought out as its turn comes, thrown a moment later, swept to where it was meant to lie
-    if (G.phase === "aim" && who.get(G.by)?.npc) {
-      G.plan ??= bestThrow(G.stones, G.by, CURL_LEVELS[R.level] ?? CURL_LEVELS.normal, random);
+    const race = R.race, K = race.K, all = curlers(race);
+    // the game begins at GO, the side of the start's first place before the other
+    if (!race.game?.sides) (race.game = createGame(sidesOf(race), race.goAt)), (race.dirty = true); // (or one from before the sides were four: played anew)
+    const G = race.game;
+    G.sides = sidesOf(race);
+    if (G.phase === "slide" && !G.stones.includes(G.thrown)) G.thrown = G.stones.find((s) => s.k === G.thrown?.k) ?? G.stones.at(-1); // (taken up again after a restart: the stone that's sliding)
+    // a computer player's stone: thought out as its turn comes, thrown a moment later, swept to where it was meant to lie
+    if (G.phase === "aim" && G.auto) {
+      if (!G.plan) (G.plan = bestThrow(G.stones, G.side, CURL_LEVELS[R.level] ?? CURL_LEVELS.normal, random)), (race.dirty = true);
       if (t - G.at >= SHEET.npcMs && gameThrow(G, G.by, G.plan, t)) race.dirty = true;
     }
     if (G.phase === "slide" && G.plan && G.thrown) G.sweep = wouldSweep(G.thrown, G.plan);
-    // (a racer who has gone, or whose page is away, is passed over; a clock run out throws a plain stone down the middle)
-    const evs = gameStep(G, t, { skip: (id) => !who.has(id) || Boolean(who.get(id).x.result) || (!who.get(id).npc && !who.get(id).x.seat.pl), late: () => ({}) });
+    // (a player who has gone, or whose page is away: the stone's the next one's on their side; a clock run out throws a plain one down the middle)
+    const evs = gameStep(G, t, { skip: curlerGone(race) });
+    const count = () => {
+      const end = endOf(G.stones);
+      for (const r of all) r.x.score = end.side === r.x.slot.n % 2 ? end.n : 0;
+      return end;
+    };
     for (const e of evs) {
       if (e.type === "knock") toRoom(R, { op: "knock", v: r2(e.v) });
       else if (e.type === "thrown" || e.type === "go") race.dirty = true;
       else if (e.type === "rest" || e.type === "turn" || e.type === "done") {
-        // the count so far: each racer's best stone as they lie now
-        for (const r of all) r.x.score = scoreOf(G.stones, r.id).score;
+        // the count so far, as they lie now
+        count();
         race.dirty = true;
         if (e.type === "rest") toRoom(R, { op: "stones", t, rows: stoneRows(G), sweep: false, rest: true });
       }
@@ -810,16 +840,13 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
     // the count: when the last stone lies (or, a game that long, just before the server calls time: the stones as they lie)
     if (race.counted || (G.phase !== "done" && t - race.goAt < K.maxMs - 2000)) return;
     race.counted = true;
+    race.end = count();
     const ms = Math.round(t - race.goAt);
     for (const r of all) {
       if (r.x.result) continue;
-      if (!G.order.includes(r.id)) {
-        r.x.result = { dnf: "came after the first stone" };
-        continue;
-      }
-      const sc = scoreOf(G.stones, r.id), best = sc.d == null ? "" : `${Math.round(sc.d * 100)} cm from the button`;
-      r.x.result = { score: sc.score, ms, tricks: sc.n, best, ...(sc.d == null ? {} : { cm: Math.round(sc.d * 100) }) };
-      r.x.score = sc.score;
+      // (each one's own best stone goes on the event's board; the game is the side's)
+      const sc = scoreOf(G.stones, r.id, "by"), best = sc.d == null ? "" : `${Math.round(sc.d * 100)} cm from the button`, side = r.x.slot.n % 2;
+      r.x.result = { score: r.x.score, side, ms, tricks: sc.n, best, ...(sc.d == null ? {} : { cm: Math.round(sc.d * 100) }) };
       const s = r.npc ? null : r.x.seat;
       if (s?.account && q) {
         const before = q.scoreMine.all(s.account, COURSES_VERSION).find((b) => b.course === K.id)?.score ?? null;
@@ -827,7 +854,6 @@ export function createSkiing({ db = null, clock = Date.now, log = () => {}, rand
         r.x.xp = score(s.account, "skiingRun") || 0;
         if (sc.score > 0 && (before == null || sc.score > before)) r.x.result.pb = true;
       }
-      if (s) toRoom(R, { op: "home", id: s.id, name: s.name, ms, missed: 0, score: sc.score });
     }
     race.winAt ||= clock();
   }

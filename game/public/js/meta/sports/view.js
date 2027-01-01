@@ -8,6 +8,7 @@
 //
 //   const view = createSportsView(meta);   view.show(fieldId, info) / view.hide(fieldId)   view.push(fieldId, snap)
 //   view.update(dt, t, camera)   view.camFor(fieldId, myAthlete, { view, zoom }) → { pos, look, key } | null (a new key: a cut)
+//   view.act(fieldId, i, anim)   your own athlete does it now (the server's word for it is a moment behind your press)
 //   view.athleteAt(fieldId, i)   view.ballAt(fieldId) (as drawn)   view.you(fieldId, i, mate): the athlete that is you now, and the mate a pass goes to (markers.js)
 import { SEE } from "../../vr/see.js";
 import * as THREE from "three";
@@ -23,6 +24,8 @@ import { LANE, STANCE } from "./rules/bowling.js";
 import { DECK_Y, ballTexture, pinGeometry } from "./alley.js";
 import { createMarkers } from "./markers.js";
 import { soccerCam, uprightCam } from "./soccer-cam.js";
+import { diamondCam } from "./diamond-cam.js";
+import { HOME, hillAt, upNow } from "./rules/diamond.js";
 import { heightAt as greenAt, HOLES } from "./rules/putt.js";
 import { delayFor } from "../../engine/broadcast.js";
 
@@ -110,7 +113,7 @@ export function createSportsView(meta) {
     if (!recast) return;
     if (fresh) {
       D.snaps = [];
-      D.replay = D.tap = D.drawn = null;
+      D.replay = D.tap = D.drawn = D.force = D.cam = D.eye = D.pair = null;
       D.peak = 66;
       D.hz = 15;
       D.times = [];
@@ -260,32 +263,40 @@ export function createSportsView(meta) {
       const ctl = b.h ? new Set([...Object.values(b.h), ...Object.values(b.tg ?? {})]) : null;
       // who is winding a shot up, and how far; who holds the ball for a throw-in
       const winds = new Map(Object.entries(b.gg ?? {}).map(([key, v]) => [b.h?.[key], Math.min(1, v)]));
+      if (D.sport === "slugger" && b.w > 0) winds.set(b.pt, b.w);
       const overhead = D.sport === "soccer" && b.ph === "dead" && b.rs?.[1] && b.rs[3] === "throw" ? b.rs[0] : -1, inHands = D.sport === "hoops" && b.ph === "inbound" && b.ib?.[1] ? b.ib[0] : -1;
       for (let i = 0; i < n; i++) {
         const o = i * 5;
         if (b.a[o] === undefined) continue;
         const fx = a.a[o] + (b.a[o] - a.a[o]) * k, fz = a.a[o + 1] + (b.a[o + 1] - a.a[o + 1]) * k, ry = lerpA(a.a[o + 2], b.a[o + 2], k);
-        const anim = b.a[o + 3], y = a.a[o + 4] + (b.a[o + 4] - a.a[o + 4]) * k;
+        // (your own press, seen at once: till the server's picture has it too)
+        const own1 = D.force?.i === i && !D.replay ? D.force : null, y = a.a[o + 4] + (b.a[o + 4] - a.a[o + 4]) * k;
+        if (own1 && (b.a[o + 3] === own1.anim || now > own1.till)) D.force = null;
+        const anim = D.force && own1 ? own1.anim : b.a[o + 3];
         const w = fieldToWorld(D.f, fx, fz), root = D.roots[i];
-        const gy = D.sport === "putt" ? greenAt(fx, fz) + 0.05 : D.sport === "bowling" && fz > LANE.foul - 4.6 ? DECK_Y : 0.04; // (the bowler on the approach, a step up from the settees)
+        const gy = D.sport === "putt" ? greenAt(fx, fz) + 0.05 : D.sport === "bowling" && fz > LANE.foul - 4.6 ? DECK_Y : D.sport === "slugger" ? 0.04 + hillAt(fx, fz) : 0.04; // (the bowler on the approach, a step up from the settees; a pitcher on the mound)
         root.position.set(w.x, gy + (anim === 4 ? 0 : Math.max(0, y)), w.z);
         root.rotation.y = ry + D.f.stadium.ry + (D.f.frame[2] ?? 0);
         // how they move (athlete/motion.js), from what the rules say they're doing
         if (anim !== D.anims[i]) (D.anims[i] = anim), (D.since[i] = 0);
+        // (a swing the server only heard of as the ball left the bat: it's at the plate already)
+        if (anim === 7 && !D.since[i] && D.sport === "slugger" && b.ph === "play") D.since[i] = 0.085;
         D.since[i] += dt;
         const r = D.info.roster[i], how = D.motion[i], dive = b.a[o + 4] || 1;
         const gy1 = root.position.y - (anim === 4 ? 0 : Math.max(0, y)), nextAnim = next?.a[o + 3];
-        const own = b.o === i || i === inHands || (D.sport === "football" && b.held === i), batter = D.sport === "slugger" && b.bat === i;
+        const own = b.o === i || i === inHands || (D.sport === "football" && b.held === i);
+        // (baseball: who has a bat, at the plate or on deck, and through their swing; who's behind the plate)
+        const batter = D.sport === "slugger" && (b.bat === i || b.dk === i || anim === 7 || anim === 9), catcher = D.sport === "slugger" && !batter && r.side !== upNow(b) && fz < HOME[1] - 0.7 && Math.abs(fx) < 1.2;
         stepMotion(how, {
           x: w.x, y: gy1, z: w.z, ry: root.rotation.y, air: anim === 4 ? 0 : Math.max(0, y), sport: D.sport, anim, act: D.since[i],
-          pre: nextAnim !== undefined && nextAnim !== anim ? [nextAnim, lead] : null, wind: winds.get(i) ?? 0, power: Math.min(1, D.ballSpeed / 24),
+          pre: nextAnim !== undefined && nextAnim !== anim && !D.force ? [nextAnim, lead] : null, wind: winds.get(i) ?? 0, power: Math.min(1, D.ballSpeed / 24),
           ball: D.ballMesh.visible ? D.ballMesh.position : null, bv: D.bv, own, over: overhead === i, held: i === inHands || (D.sport === "soccer" && own && r.gk),
           guard: b.o >= 0 && b.o < n && D.info.roster[b.o].side !== r.side && Math.hypot(b.a[b.o * 5] - fx, b.a[b.o * 5 + 1] - fz) < 3.2,
           gear: D.sport === "slugger" ? batter : D.sport === "putt" ? (b.cur ?? 0) === i : Boolean(GEAR[D.sport]), gk: Boolean(r.gk),
-          joy: b.ph === "goal" && D.scored === r.side && !r.gk, dive, plate: batter ? (Math.sign(-fx) || 1) * (Math.cos(ry) < 0 ? -1 : 1) : D.sport === "putt" ? 1 : 0,
-          crouch: D.sport === "slugger" && !batter && fz < -40.5 && Math.abs(fx) < 1.2, pocket: D.sport === "football" && b.ph === "play" && b.held === i && b.qb !== false && Math.hypot(b.a[o] - a.a[o], b.a[o + 1] - a.a[o + 1]) * hz < 3,
+          joy: b.ph === "goal" && D.scored === r.side && !r.gk, dive, plate: batter ? (b.bat === i || anim === 7 || anim === 9 ? Math.sign(fx) || 1 : 0) : D.sport === "putt" ? 1 : 0,
+          crouch: catcher, mound: D.sport === "slugger" && b.pt === i && b.ph === "pitch", pocket: D.sport === "football" && b.ph === "play" && b.held === i && b.qb !== false && Math.hypot(b.a[o] - a.a[o], b.a[o + 1] - a.a[o + 1]) * hz < 3,
         }, dt);
-        if (!SEE.eyes || (i !== SEE.who && !inside(D.roots[SEE.who], root))) athletes.put(how, lookFor(D, i, r, b)); // (in VR you look from its eyes)
+        if (!SEE.eyes ? !(catcher && D.eye === "bat") : i !== SEE.who && !inside(D.roots[SEE.who], root)) athletes.put(how, lookFor(D, i, r, b, batter, catcher)); // (in VR you look from its eyes; at bat, from where the catcher is)
         if (D.marks && i === D.mate) (D.mateFeet ??= new THREE.Vector3()).set(w.x, gy, w.z);
         if (D.marks && i === D.me) (D.feet ??= new THREE.Vector3()).set(w.x, gy, w.z);
         else if ((ctl ? ctl.has(i) : r.human) && rings < 24) {
@@ -298,7 +309,7 @@ export function createSportsView(meta) {
       D.rings.instanceMatrix.needsUpdate = true;
       // the ball (and its shadow on the ground under it)
       // (faster than any ball goes, it has been put somewhere: for a serve, a face-off, a kick. It's there, not a streak across the field)
-      const cut = Math.hypot(b.b[0] - a.b[0], b.b[2] - a.b[2]) * hz > (a.ph !== b.ph && STOPS.has(b.ph) ? SET : CUT), kb = cut ? 1 : k;
+      const cut = Math.hypot(b.b[0] - a.b[0], b.b[2] - a.b[2]) * hz > (a.ph !== b.ph && STOPS.has(b.ph) && D.sport !== "slugger" ? SET : CUT), kb = cut ? 1 : k;
       let bx = a.b[0] + (b.b[0] - a.b[0]) * kb, bz = a.b[2] + (b.b[2] - a.b[2]) * kb;
       let by = a.b[1] + (b.b[1] - a.b[1]) * kb, way = -1; // (way: who says where it is, for createGlide)
       // a dribble: the bounce drawn from the server's phase (hand to floor, smooth between snapshots, the same for all)
@@ -312,6 +323,7 @@ export function createSportsView(meta) {
       const hand = D.mine && !D.replay ? D.mine(fr, dt, [bx, by, bz]) : null;
       D.at = [bx, by, bz];
       if (hand) [bx, by, bz] = hand;
+      (D.spot ??= [0, 0, 0]).splice(0, 3, bx, by, bz);
       const wb = fieldToWorld(D.f, bx, bz);
       // (a bowling ball rolls on the lane's bed, down in the gutter's pipe once it's in it)
       const base = D.sport === "bowling" ? DECK_Y - (Math.abs(bx) > LANE.half + 0.05 && bz > LANE.foul ? 0.118 : 0) : 0.04;
@@ -334,7 +346,7 @@ export function createSportsView(meta) {
       D.ballShadow.position.set(now3.x, floor, now3.z);
       D.ballShadow.scale.setScalar(Math.max(R, 0.05) * (1.3 + Math.max(0, by) * 0.12));
       D.ballShadow.visible = D.ballMesh.visible = !(D.sport === "putt" && b.balls);
-      if (D.marks) D.marks.update(SEE.eyes && SEE.cam ? SEE.cam : camera, t, D.me >= 0 && D.me < n && !SEE.eyes ? D.feet ?? null : null, D.tap?.i === D.me ? tapK : 0, D.ballAt.copy(D.ballMesh.position), floor, D.mate >= 0 && D.mate < n && D.mate !== D.me ? D.mateFeet ?? null : null, Boolean(b.pf), meta.full && behind(D, camera));
+      if (D.marks) D.marks.update(SEE.eyes && SEE.cam ? SEE.cam : camera, t, D.me >= 0 && D.me < n && !SEE.eyes && !(D.eye && D.eye !== "play") ? D.feet ?? null : null, D.tap?.i === D.me ? tapK : 0, D.ballAt.copy(D.ballMesh.position), floor, D.mate >= 0 && D.mate < n && D.mate !== D.me ? D.mateFeet ?? null : null, Boolean(b.pf), meta.full && behind(D, camera), D.sport === "slugger" && !SEE.eyes && (D.eye === "bat" || D.eye === "mound") ? (b.ph === "flight" ? Math.tan((camera.fov * Math.PI) / 360) : 0) : null);
       if (D.pins && b.pins) setPins(D, a, b, k, dt);
       if (D.aimLine) aimAt(D, b);
       if (D.balls && b.balls) setBalls(D, b.balls);
@@ -344,15 +356,16 @@ export function createSportsView(meta) {
   const HEAD_OF = { hockey: "helmet", football: "helmet", hoops: "headband", tennis: "visor", putt: "cap" };
   const FEET_OF = { soccer: "studs", football: "studs", slugger: "studs", hockey: "skates" }, STYLE_OF = { hockey: "bands", slugger: "pinstripe", football: "yoke" };
   /** What athlete i has on (one object each, filled in again every frame). */
-  function lookFor(D, i, r, s) {
+  function lookFor(D, i, r, s, bat = false, catcher = false) {
     const L = D.look[i], sp = D.sport;
     L.tint = D.tints[i];
     L.kit = kitOf(sp, r.side, Boolean(r.gk));
     L.style = STYLE_OF[sp] ?? "plain";
     L.number = D.numbers[i] ?? -1;
-    L.head = sp === "slugger" ? ((s.top ? 0 : 1) === r.side ? "helmet" : "cap") : sp === "hockey" && r.gk ? "helmet" : HEAD_OF[sp] ?? null;
-    L.cage = sp === "hockey" || sp === "football";
-    L.gear = sp === "slugger" ? (s.bat === i ? "bat" : null) : GEAR[sp] ?? null;
+    L.head = sp === "slugger" ? (upNow(s) === r.side || catcher ? "helmet" : "cap") : sp === "hockey" && r.gk ? "helmet" : HEAD_OF[sp] ?? null;
+    L.cage = sp === "hockey" || sp === "football" || catcher;
+    L.gear = sp === "slugger" ? (bat ? "bat" : null) : GEAR[sp] ?? null;
+    L.mitt = sp === "slugger" && upNow(s) !== r.side; // (a fielder's glove)
     L.feet = FEET_OF[sp] ?? null;
     L.sleeves = sp === "hockey" || r.gk ? "long" : "short";
     L.gloves = sp === "hockey" ? (r.side ? KITS.hockey.away.trim : "#141a12") : sp === "soccer" && r.gk ? "#c6f000" : sp === "football" ? (r.side ? "#f7faf4" : "#141a12") : null;
@@ -360,13 +373,15 @@ export function createSportsView(meta) {
   }
   /** Where the ball is when somebody has it in their hands (world), or null: a shot being wound up, a throw-in, a keeper's catch, a runner's tuck. */
   function carrier(D, s, winds, overhead, inHands) {
-    const i = overhead >= 0 && s.rs?.[1] ? overhead : inHands >= 0 ? inHands : D.sport === "hoops" && s.o >= 0 && winds.get(s.o) ? s.o : D.sport === "soccer" && s.o >= 0 && D.info.roster[s.o]?.gk ? s.o : D.sport === "football" && s.held >= 0 ? s.held : -1;
+    const i = overhead >= 0 && s.rs?.[1] ? overhead : inHands >= 0 ? inHands : D.sport === "hoops" && s.o >= 0 && winds.get(s.o) ? s.o : D.sport === "soccer" && s.o >= 0 && D.info.roster[s.o]?.gk ? s.o : D.sport === "football" && s.held >= 0 ? s.held : D.sport === "slugger" && s.ph === "pitch" ? s.pt : -1;
     const M = D.motion[i];
     if (i < 0 || !M?.live) return null;
     D.by = i;
     const [p, q] = [M.mitt[0].pos, M.mitt[1].pos];
     // (tucked under one arm on the run: football's; else between both hands)
     if (D.sport === "football" && M.hand[0].w < 0.4) return CARRY.copy(q).add(P.set(0, 0.05, 0));
+    // (a pitcher's: in the glove with the throwing hand on it, then in that hand as the arm comes round)
+    if (D.sport === "slugger") return p.distanceToSquared(q) < 0.14 ? CARRY.copy(p).add(q).multiplyScalar(0.5) : CARRY.copy(q).add(P.set(0, 0.07, 0));
     return M.hand[0].w > 0.3 && M.hand[1].w > 0.3 ? CARRY.copy(p).add(q).multiplyScalar(0.5) : null;
   }
   /** Is somebody standing between the camera and the ball? (their middle within half a body of the line of sight) */
@@ -451,6 +466,8 @@ export function createSportsView(meta) {
 
   // --- the cameras --------------------------------------------------------------------------------------------------
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+  /** The match's own time in the picture between two snapshots that tell it (baseball's do), or null. */
+  const clockAt = ({ a, b, k }) => (b.t == null ? null : (a.t ?? b.t) + (b.t - (a.t ?? b.t)) * k);
   /** Where the camera goes for a field now: `me` your athlete's index (or -1, watching on the screen). */
   function camFor(id, me = -1, want = null) {
     const D = shown.get(id);
@@ -458,7 +475,7 @@ export function createSportsView(meta) {
     const s = D?.replay && D.drawn ? D.drawn : D?.snaps[D.snaps.length - 1]?.s;
     if (!s) return null;
     const ball = s.b, mine = me >= 0 ? [s.a[me * 5], s.a[me * 5 + 1]] : null, side = me >= 0 ? D.info.roster[me]?.side ?? 0 : 0;
-    let p, l, h, key = D.sport;
+    let p, l, h, key = D.sport, fov = null, ease = null;
     switch (D.sport) {
       case "soccer": {
         // the angle and the zoom the player picked (soccer-cam.js); a replay is always the broadcast's
@@ -519,22 +536,19 @@ export function createSportsView(meta) {
         break;
       }
       case "slugger": {
-        const live = s.ph === "play";
-        // (at the plate: over the batter's outside shoulder, the catcher clear of them and of the pitch, far enough back that
-        // the batter, the plate and the swing are in the middle of the picture; a phone held upright, narrow: in nearer
-        // to the batter's line, so they stay in it)
-        const bx = s.a[(s.bat ?? -1) * 5] ?? 0.9, out = bx < 0 ? -1 : 1, up = Boolean(want?.upright);
-        p = live ? [ball[0] * 0.2, -56] : up ? [bx + out * 2.6, -53] : [bx + out * 1.8, -52.4];
-        h = live ? 9 : up ? 3.2 : 2.8;
-        l = live ? [ball[0] * 0.6, ball[2] * 0.6 + 4, 0] : up ? [out * 0.3, -36, 0.8] : [out * 0.6, -31, 0.5];
+        // behind the plate, from center field, after the ball (diamond-cam.js): by the picture that's drawn, not the newest one
+        const fr = D.pair ?? { a: s, b: s, k: 0 }, now = fr.a, C = D.replay ? (D.replay.cam ??= {}) : (D.cam ??= {});
+        const role = now.bat === me ? "bat" : now.pt === me ? "mound" : me >= 0 && side === upNow(now) ? "bat" : "mound";
+        ({ p, h, l, fov, key, ease } = diamondCam(C, { s: now, t: clockAt(fr), ball: D.spot ?? ball, role, aspect: want?.aspect, hit: D.replay ? null : want?.hit ?? null }));
+        (D.eye = C.view), (key = D.replay ? `again:${key}` : key);
         break;
       }
     }
     const wp = fieldToWorld(D.f, p[0], p[1]), wl = fieldToWorld(D.f, l[0], l[1]);
     camPos.set(wp.x, h, wp.z);
     camLook.set(wl.x, l[2] ?? 0, wl.z);
-    if (D.replay) camPos.lerp(camLook, 0.36), (camPos.y = Math.max(2.4, h * 0.6));
-    return { pos: camPos, look: camLook, key };
+    if (D.replay && !fov) camPos.lerp(camLook, 0.36), (camPos.y = Math.max(2.4, h * 0.6));
+    return { pos: camPos, look: camLook, key, fov, ease };
   }
   /** The ball as it is drawn now (world), or null. */
   const ballAt = (id) => shown.get(id)?.ballAt ?? null;
@@ -545,9 +559,16 @@ export function createSportsView(meta) {
     (D.me = i), (D.mate = mate);
     nameThem(D);
   }
-  /** Where athlete i of a field stands now (world { x, z }) or null. */
+  /** Your own athlete i does `anim` from now on, for `secs` at most: the server's word for it comes a moment later, and doesn't start it again. */
+  function act(id, i, anim, secs = 0.6) {
+    const D = shown.get(id);
+    if (!D?.motion[i]) return;
+    D.force = { i, anim, till: performance.now() + secs * 1000 };
+    if (D.anims[i] === anim) D.since[i] = 0;
+  }
   /** An athlete as drawn now: an Object3D (its place and its turn), or null. */
   const drawnAt = (id, i) => (shown.get(id)?.drawn ? shown.get(id).roots?.[i] ?? null : null);
+  /** Where athlete i of a field stands now (world { x, z }) or null. */
   function athleteAt(id, i) {
     const D = shown.get(id), s = D?.snaps[D.snaps.length - 1]?.s;
     if (!s || s.a[i * 5] === undefined) return null;
@@ -555,14 +576,14 @@ export function createSportsView(meta) {
   }
   /** The ball is yours to say (sports/hands.js): fn(the two snapshots drawn, dt, where they have it) → [x, y, z] in the field, or null. */
   const mine = (id, fn) => void (hers.set(id, fn), shown.get(id) && (shown.get(id).mine = fn));
-  /** The match as it's drawn: { s (the snapshot), t (the server's time, once it tells it), b (its ball), v (how that goes, m/s), seen (the ball in the world, in whoever's hands), go(i) (how fast athlete i goes: { vx, vz }) }, or null. */
+  /** The match as it's drawn: { s (the snapshot), ph, at, p (the phase the picture is in, the match's time there and the pitch on its way, where a sport tells them), t (the server's time, once it tells it), b (its ball), v (how that goes, m/s), seen (the ball in the world, in whoever's hands), go(i) (how fast athlete i goes: { vx, vz }) }, or null. */
   function drawn(id) {
     const D = shown.get(id), f = D?.pair;
     if (!f || !D.at || D.replay) return null;
     const { a, b, k } = f, T = a.vr && b.vr ? b.vr.t - a.vr.t : 0, h = T > 0.001 ? T : 1 / 30;
-    return { s: b, t: b.vr ? (a.vr ? a.vr.t + T * k : b.vr.t) : null, b: D.at, seen: D.ballAt ?? null, v: b.b.map((c, i) => (c - a.b[i]) / h), go: (i) => ({ vx: (b.a[i * 5] - a.a[i * 5]) / h, vz: (b.a[i * 5 + 1] - a.a[i * 5 + 1]) / h }) };
+    return { s: b, ph: a.ph, at: clockAt(f), p: b.p ?? a.p ?? null, t: b.vr ? (a.vr ? a.vr.t + T * k : b.vr.t) : null, b: D.at, seen: D.ballAt ?? null, v: b.b.map((c, i) => (c - a.b[i]) / h), go: (i) => ({ vx: (b.a[i * 5] - a.a[i * 5]) / h, vz: (b.a[i * 5 + 1] - a.a[i * 5 + 1]) / h }) };
   }
-  return { show, hide, push, mine, drawn, update, camFor, athleteAt, drawnAt, ballAt, you, replay, stopReplay, replaying, tap, shown, athletes, dispose: () => (scene.remove(root), athletes.dispose()) };
+  return { show, hide, push, mine, act, clockAt, drawn, update, camFor, athleteAt, drawnAt, ballAt, you, replay, stopReplay, replaying, tap, shown, athletes, dispose: () => (scene.remove(root), athletes.dispose()) };
 }
 function pinMesh(g) {
   // a pin: its real turned profile, white with its two red neck stripes (alley.js pinGeometry)

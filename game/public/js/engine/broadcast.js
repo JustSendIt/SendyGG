@@ -56,7 +56,7 @@ export function bugOf(sport, s, { names = ["Home", "Away"], roster = [] } = {}) 
       if (s.cnt) m.chips.push(`${s.cnt[0]}–${s.cnt[1]}`);
       m.chips.push(`${s.outs ?? 0} out`);
       m.bases = Array.isArray(s.bases) ? s.bases.map(Boolean) : null;
-      on(s.top ? 0 : 1);
+      on(s.top ? 1 : 0); // (the visitors bat first)
       break;
     case "tennis": {
       const deciding = !s.tb && s.pt?.[0] === 3 && s.pt?.[1] === 3;
@@ -118,7 +118,20 @@ const CALLS = {
   incomplete: { any: ["Incomplete", "Falls incomplete"], tone: "" },
   punt: { any: ["Punt away"], tone: "" },
 };
+const BASE = ["home", "first", "second", "third"], GONE = ["", "One away", "Two away", "Side retired"];
+/** Baseball's umpire counts: what an event says there (null: nothing; undefined: as in any other sport). */
+const UMPIRE = {
+  strike: (e) => (e.n === 1 ? ["Strike one"] : e.n === 2 ? ["Strike two"] : null), // (the third is the out)
+  ball: (e) => (e.n === 3 ? ["Ball three"] : null),
+  swingMiss: () => ["Swing and a miss!"],
+  hbp: () => ["Hit by the pitch: take your base"],
+  bobble: () => ["Bobbled it!"],
+  thrownOut: (e) => (BASE[e.base] ? [`Out at ${BASE[e.base]}!`] : undefined),
+  out: (e) => (e.why === "strikeout" ? [e.outs >= 3 ? "Struck out! Side retired" : "Struck out!"] : e.why === "flyout" ? [`Caught! ${GONE[e.outs] ?? ""}`.trim()] : GONE[e.outs] ? [GONE[e.outs]] : undefined),
+};
 export function callFor(sport, e, { ours = null } = {}, n = 0) {
+  const said = sport === "slugger" && e ? UMPIRE[e.e]?.(e) : undefined;
+  if (said !== undefined) return said && { text: said[Math.abs(n | 0) % said.length], tone: "" };
   const c = CALLS[e?.e];
   if (!c) return null;
   // (baseball's "out" and bowling's "foul" mean other things than a line would say for another sport)

@@ -6,6 +6,7 @@
 // the Jet Ski Course and the mountains (game/meta/test/sports.test.mjs).
 //
 // A stadium's frame: x across, z along its field, y up; its main gate on local -z faces Send Town.
+import { FENCE_H, POLES } from "./rules/diamond.js";
 
 export const SPORTS_REGION = "sports";
 export const CENTER = [12, -4]; // the islands' center (sky.json bounds' middle), as the ski resort's
@@ -16,7 +17,7 @@ export const CENTER = [12, -4]; // the islands' center (sky.json bounds' middle)
 const S = (o) => o;
 export const STADIUMS = [
   S({ id: "soccer", sport: "soccer", name: "The Sendium", emoji: "⚽", at: [-12, -343], R: 100, bowl: { ax: 41, az: 60, rc: 14, depth: 24, step: 0.9, rise: 0.55, wall: 4, gates: [[Math.PI, 5], [Math.PI / 2, 4], [-Math.PI / 2, 4]] }, fields: [[0, 0, 0]], look: { grass: "#2f9e44", trim: "#9ee81f", seat: "#f4f6f0" } }),
-  S({ id: "slugger", sport: "slugger", name: "Slugger Park", emoji: "⚾", at: [-344, 46], R: 92, bowl: { ax: 62, az: 62, rc: 62, depth: 16, step: 0.9, rise: 0.5, wall: 3.5, gates: [[Math.PI, 5], [Math.PI * 0.62, 4], [-Math.PI * 0.62, 4]] }, fields: [[0, 0, 0]], look: { grass: "#3a9d3a", trim: "#9ee81f", seat: "#f4f6f0" } }),
+  S({ id: "slugger", sport: "slugger", name: "Slugger Park", emoji: "⚾", at: [-346, 45], R: 98, bowl: { ax: 72, az: 72, rc: 72, depth: 14.4, step: 0.9, rise: 0.5, wall: 3.5, gates: [[Math.PI, 5], [Math.PI * 0.62, 4], [-Math.PI * 0.62, 4]], porch: { rows: 4, h: FENCE_H, a: Math.atan2(POLES[1][0], POLES[1][1]) } }, fields: [[0, 0, 0]], look: { grass: "#3a9d3a", trim: "#9ee81f", seat: "#f4f6f0" } }),
   S({ id: "hockey", sport: "hockey", name: "The Ice Dome", emoji: "🏒", at: [332, -84], R: 55, bowl: { ax: 17, az: 34, rc: 9, depth: 15, step: 0.85, rise: 0.55, wall: 4, gates: [[Math.PI, 3.5], [0, 3.5]], roof: 26 }, fields: [[0, 0, 0]], look: { grass: "#dff4ff", trim: "#9ee81f", seat: "#f4f6f0" } }),
   S({ id: "hoops", sport: "hoops", name: "The Hoop Dome", emoji: "🏀", at: [326, 98], R: 46, bowl: { ax: 11, az: 18, rc: 5, depth: 13, step: 0.8, rise: 0.5, wall: 4, gates: [[Math.PI, 3.5], [0, 3]], roof: 22 }, fields: [[0, 0, 0]], look: { grass: "#c98a4b", trim: "#9ee81f", seat: "#1f9447" } }),
   S({ id: "tennis", sport: "tennis", name: "Ace Court", emoji: "🎾", at: [-298, -155], R: 46, bowl: { ax: 10, az: 19, rc: 5, depth: 13, step: 0.8, rise: 0.55, wall: 3.5, gates: [[Math.PI, 3.5], [0, 3]] }, fields: [[0, 0, 0]], look: { grass: "#2b9444", trim: "#c6f000", seat: "#f4f6f0" } }),
@@ -102,12 +103,15 @@ export function inGate(b, lx, lz) {
   }
   return false;
 }
+/** On a ball park's `porch`: from foul pole to foul pole the first rows make way for the outfield wall, and a walk behind it
+ *  level with its top: { rows (how many), h, a (half its angle round the field, from its +z) }. `d`: how far into the stands. */
+export const inPorch = (b, lx, lz, d = bowlDist(b, lx, lz)) => Boolean(b.porch) && d < b.porch.rows * b.step - 1e-6 && Math.abs(Math.atan2(lx, lz)) < b.porch.a;
 /** The stands' height at a point in the stadium's frame (0 on the field, the concourse and in a gate). */
 export function standsAt(st, lx, lz) {
   const b = st.bowl, d = bowlDist(b, lx, lz);
   if (d < 0 || d >= b.depth || inGate(b, lx, lz)) return 0;
   if (b.seats === "back" && lz > 0) return 0; // the bowling hall seats only behind the bowlers (the pins are at +z)
-  return (Math.floor(d / b.step) + 1) * b.rise;
+  return inPorch(b, lx, lz, d) ? b.porch.h : (Math.floor(d / b.step) + 1) * b.rise;
 }
 /** The stands' top tier (m). */
 export const standsTop = (st) => Math.ceil(st.bowl.depth / st.bowl.step) * st.bowl.rise;

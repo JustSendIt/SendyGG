@@ -27,7 +27,7 @@ import * as THREE from "three";
 import { COURSES, COURSE_IDS, GROUPS, LEVELS, MOGUL_RULES, PARK_RULES, RULES, countTurn, courseCard, courseOf, featureAt, finishAt, judgeGates, onCourse, parkScore } from "./courses.js";
 import { SKIER_LEVELS, SKIER_LEVEL_IDS, createSkier, flank, jumpInput, nordicInput, parkInput, skateInput, skierInput, sledInput } from "./npc.js";
 import { SKATE, createLaps, createSkate, lapOf, lapStep, resumeLaps } from "./skate.js";
-import { SHEET, TEE_WEIGHT, createStand } from "./curling.js";
+import { SHEET, SIDES, TEAM, TEE_WEIGHT, createStand } from "./curling.js";
 import { SLEDS, createSled, sledFlags } from "./sled.js";
 import { RUNNERS, SEAT, sledMesh } from "./sledview.js";
 import { MOTORS, createMotor, motorInput } from "./motor.js";
@@ -65,9 +65,9 @@ import { Zen } from "../engine/zen.js";
 import { CODE_EXAMPLE, CODE_LEN, CODE_WORDS, readCode } from "../partycode.js";
 import { airBlend, airLook, airTurns } from "./aircam.js";
 import { expose, hookOf } from "../testhooks.js";
-import { pin as clamp, round2 } from "../helpers.js";
+import { pin as clamp, round2, wrapAngle } from "../helpers.js";
 import { crisp } from "../crisp.js";
-import { hide, put } from "../onpage.js";
+import { flag, hide, put } from "../onpage.js";
 
 // the score (engine/zen.js): the mountain's own, calm in the lobby, up while you race
 Zen.play(WORD, { intensity: 0.3 });
@@ -103,14 +103,13 @@ const NPC_MAX = RULES.slots - 1;
 const markOf = (c) => LEVELS[c.level]?.mark ?? "";
 // a park event (tricks for points, not gates against the clock: courses.js PARK_EVENTS), and a score as it's written
 const isPark = (c) => c?.event === "park";
-// curling: a stone's handle is its thrower's colour (by their place in the start); the stones as the server last said
-// (two words on them, to draw between); your broom, your weight and your turn
-const STONE_COLORS = ["#c6f000", "#ffd21f", "#ff7a1a", "#9b5cff", "#19c3b2", "#141a2b", "#ffffff", "#0f8a3c"]; // (none the house's own blue or red)
-const stoneColor = (id) => STONE_COLORS[(S.race?.racers.find((r) => r.id === id)?.slot ?? 0) % STONE_COLORS.length];
+// curling: two sides of four (the start's odd places and its even ones), a stone's handle in its side's color; the stones
+// as the server last said (two words on them, to draw between); your broom, your weight and your turn
+const sideOf = (id) => (S.race?.racers.find((r) => r.id === id)?.slot ?? 0) % 2;
 // (a first stone thrown as it stands is light and on the middle line: it curls off into the house's edge, and the
 // broom and the weight are yours to find)
 const CURL_FIRST = { aim: 0, v: TEE_WEIGHT * 0.975, turn: 1 };
-const curl = { prev: null, now: null, sweep: false, live: null, ...CURL_FIRST, sent: "", sweeping: false, grabWas: false, key: "" };
+const curl = { prev: null, now: null, sweep: false, live: null, ...CURL_FIRST, sent: "", sweeping: false, grabWas: false, key: "", cast: new Map(), castKey: "" };
 const pts = (n) => Math.round(n ?? 0).toLocaleString("en-US");
 const FORMAT_NOTE = { features: "Your best trick on each rail, box and kicker counts.", air: `Your ${PARK_RULES.airBest} best tricks count, and they can't be the same one.`, pipe: `Your ${PARK_RULES.pipeHits} best hits count: go high and land clean.`, moguls: `Swing your skis left and right through the bumps: each turn scores, up to ${MOGUL_RULES.turnMax}. Your best trick on each air and a fast clock score too.` };
 
@@ -354,7 +353,7 @@ function onMsg(m) {
       // the results screen (results/sheet.js): the order, each time and its missed gates, the XP each got
       S.results = showResults({
         stakes: m.last.stakes ?? null,
-        ...skiingSheet(m.last, { you: S.seat, members: S.room?.members ?? [], courseName: COURSES.find((c) => c.id === m.last.course)?.name ?? "" }),
+        ...skiingSheet(m.last, { sides: SIDES, you: S.seat, members: S.room?.members ?? [], courseName: COURSES.find((c) => c.id === m.last.course)?.name ?? "" }),
         board: {
           title: `🏆 Best ${m.last.event === "park" ? "scores" : "times"} · ${COURSES.find((c) => c.id === m.last.course)?.name ?? "this course"}`,
           empty: m.last.event === "park" ? "No scores on the board yet: Send IDs who ride go on it." : "No times on the board yet: Send IDs who race go on it.",
@@ -379,6 +378,13 @@ function onMsg(m) {
 
 // --- the skiers ---------------------------------------------------------------------------------------------------------------
 const N3 = [0, 1, 0];
+const stoneGrip = new THREE.Object3D(); // (curling: the handle of the stone in the thrower's hand)
+const BROOM = { up: new THREE.Vector3(0, 1, 0), head: new THREE.Vector3(), way: new THREE.Vector3() };
+/** Curling: what a computer player wears, in their side's colors (a person keeps their own; everyone's broom is their side's). */
+const CURLERS = [
+  { suit: { color: "#1f5a30", color2: "#9ee81f", trim: "#9ee81f" }, helmet: { color: "#9ee81f", color2: "#14170f" }, goggles: { frame: "#14170f" } },
+  { suit: { color: "#f4f6f0", color2: "#2c3442", trim: "#2c3442" }, helmet: { color: "#f4f6f0", color2: "#2c3442" }, goggles: { frame: "#2c3442" } },
+];
 /** A skier on the snow: the avatar (a Sendling's look, or colours), its ski gear on. */
 function makeSkier({ look = null, colors = null, gear = null, shadows = true, n = 0 } = {}) {
   const av = createAvatar({ colors, shadows });
@@ -407,19 +413,20 @@ function makeSkier({ look = null, colors = null, gear = null, shadows = true, n 
     o.ph = Math.random() * 6.28;
     o.blade = { geo: new THREE.BoxGeometry(0.016, 1, 0.44), mat: new THREE.MeshStandardMaterial({ color: "#e6edf5", metalness: 0.85, roughness: 0.25 }) };
   }
-  // (curling: a broom, out in front when they sweep)
+  // (curling: a broom of their own; both hands are on it when they sweep or hold it up for the line: poseSkier)
   if (K?.curl) {
     o.plain = true;
     o.curler = true;
     o.broom = new THREE.Group();
-    const dark = new THREE.MeshStandardMaterial({ color: "#1b2030", roughness: 0.6 }), lime = new THREE.MeshStandardMaterial({ color: "#c6f000", roughness: 0.6 });
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.5, 6).translate(0, 0.75, 0), dark), head = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.05, 0.08), lime);
-    pole.rotation.x = 0.62;
-    head.position.set(0, 0.03, 0);
-    pole.position.set(0, 0.03, 0);
+    const dark = new THREE.MeshStandardMaterial({ color: "#1b2030", roughness: 0.45, metalness: 0.2 }), lime = new THREE.MeshStandardMaterial({ color: SIDES[n % 2].tone, roughness: 0.6 });
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.3, 12).translate(0, 0.69, 0), dark), head = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.17, 4, 12).rotateZ(Math.PI / 2).translate(0, 0.03, 0), lime);
     o.broom.add(pole, head);
-    o.broom.visible = false;
     av.root.add(o.broom);
+    // (what the mittens close on: the broom, both hands or one; in the hack, the stone's handle, a leg out behind)
+    const grip = (y) => ({ on: o.broom, at: new THREE.Vector3(0, y, 0) });
+    o.hold = { Shoulder_L: grip(1.02), Shoulder_R: grip(0.72) };
+    o.carry = { Shoulder_R: grip(0.72) };
+    o.lunge = { Shoulder_L: { on: stoneGrip, at: new THREE.Vector3() }, Shoulder_R: grip(0.62), Leg_L: { on: av.root, at: new THREE.Vector3(-0.12, 0, 0.2) }, Leg_R: { on: av.root, at: new THREE.Vector3(0.16, 0.03, -0.62) } };
   }
   av.ready
     .then(async () => {
@@ -508,11 +515,19 @@ function poseSkier(o, st, dt, t) {
     mo.skiPitch = 0;
   }
   if (o.curler) {
-    // (curling: stood by, down in the hack, or out with the stone: the broom scrubs the ice in front of it)
+    // (curling: the broom's head on the ice and its pole up to the hands: scrubbing in front of the stone, bent over it;
+    // held up straight for the line; out to the side in the hack; else stood on the ice beside them)
+    const job = st.job ?? "wait", at = BROOM.head, to = BROOM.way, scrub = st.sweep && !reduced ? Math.sin(t * 26) * 0.13 : 0;
     mo.board = false;
-    mo.skiPitch = 0;
-    o.broom.visible = Boolean(st.sweep) && st.code === 1;
-    if (st.sweep) o.broom.position.set(-0.95 + (reduced ? 0 : Math.sin(t * 24) * 0.16), 0, 0.5);
+    mo.skiPitch = job === "sweep" ? 0.22 : 0;
+    if (job === "sweep") at.set((st.reach ?? 0.9) + scrub, 0, 0.42), to.set((st.reach ?? 0.9) * 0.12 + scrub * 0.4, 0.86, 0.2);
+    else if (job === "hold") at.set(0, 0, 0.5), to.set(0, 1, 0.44);
+    else if (job === "hack") at.set(0.72, 0, 0.34), to.set(0.3, 0.5, 0.16);
+    else at.set(0.42, st.push ? 0.1 : 0, 0.16), to.set(0.4, 1, 0.14);
+    o.broom.visible = st.code === 1;
+    o.broom.position.copy(at);
+    o.broom.quaternion.setFromUnitVectors(BROOM.up, to.sub(at).normalize());
+    mo.touch = st.code !== 1 ? null : job === "hack" ? o.lunge : job === "sweep" || job === "hold" ? o.hold : o.carry;
   }
   // (the snow that's drawn, not the hill's own sum: the skis lie on what you see)
   let y = st.y;
@@ -762,7 +777,7 @@ function onRace(m) {
   // the commentator (engine/broadcast.js): a place gained or lost (at most one call in 3 s)
   if (mine && was?.n === v.n && v.phase === "race" && !mine.result) {
     const before = was.racers.find((r) => r.id === S.seat)?.place;
-    if (before && before !== mine.place && performance.now() - placeCallAt > 3000 && v.racers.length > 1) (placeCallAt = performance.now()), callOut(mine.place < before ? `Up to P${mine.place}!` : `Down to P${mine.place}`, { tone: mine.place < before ? "good" : "" });
+    if (before && before !== mine.place && !K?.curl && performance.now() - placeCallAt > 3000 && v.racers.length > 1) (placeCallAt = performance.now()), callOut(mine.place < before ? `Up to P${mine.place}!` : `Down to P${mine.place}`, { tone: mine.place < before ? "good" : "" });
   }
   // across the line while others still race: Sendy's small pop (the podium's cut scene comes with the results)
   if (mine?.result && me && !me.done) {
@@ -782,7 +797,7 @@ function onRace(m) {
 function startCard(v) {
   const c = COURSES.find((x) => x.id === v.course), list = [...v.racers].sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0));
   const park = isPark(c), feats = park ? courseCard(c).features : 0;
-  showLineUp({ emoji: c?.emoji ?? "🎿", title: c?.name ?? "Send Skiing", sub: `${park ? c.style : LEVELS[c?.level]?.name ?? ""} · ${park ? (c.curl ? "two stones each, in turn" : c.hill ? `K point ${c.hill.k} m · one jump each, in turn` : c.format === "moguls" ? "bumps and two airs" : feats ? `${feats} features` : "the superpipe") : c?.track ? `${c.track.laps} laps, all at once` : c?.rink ? `${c.rink.laps} laps, all at once` : c?.sled ? "one sled at a time, on the clock" : c?.lanes ? `${v.gates} gates · red course or blue` : c?.ranges ? `${c.ranges.length} ranges · ${c.ranges.length * RANGE.shots} shots` : c?.nordic ? "flats, climbs and descents" : `${v.gates} gates`} · ${list.length} at the start`, sides: [{ name: "At the start", color: "#c6f000", wrap: true, players: list.slice(0, 8).map((r) => ({ name: r.name, you: r.id === S.seat, human: !r.npc })), more: Math.max(0, list.length - 8) }] }, { ms: 3200 });
+  showLineUp({ emoji: c?.emoji ?? "🎿", title: c?.name ?? "Send Skiing", sub: `${park ? c.style : LEVELS[c?.level]?.name ?? ""} · ${park ? (c.curl ? "four a side, 16 stones" : c.hill ? `K point ${c.hill.k} m · one jump each, in turn` : c.format === "moguls" ? "bumps and two airs" : feats ? `${feats} features` : "the superpipe") : c?.track ? `${c.track.laps} laps, all at once` : c?.rink ? `${c.rink.laps} laps, all at once` : c?.sled ? "one sled at a time, on the clock" : c?.lanes ? `${v.gates} gates · red course or blue` : c?.ranges ? `${c.ranges.length} ranges · ${c.ranges.length * RANGE.shots} shots` : c?.nordic ? "flats, climbs and descents" : `${v.gates} gates`} ${c?.curl ? "" : ` · ${list.length} at the start`}`, sides: c?.curl ? SIDES.map((t, k) => ({ name: t.name, color: t.tone, wrap: true, players: list.filter((r) => (r.slot ?? 0) % 2 === k).map((r) => ({ name: r.name, you: r.id === S.seat, human: !r.npc })) })) : [{ name: "At the start", color: "#c6f000", wrap: true, players: list.slice(0, 8).map((r) => ({ name: r.name, you: r.id === S.seat, human: !r.npc })), more: Math.max(0, list.length - 8) }] }, { ms: 3200 });
   // (how to ski, the first time: once the helicopter has set everyone down, so the drop is seen)
   // (the park's card comes once for each way of scoring: rails and kickers, airs, the pipe, moguls, flips)
   const kind = !park || c.format === "features" ? "" : `.${c.flips ? "flips" : c.format}`, moguls = c?.format === "moguls";
@@ -791,7 +806,7 @@ function startCard(v) {
   const card = () => S.race?.n === v.n && S.race.phase !== "over" && (bodied() ? firstTime(...bodied()) : c?.curl ? firstTime(coarse && !SEE.on ? "skiing.curl.touch" : "skiing.curl.keys", {
     title: "🥌 How to curl",
     rows: coarse && !SEE.on ? [["◀ ▶", "Set the broom: your line"], ["− +", "Lighter or heavier"], ["TURN", "Which way it curls"], ["THROW", "Let it go, then hold to sweep"]] : [["A D", "Set the broom: your line"], ["W S", "Heavier or lighter"], ["E", "Which way it curls"], ["Space", "Throw, then hold to sweep"], ["C", "Change the camera"]],
-    note: "Two stones each, in turn. A stone curls about a meter the way it turns, so aim beside your mark. No throw is perfect: sweep a slow one home. Your best stone counts.",
+    note: "Four a side, two stones each, the sides in turn. A stone curls about a meter the way it turns, so aim beside your mark. Sweep your side's slow ones home. Nearest the button scores: a point for each stone that beats the other side's best.",
   }) : c?.motor ? firstTime(`skiing.motor.${c.motor}.${coarse && !SEE.on ? "touch" : "keys"}`, {
     title: `${c.emoji} How to ride a ${MOTORS[c.motor].name}`,
     rows: coarse && !SEE.on ? [["GAS", "Hold to go"], ["◀ ▶", c.motor === "bike" ? "Lean it into the turn" : "Steer"], ["BRAKE", "Slow down before a turn"], ["GRAB", "In the air: hang off the seat"], ["↺", "Back on the track"]] : [["W / ↑", "Hold the gas"], ["A D", c.motor === "bike" ? "Lean it into the turn" : "Steer"], ["S / ↓", "Brake before a turn"], ["Space", "Pop off a lip"], ["E", "In the air: hang off the seat"], ["R", "Back on the track"], ["C", "Change the camera"]],
@@ -826,7 +841,7 @@ function startCard(v) {
 /** …and in VR, where your body and your hands do it: [id, card], or null (the sticks and the buttons do). */
 function ownCard(c, { moguls, turn, pop }) {
   const T = (id, title, rows, note) => [`skiing.own.${id}`, { named: true, title, rows, note }];
-  if (c.curl) return T("curl", "🥌 Curl by hand", [["Squeeze", "Take your stone by its stick"], ["Look", "Down the ice: there goes your line"], ["Twist", "Your wrist: which way it curls"], ["Push, let go", "Softly for a guard, hard for a hit"], ["Rub", "Your broom on the ice: further and straighter"]], "Two stones each, in turn. Rock yours first: the panel says how far that push goes. Your best stone counts.");
+  if (c.curl) return T("curl", "🥌 Curl by hand", [["Squeeze", "Take your stone by its stick"], ["Look", "Down the ice: there goes your line"], ["Twist", "Your wrist: which way it curls"], ["Push, let go", "Softly for a guard, hard for a hit"], ["Rub", "Your broom on the ice: further and straighter"]], "Four a side, two stones each. Rock yours first: the panel says how far that push goes. Nearest the button scores, for your whole side.");
   if (VP.lean === "off") return null;
   const lean = ["Lean", "Steer"], back = ["Lean back", "Brake"], spring = ["Spring up", pop], crouch = ["Crouch", "Tuck: go faster"];
   if (c.motor) return T(`motor.${c.motor}`, `${c.emoji} Ride by hand`, [["Both grips", "Take hold of the bars, and turn them"], [keyed("W"), "Gas"], [keyed("S"), "Brake before a turn"], ["Spring up", "Pop off a lip"]], `${c.track.laps} laps, everyone at once, turning left. Land a jump straight: the bars spin you in the air.`);
@@ -871,7 +886,7 @@ function seen(r, t) {
   if (!o) {
     if (!info || !K) return;
     const member = S.room?.members?.find((m) => m.id === id);
-    o = makeSkier({ look: member?.sendling ?? null, colors: info.colors ?? null, gear: member?.gear ?? null, shadows: TIER >= 2, n: info.slot ?? 0 });
+    o = makeSkier({ look: member?.sendling ?? null, colors: info.colors ?? null, gear: member?.gear ?? (K?.curl && info.npc ? CURLERS[(info.slot ?? 0) % 2] : null), shadows: TIER >= 2, n: info.slot ?? 0 });
     o.label = nameTag(info.name, info.npc ? "#ffb340" : COLORS[Math.abs(id) % COLORS.length]);
     if (o.frame) scene.add(o.label); // (placed each frame: over them on foot, over the sled once on it)
     else o.av.root.add(o.label);
@@ -1010,7 +1025,7 @@ const HACK = { x: -0.34, z: 0.6 }; // (where a stone waits to be thrown)
 function curlFrame(dt, sNow) {
   const G = S.race.curl, z0 = K.curl.z0;
   if (!G) return world.stones([]), world.broom(null), (curl.list = []), (curl.broomAt = null), curlUi(null), null;
-  const mine = Boolean(me) && !me.preview && G.by === S.seat, tag = `${S.race.n}:${G.n}`, aiming = mine && G.phase === "aim" && curl.sent !== tag;
+  const mine = Boolean(me) && !me.preview && G.by === S.seat, side = Boolean(me) && !me.preview && sideOf(S.seat) === G.side, tag = `${S.race.n}:${G.n}`, aiming = mine && G.phase === "aim" && curl.sent !== tag;
   if (aiming) {
     const inp = me.inp, grab = grabbing(), hand = own?.stone?.on || own?.stone?.thrown ? own.stone : null;
     if (hand) (curl.aim = hand.aim), (curl.v = hand.v ?? curl.v), (curl.turn = hand.turn ?? curl.turn); // (in your own hand, in VR)
@@ -1023,7 +1038,7 @@ function curlFrame(dt, sNow) {
     if (inp.jump || hand?.thrown) (curl.sent = tag), send({ op: "throw", aim: round2(curl.aim), v: Math.round(curl.v * 1000) / 1000, turn: curl.turn }), Chip.play("skrGate");
   }
   if (me) me.inp.jump = false;
-  const sweep = mine && G.phase === "slide" && (pushing() || Boolean(own?.rubs));
+  const sweep = side && G.phase === "slide" && (pushing() || Boolean(own?.rubs)); // (your side's stone, whoever threw it)
   if (sweep !== curl.sweeping) (curl.sweeping = sweep), send({ op: "sweep", on: sweep });
   // the stones, a little behind the server's newest word so there are always two to draw between
   const at = sNow - 120, list = [], A = curl.prev, B = curl.now;
@@ -1037,54 +1052,95 @@ function curlFrame(dt, sNow) {
       const k = clamp((at - A.t) / (B.t - A.t), 0, 1);
       (x = p[2] + (x - p[2]) * k), (z = p[3] + (z - p[3]) * k);
     }
-    const s = { k: r[0], x, z, color: stoneColor(r[1]) };
+    const s = { k: r[0], x, z, color: SIDES[r[1]].tone };
     list.push(s);
-    if ((G.phase === "slide" || G.phase === "lie") && r[0] === last && r[1] === G.by) live = s; // (the stone just thrown)
+    if ((G.phase === "slide" || G.phase === "lie") && r[0] === last && r[1] === G.side) live = s; // (the stone just thrown)
   }
   // (the stone in the thrower's hand: at the hack, then out to the hog line with them)
   // (by their right hand, so it shows from behind them; onto the middle line as they slide out)
   // (in VR it's under your own hand, and goes from where you let go)
   const at0 = mine && (own?.stone?.on || own?.stone?.thrown) ? (curl.from = { x: own.stone.x, z: own.stone.z, tag }) : curl.from?.tag === tag ? curl.from : HACK;
   const k = G.phase === "deliver" ? clamp((sNow - G.at) / (G.deliverMs || SHEET.deliverMs), 0, 1) : 0, hand = G.phase === "aim" || G.phase === "deliver" ? at0.z + (SHEET.hog - at0.z) * k ** 1.6 : null;
-  if (hand != null && G.by != null) list.push({ k: 0, x: at0.x * (1 - k), z: hand, color: stoneColor(G.by) });
-  (curl.list = list), (curl.live = live), (curl.broomAt = aiming ? curl.aim : null);
+  if (hand != null && G.by != null) list.push({ k: 0, x: at0.x * (1 - k), z: hand, color: SIDES[G.side].tone });
+  const inHand = hand != null ? list.at(-1) : live ?? { x: 0, z: 0 };
+  stoneGrip.position.set(inHand.x, K.heightAt(0, z0) + 0.25, z0 + inHand.z);
+  stoneGrip.updateMatrixWorld();
+  // (the line: your own broom, or the one a computer player was given)
+  (curl.list = list), (curl.live = live), (curl.broomAt = aiming ? curl.aim : G.phase === "aim" || G.phase === "deliver" ? G.broom ?? (mine ? curl.aim : 0) : null);
+  castCurlers(G);
   world.stones(list);
   world.broom(aiming ? curl.aim : null);
   if (!me && mapTick++ % 6 === 0) drawMap(); // (watching: the house's map all the same)
-  curlUi(G, mine, aiming, sNow);
+  curlUi(G, mine, aiming, sNow, side);
   const fz = G.phase === "done" ? SHEET.tee - 2 : live ? Math.min(live.z, SHEET.tee - 0.5) : hand ?? (G.phase === "aim" ? 0.8 : SHEET.tee - 2);
   return { x: live ? live.x * 0.6 : 0, y: K.heightAt(0, z0 + fz), z: z0 + fz, yaw: 0, speed: 0, heading: 0 };
 }
-/** Curling: where racer `id` (drawn as o) is now, into pose st: by the start, down in the hack with the stone, out with it to the hog line, then beside it down the sheet, sweeping or not. */
-function curlPose(o, id, st, dt, sNow) {
-  const G = S.race?.curl, z0 = K.curl.z0;
-  if (!G) return void (o.cp = { x: st.x, z: st.z }); // (before the first stone: where the helicopter's drop has them)
-  let x = st.x, z = st.z, tuck = 0, sweep = false, walk = 5;
-  if (G && G.by === id && G.phase !== "done") {
-    const k = clamp((sNow - G.at) / (G.deliverMs || SHEET.deliverMs), 0, 1), s = curl.live;
-    if (G.phase === "aim") (x = 0.24), (z = z0 + 0.1), (tuck = 1), (walk = 9);
-    else if (G.phase === "deliver") (x = 0.24), (z = z0 + 0.1 + (SHEET.hog - 1.5) * k ** 1.6), (tuck = 1), (walk = 40);
-    // (beside their stone, never between it and the eye behind it; they stop short of the house's far side)
-    // (your own eyes, in VR, a step behind it, so it's before you and the ice ahead of it in your broom's reach)
-    else if (s && SEE.eyes && me?.o === o) (x = s.x + 0.65), (z = z0 + Math.min(s.z - 1.15, SHEET.tee + 0.6)), (sweep = G.phase === "slide" && curl.sweep), (walk = 14);
-    else if (s) (x = s.x + 1.15), (z = z0 + Math.min(s.z + 0.1, SHEET.tee + 0.6)), (sweep = G.phase === "slide" && curl.sweep), (walk = 14);
-    else (x = 1.15), (z = z0 + SHEET.hog - 1.3);
-  } else {
-    // (back to their place: off the sheet over its board first, then down its side, never down the ice at the next stone)
-    const c = o.cp ?? st, side = c.x < 0 ? -1 : 1;
-    if (c.z > z0 - 0.8) (walk = 12), Math.abs(c.x) < SHEET.half + 1 ? ((x = side * (SHEET.half + 1.25)), (z = c.z)) : ((x = c.x), (z = z0 - 1.2));
+/**
+ * Curling: what each of the eight is doing for this stone. The side that throws: its thrower, two sweepers and its skip,
+ * holding the broom in the house (the last of its four, or the one before when the skip throws). The other side: whoever
+ * throws next by the hack, their skip behind the house, the other two beside the sheet.
+ */
+function castCurlers(G) {
+  const key = `${S.race.n}:${G.n}:${G.by}:${G.next}:${S.race.racers.length}`;
+  if (key === curl.castKey) return;
+  curl.castKey = key;
+  curl.cast.clear();
+  for (const side of [0, 1]) {
+    const four = S.race.racers.filter((r) => (r.slot ?? 0) % 2 === side && r.result?.dnf == null).sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0)).map((r) => r.id), lead = side === G.side ? G.by : G.next ?? four[0];
+    const rest = four.filter((id) => id !== lead), skip = rest.pop();
+    curl.cast.set(lead, { side, job: side === G.side ? "throw" : "next" }).set(skip, { side, job: side === G.side ? "skip" : "look" });
+    rest.forEach((id, k) => curl.cast.set(id, { side, k, job: side === G.side ? "sweep" : "wait" }));
   }
-  // (on foot from one place to the next, never in a blink)
-  const c = (o.cp ??= { x: st.x, z: st.z }), d = Math.hypot(x - c.x, z - c.z), step = Math.min(d, walk * dt);
-  if (d > 1e-4) (c.x += ((x - c.x) / d) * step), (c.z += ((z - c.z) / d) * step);
-  const moving = d > 0.15;
-  Object.assign(st, { x: c.x, y: K.heightAt(c.x, c.z), z: c.z, yaw: moving && !tuck && !sweep ? Math.atan2(x - c.x, z - c.z) : 0, code: 1, tuck, edge: sweep && !reduced ? Math.sin(sNow / 40) * 0.5 : 0, push: moving && !tuck ? 1 : 0, brake: 0, sweep });
 }
-/** Curling's panel: your broom, weight and turn while the stone is yours; "hold to sweep" while it slides; else whose stone it is. */
-function curlUi(G, mine = false, aiming = false, sNow = 0) {
-  const who = G?.by != null ? S.race.racers.find((r) => r.id === G.by)?.name ?? "" : "";
+/**
+ * Curling: where racer `id` (drawn as o) is now, into pose st. The thrower: down in the hack with the stone, out with it to
+ * the hog line, then up and after it. The sweepers: waiting at the hog line, then one on each side of the stone, scrubbing
+ * while it's swept. The skip: in the house, the broom where the stone should go. (Your own eyes, in VR: a step behind your
+ * side's stone, the ice ahead of it in your broom's reach.)
+ */
+function curlPose(o, id, st, dt, sNow) {
+  const G = S.race?.curl, z0 = K.curl.z0, edge = SHEET.half;
+  if (!G) return void (o.cp = { x: st.x, z: st.z }); // (before the first stone: where the helicopter's drop has them)
+  const { side = sideOf(id), job = "wait", k: nth = 0 } = curl.cast.get(id) ?? {}, off = side ? 1 : -1, s = curl.live, slides = G.phase === "slide" && Boolean(s), eyes = Boolean(SEE.eyes && me?.o === o), c = (o.cp ??= { x: st.x, z: st.z });
+  let x, z, yaw = 0, walk = 4.4, does = "wait", sweep = false, ice = false;
+  const k = G.phase === "deliver" ? clamp((sNow - G.at) / (G.deliverMs || SHEET.deliverMs), 0, 1) : 0, far = SHEET.tee + 0.6;
+  if (G.phase === "done") (x = off * (0.7 + (Math.abs(id) % 4) * 0.55)), (z = SHEET.tee - 3.4), (yaw = Math.PI), (ice = true), (walk = 3.4); // (both sides up to the house, round the stones)
+  else if (job === "throw" && G.phase === "aim") (x = 0.24), (z = 0.1), (does = "hack"), (walk = 8), (ice = true);
+  else if (job === "throw" && G.phase === "deliver") (x = 0.24 * (1 - k) + 0.34 * k), (z = 0.1 + (SHEET.hog - 0.62) * k ** 1.6), (does = "hack"), (walk = 40), (ice = true);
+  else if (eyes && s && (job === "throw" || job === "sweep")) (x = s.x + 0.65), (z = Math.min(s.z - 1.15, far)), (walk = 14), (ice = true), (sweep = slides && curl.sweep), (does = "sweep");
+  else if (job === "throw") (x = clamp((s?.x ?? 0) * 0.5 + 0.3, -1, 1)), (z = s ? Math.min(SHEET.hog - 0.5 + (s.z - SHEET.hog) * 0.62, SHEET.farHog) : SHEET.hog), (walk = 3.2), (ice = true);
+  else if (job === "sweep") {
+    const by = nth ? -1 : 1;
+    if (G.phase === "aim") (x = by * (edge - 0.5)), (z = SHEET.hog - 1.6 + nth * 0.5), (yaw = by * -0.5), (walk = 5), (ice = true);
+    else {
+      // (off with the stone as it's let go, one on each side of it, a step ahead; they let it go at the tee line)
+      // (through your own eyes you go down the ice over the stone: they're ahead of you there, not beside your head)
+      const at = s ?? { x: 0, z: Math.max(SHEET.hog - 1.6, (k ** 1.6) * SHEET.hog) }, wide = SEE.eyes ? 1.15 : 0.92;
+      (x = at.x + by * wide), (z = Math.min(at.z + (SEE.eyes ? 1.5 : 0.1) + nth * 0.22, far)), (walk = 14), (ice = true), (sweep = slides && curl.sweep && s.z < far), (does = "sweep"), (st.reach = by * (0.06 - wide));
+    }
+  } else if (job === "skip") (x = clamp(curl.broomAt ?? c.x, -edge + 0.5, edge - 0.5)), (z = SHEET.tee + (curl.broomAt == null ? 1.35 : 0.5)), (yaw = Math.PI), (ice = true), (walk = 2.6), (does = curl.broomAt == null ? "wait" : "hold");
+  else if (job === "look") (x = off * 1.15), (z = SHEET.back + 0.75), (yaw = Math.PI), (walk = 3);
+  else if (job === "next") (x = off * (edge + 0.75)), (z = 0.9), (yaw = -off * 0.9), (walk = 6);
+  else (x = off * (edge + 0.75)), (z = SHEET.hog - 1 + nth * 1.1), (yaw = -off * 1.2), (walk = 5);
+  // (on foot from one place to the next, never in a blink, and never down the ice at the next stone: over the board first,
+  // along the side, then in)
+  const cz = c.z - z0;
+  if (Math.abs(z - cz) > (ice && walk > 6 ? 99 : 2.6) && does !== "hack") {
+    const lane = off * (edge + 0.75);
+    if (Math.abs(c.x - lane) > 0.3) (x = lane), (z = cz);
+    else x = lane;
+  }
+  const d = Math.hypot(x - c.x, z - cz), step = Math.min(d, (d > 7 ? Math.max(walk, 7.5) : walk) * dt); // (far to go: at a run)
+  if (d > 1e-4) (c.x += ((x - c.x) / d) * step), (c.z += ((z - cz) / d) * step);
+  const moving = d > 0.15 && does !== "hack" && does !== "sweep", face = moving ? Math.atan2(x - c.x, z - cz) : yaw;
+  c.yaw = (c.yaw ?? face) + clamp(wrapAngle(face - (c.yaw ?? face)), -dt * 9, dt * 9);
+  Object.assign(st, { x: c.x, y: K.heightAt(c.x, c.z), z: c.z, yaw: c.yaw, code: 1, job: does, tuck: does === "hack" ? 1 : does === "sweep" ? (sweep ? 0.62 : 0.3) : 0, edge: 0, push: moving || (does === "sweep" && d > 0.02) ? 1 : 0, brake: 0, sweep });
+}
+/** Curling's panel: your broom, weight and turn while the stone is yours; "hold to sweep" while your side's slides; else whose stone it is. */
+function curlUi(G, mine = false, aiming = false, sNow = 0, side = false) {
+  const who = G?.by != null ? S.race.racers.find((r) => r.id === G.by)?.name ?? "" : "", ours = side && !mine;
   const w = curl.v / TEE_WEIGHT, word = w < 0.955 ? "a guard, short of the house" : w < 0.985 ? "the front of the house" : w <= 1.015 ? "the button's weight" : w <= 1.04 ? "the back of the house" : w < 1.2 ? "a hit" : "a hard hit";
-  const state = !G || G.phase === "done" || !me ? "" : aiming ? `aim|${curl.aim.toFixed(2)}|${curl.v.toFixed(2)}|${curl.turn}|${Math.ceil((G.at + G.aimMs - sNow) / 1000)}` : mine && (G.phase === "slide" || G.phase === "deliver") ? `sweep|${curl.sweeping ? 1 : 0}` : G.phase === "aim" && !mine ? `wait|${who}` : "";
+  const state = !G || G.phase === "done" || !me ? "" : aiming ? `aim|${curl.aim.toFixed(2)}|${curl.v.toFixed(2)}|${curl.turn}|${Math.ceil((G.at + G.aimMs - sNow) / 1000)}` : side && (G.phase === "slide" || (mine && G.phase === "deliver")) ? `sweep|${curl.sweep ? 1 : 0}|${who}` : G.phase === "aim" && !mine ? `wait|${who}|${G.side}` : "";
   if (state === curl.key) return;
   curl.key = state;
   el.range.hidden = !state;
@@ -1098,8 +1154,8 @@ function curlUi(G, mine = false, aiming = false, sNow = 0) {
       h("small.sk-range-foot", {}, `Weight: ${word} · Turn: ${curl.turn > 0 ? "right ↻" : "left ↺"} · Broom ${Math.abs(curl.aim) < 0.05 ? "on the middle" : `${Math.abs(curl.aim).toFixed(1)} m ${curl.aim > 0 ? "left" : "right"}`}`),
       ...(coarse && !SEE.on ? [] : [h("small.sk-range-foot", {}, byArm() ? "Squeeze to take it. Look: your line. Twist: its turn. Push, let go" : `${keyed("A D")} broom · ${keyed("W S")} weight · ${keyed("E")} turn · ${keyed("Space")} throws`)]), // (a phone's pads say what they are)
     );
-  } else if (state.startsWith("sweep")) el.range.replaceChildren(h("b.sk-range-head", {}, curl.sweeping ? "🧹 Sweeping!" : "🥌 Your stone"), h("small.sk-range-foot", {}, coarse && !SEE.on ? "Hold THROW to sweep: further and straighter" : byArm() ? "Rub the ice with your broom: further and straighter" : `Hold ${keyed("Space")} to sweep: further and straighter`));
-  else el.range.replaceChildren(h("small.sk-range-foot", {}, `🥌 ${who} to throw`));
+  } else if (state.startsWith("sweep")) el.range.replaceChildren(h("b.sk-range-head", {}, curl.sweep ? "🧹 Sweeping!" : ours ? `🥌 ${who}'s stone` : "🥌 Your stone"), h("small.sk-range-foot", {}, coarse && !SEE.on ? "Hold THROW to sweep: further and straighter" : byArm() ? "Rub the ice with your broom: further and straighter" : `Hold ${keyed("Space")} to sweep: further and straighter`));
+  else el.range.replaceChildren(h("small.sk-range-foot", {}, `🥌 ${who} to throw for ${SIDES[G.side].name}`));
 }
 /** One step on an ice oval: the stride, the sprint and the legs; the laps as this page counts them (the server's count stands). */
 function skateFrame(step, auto) {
@@ -1255,10 +1311,10 @@ function byHands(dt, main, off, head) {
   if (!own) return (own = {}), void import("./hands.js").then((m) => (own = m.createSkiHands(scene))).catch(() => {});
   if (!own.step) return;
   ownAt = performance.now();
-  const G = S.race?.curl, s = me?.ride.s, b = me && !me.done ? me.at : null, z0 = K?.curl?.z0, y = K?.curl ? K.heightAt(0, z0) : 0, mine = Boolean(G && K?.curl && me && !me.preview && G.by === S.seat);
+  const G = S.race?.curl, s = me?.ride.s, b = me && !me.done ? me.at : null, z0 = K?.curl?.z0, y = K?.curl ? K.heightAt(0, z0) : 0, ours = Boolean(G && K?.curl && me && !me.preview && sideOf(S.seat) === G.side), mine = ours && G.by === S.seat;
   own.step(dt, main, off, head, {
     stone: mine && G.phase === "aim" && curl.sent !== `${S.race.n}:${G.n}` ? { z0, y, aim: curl.aim } : null,
-    broom: mine && (G.phase === "deliver" || G.phase === "slide") ? { y } : null,
+    broom: ours && (G.phase === "slide" || (mine && G.phase === "deliver")) ? { y } : null, // (your side's stone, whoever threw it)
     range: b ? { i: b.i, kind: b.kind, down: b.down, sway: swayAt(seedOf(S.race?.n ?? 0, S.seat ?? 0, b.i), b.kind, me.clock - b.at), you: { x: s.x, y: s.y, z: s.z, yaw: Math.atan2(K.cx(s.z + 1) - K.cx(s.z), 1), still: Math.hypot(s.vx, s.vz) < 0.3 } } : null,
     bars: K?.motor && me && !me.done ? { yaw: camYaw, grips: me.o.machine?.userData.grips } : null,
   });
@@ -1407,11 +1463,12 @@ function frame(now) {
     const bx = slot.x, bz = slot.z - (SLEDS[K.sled].len / 2 + 0.5), x = pen.x + (bx - pen.x) * k, z = pen.z + (bz - pen.z) * k;
     st.foot = { x, y: K.heightAt(x, z), z, yaw: k > 0 ? Math.atan2(bx - pen.x, bz - pen.z) * (1 - k) : pen.yaw, v: k > 0 && k < 1 ? 1.6 : 0 };
   };
-  let follow = null;
+  let follow = null, rink = null;
   if (me) {
     const s = me.ride.s, hook = hookOf("sendSkiing"), auto = Boolean(hook?.auto);
     const goAt = me.goAt ?? S.race?.goAt ?? 0, held = me.preview ? !auto : sNow < goAt || still();
     readControls(me.inp);
+    if (K.curl && S.race) rink = curlFrame(dt, sNow); // (the stones and the one in a hand, before whoever has hold of it)
     if (!held && !K.curl) {
       if (!me.gone) (me.gone = true), world.wand(true);
       for (let left = dt; left > 1e-4; ) {
@@ -1531,7 +1588,7 @@ function frame(now) {
     // name only from a few metres off, and none over the film of the drop)
     // (a curler is where the game has them, not where their page last said)
     const lens = Math.hypot((K.curl ? st.x : p.x) - camera.position.x, p.y + 1.1 - camera.position.y, (K.curl ? st.z : p.z) - camera.position.z);
-    if (lens < (K.chute ? 4.5 : K.rink ? 3.6 : 3) && !filmOn) (o.av.root.visible = false), o.frame && (o.frame.visible = false), o.machine && (o.machine.visible = false); // (a sled is longer than a skier)
+    if (lens < (K.chute ? 4.5 : K.rink ? 3.6 : K.curl && SEE.eyes ? 1.2 : 3) && !filmOn) (o.av.root.visible = false), o.frame && (o.frame.visible = false), o.machine && (o.machine.visible = false); // (a sled is longer than a skier)
     // (an ice track: home and stopped, they lift the sled off the ice, out of the next one's way)
     if (K.chute && p.z > K.L + 15 && speed < 0.5) o.av.root.visible = o.frame.visible = false;
     if (o.label) o.label.visible = !filmOn && !st.aboard && lens > (K.curl ? 16 : 8) && lens < 150;
@@ -1547,7 +1604,7 @@ function frame(now) {
     if (a) follow = { x: a.x, y: a.y, z: a.z, yaw: Math.hypot(a.vx, a.vz) > 3 ? Math.atan2(a.vx, a.vz) : 0, speed: Math.hypot(a.vx, a.vz), air: Boolean(a.f & 33) }; // (in the air, 1, or on a rail, 32; a sled's flags never set either)
   }
   // (curling: on the hack while a stone is aimed, then down the sheet behind it)
-  if (K.curl && S.race) follow = curlFrame(dt, sNow) ?? follow;
+  if (K.curl && S.race) follow = rink ?? (me ? null : curlFrame(dt, sNow)) ?? follow;
   // the drop's film: a tripod beside the start, handed to the race's own camera as the helicopter leaves
   filmOn = dropping && filmSkip !== rv.n && !reduced && !(me && (me.late || me.preview));
   if (follow) chase(dt, follow), Object.assign(focus, follow);
@@ -1668,7 +1725,7 @@ async function loadBoards() {
 }
 const factsOf = (c) => {
   const k = courseCard(c);
-  if (c.curl) return `${LEVELS[c.level].mark} ${LEVELS[c.level].name} · ${c.style} · two stones each, in turn · your best stone counts · nearest the button wins`;
+  if (c.curl) return `${LEVELS[c.level].mark} ${LEVELS[c.level].name} · ${c.style} · four a side · 16 stones · sweep your side's stones home · nearest the button scores`;
   if (c.track) return `${LEVELS[c.level].mark} ${LEVELS[c.level].name} · ${c.style} · ${c.track.laps} laps of a ${Math.round(courseOf(c.id).rink.len)} m track · two jumps, rollers, banked turns · everyone at once`;
   if (c.rink) return `${LEVELS[c.level].mark} ${LEVELS[c.level].name} · ${c.style} · ${c.rink.laps} laps of a ${Math.round(courseOf(c.id).rink.len)} m oval · everyone at once`;
   if (c.sled) return `${LEVELS[c.level].mark} ${LEVELS[c.level].name} · ${c.style} · ${k.length} m of ice · ${k.drop} m down · one sled at a time, on the clock`;
@@ -1750,7 +1807,7 @@ function drawLobby() {
         kids: [
           asked ? h("div.gf-box.gf-invite", {}, h("h2", {}, `You're invited to party ${asked}`), h("button.gf-btn.primary", { type: "button", "data-tip": "Join the party you were invited to", title: `Join your Fren's party ${asked}`, onclick: () => join(asked) }, `👥 Join party ${asked}`)) : "",
           saved && saved[0] !== asked ? h("div.gf-box", {}, h("h2", {}, `↩ Party ${saved[0]}`), h("div.gf-row", {}, h("button.gf-btn", { type: "button", "data-tip": "Go back to the party you left", title: `Back into party ${saved[0]}, where you left off`, onclick: () => join(saved[0]) }, `↩ Rejoin party ${saved[0]}`))) : "",
-          h("div.gf-box", {}, h("h2", {}, `${def.emoji} ${def.name}`), h("p.gf-dim", {}, factsOf(def)), h("div.gf-row", {}, npcA, npcB)),
+          h("div.gf-box", {}, h("h2", {}, `${def.emoji} ${def.name}`), h("p.gf-dim", {}, factsOf(def)), h("div.gf-row", {}, def.curl ? "" : npcA, npcB)),
           h("div.gf-box.gf-partybox", {}, h("h2", {}, "👥 Race with Frens"), h("div.gf-row", {}, code, h("button.gf-btn", { type: "button", "data-tip": "Join the party with this code", title: "Join the party with this code", onclick: () => join() }, "Join")), h("p.gf-dim.gf-more", {}, "Got a Fren's code? Type it and tap Join."), h("p.gf-dim", {}, PARTY_LINE)),
           err,
         ],
@@ -1796,7 +1853,7 @@ function drawRoom(R) {
     id: "skiing.room",
     head: [
       h("div.gf-row", {}, h("h1.gf-title", {}, "⛷️ Your party"), h("span.gf-code-big", { "aria-label": `Party code ${R.code.split("").join(" ")}` }, R.code), h("button.gf-btn.sm", { type: "button", "data-tip": "Copy the code to send to your Frens", title: "Copy the code to send to your Frens", onclick: () => copyCode(R.code, (t) => (say.textContent = t)) }, "📋 Copy code"), inviteButton(R.code, { className: "gf-btn sm" }), lockOf({ locked: R.locked, host, onLock: (on) => send({ op: "lock", on }) })),
-      h("p.gf-dim.gf-aside", {}, `Frens join with the code, up to ${R.max} skiers. The race starts when everyone here is ready.`),
+      h("p.gf-dim.gf-aside", {}, `Frens join with the code, up to ${R.max}${def.curl ? ": four a side. NPC curlers fill every empty place." : " skiers. The race starts when everyone here is ready."}`),
       say,
     ],
     panes: [
@@ -1806,7 +1863,7 @@ function drawRoom(R) {
         kids: [
           h("ul.gf-room", {}, R.members.map((p, i) => h("li", {}, h("span.rc-dot", { style: `background:${COLORS[i % COLORS.length]}` }), h("span.gf-room-name", {}, `${p.id === S.seat ? `${p.name} (you)` : p.name}${p.id === R.host ? " · host" : ""}`, h("small.sp-sendid", {}, ` ${p.gear?.ride === "board" ? "🏂 snowboard" : "⛷️ skis"}${p.guest ? " · guest" : ""}`)), h(`span.gf-room-state${p.away ? ".away" : p.ready ? ".ok" : ""}`, {}, p.away ? "Reconnecting…" : p.ready ? "✓ Ready" : "Not ready yet")))),
           S.watching ? "" : stk.box(stake),
-          R.npcs ? h("p.sp-npc", {}, `${R.npcs} NPC skier${R.npcs > 1 ? "s" : ""} (${SKIER_LEVELS[R.level]?.name ?? R.level}) fill the empty places at the start`) : "",
+          R.npcs && !def.curl ? h("p.sp-npc", {}, `${R.npcs} NPC skier${R.npcs > 1 ? "s" : ""} (${SKIER_LEVELS[R.level]?.name ?? R.level}) fill the empty places at the start`) : "",
           R.last ? h("p.gf-dim", {}, `Last race: ${R.last.rows.slice(0, 3).map((r) => `${r.place}. ${r.name}${r.result?.score != null ? ` ${pts(r.result.score)}` : r.result?.ms ? ` ${fmt(r.result.ms)}` : ""}`).join(" · ")}`) : "",
         ],
       },
@@ -1815,7 +1872,7 @@ function drawRoom(R) {
         label: "⚙️ Race",
         name: "The race",
         kids: [
-          h("div.gf-box", {}, h("h2", {}, `${def.emoji} ${def.name}`), h("p.gf-dim", {}, h("span.gf-aside", {}, def.blurb, h("br")), factsOf(def)), h("div.gf-row", {}, courseSel(R.course, (v) => send({ op: "set", course: v }), !host), npcA, npcB, host ? "" : h("span.gf-dim", {}, "(the host picks)"))),
+          h("div.gf-box", {}, h("h2", {}, `${def.emoji} ${def.name}`), h("p.gf-dim", {}, h("span.gf-aside", {}, def.blurb, h("br")), factsOf(def)), h("div.gf-row", {}, courseSel(R.course, (v) => send({ op: "set", course: v }), !host), def.curl ? "" : npcA, npcB, host ? "" : h("span.gf-dim", {}, "(the host picks)"))),
           S.watching ? h("p.gf-dim", {}, "You're watching this party (it's full).") : "",
         ],
       },
@@ -1858,7 +1915,7 @@ function drawRace() {
   hud(true);
 }
 function drawOver() {
-  const L = S.over, won = L.winner === S.seat;
+  const L = S.over, won = L.curl ? L.curl.side != null && L.rows.find((r) => r.id === S.seat)?.result?.side === L.curl.side : L.winner === S.seat;
   const left = Math.max(0, 14 - (performance.now() - S.overAt) / 1000);
   el.screen.dataset.mode = "card";
   el.screen.replaceChildren(
@@ -1868,8 +1925,8 @@ function drawOver() {
       h(
         "div.gf-lobby-card.gf-panel",
         {},
-        h("h1.gf-title", {}, won ? "🏆 You win!" : `🏁 ${L.rows.find((r) => r.id === L.winner)?.name ?? "Nobody"} wins`),
-        h("ol.rc-results", {}, L.rows.map((r) => h(`li${r.id === S.seat ? ".me" : ""}`, {}, h("b", {}, `${r.place}. ${r.name}${r.npc ? " 🤖" : ""}${r.late ? " (late start)" : ""}`), h("span", {}, r.result?.ms ? fmt(r.result.ms) : r.result?.dnf ? "no time" : "—"), h("small", {}, r.result?.ms ? (r.result.missed ? `${r.result.missed} gate${r.result.missed > 1 ? "s" : ""} missed (+${r.result.missed * 2} s)` : "every gate made") : r.result?.dnf === "time" ? "ran out of time" : r.result?.dnf === "left" ? "left the race" : r.result?.dnf ?? "")))),
+        h("h1.gf-title", {}, won ? "🏆 You win!" : `🏁 ${(L.curl ? SIDES[L.curl.side]?.name : L.rows.find((r) => r.id === L.winner)?.name) ?? "Nobody"} wins`),
+        h("ol.rc-results", {}, L.rows.map((r) => h(`li${r.id === S.seat ? ".me" : ""}`, {}, h("b", {}, `${r.place}. ${r.name}${r.npc ? " 🤖" : ""}${r.late ? " (late start)" : ""}`), h("span", {}, r.result?.score != null ? pts(r.result.score) : r.result?.ms ? fmt(r.result.ms) : r.result?.dnf ? "no time" : "—"), h("small", {}, r.result?.score != null ? r.result.best ?? "" : r.result?.ms ? (r.result.missed ? `${r.result.missed} gate${r.result.missed > 1 ? "s" : ""} missed (+${r.result.missed * 2} s)` : "every gate made") : r.result?.dnf === "time" ? "ran out of time" : r.result?.dnf === "left" ? "left the race" : r.result?.dnf ?? "")))),
         h("p.gf-dim", {}, S.again ? "You're in for the next race: it starts as soon as everyone taps Play again." : `Back to your party's room in ${Math.ceil(left)} s, for a rematch.`),
       ),
     ),
@@ -1887,8 +1944,13 @@ function hud(force = false) {
   if (!force && key === hudKey) return;
   hudKey = key;
   // (a phone shows the leader and who's round you: "near")
+  if (K?.curl) {
+    const [ahead, n] = v.curl?.end ?? [null, 0];
+    el.board.replaceChildren(...SIDES.map((t, k) => h(`li.near${me && !me.preview && sideOf(S.seat) === k ? ".me" : ""}`, {}, h("span", { style: `color:${t.tone}` }, "●"), h("b", {}, `${t.name}${ahead === k ? " scores" : ""}`), h("small", {}, String(ahead === k ? n : 0)))));
+  }
   const mine = v.racers.findIndex((r) => r.id === S.seat), from = Math.max(1, Math.min((mine < 0 ? 1 : mine) - 1, v.racers.length - 3));
-  el.board.replaceChildren(...v.racers.slice(0, 8).map((r, i) => h(`li${r.id === S.seat ? ".me" : ""}${i === 0 || (i >= from && i < from + 3) ? ".near" : ""}`, {}, h("span", {}, `${r.place}`), h("b", {}, `${r.name}${r.npc ? " 🤖" : ""}${r.away ? " ⏸" : ""}`, K?.curl ? h("i", { style: `color:${STONE_COLORS[(r.slot ?? 0) % STONE_COLORS.length]};font-style:normal` }, " ●") : ""), h("small", {}, park ? (r.result?.dnf ? "out" : `${pts(r.result?.score ?? r.score)}${r.result ? " ✓" : ""}`) : r.result?.ms ? fmt(r.result.ms) : r.result?.dnf ? "no time" : r.hits != null ? `🎯 ${r.hits}${r.pen ? ` · +${r.pen / 1000} s` : ""}` : v.laps ? `Lap ${r.lap ?? 1}/${v.laps}` : !v.gates ? (waits(r) ? "to go" : "on ice") : `${r.gate}/${v.gates}${r.missed ? ` ✗${r.missed}` : ""}`))));
+  if (!K?.curl) el.board.replaceChildren(...v.racers.slice(0, 8).map((r, i) => h(`li${r.id === S.seat ? ".me" : ""}${i === 0 || (i >= from && i < from + 3) ? ".near" : ""}`, {}, h("span", {}, `${r.place}`), h("b", {}, `${r.name}${r.npc ? " 🤖" : ""}${r.away ? " ⏸" : ""}`), h("small", {}, park ? (r.result?.dnf ? "out" : `${pts(r.result?.score ?? r.score)}${r.result ? " ✓" : ""}`) : r.result?.ms ? fmt(r.result.ms) : r.result?.dnf ? "no time" : r.hits != null ? `🎯 ${r.hits}${r.pen ? ` · +${r.pen / 1000} s` : ""}` : v.laps ? `Lap ${r.lap ?? 1}/${v.laps}` : !v.gates ? (waits(r) ? "to go" : "on ice") : `${r.gate}/${v.gates}${r.missed ? ` ✗${r.missed}` : ""}`))));
+  flag(el.hud, "curls", Boolean(K?.curl)); // (on a phone the bar at the top has its score: skiing.css)
   if (!el.hud.contains(el.board)) el.hud.replaceChildren(h("div.rc-top.gf-panel", {}, h("div.rc-pos"), h("div.rc-lap"), h("div.rc-time")), el.board, el.map, el.speed);
   if (!me) hudTop(serverNow());
   drawMap();
@@ -1904,6 +1966,14 @@ function hudTop(sNow) {
     return;
   }
   const goAt = mine.goAt ?? v.goAt, ms = sNow - goAt, missed = me?.missed ?? mine.missed ?? 0;
+  if (K?.curl) {
+    // (curling: the end as the stones lie now, whose stone it is, and which of how many)
+    const G = v.curl, [ahead, n] = G?.end ?? [null, 0], us = sideOf(S.seat);
+    put(top.children[0], SIDES[us].name);
+    put(top.children[1], `${ahead === us ? n : 0} – ${ahead != null && ahead !== us ? n : 0}`);
+    if (!G) return void put(top.children[2], `${2 * TEAM * SHEET.each} stones`);
+    return void put(top.children[2], mine.result ? "Game over" : `Stone ${Math.min(G.of, G.n + 1)}/${G.of}`);
+  }
   put(top.children[0], `P${mine.place}/${v.racers.length}`);
   if (v.event === "park") {
     // a park run: the score so far (this page's own count until the server's word comes), and the clock
@@ -1911,9 +1981,6 @@ function hudTop(sNow) {
     const score = pts(mine.result?.score ?? (K?.hill ? mine.score || me?.score || 0 : Math.max(me?.score ?? 0, mine.score ?? 0))), far = mine.result?.d ?? me?.jumped?.d;
     put(top.children[1], K?.hill ? (far ? `${far} m · ⭐ ${score}` : `K point ${K.hill.k} m`) : `⭐ ${score}`);
     // (a jump hill: your turn comes after the jumpers in front of you)
-    // (curling: whose stone it is, and which of how many)
-    const G = v.curl;
-    if (G) return void (put(top.children[2], mine.result ? "Game over" : G.by === S.seat ? (G.phase === "aim" ? `Your stone · ${Math.max(0, Math.ceil((G.at + G.aimMs - sNow) / 1000))} s` : "Your stone") : `Stone ${Math.min(G.of, G.n + 1)} of ${G.of}`));
     put(top.children[2], mine.result ? (mine.result.dnf ? "Out" : K?.hill ? "Jumped" : "Run done") : ms > 0 ? fmt(ms) : K?.hill && v.phase === "race" ? `You're up in ${Math.ceil(-ms / 1000)} s` : "0:00.00");
     return;
   }
@@ -2033,7 +2100,7 @@ function paintMap(cv) {
 }
 let countWas = null;
 function countdown(left) {
-  const text = left > 3 ? "" : left > 0 ? String(Math.ceil(left)) : left > -1.2 ? "SEND IT!" : "";
+  const text = left > 3 ? "" : left > 0 ? String(Math.ceil(left)) : left > -1.2 && !K?.curl ? "SEND IT!" : ""; // (a sheet's first stone has its own panel there)
   hide(el.count, !text);
   if (text === countWas) return;
   countWas = text;

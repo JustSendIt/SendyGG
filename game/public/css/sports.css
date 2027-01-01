@@ -13,6 +13,7 @@
 .sp-board { position: absolute; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); padding: 0.35rem 0.9rem; border-radius: 14px; background: var(--panel); border: 2px solid rgba(198, 240, 0, 0.55); font-weight: 800; font-size: max(var(--text-floor), 0.95rem); font-variant-numeric: tabular-nums; text-align: center; text-wrap: balance; overflow-wrap: break-word; max-width: calc(100vw - 2 * var(--g) - 120px); pointer-events: none; }
 .sp-board:empty { display: none; }
 .sp-call { position: absolute; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 72px); transform: translateX(-50%); padding: 0.25rem 0.8rem; border-radius: 18px; background: var(--panel); font-weight: 700; font-size: max(var(--text-floor), 0.85rem); text-align: center; text-wrap: balance; overflow-wrap: break-word; max-width: calc(100vw - 2 * var(--g)); pointer-events: none; }
+.sp-call.good { color: var(--lime); box-shadow: inset 0 0 0 2px var(--lime); }
 .sp-tools { position: absolute; right: var(--g); top: max(10px, env(safe-area-inset-top)); display: flex; gap: 6px; }
 /* soccer's camera: the angle and the zoom, left of the match's own tools; a column down the right edge on a phone */
 .sp-cam { position: absolute; right: calc(var(--g) + 106px); top: max(10px, env(safe-area-inset-top)); display: flex; gap: 6px; }
@@ -60,6 +61,10 @@
 /* basketball's shot gauge: over the controls, the sweet spot's band for where you stand, the fill as A is held */
 .sp-gauge { position: absolute; left: 50%; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 58px); transform: translateX(-50%); width: min(380px, calc(100vw - 2 * var(--g) - 40px)); display: grid; gap: 4px; pointer-events: none; }
 .sp-gauge[hidden] { display: none; }
+body:has(.sp-gauge.plate) .sp-call { width: max-content; max-width: calc(100vw - 24px); }
+/* (baseball: the meter clear of the keys' two rows, the umpire under the last pitch's line, up by the score) */
+.sp-gauge.plate { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 76px); }
+body:has(.sp-gauge.plate) .bc-call { bottom: auto; top: calc(max(10px, env(safe-area-inset-top)) + 112px); }
 .sp-gauge-cap { justify-self: center; padding: 0.1rem 0.6rem; border-radius: 999px; background: var(--panel); font-weight: 800; font-size: max(var(--text-floor), 0.85rem); }
 .sp-gauge-bar { position: relative; height: 18px; border-radius: 9px; background: rgba(5, 6, 4, 0.7); border: 2px solid rgba(244, 246, 240, 0.6); overflow: hidden; }
 .sp-gauge-band { position: absolute; top: 0; bottom: 0; background: rgba(198, 240, 0, 0.35); border-left: 2px solid var(--lime); border-right: 2px solid var(--lime); }
@@ -108,7 +113,8 @@
   .sp-board.bc-bug { top: calc(max(10px, env(safe-area-inset-top)) + 52px); max-width: calc(100vw - 2 * var(--g)) !important; }
   .sp-call { top: calc(max(10px, env(safe-area-inset-top)) + 122px); }
   .sp-sides { grid-template-columns: minmax(0, 1fr); }
-  .sp-gauge { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 230px); }
+  .sp-gauge, .sp-gauge.plate { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 230px); }
+  body:has(.sp-gauge.plate) .bc-call { top: calc(max(10px, env(safe-area-inset-top)) + 162px); }
   .sp-shotclock { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 290px); }
   .sp-calls { left: var(--g); right: var(--g); width: auto; top: calc(max(10px, env(safe-area-inset-top)) + 132px); max-height: 48vh; }
 }
@@ -159,6 +165,8 @@
   body:has(.sp-calls:not([hidden])) .bc-lineup { display: none; }
 }
 @media (max-width: 1080px) { .sp-cam span { display: none; } }
+/* (a phone on its side: the score sits between the menu and the camera's buttons) */
+@media (min-width: 641px) and (max-width: 960px) { body:has(.sp-cam) .sp-board.bc-bug { left: calc(50% - 79px); } }
 @media (max-width: 640px) {
   .sp-cam { right: var(--g); top: calc(max(10px, env(safe-area-inset-top)) + 52px); flex-direction: column; }
   body:has(.sp-calls:not([hidden])) .sp-cam { display: none; }

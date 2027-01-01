@@ -11,6 +11,8 @@ import { gearGeometry } from "../meta/athlete/parts.js";
 import { matchFeel } from "../vr/feel.js";
 import { SEE, keyed, seeing } from "../vr/see.js";
 import { createHands } from "./hands.js";
+import { createPlate } from "./baseball.js";
+import { haptic } from "../meta/royale/haptics.js";
 import * as THREE from "three";
 import { RULES } from "../meta/sports/rules/index.js";
 import { A, B, C, RUN, SWITCH, THRU, LEVELS, LEVEL_IDS } from "../meta/sports/core.js";
@@ -44,7 +46,7 @@ import { lockOf, mountCard } from "../engine/lobbycard.js";
 import { CODE_EXAMPLE, CODE_LEN, CODE_WORDS, readCode } from "../partycode.js";
 import { expose, hookOf } from "../testhooks.js";
 import { reducedMotion as calm } from "../helpers.js";
-import { hide, put as write } from "../onpage.js";
+import { flag, hide, put as write } from "../onpage.js";
 
 const SPORT = sportOfPage(location.pathname.split("/")[1] ?? "") ?? "soccer";
 // the score (engine/zen.js): the stadium's mood (the bowling lanes their own) from the first press; the crowd is the
@@ -124,12 +126,13 @@ loadManifest()
   .then(() => stands());
 const cheer = (k) => (stadium.cheer(ST.id, k), venue?.cheer(k)); // (the house: heard, and seen)
 const UPRIGHT = { upright: true }; // (a phone held upright: soccer-cam.js uprightCam)
+let baseFov = 55;
 function resize() {
   E.resize();
   // (down a bowling lane on a phone held upright: a tighter view, so the pins aren't specks)
   // (and up a court or a rink on one: a wider view, both sidelines nearly in it)
-  // (and at the plate on one: wider, the batter's whole swing, the plate and the pitcher all in it)
-  camera.fov = innerWidth >= innerHeight ? 55 : SPORT === "bowling" ? 40 : SPORT === "hoops" || SPORT === "hockey" || SPORT === "slugger" ? 68 : 55;
+  // (baseball's cameras have a lens of their own each: diamond-cam.js)
+  camera.fov = baseFov = innerWidth >= innerHeight ? 55 : SPORT === "bowling" ? 40 : SPORT === "hoops" || SPORT === "hockey" ? 68 : 55;
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
 }
@@ -243,7 +246,7 @@ function onMsg(m) {
       const score = bugOf(SPORT, m.s, { names: sideNames(), roster: S.live.roster });
       bug.set(score);
       venue?.board(score); // (and on the stadium's big screens)
-      if (m.ev) events(m.ev), feels(m.ev), snd.events(m.ev.filter((e) => !(e.hand && e.by === S.idx))), S.evlog.push(...m.ev.map((e) => ({ ...e, at: Math.round(performance.now()) }))), S.evlog.splice(0, Math.max(0, S.evlog.length - 60));
+      if (m.ev) events(m.ev), feels(m.ev), snd.events(m.ev.filter((e) => !(e.hand && e.by === S.idx) && !plate?.heard(e))), S.evlog.push(...m.ev.map((e) => ({ ...e, at: Math.round(performance.now()) }))), S.evlog.splice(0, Math.max(0, S.evlog.length - 60));
       hud();
       return;
     case "calls": {
@@ -298,7 +301,7 @@ function cheerFor(e) {
     case "goal":
       return ours && !e.own && celebrate({ kind: "goal", tier: "big", title: "Goal!", sub: `${who} scored · ${S.line}` });
     case "strike":
-      if (!me) return;
+      if (!me || SPORT !== "bowling") return;
       streak++;
       return celebrate({ kind: "strike", tier: "big", title: streak === 2 ? "Double!" : streak === 3 ? "Turkey!" : streak > 3 ? `${streak} in a row!` : "Strike!", sub: streak > 1 ? `${streak} strikes in a row` : "All ten down" });
     case "spare":
@@ -309,7 +312,7 @@ function cheerFor(e) {
     case "gutter":
       return me && (streak = 0);
     case "homer":
-      return (S.snap?.top ? 0 : 1) === mine && celebrate({ kind: "homerun", tier: "big", title: e.runs >= 4 ? "Grand slam!" : "Home run!", sub: `${e.runs} ${e.runs === 1 ? "run" : "runs"} · ${S.line}` });
+      return (S.snap?.top ? 1 : 0) === mine && celebrate({ kind: "homerun", tier: "big", title: e.runs >= 4 ? "Grand slam!" : "Home run!", sub: `${e.runs} ${e.runs === 1 ? "run" : "runs"} · ${S.line}` });
     case "td":
       return ours && celebrate({ kind: "touchdown", tier: "big", title: "Touchdown!", sub: S.line });
     case "score":
@@ -327,7 +330,7 @@ function cheerFor(e) {
     case "fg":
       return e.good && S.snap?.o === mine && celebrate({ kind: "point", title: "It's good!", sub: `${e.yd} yards` });
     case "run":
-      return (S.snap?.top ? 0 : 1) === mine && celebrate({ kind: "point", title: "Run scores!", sub: S.line });
+      return (S.snap?.top ? 1 : 0) === mine && celebrate({ kind: "point", title: "Run scores!", sub: S.line });
     case "holed":
       return me && celebrate({ kind: "birdie", title: "Holed!", sub: e.n === 1 ? "In one" : `In ${e.n}` });
   }
@@ -335,7 +338,7 @@ function cheerFor(e) {
 /** In VR: what of it reaches your hands (vr/feel.js). */
 function feels(ev) {
   if (SEE.feel) for (const e of ev) {
-    const name = matchFeel(SPORT, e, S.idx, S.idx < 0 ? -1 : mySide(), S.snap?.top ? 0 : 1);
+    const name = matchFeel(SPORT, e, S.idx, S.idx < 0 ? -1 : mySide(), S.snap?.top ? 1 : 0);
     if (name) SEE.feel(name, { k: e.power ?? e.q ?? 0.8 });
   }
 }
@@ -401,12 +404,13 @@ function events(ev) {
   for (const e of ev) {
     const cheered = cheerFor(e);
     // the commentator's line for what has no call of its own; the other side's score again, from the tape
-    const line = cheered || POPPED.has(e.e) ? null : callFor(SPORT, e, { ours: oursIs(e) }, callN);
+    const line = cheered || (POPPED.has(e.e) && !(e.e === "strike" && SPORT === "slugger")) ? null : callFor(SPORT, e, { ours: oursIs(e) }, callN);
     if (line && callOut(line.text, { tone: line.tone })) callN++;
     if (["goal", "td", "homer"].includes(e.e) && !cheered) replaySoon();
     if (SPORT === "bowling") bowlEvent(e);
     // your shot: how the meter was let go (a header has none)
     if (SPORT === "soccer" && e.e === "shot" && e.by === S.idx && !e.head) (G.said = e.perfect ? "Perfect!" : e.over ? "Too much!" : "Too soft"), (G.saidAt = performance.now());
+    if (e.e === "strike" && SPORT === "slugger") continue; // (one of three: the commentator's word, no fireworks)
     if (["goal", "strike", "homer", "td"].includes(e.e)) cheer(1), pop(e.e === "strike" ? "STRIKE!" : e.e === "homer" ? "HOME RUN!" : e.e === "td" ? "TOUCHDOWN!" : "GOAL!");
     else if (e.e === "fg") pop(e.good ? "IT'S GOOD!" : "No good"), e.good && cheer(0.8);
     else if (["int", "fumble", "sack", "safety", "downs"].includes(e.e)) pop({ int: "INTERCEPTED!", fumble: "FUMBLE!", sack: "SACKED!", safety: "SAFETY!", downs: "Turnover on downs" }[e.e]), stadium.cheer(ST.id, 0.6);
@@ -503,7 +507,7 @@ function shotFrame(now) {
 }
 
 // --- basketball's shot gauge: fills while A is held past a tap; its band is the sweet spot for where you are ------------
-el.gauge = h(`div.sp-gauge${SPORT === "bowling" ? ".bowl" : ""}`, { hidden: "", "aria-hidden": "true" }, h("span.sp-gauge-cap"), h("div.sp-gauge-bar", {}, h("i.sp-gauge-band"), h("i.sp-gauge-fill")));
+el.gauge = h(`div.sp-gauge${SPORT === "bowling" ? ".bowl" : SPORT === "slugger" ? ".plate" : ""}`, { hidden: "", "aria-hidden": "true" }, h("span.sp-gauge-cap"), h("div.sp-gauge-bar", {}, h("i.sp-gauge-band"), h("i.sp-gauge-fill")));
 root.append(el.gauge);
 // bowling's shot clock, over the meter: your ball's seconds left (its last few urgent), and what happens at 0
 el.clock = SPORT === "bowling" ? h("div.sp-shotclock", { hidden: "", role: "timer", "aria-live": "off" }) : null;
@@ -515,7 +519,16 @@ function hoopDist(s = S.snap) {
   const dir = (mySide() === 0 ? 1 : -1) * (s.d ?? 1), x = s.a[S.idx * 5], z = s.a[S.idx * 5 + 1];
   return Math.hypot(x, z - dir * R.COURT.hoopZ);
 }
-function gaugeFrame(now) {
+// --- baseball: the bat's ring, the swing, the pitch and its power meter (baseball.js) ----------------------------------------
+const plate = SPORT === "slugger" ? createPlate({
+  scene, camera, F, field: FIELD, gauge: el.gauge, view: () => view, snap: () => S.snap, idx: () => (S.live ? S.idx : -1), keyed: arrows, flush: () => sendInput(),
+  over: () => !S.live || Boolean(S.over), byHand: () => byHand(), hum: (v, sweet) => wound(v, sweet), feel: (k) => SEE.on || haptic(k), sound: (name, at, k) => at && snd.mine(name, at, k), told: (e) => snd.events([e]), cheer,
+  chip(c) {
+    write(el.call, c?.text ?? ""), flag(el.call, "good", Boolean(c?.good)), hide(el.call, !c);
+  },
+}) : null;
+function gaugeFrame(now, dt = 0) {
+  if (plate) return plate.frame(now, dt);
   if (SPORT === "bowling") return powerFrame(now);
   if (SPORT === "soccer") return shotFrame(now);
   if (SPORT !== "hoops") return;
@@ -714,7 +727,13 @@ const LINE_UP = { keys: "A D", pad: "L-stick ◀ ▶", touch: "Stick ◀ ▶" };
 const firstWord = (t) => (t ?? NONE).replace(/\s*\(.*?\)/g, "").trim();
 /** A touch button's label: the action, short enough for the button (its full name is its tooltip). */
 // (a round button holds about seven letters a line: the pitches go by their short names, never broken mid-word)
-const PAD_SHORT = { Fastball: "Fast", Curveball: "Curve", Changeup: "Change" };
+const PAD_SHORT = { Fastball: "Fast", Curveball: "Curve", Changeup: "Change", "Power swing": "Power" };
+/** What moving does now, and with what: baseball's stick or mouse aims the bat or the pitch, and does nothing in between. */
+function moving() {
+  if (!plate) return [SPORT === "bowling" ? LINE_UP[S.input] : GLYPH[S.input].move, R.SPORT.move ?? "Move"];
+  const a = actions();
+  return [S.input === "keys" && !SEE.on ? "Mouse or WASD" : GLYPH[S.input].move, a.A === "Swing" ? "Aim the bat" : a.A === "Fastball" ? "Aim the pitch" : ""];
+}
 const label = (t) => (PAD_SHORT[t] ?? (t === "Tap: pass · Hold: shoot" ? "Pass/\u200bShoot" : t?.startsWith("Hold: power") ? "Bowl" : t === "Aim left" ? "◀ Aim" : t === "Aim right" ? "Aim ▶" : firstWord(t).length > 9 ? firstWord(t).split(" ")[0] : firstWord(t)));
 /** What A, B, C and Run do now: the sport's help, read for the moment (with the ball or without, batting or pitching, the huddle or the play). */
 function actions(s = S.snap) {
@@ -736,8 +755,8 @@ function actions(s = S.snap) {
   }
   if (SPORT === "bowling") return bowlReady(s) ? { A: "Hold: power · let go: bowl", B: "Aim right", C: "Aim left", RUN: NONE } : { A: NONE, B: NONE, C: NONE, RUN: NONE };
   if (SPORT === "slugger") {
-    const bat = (s.top ? 0 : 1) === mine;
-    return bat ? { A: s.bat === me ? "Swing" : NONE, B: s.bat === me ? "Bunt" : NONE, C: NONE, RUN: NONE } : { A: "Fastball", B: "Curveball", C: "Changeup", RUN: NONE };
+    if (s.bat === me && s.ph !== "switch") return { A: "Swing", B: "Bunt", C: "Power swing", RUN: NONE };
+    return s.pt === me && s.ph !== "play" && s.ph !== "switch" ? { A: "Fastball", B: "Curveball", C: "Changeup", RUN: "Slider" } : { A: NONE, B: NONE, C: NONE, RUN: NONE };
   }
   if (SPORT === "soccer") {
     const no = { A: NONE, B: NONE, C: NONE, RUN: NONE, THRU: NONE, SWITCH: NONE };
@@ -756,19 +775,26 @@ function actions(s = S.snap) {
   }
   return { A: part(H.A, 0), B: part(H.B, 0), C: part(H.C, 0), RUN: H.RUN ?? NONE };
 }
+/** Baseball, while it's neither your pitch nor your at-bat: what's on. */
+function waitingFor(s = S.snap) {
+  if (!s || s.ph === "switch") return "The sides change over";
+  const up = S.live?.roster[s.bat], on = S.live?.roster[s.pt];
+  if (s.ph === "play" || !up) return "The ball's in play";
+  return (s.top ? 1 : 0) === mySide() ? `${up.name} is at bat` : `${on?.name ?? "Your pitcher"} is pitching`;
+}
 let hudKey = "";
 /** The control hints (and the touch buttons' labels) for what each button does now; redrawn only when that changes. */
 function hud() {
   if (S.room?.phase !== "live") return;
   const c = S.calls?.c, canCall = Boolean(c && S.calls.mine && (c.open || c.any));
   const arm = byHand() ? createHands.say(SPORT, S.snap, S.idx, mySide(), sideOf) : null;
-  const a = arm != null ? { A: NONE, B: NONE, C: NONE, RUN: NONE } : actions(), key = (arm ?? "") + S.input + JSON.stringify(a) + canCall;
+  const a = arm != null ? { A: NONE, B: NONE, C: NONE, RUN: NONE } : actions(), [mover, moves] = moving(), key = (arm ?? "") + S.input + JSON.stringify(a) + canCall + moves + (plate ? S.snap?.ph === "play" : "");
   if (key === hudKey) return;
   hudKey = key;
   const g = GLYPH[S.input]; // (in VR the screen puts your controllers' names on them: vr/screen.js)
   if (el.hints) {
     const chip = (k, t) => (t && t !== NONE ? h("span.sp-key", { title: R.SPORT.help[k] ?? "" }, h("kbd", {}, g[k]), firstWord(t)) : "");
-    el.hints.replaceChildren(h("span.sp-key", {}, h("kbd", {}, SPORT === "bowling" ? LINE_UP[S.input] : g.move), R.SPORT.move ?? "Move"), arm ? h("span.sp-key", {}, h("kbd", {}, "🙌"), arm) : "", chip("A", a.A), ...(SPORT === "bowling" ? [chip("C", a.C), chip("B", a.B)] : [chip("B", a.B), chip("THRU", a.THRU), chip("C", a.C), chip("SWITCH", a.SWITCH)]), chip("RUN", a.RUN), cam ? h("span.sp-key", {}, h("kbd", {}, S.input === "pad" ? "R3" : "V"), "Camera") : "", cam ? h("span.sp-key", {}, h("kbd", {}, S.input === "pad" ? "R-stick ▲▼" : "Scroll"), "Zoom") : "", canCall ? h("span.sp-key", {}, h("kbd", {}, SEE.words ? "Point" : S.input === "pad" ? "D-pad" : "1–9"), c.open ? "Call · " : "Change plan", c.open ? h("kbd", {}, g.go) : "", c.open ? c.go : "") : "");
+    el.hints.replaceChildren(moves ? h("span.sp-key", {}, h("kbd", {}, mover), moves) : plate && !arm ? h("span.sp-key", {}, waitingFor()) : "", arm ? h("span.sp-key", {}, h("kbd", {}, "🙌"), arm) : "", chip("A", a.A), ...(SPORT === "bowling" ? [chip("C", a.C), chip("B", a.B)] : [chip("B", a.B), chip("THRU", a.THRU), chip("C", a.C), chip("SWITCH", a.SWITCH)]), chip("RUN", a.RUN), cam ? h("span.sp-key", {}, h("kbd", {}, S.input === "pad" ? "R3" : "V"), "Camera") : "", cam ? h("span.sp-key", {}, h("kbd", {}, S.input === "pad" ? "R-stick ▲▼" : "Scroll"), "Zoom") : "", canCall ? h("span.sp-key", {}, h("kbd", {}, SEE.words ? "Point" : S.input === "pad" ? "D-pad" : "1–9"), c.open ? "Call · " : "Change plan", c.open ? h("kbd", {}, g.go) : "", c.open ? c.go : "") : "");
   }
   for (const [k, b] of Object.entries(el.pad ?? {})) {
     const t = a[k], off = !t || t === NONE;
@@ -798,10 +824,12 @@ const sendling = (color) => {
   sp.innerHTML = `<svg viewBox="0 0 40 46" width="34" height="40" aria-hidden="true"><ellipse cx="20" cy="27" rx="15" ry="18" fill="${color}"/><ellipse cx="14" cy="23" rx="4" ry="5" fill="#fff"/><ellipse cx="26" cy="23" rx="4" ry="5" fill="#fff"/><circle cx="15" cy="24" r="2" fill="#101a06"/><circle cx="27" cy="24" r="2" fill="#101a06"/><path d="M14 33q6 5 12 0" stroke="#101a06" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
   return sp;
 };
-const sizeLabel = (n) => (R.SPORT.turns ? `${n} a side` : n === 1 ? "1 v 1" : `${n} v ${n}`);
+// (every sport at its pros' own numbers: 11 a side, nine in the field … tennis in singles or doubles)
+const sizeLabel = (n) => (SPORT === "tennis" ? ["", "Singles", "Doubles"][n] : R.SPORT.turns ? `${n} a side` : `${n} v ${n}`);
 const sizeSel = (value, onchange, disabled = false) => {
+  if (R.SPORT.sizes[0] === R.SPORT.sizes[1]) return h("span.gf-dim", {}, sizeLabel(R.SPORT.real));
   const s = h("select.sp-sel", { "aria-label": "Players a side", ...(disabled ? { disabled: "" } : {}), onchange: (e) => onchange(Number(e.target.value)) });
-  for (let n = R.SPORT.sizes[0]; n <= R.SPORT.sizes[1]; n++) s.append(h("option", { value: n, ...(n === value ? { selected: "" } : {}) }, `${sizeLabel(n)}${n === R.SPORT.real ? " (real)" : ""}`));
+  for (let n = R.SPORT.sizes[0]; n <= R.SPORT.sizes[1]; n++) s.append(h("option", { value: n, ...(n === value ? { selected: "" } : {}) }, sizeLabel(n)));
   return s;
 };
 const levelSel = (value, onchange, disabled = false) => {
@@ -1120,6 +1148,23 @@ function touchPad() {
   el.pad = { B: btn(B, "b", "B"), C: btn(C, "c", "C"), RUN: btn(RUN, "run", "Run"), A: btn(A, "a", "A") };
   return h("div.sp-touch", {}, stick, h("div.sp-pad", {}, ...(SPORT === "bowling" ? [el.pad.C, el.pad.B] : [el.pad.B, el.pad.C]), el.pad.RUN, el.pad.A));
 }
+/** The way the keys point now: [x, y], or null with none held. */
+function arrows() {
+  const on = (a, b) => (keys.has(a) || keys.has(b) ? 1 : 0), x = on("KeyD", "ArrowRight") - on("KeyA", "ArrowLeft"), y = on("KeyW", "ArrowUp") - on("KeyS", "ArrowDown");
+  return x || y ? [x, y] : null;
+}
+// baseball's mouse: it aims, and its button swings or winds up a fastball (the other pitches are on the keys)
+let click = 0;
+if (plate) {
+  const field = (e) => e.pointerType === "mouse" && !SEE.on && S.room?.phase === "live" && !S.over && !e.target.closest?.("button, a, input, select, dialog, .gf-panel, .sp-tools");
+  addEventListener("pointermove", (e) => field(e) && plate.point(e.clientX, e.clientY), { passive: true });
+  addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || !field(e)) return;
+    inputIs("keys"), plate.point(e.clientX, e.clientY);
+    (click = A), sendInput(), view?.tap(FIELD, S.idx);
+  });
+  for (const ev of ["pointerup", "pointercancel", "blur"]) addEventListener(ev, () => click && ((click = 0), S.room?.phase === "live" && sendInput()));
+}
 const look = new THREE.Vector3();
 let padWas = [];
 function input() {
@@ -1127,7 +1172,7 @@ function input() {
   let mx = (keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0) - (keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0) + touch.x;
   // (bowling: W, S and the stick's up and down do nothing: you can't walk up or down the lane)
   let my = SPORT === "bowling" ? 0 : (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) - (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0) + touch.y;
-  let k = touch.k | bitsOf(BTN.keys, (code) => keys.has(code));
+  let k = touch.k | click | bitsOf(BTN.keys, (code) => keys.has(code));
   if (pad) {
     if (Math.hypot(pad.axes[0], pad.axes[1]) > 0.2) (mx += pad.axes[0]), (my -= SPORT === "bowling" ? 0 : pad.axes[1]);
     k |= bitsOf(BTN.pad, (i) => pad.buttons[i]?.pressed);
@@ -1151,10 +1196,13 @@ function input() {
   // (a playtest drives a player in the field's frame: sendSports.steer = () => ({ x, z, k }))
   const steer = hookOf("sendSports")?.steer?.(); // (a test server only: testhooks.js)
   if (steer) k = steer.k | 0;
+  // baseball: what you do with the bat and the ball is worked out here (baseball.js), and told with your input
+  if (plate && !hands?.on) k = plate.buttons(k, mx, my);
   // basketball's gauge times your hold of A here, as you press it; letting go sends how long (the server checks it)
   let ha;
   // (bowling's meter starts when it's your ball: a press held before then counts from that moment, as the server's does)
-  if (k & A && !G.down && (SPORT !== "bowling" || bowlReady())) G.down = performance.now();
+  if (plate) G.down = 0;
+  else if (k & A && !G.down && (SPORT !== "bowling" || bowlReady())) G.down = performance.now();
   else if (!(k & A) && G.down) {
     ha = Math.round(performance.now() - G.down) / 1000;
     G.down = 0;
@@ -1184,7 +1232,7 @@ const INPUT_GAP_MS = 34; // (one input a server tick at most: under 30 a second,
 function sendInput() {
   const now = performance.now(), i = input();
   if (waiting?.ha != null && i.ha == null) i.ha = waiting.ha;
-  const changed = !sent || sent.k !== i.k || Math.abs(sent.x - i.x) > 0.08 || Math.abs(sent.z - i.z) > 0.08 || i.ha != null || hands?.ready;
+  const changed = !sent || sent.k !== i.k || Math.abs(sent.x - i.x) > 0.08 || Math.abs(sent.z - i.z) > 0.08 || i.ha != null || hands?.ready || plate?.waiting;
   if (!changed && now - sentAt < 250) return;
   const backed = Boolean(net?.backed);
   if (backed || now - sentAt < INPUT_GAP_MS) {
@@ -1197,7 +1245,7 @@ function sendInput() {
   waiting = null;
   sent = i;
   sentAt = now;
-  send({ op: "in", ...i, ...hands?.word() });
+  send({ op: "in", ...i, ...hands?.word(), ...plate?.word() });
 }
 
 // --- the frame: the match, the camera -------------------------------------------------------------------------------
@@ -1212,16 +1260,20 @@ SEE.page = {
     return { x: o.position.x, y: o.position.y + 1.5, z: o.position.z, yaw: to ? Math.atan2(o.position.x - to.x, o.position.z - to.z) : o.rotation.y + Math.PI, turn: bat ? "bat" : null, fixed: SPORT === "bowling", who: S.idx };
   },
   // (s: a serve or a pitch swung by arm is held as long as it's hard; not a swing of whoever waits for it)
-  charge: () => ((S.snap?.ph === "serve" && S.snap.srv === mySide()) || (S.snap?.ph === "pitch" && S.snap.bat !== S.idx) ? 0.72 : 0),
+  charge: () => ((S.snap?.ph === "serve" && S.snap.srv === mySide()) || (S.snap?.ph === "pitch" && S.snap.pt === S.idx) ? 0.72 : 0),
   gear: () => (GEAR_VR && S.live && !S.over && (SPORT !== "slugger" || S.snap?.bat === S.idx) ? { key: GEAR_VR, roll: GEAR_VR === "racket" ? Math.PI / 2 : 0, make: () => new THREE.Mesh(gearGeometry(GEAR_VR), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.4, side: THREE.DoubleSide })) } : null),
 };
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), FOCUS = new THREE.Vector3();
 /** Played by hand, in VR (hands.js): made with the match's first picture of your hands. */
-let hands = null;
+let hands = null, handBall = null, asked1 = null; // (baseball: whose word it is where the ball is, your hands' first, else the page's)
+function whoseBall() {
+  if (!plate || !view || asked1 === view) return;
+  (asked1 = view), view.mine(FIELD, (fr, dt, at) => handBall?.(fr, dt, at) ?? plate.ball(fr));
+}
 const sideOf = (i) => S.live?.roster[i]?.side ?? -1;
 SEE.page.hands = createHands.plays(SPORT) ? (dt, main, off, head) => {
   if (!view || !S.live || S.over) return;
-  hands ??= createHands({ sport: SPORT, rules: R, field: FIELD, F, view, snd, base: () => (SPORT === "bowling" ? DECK_Y : 0.04), idx: () => S.idx, you: () => String(S.you), side: mySide, sideOf, keeper: (i) => Boolean(S.live?.roster[i]?.gk), size: () => S.live?.size ?? Math.ceil((S.live?.roster.length ?? 2) / 2), flush: () => S.room?.phase === "live" && sendInput() });
+  hands ??= createHands({ sport: SPORT, rules: R, field: FIELD, F, view: plate ? { ...view, mine: (_, fn) => (handBall = fn) } : view, snd, base: () => (SPORT === "bowling" ? DECK_Y : 0.04), idx: () => S.idx, you: () => String(S.you), level: () => S.room?.level, side: mySide, sideOf, keeper: (i) => Boolean(S.live?.roster[i]?.gk), size: () => S.live?.size ?? Math.ceil((S.live?.roster.length ?? 2) / 2), flush: () => S.room?.phase === "live" && sendInput() });
   hands.step(dt, main, off, head);
 } : null;
 /** Your arms play this match (or will, once it's on). */
@@ -1243,21 +1295,28 @@ function resting(t) {
   }
   return rest;
 }
+/** The camera's lens: a sport's own angle (c.fov), or the page's; `k` of the way there. (In VR your eyes are the lens.) */
+function lens(fov, k) {
+  const to = SEE.on ? baseFov : fov ?? baseFov, f = camera.fov + (to - camera.fov) * k;
+  if (Math.abs(f - camera.fov) < 1e-3) return;
+  (camera.fov = f), camera.updateProjectionMatrix();
+}
 function frame(now) {
   requestAnimationFrame(frame);
   if (!E.pace(now)) return; // (the frame-rate cap leaves this one out)
   const dt = Math.min(0.05, (now - last) / 1000), t = now / 1000;
   last = now;
   if (S.room?.phase === "live" && S.live) sendInput();
+  whoseBall();
   view?.you(FIELD, S.live ? S.idx : -1, S.live ? S.snap?.tg?.[String(S.you)] ?? -1 : -1); // (and the mate a pass goes to now)
   view?.update(dt, t, camera);
-  gaugeFrame(now);
+  gaugeFrame(now, dt);
   // 3D sound: the ears on the camera, pulled to your athlete (in the stands view: the camera's)
   const me = S.live && S.idx >= 0 ? view?.athleteAt(FIELD, S.idx) : null;
   Space.listen(camera, me ? { x: me.x, y: 1.6, z: me.z } : null);
   snd.update(dt);
   stadium.update(dt, t, camera);
-  const c = S.live && view ? view.camFor(FIELD, S.idx, cam ?? (innerWidth < innerHeight ? UPRIGHT : null)) : null;
+  const c = S.live && view ? view.camFor(FIELD, S.idx, cam ?? (plate ? { aspect: innerWidth / innerHeight, hit: plate.hitAt } : innerWidth < innerHeight ? UPRIGHT : null)) : null;
   // (another angle, or the ends changed at the break: a cut, not a swing over the top)
   if (c && c.key !== camKey) (camKey = c.key), (camOn = false);
   if (replayAt && !view?.replaying(FIELD)) (replayAt = 0), replayBadge(false);
@@ -1268,19 +1327,24 @@ function frame(now) {
     camPos.copy(from.pos).lerp(c.pos, down);
     camLook.copy(from.look).lerp(c.look, down);
     camOn = !SEE.on;
+    lens(c.fov, k);
     if (k >= 1) intro = null;
   } else if (c) {
-    camPos.lerp(c.pos, camOn ? Math.min(1, dt * 4) : 1);
-    camLook.lerp(c.look, camOn ? Math.min(1, dt * 6) : 1);
+    const [go, turn] = c.ease ?? [4, 6];
+    lens(c.fov, camOn ? Math.min(1, dt * go) : 1);
+    camPos.lerp(c.pos, camOn ? Math.min(1, dt * go) : 1);
+    camLook.lerp(c.look, camOn ? Math.min(1, dt * turn) : 1);
     camOn = true;
   } else {
     const from = resting(t);
     camPos.copy(from.pos);
     camLook.copy(from.look);
     camOn = false;
+    lens(null, 1);
   }
   camera.position.copy(camPos);
   camera.lookAt(camLook);
+  if (plate?.kick && !calm() && !SEE.on) camera.rotateX(Math.sin(now * 0.097) * 0.007 * plate.kick), camera.rotateZ(Math.sin(now * 0.071) * 0.01 * plate.kick);
   const ball = view?.ballAt(FIELD) ?? null;
   venue?.size(matchSize());
   venue?.update(dt, camera, { ball, mood: S.live && !S.over ? 0.16 : 0.05 });
@@ -1294,4 +1358,4 @@ await breath();
 draw();
 connect();
 loadBoard();
-expose("sendSports", { S, send, scene, camera, E, cinema, venue: () => venue, view: () => view, input: () => sendInput(true) });
+expose("sendSports", { S, send, scene, camera, E, cinema, venue: () => venue, view: () => view, input: () => sendInput(true), plate });

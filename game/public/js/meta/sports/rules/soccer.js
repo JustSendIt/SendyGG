@@ -1,5 +1,5 @@
-// Send Soccer (pure): football's real rules on a real pitch (105 × 68 m, 7.32 × 2.44 m goals; smaller pitches for
-// smaller sides), 1 to 11 a side with keepers from 2, two 4-minute halves (ends changed at the break), throw-ins,
+// Send Soccer (pure): football's real rules on a real pitch (105 × 68 m, 7.32 × 2.44 m goals), 11 a
+// side as the professionals play it, a keeper and ten (a kept match of a smaller side has a smaller pitch), two 4-minute halves (ends changed at the break), throw-ins,
 // corners and goal kicks, offside from seven a side up (the second-last defender's line when the pass is played), fouls
 // (a missed tackle that takes the man) given as free kicks and as penalties in the box, the posts and the crossbar,
 // then 2 minutes of golden goal; still level, it's a draw. No cards (an arcade call). The engine is goalgame.js.
@@ -8,8 +8,8 @@ import { goalGame } from "./goalgame.js";
 export { gaugeOf, sweetSpot } from "./goalgame.js"; // (the shot meter: what the page draws is what the rules judge)
 
 export const SPORT = {
-  id: "soccer", name: "Send Soccer", emoji: "⚽", sizes: [1, 11], real: 11, minutes: 10, draws: true,
-  blurb: "11 a side on a full pitch (fewer: a smaller one), two 4-minute halves, golden goal",
+  id: "soccer", name: "Send Soccer", emoji: "⚽", sizes: [11, 11], real: 11, minutes: 10, draws: true,
+  blurb: "11 a side on a full pitch, two 4-minute halves, golden goal",
   help: { A: "Shoot: hold, let go in the green · Tackle", B: "Pass (hold: into space) · Switch, hold: chase", C: "Lob · Slide tackle", RUN: "Sprint" },
 };
 export function field(size) {
@@ -18,7 +18,7 @@ export function field(size) {
   return { L: 50, W: 32, goalW: 5, goalH: 2, goalZ: 25, box: [18, 8] };
 }
 const game = goalGame({
-  id: "soccer", sizes: SPORT.sizes, field, keeperFrom: 2, duelKeeper: true, offside: 7, fouls: true, postR: 0.06, longShots: 0.3, periods: 2, periodS: 240, otS: 120, shootout: false,
+  id: "soccer", sizes: [1, 11], field, keeperFrom: 2, duelKeeper: true, offside: 7, fouls: true, postR: 0.06, longShots: 0.3, periods: 2, periodS: 240, otS: 120, shootout: false,
   pro: true, // (soccer's own controls and feel: goalgame.js)
   ball: { r: 0.11, g: G, drag: 0.012, rest: 0.55, grip: 0.8, roll: 0.45, stick: 0.8 },
   spec: { walk: 4.6, run: 8, accel: 6, decel: 7, turn: 11, thrust: [17, 8, 13] },

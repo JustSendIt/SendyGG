@@ -43,7 +43,8 @@ test("sports: every stadium island stands in open sea: off the islands, the gond
     // the main gate faces the islands' centre, and the bowl fits on its island
     const [gx, gz] = toWorld(st, 0, -1);
     assert.ok(Math.hypot(gx - CENTER[0], gz - CENTER[1]) < Math.hypot(x - CENTER[0], z - CENTER[1]));
-    const b = st.bowl, far = Math.hypot(b.ax + b.depth + 1.2, b.az + b.depth + 1.2) - (b.rc + b.depth + 1.2) * (1 - Math.SQRT1_2);
+    // (its farthest point: out from the middle of a corner's round by the corner's radius and the stands' depth)
+    const b = st.bowl, far = Math.hypot(b.ax - b.rc, b.az - b.rc) + b.rc + b.depth + 1.2;
     assert.ok(far < st.R - 2, `${st.id}'s bowl hangs off its island`);
   }
   assert.equal(FIELD_IDS.length, 11);
@@ -77,6 +78,12 @@ test("sports: frames round-trip, the stands step up a tier at a time, gates cut 
     let prev = 0;
     for (let d = 0.05; d < b.depth; d += b.step) {
       const h = standsAt(st, ...at(d));
+      // (the ball park's outfield: a wall the field can't step onto, and a walk behind it level with its top)
+      if (b.porch && d < b.porch.rows * b.step) {
+        assert.equal(h, b.porch.h, `${st.id}: the walk behind the wall`);
+        prev = h;
+        continue;
+      }
       assert.ok(h - prev <= b.rise + 1e-9, `${st.id}: a tier of ${h - prev} m`);
       prev = h;
     }
@@ -90,7 +97,7 @@ test("sports: frames round-trip, the stands step up a tier at a time, gates cut 
 });
 
 test("sports: every sport plays out to a result at every level (NPCs on both sides), the same for a seed", () => {
-  const sizes = { soccer: [1, 5, 11], hockey: [2, 6], hoops: [1, 5], tennis: [1, 2], volley: [2, 6], slugger: [4, 9], bowling: [1, 2], putt: [1, 2], football: [5, 11] };
+  const sizes = { soccer: [1, 5, 11], hockey: [2, 6], hoops: [1, 5], tennis: [1, 2], volley: [2, 6], slugger: [9], bowling: [1, 2], putt: [1, 2], football: [5, 11] };
   for (const sport of SPORT_IDS) {
     const R = RULES[sport];
     for (const level of LEVEL_IDS)
@@ -182,6 +189,16 @@ function sports({ golfCodes = [] } = {}) {
   return { clock, sp, join, of, room, send, done: () => st.close() };
 }
 
+test("sports: every one is played by as many a side as the professionals put on the field", () => {
+  const pro = { soccer: 11, football: 11, slugger: 9, hockey: 6, hoops: 5, volley: 6 };
+  for (const [id, n] of Object.entries(pro)) {
+    assert.deepEqual([RULES[id].SPORT.sizes, RULES[id].SPORT.real], [[n, n], n], id);
+    const S = RULES[id].create({ size: n, level: "pro", sides: [[], []], seed: 3 });
+    assert.deepEqual([0, 1].map((side) => S.ath.filter((a) => a.side === side).length), [n, n], id);
+  }
+  assert.deepEqual([RULES.tennis.SPORT.sizes, RULES.tennis.SPORT.real], [[1, 2], 1], "singles or doubles");
+  assert.deepEqual(RULES.bowling.SPORT.sizes, [1, 4]);
+});
 test("sports rooms: a party by its code (any case, spaces; never a link), sides, everyone ready starts it, snapshots to all, then the room again; Send IDs' ratings move", async () => {
   const w = sports();
   try {
@@ -196,11 +213,12 @@ test("sports rooms: a party by its code (any case, spaces; never a link), sides,
     w.send(g, { op: "join", code, sport: "hoops" });
     let r = w.room(a);
     assert.deepEqual(r.members.map((m) => [m.name, m.side]), [["@p7", 0], ["@p8", 1], ["Guest", 0]]);
-    // nobody but the host sets the size; a side can't be made smaller than who's on it
+    // five a side, whatever a page asks for; and nobody but the host sets anything
+    assert.equal(r.size, 5);
     w.send(b, { op: "set", size: 1 });
     assert.match(w.of(b, "say").at(-1).text, /host/);
     w.send(a, { op: "set", size: 1 });
-    assert.match(w.of(a, "say").at(-1).text, /more than 1/);
+    assert.equal(w.room(a).size, 5);
     w.send(g, { op: "side", side: 1 });
     assert.equal(w.room(a).members.find((m) => m.name === "Guest").side, 1);
     // ready, all three: it starts
@@ -211,6 +229,7 @@ test("sports rooms: a party by its code (any case, spaces; never a link), sides,
     r = w.room(b);
     assert.equal(r.phase, "live");
     assert.equal(r.live.roster.filter((x) => x.human).length, 3);
+    assert.deepEqual([0, 1].map((side) => r.live.roster.filter((x) => x.side === side).length), [5, 5], "the places left are computer players'");
     // sticks in; snapshots out to everyone in it
     w.sp.onMsg(a, { op: "in", x: 0.5, z: 0, k: 8 });
     for (let k = 0; k < 4; k++) w.sp.tick();
@@ -265,8 +284,18 @@ test("sports rooms: a wrong sport's code sends you to its page, a golf code to g
   const w = sports({ golfCodes: ["GOLFER"] });
   try {
     const a = await w.join(7), b = await w.join(8), c = await w.join(9);
-    w.send(a, { op: "new", sport: "tennis", size: 1 });
+    // (tennis is played as singles or doubles: a pair can't be made singles again while both are on it)
+    w.send(a, { op: "new", sport: "tennis" });
+    assert.equal(w.room(a).size, 1, "singles, unless the host picks doubles");
+    w.send(a, { op: "set", size: 2 });
+    w.send(c, { op: "join", code: w.room(a).code, sport: "tennis" });
+    w.send(c, { op: "side", side: 0 });
+    w.send(a, { op: "set", size: 1 });
+    assert.match(w.of(a, "say").at(-1).text, /more than 1/);
+    w.send(c, { op: "leave" });
+    w.send(a, { op: "set", size: 1 });
     const code = w.room(a).code;
+    assert.equal(w.room(a).size, 1);
     w.send(b, { op: "join", code, sport: "soccer" });
     assert.deepEqual(w.of(b, "elsewhere")[0], { op: "elsewhere", code, sport: "tennis" });
     w.send(b, { op: "join", code: "golfer", sport: "soccer" });
@@ -281,8 +310,7 @@ test("sports rooms: a wrong sport's code sends you to its page, a golf code to g
     // a practice game: a room of one, live at once, and nobody can join it
     w.send(c, { op: "solo", sport: "soccer", size: 5, level: "rookie" });
     const solo = w.room(c);
-    assert.equal(solo.phase, "live");
-    assert.equal(solo.live.size, 5);
+    assert.deepEqual([solo.phase, solo.live.size, solo.live.roster.length], ["live", 11, 22], "eleven a side");
     // mid-match, a leaver's athlete plays on as an NPC
     w.send(a, { op: "ready", ready: true });
     w.send(b, { op: "ready", ready: true });

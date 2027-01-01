@@ -8,7 +8,8 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { PAINT, coreSamples } from "./scene.js";
-import { inGate, standsTop, toWorld } from "./stadiums.js";
+import { hillMesh } from "./diamond-draw.js";
+import { inGate, inPorch, standsTop, toWorld } from "./stadiums.js";
 import { fanColors } from "../folk.js";
 import { PAL } from "../mats.js";
 import { createFans } from "./fans.js";
@@ -56,7 +57,7 @@ function roundsOf(st, per) {
   };
   const open = (f, d) => {
     const [x, z] = at(f, d);
-    return !inGate(b, x, z) && !(b.seats === "back" && z > 0);
+    return !inGate(b, x, z) && !(b.seats === "back" && z > 0) && !inPorch(b, x, z, d);
   };
   return { b, n, at, open };
 }
@@ -451,6 +452,7 @@ function groundOf(st, sport, { coarse, size }) {
   m.position.y = 0.04;
   m.receiveShadow = true;
   m.name = "ground";
+  if (sport === "slugger") m.add(hillMesh(W, L, mat)); // (the pitcher's mound)
   return { mesh: m, tex, draw, W, L };
 }
 const FLAT = { vpars: "varying vec3 vG; varying vec3 vTo;", vert: { begin_vertex: "vG = position; vTo = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz - position;" } };

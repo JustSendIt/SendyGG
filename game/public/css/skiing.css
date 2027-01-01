@@ -38,12 +38,15 @@
 .rc-speed[data-legs="gone"] i { background: #c81e32; }
 .rc-speed[data-legs="gone"] { box-shadow: 0 0 0 2px #c81e32; }
 /* curling: the same panel, up under the top bar so the hack and the sheet show; the weight's bar, a notch where the button's weight is */
-.sk-range[data-kind="curl"] { top: max(64px, 9vh); padding: 8px 14px 10px; }
-.sk-range[data-kind="curl-wait"] { top: max(64px, 9vh); padding: 4px 14px; border-radius: 999px; background: rgba(12, 14, 9, 0.72); }
+.sk-range[data-kind="curl"] { top: max(calc(var(--safe-t) + 54px), 9vh); padding: 8px 14px 10px; }
+.sk-range[data-kind="curl-wait"] { top: max(calc(var(--safe-t) + 54px), 9vh); padding: 4px 14px; border-radius: 999px; background: rgba(12, 14, 9, 0.72); }
 .sk-range[data-kind^="curl"] .sk-range-foot { max-width: min(340px, 72vw); }
+/* (a phone, either way up: the bar at the top has both sides' score, so your stone's panel gets the list's place) */
+@media (max-width: 560px), (max-height: 480px) { .rc-hud.curls .rc-standings { display: none; } }
+@media (max-width: 374px) { .rc-hud.curls .rc-pos { font-size: max(var(--text-floor), 1rem); } .rc-pedals.sk-four .rc-pedal { min-width: 34px !important; font-size: max(var(--text-floor), 0.8rem); } }
 /* (a phone: the aim to the left, clear of the house's map; who's to throw down over the pads) */
 @media (max-width: 560px) {
-  .sk-range[data-kind="curl"] { left: 8px; transform: none; justify-items: start; }
+  .sk-range[data-kind="curl"] { top: calc(var(--safe-t) + 48px); left: 8px; max-width: calc(100vw - 84px); transform: none; justify-items: start; }
   .sk-range[data-kind="curl"] .sk-range-foot { text-align: left; }
   .sk-range[data-kind="curl"] .sk-curl-bar { width: min(240px, 58vw); }
   .sk-range[data-kind="curl-wait"] { top: auto; bottom: 118px; }
@@ -54,12 +57,12 @@
 html.ui-off .sk-range { display: none; }
 /* the hill from above: tall and narrow, top to bottom */
 .rc-map.sk-map { width: 84px; height: 210px; }
-.rc-tools.sk-tools { top: 284px; }
+.rc-tools.sk-tools { top: calc(var(--safe-t) + 274px); }
 .rc-pedal.jump { min-height: 74px; }
 .rc-pedal.grab { min-height: 74px; }
 @media (max-width: 640px) {
   .rc-map.sk-map { width: 58px; height: 146px; }
-  .rc-tools.sk-tools { top: 214px; }
+  .rc-tools.sk-tools { top: calc(var(--safe-t) + 204px); }
   .sk-flash { top: 26%; }
   /* a park event's four pedals (grab, jump, brake, tuck) share what a phone has left beside the two carve pads */
   .rc-pedals.sk-four { flex: 1; min-width: 0; margin-left: 6px; gap: 3px; justify-content: flex-end; }

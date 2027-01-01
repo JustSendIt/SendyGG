@@ -336,11 +336,16 @@ export function* buildFeatures({ K, TH, tier, root, keep, ground, dress, night }
     const inIce = (color, k) => keep(new THREE.MeshPhysicalMaterial({ color, roughness: 0.2, clearcoat: 0.8, clearcoatRoughness: 0.12, polygonOffset: true, polygonOffsetFactor: -k, polygonOffsetUnits: -k }));
     // the ice, pebbled and pale; the house: blue, white, red, and the button
     flat(paintGeo(new THREE.PlaneGeometry(wide, SH.len + 2.6).rotateX(-Math.PI / 2), "#c3e2f1"), keep(iceMaterial({}, { cuts: 0, low: tier === 1 })), 0, y, z0 + SH.len / 2 - 1.3);
-    [[SH.rings[3], "#2f74ff"], [SH.rings[2], "#e9f3f8"], [SH.rings[1], "#ff2f45"], [SH.rings[0], "#e9f3f8"]].forEach(([r, c], k) => flat(new THREE.CircleGeometry(r, 96).rotateX(-Math.PI / 2), inIce(c, k + 1), 0, y + 0.002 * (k + 1), z0 + SH.tee));
+    // (a house at each end, as on a real sheet: you throw from behind the near one to the far one)
+    const ends = [SH.tee, SH.nearTee];
+    [[SH.rings[3], "#2f74ff"], [SH.rings[2], "#e9f3f8"], [SH.rings[1], "#ff2f45"], [SH.rings[0], "#e9f3f8"]].forEach(([r, c], k) => {
+      const ring = new THREE.CircleGeometry(r, 96).rotateX(-Math.PI / 2), mat = inIce(c, k + 1);
+      for (const z of ends) flat(ring, mat, 0, y + 0.002 * (k + 1), z0 + z);
+    });
     // the lines: both hog lines (red, wide), the tee line and the back line, the line down the middle
     const ink = inIce("#141a2b", 6), redL = inIce("#ff2f45", 6);
     for (const z of [SH.hog, SH.farHog]) flat(new THREE.PlaneGeometry(wide, 0.1).rotateX(-Math.PI / 2), redL, 0, y + 0.012, z0 + z);
-    for (const z of [SH.tee, SH.back]) flat(new THREE.PlaneGeometry(wide, 0.03).rotateX(-Math.PI / 2), ink, 0, y + 0.012, z0 + z);
+    for (const z of [SH.tee, SH.back, SH.nearTee, SH.nearBack]) flat(new THREE.PlaneGeometry(wide, 0.03).rotateX(-Math.PI / 2), ink, 0, y + 0.012, z0 + z);
     flat(new THREE.PlaneGeometry(0.025, SH.back + 1.2).rotateX(-Math.PI / 2), ink, 0, y + 0.011, z0 + (SH.back - 1.2) / 2);
     // the boards down each side and across the ends, the hack's two blocks
     const board = keep(std({ color: "#141a2b", roughness: 0.7 })), lime = keep(std({ color: "#c6f000", roughness: 0.6, emissive: "#c6f000", emissiveIntensity: night > 0.3 ? 0.4 : 0.08 }));

@@ -21,6 +21,7 @@ function rig() {
     clearTimeout: (id) => timers.delete(id),
     S: { room: { phase: "live" } },
     hands: null, // (nobody plays by hand here: sports/hands.js)
+    plate: null, // (nor baseball: sports/baseball.js)
     ws: { bufferedAmount: 0 },
     net: { get backed() { return ctx.ws.bufferedAmount > 4096; } }, // (engine/rejoin.js keepAlive: the page's socket, backed up)
     state: { x: 0, z: 0, k: 0, ha: null },

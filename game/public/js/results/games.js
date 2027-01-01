@@ -169,15 +169,20 @@ export function climbingSheet(last, { you = null, members = [], wallName = "" } 
  * A Send Skiing race's end (skiing.mjs endRace: last.rows [{ id, name, place, result: { ms, raw, missed } | { dnf },
  * npc, late, xp }]): the order by time; each time and the gates it missed (a biathlon's: the targets it hit of its
  * shots, result { hits, shots, pen }), or why there is none. A park event's
- * (last.event "park": result { score, ms, tricks, best }): the order by score; each score and its best trick.
+ * (last.event "park": result { score, ms, tricks, best }): the order by score; each score and its best trick. Curling
+ * (last.curl { side, n }, `sides` their names and colors: curling.js SIDES): the side that scored, then the other.
  */
-export function skiingSheet(last, { you = null, members = [], courseName = "" } = {}) {
+export function skiingSheet(last, { you = null, members = [], courseName = "", sides = [] } = {}) {
   const look = (id) => members.find((m) => m.id === id)?.sendling ?? null;
   if (last.curl) {
-    // (curling: each racer's best stone, and how near the button it lies)
-    const rows = last.rows.map((r) => ({ id: r.id, name: r.name, you: r.id === you, winner: r.id === last.winner, place: r.place, npc: Boolean(r.npc), look: lookOf(look(r.id)), main: r.result?.score != null ? `${r.result.score.toLocaleString("en-US")} pts` : r.result?.dnf ? "DNF" : "—", detail: r.result?.score != null ? [r.result.cm != null ? `${r.result.cm} cm from the button` : "no stone in the house", r.result.tricks > 1 ? `${r.result.tricks} stones in the house` : ""].filter(Boolean).join(" · ") : r.result?.dnf ?? "", xp: r.xp ?? 0 }));
+    // (curling: the end's points for the side nearest the button, and each one's own best stone)
+    const { side: won = null, n = 0 } = last.curl, name = (k) => sides[k]?.name ?? "";
+    const rows = last.rows.map((r) => {
+      const at = r.result?.side ?? null, ours = won != null && at === won;
+      return { id: r.id, name: r.name, you: r.id === you, winner: ours, place: r.place, npc: Boolean(r.npc), look: lookOf(look(r.id)), color: sides[at]?.tone, main: at == null ? "—" : plural(ours ? n : 0, "point"), detail: at == null ? "left the game" : [name(at), r.result.cm != null ? `best stone ${r.result.cm} cm from the button` : ""].filter(Boolean).join(" · "), xp: r.xp ?? 0 };
+    });
     const mine = rows.find((r) => r.you);
-    return { emoji: "🥌", title: mine ? (mine.winner ? "You win! 🏆" : mine.main === "DNF" ? "Didn't finish" : `You finished ${ordinal(mine.place)}`) : "Game over", sub: `${courseName ? `${courseName} · ` : ""}nearest the button takes it`, rows, order: "finish" };
+    return { emoji: "🥌", title: won == null ? "A draw" : !mine ? `${name(won)} wins` : mine.winner ? "You win! 🏆" : "Not this time", sub: `${courseName ? `${courseName} · ` : ""}${won == null ? "nobody's stone in the house" : `${name(won)} ${n} – 0 ${name(1 - won)}`}`, rows };
   }
   if (last.event === "park") {
     const rows = last.rows.map((r) => ({

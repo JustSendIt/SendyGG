@@ -18,6 +18,8 @@ import { PAL, neon, paint, toy } from "../mats.js";
 import { BUILDING_GLOW, linearOf, luminance } from "../building-neon.js";
 import { nightLit } from "../neon.js";
 import { crystalMaterial } from "../palace.js";
+import { paintDiamond } from "./diamond-draw.js";
+import { BAGS, FT, HOME, MOUND, chalk } from "./rules/diamond.js";
 import { ARENA, GATE_H, GATE_W, footDist, inGate, outline, standsTop, toWorld, wallTop } from "./arenas.js";
 import { clampAbs } from "../../helpers.js";
 import { atOnce } from "../../engine/breath.js";
@@ -153,11 +155,20 @@ function archGeo(w, h, archW, spring) {
 const inBay = (geo, b, y = 0) => geo.rotateY(b.yaw).translate(b.m[0], y, b.m[1]);
 
 // --- the fields ------------------------------------------------------------------------------------------------------
-/** Baseball's diamond in a field W × L (m): home on the far side from the gate (-z), the bases a square off it. */
+/**
+ * Baseball's diamond in a field W × L (m): the real one (rules/diamond.js) at the scale `k` that fits, home on the far side
+ * from the gate (-z), first base on its right (-x). at(x, z): a spot of the real field, here.
+ */
 export function diamondOf(W, L) {
-  const s = Math.min(W, L) * 0.34, home = [0, -L * 0.3], d = s / Math.SQRT2;
-  return { s, home, first: [d, home[1] + d], second: [0, home[1] + 2 * d], third: [-d, home[1] + d], mound: [0, home[1] + d] };
+  const s = Math.min(W, L) * 0.34, k = s / (90 * FT), z0 = -L * 0.3 - HOME[1] * k, at = (x, z) => [x * k, z0 + z * k];
+  return { s, k, z0, at, home: at(...HOME), first: at(...BAGS[1]), second: at(...BAGS[2]), third: at(...BAGS[3]), mound: at(...MOUND) };
 }
+/** Its chalk as far as the stands' round wall, r from the middle: { id, a: [x, z], b: [x, z] }. */
+const chalkOf = (D, r) => chalk().map(({ id, a, b }) => {
+  const p = D.at(...a), q = D.at(...b), dx = q[0] - p[0], dz = q[1] - p[1], A = dx * dx + dz * dz, B = p[0] * dx + p[1] * dz;
+  const t = Math.min(1, (-B + Math.sqrt(Math.max(0, B * B - A * (p[0] ** 2 + p[1] ** 2 - r * r)))) / A);
+  return { id, a: p, b: [p[0] + dx * t, p[1] + dz * t] };
+});
 /** Where on its field the portal to its sport's page stands (its own frame): the centre spot, the pitcher's mound, or
  *  on a court with a net across its middle, the far court's middle (home from the page is 4.5 m on toward the gate). */
 export function playSpot(S) {
@@ -168,6 +179,7 @@ export function playSpot(S) {
 }
 /** Bowling's lanes across a hall W wide: their middles. */
 export const lanesOf = (W) => [-0.375, -0.125, 0.125, 0.375].map((k) => k * W);
+const CHALK_W = 0.032, CHALK_Y = 0.047; // m: the small ball park's chalk: how wide, how high it's drawn
 const ln = (c, w = 0.08, col = "#f6f2ff") => ((c.strokeStyle = col), (c.lineWidth = w));
 const rect = (c, x, z, w, l) => c.strokeRect(x, z, w, l);
 const circ = (c, x, z, r, fill = null) => {
@@ -206,23 +218,14 @@ const PAINT = {
     }
     circ(c, 0, 0, w * 0.12, S.gem);
   } },
-  baseball: { base: "#2f8f45", draw(c, W, L) {
-    for (let k = 0; k < 12; k++) ((c.fillStyle = k % 2 ? "#33984a" : "#2f8f45"), c.fillRect(-W / 2 + (k * W) / 12, -L / 2, W / 12, L));
+  baseball: { base: "#2f8f3a", draw(c, W, L) {
     const D = diamondOf(W, L);
-    c.fillStyle = "#c08a5c";
-    c.beginPath();
-    c.arc(D.mound[0], D.mound[1], D.s * 0.98, 0, Math.PI * 2);
-    c.fill();
-    c.fillStyle = "#33984a";
-    c.beginPath();
-    c.moveTo(...D.home.map((v, i) => v + (i ? D.s * 0.12 : 0))), c.lineTo(D.first[0] - D.s * 0.12, D.first[1]), c.lineTo(D.second[0], D.second[1] - D.s * 0.12), c.lineTo(D.third[0] + D.s * 0.12, D.third[1]), c.closePath(), c.fill();
-    circ(c, D.mound[0], D.mound[1], D.s * 0.14, "#c08a5c");
-    ln(c, 0.07);
-    for (const s of [-1, 1]) c.beginPath(), c.moveTo(...D.home), c.lineTo(D.home[0] + s * L, D.home[1] + L), c.stroke();
-    c.beginPath(), c.moveTo(...D.home), c.lineTo(...D.first), c.lineTo(...D.second), c.lineTo(...D.third), c.closePath(), c.stroke();
-    c.strokeStyle = "#e7f2e9";
-    c.lineWidth = 0.35;
-    c.beginPath(), c.arc(D.home[0], D.home[1], L * 0.78, Math.PI * 0.22, Math.PI * 0.78), c.stroke(); // (the warning track's edge)
+    c.save();
+    c.translate(0, D.z0), c.scale(D.k, D.k), paintDiamond(c, 180, 180, { wide: CHALK_W / D.k });
+    c.restore();
+    c.strokeStyle = "#a8743c"; // (the warning track, at the foot of these stands)
+    c.lineWidth = 0.5;
+    c.beginPath(), c.arc(0, 0, W / 2 - 0.2, 0, Math.PI * 2), c.stroke();
   } },
   basketball: { base: "#c98a4b", draw(c, W, L, S) {
     for (let k = 0; k < 24; k++) ((c.fillStyle = k % 2 ? "#cf9152" : "#c4854a"), c.fillRect(-W / 2 + (k * W) / 24, -L / 2, W / 24, L));
@@ -706,8 +709,10 @@ function props(S, P, { W, L }) {
       break;
     case "baseball": {
       const D = diamondOf(W, L);
-      for (const b of [D.first, D.second, D.third]) P.stone(box(0.32, 0.06, 0.32, b[0], 0.07, b[1]).rotateY(Math.PI / 4), WHITE);
-      P.stone(box(0.3, 0.04, 0.3, D.home[0], 0.06, D.home[1]), WHITE);
+      // (the bags and the plate a little over their size, to be seen; every line of chalk once more, crisp from up close)
+      for (const b of [D.first, D.second, D.third]) P.stone(new THREE.BoxGeometry(0.15, 0.05, 0.15).rotateY(Math.PI / 4).translate(b[0], 0.065, b[1]), WHITE);
+      for (const { a, b } of chalkOf(D, W / 2 - 0.45)) P.stone(new THREE.PlaneGeometry(CHALK_W, Math.hypot(b[0] - a[0], b[1] - a[1])).rotateX(-Math.PI / 2).rotateY(Math.atan2(b[0] - a[0], b[1] - a[1])).translate((a[0] + b[0]) / 2, CHALK_Y, (a[1] + b[1]) / 2), WHITE);
+      for (const { id, b } of chalkOf(D, W / 2 - 0.3)) if (id.startsWith("line")) P.gold(prism(0.045, 0.045, 0, 2.4, 8, ...b)); // (the foul poles)
       P.stone(new THREE.CylinderGeometry(D.s * 0.13, D.s * 0.15, 0.16, 14).translate(D.mound[0], 0.1, D.mound[1]), "#b9825a");
       break;
     }

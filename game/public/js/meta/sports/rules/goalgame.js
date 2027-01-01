@@ -1090,8 +1090,8 @@ export function goalGame(cfg) {
   }
   function call(S, side, kind, id) {
     if (S.over) return false;
-    if (kind === "shape" && SHAPES[id] && cfg.id === "soccer") return (S.tac[side].shape = id), respot(S, side), true;
-    if (kind === "style" && styles[id]) return (S.tac[side].style = id), true;
+    if (kind === "shape" && Object.hasOwn(SHAPES, id) && cfg.id === "soccer") return (S.tac[side].shape = id), respot(S, side), true;
+    if (kind === "style" && Object.hasOwn(styles, id)) return (S.tac[side].style = id), true;
     if (kind !== "go" || !S.plan) return false;
     S.ready[side] = true;
     // every team with a human in it ready: on with it

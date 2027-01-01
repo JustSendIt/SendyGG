@@ -84,8 +84,9 @@ export function createMarkers(parent, sport = "soccer", { soft = false, r: ballR
   const at = new THREE.Vector3();
   return {
     group: g,
-    /** `you` { x, y, z } your player's feet (null: watching), `tap` 0–1 just after a press; `ball` { x, y, z } the ball's middle, `floor` the ground's height under it; `to` the feet of the mate your pass goes to; `hot`: a clean strike in flight. */
-    update(camera, t, you, tap, ball, floor = 0.06, to = null, hot = false, hidden = false) {
+    /** `you` { x, y, z } your player's feet (null: watching), `tap` 0–1 just after a press; `ball` { x, y, z } the ball's middle, `floor` the ground's height under it; `to` the feet of the mate your pass goes to; `hot`: a clean strike in flight;
+     *  `pitch`: a ball pitched, seen down a long lens from behind the plate or the mound (the lens: the tangent of half its angle; 0 while the pitcher still has it). */
+    update(camera, t, you, tap, ball, floor = 0.06, to = null, hot = false, hidden = false, pitch = null) {
       const still = calm();
       if (!look.you) you = null;
       ring.visible = arrow.visible = Boolean(you);
@@ -121,10 +122,17 @@ export function createMarkers(parent, sport = "soccer", { soft = false, r: ballR
         if (glow.material.map !== (far ? heart : halo)) (glow.material.map = far ? heart : halo), (glow.material.needsUpdate = true);
         far ? glow.scale.multiplyScalar(0.72) : glow.scale.setScalar(Math.max(ballR * 9.1, d * look.at[1] * 0.55) * (still ? 1 : 1 + 0.05 * Math.sin(t * 5))), (glow.material.opacity = d > 24 ? 0.85 : hidden ? 0.4 : 0.9), (pool.material.opacity = d > 24 ? 0.8 : 0.35);
       }
+      glow.visible = pool.visible = pitch !== 0;
+      if (pitch) {
+        // (the ball itself, a thin light round it once it's more than a few dots: it's read all the way in)
+        const big = ballR / (d * pitch) > 0.0085, map = big && halo ? halo : heart;
+        if (glow.material.map !== map) (glow.material.map = map), (glow.material.needsUpdate = true);
+        glow.scale.setScalar(big ? ballR * 9.1 : d * pitch * 0.048), (glow.material.opacity = big ? 0.5 : 0.85), (pool.visible = false);
+      }
       const p = Math.max(look.at[0] * 1.15, d * look.at[1] * 0.82);
       pool.position.set(ball.x, floor + 0.015, ball.z);
       pool.scale.set(p, 1, p);
-      beam.visible = ball.y - floor > (soft ? 2.3 : 0.9) && Math.hypot(camera.position.x - ball.x, camera.position.z - ball.z) > 3; // (on its own page a ball held or bounced needs none; nor one over your own head)
+      beam.visible = pitch == null && ball.y - floor > (soft ? 2.3 : 0.9) && Math.hypot(camera.position.x - ball.x, camera.position.z - ball.z) > 3; // (on its own page a ball held or bounced needs none; nor one over your own head)
       beam.position.set(ball.x, floor + 0.01, ball.z);
       beam.scale.set(1 + d * 0.02, Math.max(0.01, ball.y - floor - 0.1), 1 + d * 0.02);
     },

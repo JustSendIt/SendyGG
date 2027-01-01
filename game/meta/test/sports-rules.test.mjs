@@ -221,36 +221,36 @@ test("slugger: the runners go round counter-clockwise seen from above, first bas
   const R = RULES.slugger, S = R.create({ size: 9, seed: 4 });
   S.ph = "switch";
   setPitch(S);
-  const bat = S.ath.find((a) => Math.abs(a.z - home[1]) < 0.01 && Math.abs(a.x) < 1.5);
+  const bat = S.ath[R.snap(S).bat];
+  assert.ok(Math.abs(bat.z - home[1]) < 0.6 && Math.abs(bat.x) < 1.5, "at the plate");
   assert.ok(bat && bat.x > 0, "a right-handed batter, in the box on the third-base side");
 });
 test("slugger: a foul bunt with two strikes is strike three; a pitch into the batter is a free base; four balls walk", () => {
-  assert.equal(Math.hypot(...DIAMOND.bases[1].map((v, k) => v - DIAMOND.bases[0][k])).toFixed(1), "22.0");
+  assert.equal(Math.hypot(...DIAMOND.bases[1].map((v, k) => v - DIAMOND.bases[0][k])).toFixed(1), "27.4", "90 feet");
   const R = RULES.slugger, S = R.create({ size: 9, seed: 2 });
   run(R, S, 4);
   setPitch(S);
   S.strikes = 2;
   S.bunted = true;
-  S.runners.push({ ath: S.ath.find((a) => a.side === (S.top ? 0 : 1)).i, base: 0, to: 1, batter: true });
-  S.up[S.top ? 0 : 1]++;
+  S.runners.push({ ath: S.ath.find((a) => a.side === (S.top ? 1 : 0)).i, base: 0, to: 1, batter: true });
+  S.up[S.top ? 1 : 0]++;
   foulBall(S);
   assert.equal(S.outs, 1, "struck out on the foul bunt");
   const T = R.create({ size: 9, seed: 2 });
   run(R, T, 4);
   setPitch(T);
   T.ph = "flight";
-  T.pitch = { kind: "fast", from: [0, 1.8, -30], to: [0.8, 1, -44], T: 0.5, t0: T.t, brk: 0, drop: 0, strike: false };
-  T.npcSwing = null;
+  const thrown = (S, x, y) => ({ n: 1, k: "fast", f: [0, 1.8, DIAMOND.mound[1] - 1.8], p: [x, y], T: 0.5, t0: S.t, b: [0, 0], mph: 95, l: [0, 0, 0], o: [1, 0, 0.5] });
+  T.pitch = thrown(T, 0.8, 1);
   const ev = run(R, T, 0.8);
   assert.ok(has(ev, "hbp"));
   assert.ok(T.runners.some((r) => r.base === 1));
-  // (the batter stands at x +0.7: the same pitch wide of the plate's far side is only a ball)
+  // (the batter stands on the third-base side: the same pitch wide of the plate's far side is only a ball)
   const W = R.create({ size: 9, seed: 2 });
   run(R, W, 4);
   setPitch(W);
   W.ph = "flight";
-  W.pitch = { kind: "fast", from: [0, 1.8, -30], to: [-0.8, 1, -44], T: 0.5, t0: W.t, brk: 0, drop: 0, strike: false };
-  W.npcSwing = null;
+  W.pitch = thrown(W, -0.8, 1);
   const wev = run(R, W, 0.8);
   assert.ok(!has(wev, "hbp") && has(wev, "ball"), "a pitch wide on the far side is a ball, not into the batter");
   const U = R.create({ size: 9, seed: 2 });
@@ -258,8 +258,7 @@ test("slugger: a foul bunt with two strikes is strike three; a pitch into the ba
   setPitch(U);
   U.balls = 3;
   U.ph = "flight";
-  U.pitch = { kind: "fast", from: [0, 1.8, -30], to: [0.5, 1.6, -44], T: 0.5, t0: U.t, brk: 0, drop: 0, strike: false };
-  U.npcSwing = null;
+  U.pitch = thrown(U, 0.5, 1.6);
   assert.ok(has(run(R, U, 0.8), "walk"));
 });
 

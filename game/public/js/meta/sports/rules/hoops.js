@@ -1,5 +1,5 @@
 // Send Hoops (pure): basketball on a real court (28 × 15 m, rims at 3.05 m, the three-point arc at 6.75 m, 6.6 m in
-// the corners), 1 to 5 a side, four 3-minute quarters (ends changed at the half), a 24-second shot clock, a throw-in to
+// the corners), 5 a side as the professionals play it, four 3-minute quarters (ends changed at the half), a 24-second shot clock, a throw-in to
 // start every quarter, two and three pointers, rebounds off the rim and the board, inbounds after a basket, out of bounds and shot-clock
 // turnovers, one-minute overtimes until someone wins. No fouls or free throws (an arcade call).
 //
@@ -21,7 +21,7 @@ import { mulberry } from "./goalgame.js";
 import { size as speedOf, toward } from "./hand.js";
 
 export const SPORT = {
-  id: "hoops", name: "Send Hoops", emoji: "🏀", sizes: [1, 5], real: 5, minutes: 14, draws: false,
+  id: "hoops", name: "Send Hoops", emoji: "🏀", sizes: [5, 5], real: 5, minutes: 14, draws: false,
   blurb: "Five a side, four 3-minute quarters, a 24-second shot clock, overtime till someone wins",
   help: { A: "Shoot (let go at the top) · Steal", B: "Pass · Switch player", C: "Spin move · Block", RUN: "Sprint (dunk close in)" },
 };
@@ -629,8 +629,8 @@ export function calls(S, side) {
 }
 export function call(S, side, kind, id) {
   if (S.over) return false;
-  if (kind === "off" && OFFS[id]) return (S.sets[side].off = id), true;
-  if (kind === "def" && DEFENSES[id]) return (S.sets[side].def = id), true;
+  if (kind === "off" && Object.hasOwn(OFFS, id)) return (S.sets[side].off = id), true;
+  if (kind === "def" && Object.hasOwn(DEFENSES, id)) return (S.sets[side].def = id), true;
   if (kind !== "go" || !S.plan) return false;
   S.ready[side] = true;
   if ([0, 1].every((s) => S.ready[s] || !S.humans.some((h) => h.side === s))) S.timer = Math.min(S.timer, 1);

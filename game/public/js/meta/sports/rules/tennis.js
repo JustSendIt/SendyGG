@@ -15,7 +15,7 @@ import { mulberry } from "./goalgame.js";
 import { near, sent } from "./hand.js";
 
 export const SPORT = {
-  id: "tennis", name: "Send Tennis", emoji: "🎾", sizes: [1, 2], real: 2, minutes: 12, draws: false,
+  id: "tennis", name: "Send Tennis", emoji: "🎾", sizes: [1, 2], real: 1, minutes: 12, draws: false,
   blurb: "Singles or doubles, one Fast4 set: first to 4 games, no-ad, a tiebreak at 3–3",
   help: { A: "Swing (time it) · Serve (hold for pace)", B: "Lob", C: "Slice / drop", RUN: "Run" },
 };

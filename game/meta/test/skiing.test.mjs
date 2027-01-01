@@ -12,7 +12,7 @@ import { PARK_LEVELS, SKIER_LEVEL_IDS, createSkier, jumpInput, nordicInput, park
 import { SKATE, createLaps, createSkate, lapOf, lapStep, resumeLaps, rinkOf, skateBound, strideTop } from "../../public/js/skiing/skate.js";
 import { SLED, SLEDS, SLED_KINDS, createSled } from "../../public/js/skiing/sled.js";
 import { MOTORS, MOTOR_LEVELS, SNOWBIKE, createMotor, motorBound, motorInput, motorSlots, trackOf } from "../../public/js/skiing/motor.js";
-import { CURL_LEVELS, SHEET, TEE_WEIGHT, bestThrow, createGame, fromButton, gameStep, gameSweep, gameThrow, handThrow, inHouse, runOut, runStones, scoreOf, stepStones, stoneRows, stoneScore, throwStone, wouldSweep } from "../../public/js/skiing/curling.js";
+import { CURL_LEVELS, SHEET, SIDES, TEAM, TEE_WEIGHT, bestThrow, createGame, endOf, fromButton, gameStep, gameSweep, gameThrow, handThrow, inHouse, runOut, runStones, scoreOf, throwerOf, stepStones, stoneRows, stoneScore, throwStone, wouldSweep } from "../../public/js/skiing/curling.js";
 import { HILL, createFlight, createJump, flightJudge, flightMove, judgeSeed, jumpFlags, jumpPoints, jumpStep, styleOf } from "../../public/js/skiing/jump.js";
 import { LEGS, PACE, RANGE, createLegs, createShooting, hitsOf, legsInput, legsKept, legsStep, nordicStep, paceBound, penaltyOf, rangeStep, seedOf, shoot, shotAt, swayAt } from "../../public/js/skiing/nordic.js";
 import { KICKERS, PIPE_HALF, PIPE_WALL, TRICK } from "../../public/js/meta/ski/resort.js";
@@ -1947,45 +1947,63 @@ test("snow cross: a party rides laps together; the server counts them from the m
   }
 });
 
-test("curling: the game: in turn, two stones each; only the thrower throws and sweeps; a clock run out throws for them; a racer gone is passed over", () => {
-  const G = createGame([7, -1, 8], 1000);
-  assert.deepEqual([G.by, G.of, G.phase], [7, 6, "aim"]);
+/** Two fours: people by their ids, computer players by negative ones. */
+const fours = (a, b) => [a, b].map((ids) => ids.map((id) => ({ id, npc: id < 0 })));
+test("curling: the game is four a side: sixteen stones, the sides in turn, two each; a side's players throw before its computer players; the whole side sweeps", () => {
+  assert.deepEqual([TEAM, SHEET.each, SIDES.length], [4, 2, 2]);
+  const G = createGame(fours([7, 9, -2, -4], [8, -1, -3, -5]), 1000);
+  assert.deepEqual([G.by, G.side, G.of, G.phase, G.auto], [7, 0, 16, "aim", false]);
   assert.equal(gameThrow(G, 8, {}, 1100), false, "not their stone");
   assert.equal(gameSweep(G, 7, true), false, "nothing sliding");
   assert.equal(gameThrow(G, 7, { aim: 1.06, v: TEE_WEIGHT, turn: 1 }, 1500), true);
   assert.equal(gameThrow(G, 7, {}, 1600), false, "one stone a turn");
-  // out of the hack: let go at the hog line after the delivery; then it slides, the thrower sweeping or not
+  // out of the hack: let go at the hog line after the delivery; then it slides, swept while anybody on its side does
   assert.deepEqual([gameStep(G, 1500 + SHEET.deliverMs - 10).length, G.phase, G.stones.length], [0, "deliver", 0]);
   assert.deepEqual(gameStep(G, 1500 + SHEET.deliverMs + 500), [{ type: "go", by: 7 }]);
-  assert.deepEqual([G.phase, G.stones.length, stoneRows(G)[0].slice(0, 2)], ["slide", 1, [1, 7]]);
-  assert.equal(gameSweep(G, 8, true), false);
-  assert.equal(gameSweep(G, 7, true), true);
-  assert.equal(G.sweep, true);
-  gameSweep(G, 7, false);
-  // to rest, a breath, and the next racer's turn; the stone lies where the same throw lies on its own
+  assert.deepEqual([G.phase, G.stones.length, stoneRows(G)[0].slice(0, 2), G.stones[0].by], ["slide", 1, [1, 0], 7]);
+  assert.deepEqual([gameSweep(G, 8, true), G.sweep], [false, false], "never the other side");
+  assert.deepEqual([gameSweep(G, 9, true), gameSweep(G, 7, true), G.sweep], [true, true, true], "a teammate, and the thrower");
+  assert.deepEqual([gameSweep(G, 7, false), G.sweep, gameSweep(G, 9, false), G.sweep], [true, true, true, false], "till the last of them stops");
+  // to rest, a breath, and the other side's turn; the stone lies where the same throw lies on its own
   let t = 1500 + SHEET.deliverMs, evs = [];
   for (; G.by === 7 && t < 60_000; t += 100) evs.push(...gameStep(G, t));
-  const alone = throwStone(7, { aim: 1.06, v: TEE_WEIGHT, turn: 1 }, 1);
+  const alone = throwStone(0, { aim: 1.06, v: TEE_WEIGHT, turn: 1 }, 1);
   runStones([alone]);
   assert.ok(Math.hypot(G.stones[0].x - alone.x, G.stones[0].z - alone.z) < 0.02 && inHouse(G.stones[0]));
-  assert.deepEqual([evs.filter((e) => e.type === "rest").length, evs.at(-1), G.by, G.n, G.phase], [1, { type: "turn", by: -1 }, -1, 1, "aim"]);
-  // -1 has gone: passed over (its turn still counted); 8's clock runs out: a plain stone down the middle is thrown for them
-  evs = gameStep(G, t, { skip: (id) => id === -1 });
-  assert.deepEqual([G.by, G.n, G.phase], [8, 2, "aim"]);
+  assert.deepEqual([evs.filter((e) => e.type === "rest").length, evs.at(-1), G.by, G.side, G.n, G.phase], [1, { type: "turn", by: 8 }, 8, 1, 1, "aim"]);
+  // who throws what: two people share their side's eight, two at a time; one alone throws all eight
+  assert.deepEqual(Array.from({ length: 16 }, (_, n) => throwerOf(G, n).by), [7, 8, 7, 8, 9, 8, 9, 8, 7, 8, 7, 8, 9, 8, 9, 8]);
+  assert.deepEqual(Array.from({ length: 16 }, (_, n) => throwerOf(G, n, (id) => id === 8).by).filter((_, n) => n % 2), [-1, -1, -3, -3, -5, -5, -1, -1], "nobody there: its computer players");
+  assert.equal(throwerOf(G, 1, (id) => id === 8).auto, true);
+  assert.deepEqual(Array.from({ length: 16 }, (_, n) => throwerOf({ ...G, sides: fours([1, 2, 3, 4], [5, 6, 7, 8]) }, n).by), [1, 5, 1, 5, 2, 6, 2, 6, 3, 7, 3, 7, 4, 8, 4, 8], "four people a side: two each, lead to skip");
+  // 8 has gone: a computer player has the stone at once; 7's clock runs out: a plain stone is thrown for them
+  evs = gameStep(G, t, { skip: (id) => id === 8 });
+  assert.deepEqual([G.by, G.n, G.phase, G.auto], [-1, 1, "aim", true]);
+  assert.equal(gameThrow(G, -1, { aim: 0 }, t), true);
+  for (; G.by !== 7 && t < 120_000; t += 100) gameStep(G, t, { skip: (id) => id === 8 });
   const at = G.at;
   assert.equal(gameStep(G, at + SHEET.aimMs - 1).length, 0);
-  evs = gameStep(G, at + SHEET.aimMs + 50, { late: () => ({}) });
-  assert.deepEqual([evs[0], G.phase, G.at], [{ type: "thrown", by: 8, late: true }, "deliver", at + SHEET.aimMs]);
-  // on to the end, everyone's clock running out: six turns, then done
-  for (t = at + SHEET.aimMs; G.phase !== "done" && t < 400_000; t += 100) gameStep(G, t, { skip: (id) => id === -1, late: () => ({ aim: 0.9 }) });
-  assert.deepEqual([G.phase, G.n, G.by, G.stones.length], ["done", 6, null, 4]);
+  evs = gameStep(G, at + SHEET.aimMs + 50);
+  assert.deepEqual([evs[0], G.phase, G.at], [{ type: "thrown", by: 7, late: true }, "deliver", at + SHEET.aimMs]);
+  // on to the end, every clock running out: sixteen stones, then done
+  for (t = at + SHEET.aimMs; G.phase !== "done" && t < 800_000; t += 100) gameStep(G, t, { skip: (id) => id === 8, late: () => ({ aim: 0.9 }) });
+  assert.deepEqual([G.phase, G.n, G.by, G.stones.length, G.stones.filter((s) => s.owner === 0).length], ["done", 16, null, 16, 8]);
   assert.equal(gameThrow(G, 7, {}, t), false);
   // the same game whatever the server's ticks: stepped once at the end
-  const A = createGame([1, 2], 0), B = createGame([1, 2], 0);
+  const A = createGame(fours([1, -1, -2, -3], [2, -4, -5, -6]), 0), B = createGame(fours([1, -1, -2, -3], [2, -4, -5, -6]), 0);
   for (const g of [A, B]) gameThrow(g, 1, { aim: 0.5, v: TEE_WEIGHT * 1.01, turn: -1 }, 0);
   for (let tt = 0; tt <= 30_000; tt += 100) gameStep(A, tt);
   gameStep(B, 30_000);
   assert.ok(Math.hypot(A.stones[0].x - B.stones[0].x, A.stones[0].z - B.stones[0].z) < 1e-9 && A.at === B.at && A.by === 2 && B.by === 2);
+});
+test("curling: an end counts the real way: one side scores, a point for each of its stones nearer the button than the other side's best", () => {
+  const at = (owner, x, z = 0, out = false) => ({ owner, x, z: SHEET.tee + z, out });
+  assert.deepEqual(endOf([]), { side: null, n: 0, d: null }, "an empty house: nobody");
+  assert.deepEqual(endOf([at(0, 0, -6), at(1, 0, -8)]), { side: null, n: 0, d: null }, "guards only");
+  assert.deepEqual(endOf([at(0, 0.3), at(1, 0.9), at(0, 0.5), at(0, 1.2)]), { side: 0, n: 2, d: 0.3 }, "two inside White's best; the third is not");
+  assert.deepEqual(endOf([at(0, 0.3), at(1, 0.1), at(0, 0.5)]), { side: 1, n: 1, d: 0.1 });
+  assert.deepEqual(endOf([at(1, 0.4), at(1, 1), at(1, 1.9), at(0, 5)]), { side: 1, n: 3, d: 0.4 }, "no stone of the other side's in the house: every one in it counts, one touching its edge too");
+  assert.deepEqual(endOf([at(0, 0.1, 0, true), at(1, 0.9)]), { side: 1, n: 1, d: 0.9 }, "a stone that's out counts for nothing");
 });
 
 test("ski jump: one hill: a steep in-run to a table, a landing hill that falls away past the K point, and a gate everyone leaves in turn", () => {
@@ -2397,25 +2415,27 @@ test("skating: a party skates laps of the oval together; the server counts the l
   }
 });
 
-test("curling: a party throws in turn; the server plays every stone, takes only the thrower's word, sweeps for nobody else, and counts each racer's best stone", async () => {
+test("curling: a party is two sides of four, computer players in every place left; the server plays every stone, takes only the thrower's word and its side's brooms, and the side nearest the button scores", async () => {
   const env = setup();
   try {
-    const a = await env.page(1), b = await env.page(2), K = courseOf("curling");
-    a.op({ op: "new", course: "curling", npcs: 1, level: "hard" });
+    const a = await env.page(1), b = await env.page(2);
+    a.op({ op: "new", course: "curling", npcs: 0, level: "hard" }); // (no NPCs asked for: the sides are four all the same)
     b.op({ op: "join", code: a.last("room").room.code });
     a.op({ op: "ready", ready: true });
     b.op({ op: "ready", ready: true });
     go(env);
     env.wait(200);
-    const seatA = a.last("seat").seat, seatB = b.last("seat").seat, cur = () => a.last("race").race.curl;
-    assert.deepEqual([cur().by, cur().n, cur().of, cur().phase, cur().stones.length], [seatA, 0, 6, "aim", 0]);
+    const seatA = a.last("seat").seat, seatB = b.last("seat").seat, race = () => a.last("race").race, cur = () => race().curl, side = (id) => race().racers.find((r) => r.id === id).slot % 2;
+    assert.deepEqual([race().racers.length, race().racers.filter((r) => r.npc).length, race().racers.filter((r) => r.slot % 2 === 0).length], [8, 6, 4]);
+    assert.notEqual(side(seatA), side(seatB), "the first two of a party play each other");
+    assert.deepEqual([cur().by, cur().next, cur().n, cur().of, cur().phase, cur().stones.length, cur().end], [seatA, seatB, 0, 16, "aim", 0, [null, 0]]);
     // a move changes nothing (everyone stands where the server has them); b can't throw a's stone, nor sweep it
     a.op({ op: "mv", p: [0, 0, 30], ry: 0, v: [0, 9], f: 0 });
     b.op({ op: "throw", aim: 0, v: 5, turn: 1 });
     env.wait(300);
     assert.equal(cur().phase, "aim");
     assert.equal(a.all("snap").length, 0);
-    // a's stone: for the button; a wild weight is clamped to the heaviest there is
+    // a's stone, for the button
     a.op({ op: "throw", aim: 1.06, v: TEE_WEIGHT, turn: 1 });
     env.wait(300);
     assert.deepEqual([cur().phase, cur().by, cur().thrown[2]], ["deliver", seatA, 1]);
@@ -2423,46 +2443,50 @@ test("curling: a party throws in turn; the server plays every stone, takes only 
     assert.equal(cur().phase, "slide", "the pages are told the moment it is let go");
     b.op({ op: "sweep", on: true });
     env.wait(300);
-    assert.equal(a.last("stones").sweep, false, "only the thrower sweeps");
-    assert.ok(a.last("stones").rows.length === 1 && a.last("stones").rows[0][3] > SHEET.hog);
-    // to rest; then b's turn: its clock runs out and a plain stone is thrown for it; then the NPC's two and the rest
-    const turn = () => cur().by;
-    for (let k = 0; k < 300 && turn() === seatA; k++) env.wait(100);
-    assert.deepEqual([turn(), cur().n, cur().stones.length], [seatB, 1, 1]);
+    assert.equal(a.last("stones").sweep, false, "the other side never sweeps it");
+    a.op({ op: "sweep", on: true });
+    env.wait(300);
+    assert.equal(a.last("stones").sweep, true);
+    a.op({ op: "sweep", on: false });
+    assert.ok(a.last("stones").rows.length === 1 && a.last("stones").rows[0][1] === side(seatA) && a.last("stones").rows[0][3] > SHEET.hog);
+    // to rest: their side is ahead by it; then b's turn: its clock runs out and a plain stone is thrown for it
+    for (let k = 0; k < 300 && cur().by === seatA; k++) env.wait(100);
+    assert.deepEqual([cur().by, cur().n, cur().stones.length, cur().end], [seatB, 1, 1, [side(seatA), 1]]);
     const first = cur().stones[0];
     // (thrown for the button; a hand is never quite exact, so: in the house, within a hand's error of it)
-    assert.ok(Math.hypot(first[2], first[3] - SHEET.tee) < 1.1 && a.last("race").race.racers.find((r) => r.id === seatA).score > 80, JSON.stringify(first));
+    assert.ok(Math.hypot(first[2], first[3] - SHEET.tee) < 1.1, JSON.stringify(first));
+    assert.deepEqual(race().racers.map((r) => r.score), [1, 1, 1, 1, 0, 0, 0, 0], "the whole side has the point, and stands first");
+    assert.deepEqual(race().racers.map((r) => r.place), [1, 1, 1, 1, 2, 2, 2, 2]);
     env.wait(SHEET.aimMs + 300);
-    assert.deepEqual([cur().phase === "aim", turn()], [false, seatB]);
-    for (let k = 0; k < 400 && turn() !== seatA; k++) env.wait(100);
-    assert.equal(cur().n, 3, "b's and the NPC's stones are down");
-    // a's second: heavy and wide; then b leaves, and is passed over; the NPC's last stone ends it
+    assert.deepEqual([cur().phase === "aim", cur().by], [false, seatB]);
+    for (let k = 0; k < 400 && cur().by !== seatA; k++) env.wait(100);
+    // a's second: heavy and wide, clamped to the heaviest there is
     a.op({ op: "throw", aim: -1.2, v: 999, turn: -1 });
     env.wait(300);
     assert.ok(Math.abs(Math.hypot(cur().thrown[0], cur().thrown[1]) / SHEET.v[1] - 1) <= SHEET.hand.v + 0.003, "the heaviest there is, give or take a hand");
+    // b leaves: a computer player takes their place (still four a side), and a computer player throws their side's next
     b.op({ op: "leave" });
-    for (let k = 0; k < 900 && !a.last("over"); k++) env.wait(100);
-    const over = a.last("over").last, rowA = over.rows.find((r) => r.id === seatA), npc = over.rows.find((r) => r.npc);
-    assert.equal(over.curl, true);
-    assert.equal(over.event, "park");
-    assert.ok(npc.result.score >= 0 && rowA.result.ms > 20_000 && rowA.result.tricks <= 2, JSON.stringify(over.rows));
-    assert.deepEqual(over.rows.filter((r) => r.result.score != null).map((r) => r.result.score), over.rows.filter((r) => r.result.score != null).map((r) => r.result.score).sort((x, y) => y - x), "the best count first");
-    assert.equal(over.winner, over.rows[0].id);
-    if (rowA.result.score) assert.match(rowA.result.best, /^\d+ cm from the button$/);
-    // a game on your own, never touching a key: the clock throws both stones
+    for (let k = 0; k < 300 && cur().by === seatA; k++) env.wait(100);
+    assert.ok(cur().by < 0, String(cur().by));
+    assert.equal(race().racers.filter((r) => r.slot % 2 === 1 && r.result?.dnf == null).length, 4);
+    for (let k = 0; k < 4000 && !a.last("over"); k++) env.wait(100);
+    const over = a.last("over").last, rowA = over.rows.find((r) => r.id === seatA), scored = over.rows.filter((r) => r.result.score > 0);
+    assert.deepEqual([over.event, over.rows.length, over.rows.at(-1).id, over.rows.at(-1).result.dnf], ["park", 9, seatB, "left"]);
+    assert.ok(over.curl.side === null ? scored.length === 0 && over.winner === null : scored.length === 4 && scored.every((r) => r.place === 1 && r.result.side === over.curl.side && r.result.score === over.curl.n) && over.winner === over.rows[0].id, JSON.stringify(over.curl));
+    assert.ok(rowA.result.ms > 100_000 && rowA.result.side === 0);
+    if (rowA.result.cm != null) assert.equal(rowA.result.best, `${rowA.result.cm} cm from the button`);
+    // the Send ID's own nearest stone is kept on the event's board, whoever's side it was
+    const kept = env.st.db.prepare("SELECT score FROM skiing_scores WHERE account = 1 AND course = 'curling'").get();
+    assert.equal(kept?.score ?? 0, rowA.result.cm == null ? 0 : Math.max(1, Math.round((SHEET.house + SHEET.r) * 100) - rowA.result.cm));
+    // a game on your own, never touching a key: seven computer players, and the clock throws all eight of yours
     const c = await env.page(3);
-    c.op({ op: "new", course: "curling", npcs: 0 });
+    c.op({ op: "new", course: "curling", npcs: 0, level: "easy" });
     c.op({ op: "ready", ready: true });
     go(env);
     env.wait(SHEET.aimMs + SHEET.deliverMs + 300);
     assert.equal(c.last("race").race.curl.phase, "slide", "the clock threw their first stone");
-    // (a plain stone down the middle curls into the house: a count, and a winner)
-    for (let k = 0; k < 900 && !c.last("over"); k++) env.wait(100);
-    const solo = c.last("over").last;
-    assert.ok(solo.rows[0].result.score > 0 && solo.winner === solo.rows[0].id && solo.rows[0].result.tricks >= 1, JSON.stringify(solo.rows));
-    // the Send ID's best count is kept on the event's board
-    const kept = env.st.db.prepare("SELECT score FROM skiing_scores WHERE account = 1 AND course = 'curling'").get();
-    assert.equal(kept.score, rowA.result.score);
+    for (let k = 0; k < 5000 && !c.last("over"); k++) env.wait(100);
+    assert.equal(c.last("over").last.rows.length, 8);
   } finally {
     env.st?.close();
   }

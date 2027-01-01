@@ -35,7 +35,7 @@ export const PAGE_DEST = {
     [
       ["soccer", "Send Soccer", "Football the world's way, offside and fouls called."],
       ["football", "Send Football", "American football: snap it, run it or throw it."],
-      ["baseball", "Send Slugger", "Baseball's rules on a full diamond: pitch, swing and run the bases."],
+      ["baseball", "Send Slugger", "Baseball, nine a side in a full-size ballpark: pitch on a power meter, time your swing, run the bases."],
       ["basketball", "Send Hoops", "Basketball: dribble, pass and shoot."],
       ["hockey", "Send Hockey", "Ice hockey: skate, pass and shoot, icing and offside called."],
       ["tennis", "Send Tennis", "Tennis: serve, rally and win the points."],

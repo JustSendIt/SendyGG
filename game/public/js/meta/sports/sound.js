@@ -148,6 +148,11 @@ const SOUNDS = {
     hiss(c, o, { d: 0.04, g: 0.03 + k * 0.04, type: "bandpass", f: rand(700, 950), q: 0.9 });
     tone(c, o, { type: "sine", f0: 190, f1: 110, d: 0.05, g: 0.02 + k * 0.03 });
   },
+  // a bat through the air: a rush that rises and is gone
+  spWhoosh: (c, o, p) => {
+    const k = k01(p);
+    hiss(c, o, { rise: 0.06, d: 0.13, g: 0.02 + k * 0.03, type: "bandpass", f: 520 + k * 200, f1: 1500 + k * 500, q: 0.7 });
+  },
   // a ball on the ground: a bounce (the court's, the turf's, the floor's)
   spBounce: (c, o, p) => {
     const k = k01(p), hi = p?.hi ?? 1;
@@ -307,7 +312,7 @@ export function createSportsSound({ sport, view, field, stadium: ST }) {
       if (prev.v) {
         const dv = Math.hypot(v[0] - prev.v[0], v[2] - prev.v[2]), sp = Math.hypot(v[0], v[2]);
         const [name, full] = TOUCH[sport] ?? TOUCH.soccer;
-        const carried = sport === "football" || (sport === "slugger" && b[1] > 0.5 && sp < 1);
+        const carried = sport === "football" || sport === "slugger"; // (baseball's are all told by its events)
         // a touch: the ball took off (or changed course hard) near the ground or a player, not just carried along
         if (!carried && now > quiet && dv > 3.5 && sp > 2.5 && now - lastEvt > 0.12 && sport !== "hoops" && sport !== "bowling") play(name, ballAt(s), { k: Math.min(1, sp / full) });
         // a bounce: coming down, now going up, near the ground (a dribble, a tennis bounce, a puck off the ice)
@@ -336,6 +341,7 @@ export function createSportsSound({ sport, view, field, stadium: ST }) {
         case "over":
           if (sport === "hockey") play("spHorn", pa, { ref: 30, secs: 3 });
           else if (sport === "hoops") play("spBuzzer", pa, { ref: 30, secs: 2 });
+          else if (sport === "slugger") play("spOrgan", pa, { ref: 30, secs: 3 });
           else play("spWhistle", at, { long: true, secs: 2.5 });
           crowd(e.e === "over" ? "spRoar" : "spApplause", e.e === "over" ? 0.8 : 0.5);
           break;
@@ -402,6 +408,7 @@ export function createSportsSound({ sport, view, field, stadium: ST }) {
           break;
         case "serve":
         case "hit":
+          if (sport === "slugger") break; // (a ball in the gap: the bounce is heard as it lands)
           play(sport === "volley" ? "spSlap" : "spPock", at, { k: e.kind === "spike" || e.kind === "smash" ? 1 : 0.7 });
           if (sport === "tennis" && Math.random() < 0.35) play("spGrunt", athAt(s, by));
           break;
@@ -412,7 +419,13 @@ export function createSportsSound({ sport, view, field, stadium: ST }) {
           play("spCrack", at, { k: e.q ?? 0.6, bunt: e.bunt }), e.q > 0.75 && crowd("spGasp", 0.6);
           break;
         case "swingMiss":
-          play("spMitt", at, { k: 0.8 });
+        case "ball":
+        case "mitt":
+          play("spMitt", at, { k: e.e === "mitt" ? 0.55 : 0.8 });
+          break;
+        case "bobble":
+        case "hbp":
+          play("spThud", at, { k: 0.35 }), crowd("spGasp", 0.4);
           break;
         case "pitch":
           if (Math.random() < 0.3) play("spGrunt", at);
@@ -472,6 +485,7 @@ export function createSportsSound({ sport, view, field, stadium: ST }) {
         case "foul":
         case "offside":
         case "icing":
+          if (sport === "slugger") break; // (no whistle in baseball: the umpire's word)
           if (sport === "bowling") play("spBuzzer", athAt(s, e.by), { k: 0.8 }), crowd("spGroan", 0.4); // (the foul line's eye)
           else play("spWhistle", at), crowd("spBoo", 0.6);
           break;

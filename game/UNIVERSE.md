@@ -1340,8 +1340,9 @@ after The Ascension (`meta/loops.js`)
 **Send Sports** (`/soccer` `/hockey` `/tennis` `/volleyball` `/bowling` `/basketball` `/baseball` `/football`: `public/sendsports/`,
 `public/js/sports/`, `public/js/meta/sports/`, `game/meta/sports.mjs`; 2026-11-30, pages by code 2026-12-01)
 - Each sport is a page of its own, played like Send Golf: Join with a friend's code, Start a party, or Play
-  vs NPCs. The room shows Home and Away and each one's Ready; the host picks the size and NPC level; it starts when all
-  are ready, NPCs filling the rest. The server runs every match; then a rematch. Send IDs get a rating per sport.
+  vs NPCs. The room shows Home and Away and each one's Ready; the host picks the NPC level; it starts when all are
+  ready, NPCs filling the rest. Every sport has the professionals' number of players on the field: 11 a side in soccer and
+  football, 9 in baseball, 6 in hockey (with the goalie) and volleyball, 5 in basketball; tennis is singles or doubles. The server runs every match; then a rematch. Send IDs get a rating per sport.
   Drop out and a Rejoin bar takes you back; a restart keeps every game, the open world's races too.
 - In Sendy Universe each sport's stadium stands round the Flower of Life (`arenas-draw.js`, a portal on its field), and
   the land fills the flower's great circle (2026-12-09: no water inside it); only the Send Colosseum keeps an island
@@ -1361,7 +1362,10 @@ after The Ascension (`meta/loops.js`)
 - The Send Colosseum has an island in the sea off the south-east shore (its kiosk opens `/colosseum`). A big bridge
   (`bridges.js`) joins it to the land, in the palace's glass and ironwork; jet skis pass under the deck
   (`stadium-bridges.test.mjs`).
-- Send Football (in The Sendium, its own kiosk at the gate): 5 to 11 a side, real downs and distance on a real field,
+- Send Slugger is a real ballpark (`rules/diamond.js`: 90 ft bases, the rubber 60 ft 6 in out, batter's and catcher's
+  boxes, the running lane, circles, track and 8 ft wall; 320 ft down the lines, 400 to center). Hold a pitch to fill its
+  power meter and let go in the green; a swing is judged on the picture its player saw (`rules/batball.js`).
+- Send Football (in The Sendium, its own kiosk at the gate): 11 a side, real downs and distance on a real field,
   four 2-minute quarters. The huddle's 📋 card calls the play by formation (the defense its coverage or blitz), a play
   clock; snap (A), throw (B picks, A throws), run it (A juke, C stiff arm); on defense A dives.
 - Each team's first player calls its game plan on that card (soccer formation and tactics, hockey lines, basketball
@@ -1538,7 +1542,8 @@ after The Ascension (`meta/loops.js`)
 - Nordic (`nordic.js`): a sprint and a biathlon; the server counts the legs and judges each shot.
 - Ski jump (`jump.js`): in turn; distance past the K point and style.
 - Sliding (`sled.js`): a bobsled, a skeleton and a luge on ice tracks, one sled at a time on the clock.
-- Ice (`skate.js`, `curling.js`): speed skating and short track on ovals; curling, two stones each in turn.
+- Ice (`skate.js`, `curling.js`): speed skating and short track on ovals; curling, four a side: sixteen stones, two
+  sweepers, a skip, and the real count.
 - Snow cross (`motor.js`): laps of a fenced track on the world's snowmobiles, or on snow bikes.
 - The look (on `engine/cinema.js`, like every core game): `looks.js` ten scenes (sky, sun, snowfall, lamps); `snow.js`
   groomed corduroy, powder and ice; `dressing.js` gates, crowd, lamps, chairlift; `base.js` the start and finish;

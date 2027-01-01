@@ -114,9 +114,12 @@ test("results: each game's order: the Colosseum by rounds, then KOs; a race by i
   assert.deepEqual([sc.emoji, sc.title, sc.sub, sc.rows[1].main, sc.rows[1].detail], ["🏁", "You finished 2nd", "Send Snow Cross · 4 laps", "1:11.250", "top speed 90 km/h"]);
   assert.deepEqual([sb.emoji, sb.sub], ["🏍️", "Send Snow Bike Cross · 4 laps"]);
 
-  // (curling: each racer's best stone)
-  const cu = skiingSheet({ event: "park", curl: true, winner: -1, rows: [{ id: -1, name: "Zed", place: 1, npc: true, result: { score: 181, ms: 90_000, tricks: 2, best: "16 cm from the button", cm: 16 } }, { id: 7, name: "@x", place: 2, result: { score: 0, ms: 90_000, tricks: 0, best: "" } }] }, { you: 7, courseName: "Send Curling" });
-  assert.deepEqual([cu.emoji, cu.title, cu.sub, cu.rows[0].main, cu.rows[0].detail, cu.rows[1].detail], ["🥌", "You finished 2nd", "Send Curling · nearest the button takes it", "181 pts", "16 cm from the button · 2 stones in the house", "no stone in the house"]);
+  // (curling: the side that scored, all four of them, then the other; each one's own best stone beside it)
+  const cRow = (id, place, side, score, cm) => ({ id, name: `#${id}`, place, npc: id < 0, result: { score, side, ms: 250_000, tricks: 1, best: "", ...(cm == null ? {} : { cm }) } });
+  const cu = (curl, you) => skiingSheet({ event: "park", curl, winner: -1, rows: [cRow(-1, 1, 1, 2, 16), cRow(9, 1, 1, 2), cRow(7, 2, 0, 0, 40), { id: 8, name: "#8", place: 5, result: { dnf: "left" } }] }, { you, courseName: "Send Curling", sides: [{ name: "Green", tone: "#0f0" }, { name: "White", tone: "#fff" }] });
+  const lost = cu({ side: 1, n: 2 }, 7), won = cu({ side: 1, n: 2 }, 9), none = cu({ side: null, n: 0 }, 7);
+  assert.deepEqual([lost.emoji, lost.title, lost.sub, lost.rows.map((x) => x.winner), lost.rows.map((x) => x.main), lost.rows.map((x) => x.detail)], ["🥌", "Not this time", "Send Curling · White 2 – 0 Green", [true, true, false, false], ["2 points", "2 points", "0 points", "—"], ["White · best stone 16 cm from the button", "White", "Green · best stone 40 cm from the button", "left the game"]]);
+  assert.deepEqual([won.title, none.title, none.rows.some((x) => x.winner), none.sub], ["You win! 🏆", "A draw", false, "Send Curling · nobody's stone in the house"]);
 
   const ci = circuitSheet({ laps: 3, racers: [{ id: 4, name: "@p", place: 1, ms: 150_000, laps: [52_000, 49_000, 49_000], xp: 24 }, { id: -2, name: "Bot", place: 2, ms: 152_000, est: true, npc: true }, { id: 5, name: "@q", place: 3, dnf: "did not finish" }] }, { you: 4 });
   assert.deepEqual(ci.rows.map((r) => [r.name, r.winner, r.main]), [["@p", true, "2:30.000"], ["Bot", false, "~2:32.000"], ["@q", false, "DNF"]]);

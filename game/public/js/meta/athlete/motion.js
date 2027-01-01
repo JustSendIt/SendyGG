@@ -12,7 +12,7 @@
 // rules let it go; `pre` (how soon a strike the page already knows of begins) winds it up just before.
 //
 //   const M = createMotion(seed);   stepMotion(M, now, dt)   → M.body { m }, M.limb[4] { a, b, c }, M.shoe[2], M.mitt[2], M.gear
-//   `now`: { x, y, z, ry, air, sport, anim, act, pre, wind, ball, bv, own, over, held, guard, gear, gk, joy, dive, plate, crouch }
+//   `now`: { x, y, z, ry, air, sport, anim, act, pre, wind, ball, bv, own, over, held, guard, gear, gk, joy, dive, plate, crouch, mound }
 // Its own three.js maths only (no DOM, no scene): tested in meta/test/athlete.test.mjs. +x is the Sendling's left as it
 // faces +z; index 0 is that side, 1 the other.
 import * as THREE from "three";
@@ -47,7 +47,7 @@ export function createMotion(seed = 0) {
   const part = () => ({ pos: new V3(), quat: new THREE.Quaternion() });
   return {
     seed, live: false, t: seed * 1.71, x: 0, y: 0, z: 0, vx: 0, vz: 0, ax: 0, az: 0, speed: 0, phase: (seed * 0.37) % 1, amp: 0,
-    lean: spring(), roll: spring(), twist: spring(), drop: spring(), squash: spring(), air: 0, foot: [foot(), foot()], kick: 1, flat: 0,
+    lean: spring(), roll: spring(), twist: spring(), drop: spring(), squash: spring(), air: 0, ahead: 0, foot: [foot(), foot()], kick: 1, flat: 0,
     hand: [{ p: new V3(), w: 0, at: new V3() }, { p: new V3(), w: 0, at: new V3() }],
     body: { pos: new V3(), quat: new THREE.Quaternion(), scale: new V3(1, 1, 1), m: new THREE.Matrix4() },
     limb: [limb(), limb(), limb(), limb()], shoe: [part(), part()], mitt: [part(), part()], gaze: [0, 0], blink: 0, winkAt: 1 + ((seed * 1.7) % 3), stepped: 0,
@@ -57,7 +57,7 @@ export function createMotion(seed = 0) {
 
 // what the action asks for this frame (reused)
 const T = {
-  lean: 0, roll: 0, twist: 0, drop: 0, squash: 0, wide: 0, lift: 0, run: 1, quick: 0,
+  lean: 0, roll: 0, twist: 0, drop: 0, squash: 0, wide: 0, lift: 0, ahead: 0, run: 1, quick: 0, round: false, sag: 0,
   h: [new V3(), new V3()], hk: [16, 16], hw: [0, 0], hat: [new V3(), new V3()],
   fw: [0, 0], fat: [new V3(), new V3()], fp: [0, 0], g: null, gp: new V3(), gd: new V3(), gf: new V3(), gk: 26, two: 0,
 };
@@ -90,7 +90,7 @@ export function stepMotion(M, m, dtRaw) {
   const arm = (i) => Math.sin(TAU * (M.phase + (i ? 0.5 : 0) + 0.5 - dc / 2)); // (against the leg on its side)
 
   // --- the plain way of going, then the sport's own ---
-  Object.assign(T, { lean: clamp(0.017 * vf + 0.024 * af, -0.42, 0.5), roll: clamp(-0.026 * as - 0.006 * vs, -0.42, 0.42), twist: 0.13 * M.amp * Math.sin(TAU * M.phase), drop: 0, squash: 0, wide: 0, lift: 0, run: 1, quick: 0, g: null, gk: 26, two: 0 });
+  Object.assign(T, { lean: clamp(0.017 * vf + 0.024 * af, -0.42, 0.5), roll: clamp(-0.026 * as - 0.006 * vs, -0.42, 0.42), twist: 0.13 * M.amp * Math.sin(TAU * M.phase), drop: 0, squash: 0, wide: 0, lift: 0, ahead: 0, run: 1, quick: 0, round: false, sag: 0, g: null, gk: 26, two: 0 });
   const breath = Math.sin(M.t * 1.9 + M.seed) * 0.012;
   for (const i of [0, 1]) {
     const s = SIDE[i], a = arm(i) * M.amp;
@@ -108,8 +108,8 @@ export function stepMotion(M, m, dtRaw) {
   if (m.joy) cheer(now);
 
   // --- the body: springs, the stride's rise and fall, about the hips ---
-  const stiff = T.quick ? 26 : 13;
-  const lean = stepSpring(M.lean, T.lean, stiff, 0.78, dt), roll = stepSpring(M.roll, T.roll, stiff, 0.78, dt), twist = stepSpring(M.twist, T.twist, T.quick ? 34 : 18, 0.85, dt);
+  const stiff = T.quick ? 26 * T.quick : 13;
+  const lean = stepSpring(M.lean, T.lean, stiff, 0.78, dt), roll = stepSpring(M.roll, T.roll, stiff, 0.78, dt), twist = stepSpring(M.twist, T.twist, T.quick ? 34 * T.quick : 18, 0.85, dt);
   // (come down from a jump: the knees take it)
   if (M.air > 0.12 && air <= 0.06) (M.drop.v -= 1.5), (M.squash.v -= 1.6);
   M.air = air;
@@ -121,7 +121,9 @@ export function stepMotion(M, m, dtRaw) {
   S.scale.set(1 / Math.sqrt(stretch), stretch, 1 / Math.sqrt(stretch));
   // turned about the hips, which stay over the feet
   S.pos.copy(PIVOT).multiply(S.scale).applyQuaternion(S.quat).negate();
-  S.pos.add(P.set(m.x, m.y + PIVOT.y + RIG.raise + bob + drop + air, m.z));
+  // (a pitcher's goes out over the front foot, and comes back up the mound after it)
+  M.ahead = T.ahead || M.ahead > 1e-3 ? M.ahead + (T.ahead - M.ahead) * (1 - Math.exp(-dt * (T.ahead > M.ahead ? 22 : 4.5))) : 0;
+  S.pos.add(P.set(m.x + M.ahead * sy, m.y + PIVOT.y + RIG.raise + bob + drop + air, m.z + M.ahead * cy));
   S.m.compose(S.pos, S.quat, S.scale);
 
   // --- the feet ---
@@ -220,6 +222,13 @@ export function stepMotion(M, m, dtRaw) {
     mitt.pos.copy(A);
     // the mitten points on from the forearm; the limb ends inside it
     bend(L.b.copy(A) && L, RIG.arm, C.set(s * 0.55, -0.5, -0.62).applyQuaternion(S.quat), 1.55);
+    if (T.round) {
+      // (an arm across the body goes round it, not through the face: the middle of its curve kept outside)
+      C.copy(L.a).add(A).multiplyScalar(0.25).addScaledVector(L.c, 0.5).applyMatrix4(inv.copy(S.m).invert());
+      C.y -= T.sag;
+      outOf(C);
+      L.c.copy(C.applyMatrix4(S.m)).multiplyScalar(2).addScaledVector(L.a, -0.5).addScaledVector(A, -0.5);
+    }
     D.copy(A).sub(L.c);
     if (D.lengthSq() < 1e-6) D.set(s, 0, 0);
     D.normalize();
@@ -290,6 +299,14 @@ function holdBall(o, b, r, w = 1) {
   for (const i of [0, 1]) put(i, o.loc(A, b.x + SIDE[i] * (r + 0.085), b.y - 0.02, b.z - 0.03), w);
 }
 const footAt = (o, i, x, y, z, w = 1, pitch = 0) => (o.loc(T.fat[i], x, y, z), (T.fw[i] = Math.max(T.fw[i], w)), (T.fp[i] = pitch));
+/** One number on its way through others at set times: K = [[t, …], …], its k-th, smooth all along (a Hermite curve through them). */
+function through(t, K, k = 1) {
+  let i = 0;
+  while (i < K.length - 2 && t > K[i + 1][0]) i++;
+  const a = K[i], b = K[i + 1], h = b[0] - a[0], u = sat((t - a[0]) / h), p = K[i - 1], n = K[i + 2], u2 = u * u, u3 = u2 * u;
+  const m0 = p ? ((b[k] - p[k]) / (b[0] - p[0])) * h : 0, m1 = n ? ((n[k] - a[k]) / (n[0] - a[0])) * h : 0;
+  return (2 * u3 - 3 * u2 + 1) * a[k] + (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) * b[k] + (u3 - u2) * m1;
+}
 /** The two hands of a runner who has the ball at their feet, or is on guard: out for balance. */
 const balance = (o, k = 1) => [0, 1].forEach((i) => (T.h[i].x += SIDE[i] * 0.1 * k, (T.h[i].y += 0.12 * k)));
 
@@ -369,6 +386,80 @@ function pick(o, fallback) {
 }
 /** Where a strike is on its clock: s since it began, or (just before, `pre`) the seconds until it does as a negative; null outside it. */
 const clockOf = (m, codes, len) => (codes.includes(m.anim) && m.act < len ? m.act : m.pre && codes.includes(m.pre[0]) ? -m.pre[1] : null);
+
+// --- baseball's two: the swing and the pitch ------------------------------------------------------------------------------
+// The swing, for a batter with the pitcher on their left (mirrored for the other side): the hands by time [s, x, y, z], and
+// the barrel's way [s, round (degrees: 0 at the catcher, 90 over the plate, 180 at the pitcher, 270 behind), up (degrees)].
+// It meets the ball at 0.085 s (rules/batball.js SWING.lead), out in front of the plate.
+const HANDS = [[0, -0.55, 1.07, 0.42], [0.035, -0.2, 1.04, 0.66], [0.085, 0.57, 0.9, 0.3], [0.13, 0.76, 1.04, 0.14], [0.21, 0.6, 1.3, -0.24], [0.32, 0.44, 1.36, -0.4], [0.62, 0.42, 1.3, -0.4]];
+const BARREL = [[0, -52, 60], [0.035, -6, 16], [0.085, 99, -5], [0.13, 190, 8], [0.21, 286, 26], [0.32, 322, 34], [0.62, 322, 30]];
+const COIL = [[0, -0.5], [0.05, 0.25], [0.085, 0.62], [0.16, 1.1], [0.3, 1.34], [0.5, 1.28], [0.62, 0.7]];
+const RAD = Math.PI / 180;
+/** The bat at (x, y, z), its barrel `round` and `up`, in both hands: `apart` (m) up the handle; p: which side the pitcher is (+1 the left). */
+function wood(p, x, y, z, round, up, k, apart = 0.2) {
+  const c = Math.cos(up * RAD);
+  T.gp.set(p * x, y, z), T.gd.set(-p * Math.cos(round * RAD) * c, Math.sin(up * RAD), Math.sin(round * RAD) * c), T.gf.set(0, 1, 0);
+  (T.g = p > 0 ? [0, 1, 0.06, apart] : [1, 0, 0.06, apart]), (T.gk = k), (T.two = 1);
+}
+/** The swing at time t, the ball (or where it would be) at height y, z out from the batter. */
+function swing(o, p, t, y, z) {
+  const near = bump(sat((t + 0.02) / 0.19)), front = p > 0 ? 0 : 1;
+  (T.quick = 2), (T.twist = p * through(t, COIL)), (T.lean = mix(0.14, -0.1, ease(t / 0.2))), (T.drop = -0.07 - 0.05 * near);
+  wood(p, through(t, HANDS), through(t, HANDS, 2) + (y + 0.05 - 0.9) * near, through(t, HANDS, 3) + (clamp(z, 0.62, 1.28) - 0.95) * near, through(t, BARREL), through(t, BARREL, 2), 220);
+  // a stride at the pitcher, the front leg firm; the back foot turns on its toe
+  footAt(o, front, p * 0.52, 0, 0.05, 1, 0), footAt(o, 1 - front, -p * 0.3, 0.02, 0.02, 1, 0.8 * ease(t / 0.12));
+}
+function batter(o) {
+  const { M, m, ball } = o, p = m.plate || 1, t = clockOf(m, [7], 0.62);
+  if (m.anim === 9) {
+    // squared round to bunt: the bat flat over the plate, the top hand up by the barrel, at the ball's height
+    if (ball && ball.x * p > 0.7) M.at = (M.at ?? new V3()).copy(ball);
+    (T.twist = p * 0.95), (T.drop = -0.16), (T.lean = 0.12), (T.wide = 0.08);
+    return wood(p, 0.56, clamp(M.at?.y ?? 0.8, 0.5, 1.25) + 0.03, 0.36, 94, 5, 40, 0.48);
+  }
+  if (t != null && t >= 0) {
+    if (ball && t < 0.07 && ball.x * p > 0.5) M.at = (M.at ?? new V3()).copy(ball);
+    return swing(o, p, t, clamp(M.at?.y ?? 0.8, 0.45, 1.3), M.at?.z ?? 0.95);
+  }
+  M.at = null;
+  if (!m.plate) {
+    // on deck: the bat on the shoulder, and every few seconds a slow practice swing
+    const u = (M.t + M.seed * 2.3) % 6.5;
+    if (u < 1.7) return swing(o, p, u * 0.36, 0.85, 0.95), void (T.quick = 0);
+    (T.twist = -0.2), (T.g = [1, null, 0.08, 0.2]), T.gp.set(-0.5, 0.96, 0.44), T.gd.set(-0.1, 0.72, -0.7), T.gf.set(0, 1, 0), (T.gk = 9);
+    return hand(0, 0.62, 0.66, 0.3);
+  }
+  // waiting on it: a slow waggle; as it comes the weight goes back, the front knee up, then down into the stride
+  const far = ball ? ball.x * p : 99, load = far > 0.4 && far < 15 ? ease(1 - far / 15) : 0, w = Math.sin(M.t * 3.1) * (1 - load), lift = bump(sat((load - 0.05) / 0.8)), front = p > 0 ? 0 : 1;
+  (T.twist = p * (-0.34 - 0.2 * load)), (T.drop = -0.1 - 0.04 * load), (T.lean = 0.14), (T.wide = 0.14), (T.roll = p * 0.05 * load);
+  T.sag = 0.13; // (the front arm under the eyes, not over them)
+  wood(p, -0.48 - 0.07 * load, 1.02 + 0.05 * load, 0.46 - 0.05 * load, -48 - 6 * load + 8 * w, 62 + 4 * w, 16);
+  if (load > 0) footAt(o, front, p * mix(0.34, 0.42, load), 0.13 * lift, 0.04, 1, 0.3 * lift);
+}
+// The pitch, right-handed: the throwing hand by time [s, x, y, z] in the athlete's own frame (the plate is ahead, +z). The ball leaves it
+// at 0.34 s (rules/slugger.js DELIVER), out over the front foot.
+const ARM = [[0, -0.34, 0.78, 0.1], [0.11, -0.72, 0.86, -0.42], [0.21, -0.8, 1.55, 0.02], [0.28, -0.66, 1.84, 0.72], [0.34, -0.46, 1.62, 1.6], [0.42, 0.02, 0.98, 1.84], [0.54, 0.42, 0.5, 1.56], [0.89, -0.2, 0.62, 1.2]];
+const TURN = [[0, -1.2], [0.17, -1.0], [0.27, -0.1], [0.34, 0.42], [0.46, 0.72], [0.62, 0.5], [0.89, 0.05]], BOW = [[0, -0.14], [0.2, -0.08], [0.3, 0.26], [0.38, 0.5], [0.5, 0.62], [0.66, 0.46], [0.89, 0.12]];
+function pitcher(o) {
+  const { m } = o, t = clockOf(m, [11], 0.89);
+  if (t != null && t >= 0) {
+    (T.quick = 2), (T.twist = through(t, TURN)), (T.lean = through(t, BOW)), (T.drop = -0.16 * bump(t / 0.8)), (T.ahead = mix(0, 0.96, ease(t / 0.4)) * (1 - 0.5 * ease((t - 0.62) / 0.27)));
+    put(1, o.loc(A, through(t, ARM), through(t, ARM, 2), through(t, ARM, 3)), 1);
+    // the glove points the way, then it's tucked in against the chest as the arm comes round
+    const k = ease(t / 0.13), tuck = ease((t - 0.18) / 0.14);
+    hand(0, mix(0.2, mix(0.46, 0.44, tuck), k), mix(0.9, mix(1.12, 0.74, tuck), k), mix(0.66, mix(0.74, 0.46, tuck), k), 40);
+    // a long stride down the mound; the back foot drags, and comes through after it
+    const s = ease(t / 0.2), on = ease((t - 0.42) / 0.3);
+    footAt(o, 0, mix(0.1, 0.06, s), mix(0.55, 0, ease((t - 0.03) / 0.17)), mix(0.34, 1.28, s), 1, 0.2 * (1 - s));
+    footAt(o, 1, mix(-0.16, -0.36, on), 0.03 + 0.34 * bump(on), mix(-0.04, 1.12, on), 1, mix(0.7 * ease(t / 0.25), 0, on));
+    return;
+  }
+  // together at the chest; then, winding up: turned side on, the front knee high, and held there till it's let go
+  const k = m.anim === 10 || t != null ? Math.max(0.02, m.wind || 0) : 0, up = ease((k - 0.02) / 0.3), knee = ease((k - 0.22) / 0.42), sway = Math.sin(o.M.t * 2.1) * 0.02 * knee;
+  (T.twist = -0.3 - 0.9 * knee), (T.lean = 0.04 - 0.16 * knee + sway), (T.drop = -0.05 + 0.05 * knee), (T.wide = -0.03);
+  hand(0, 0.11, 0.84 + 0.2 * up, 0.68, 16), hand(1, -0.1, 0.82 + 0.2 * up, 0.67, 16);
+  if (knee > 0) footAt(o, 0, mix(0.14, 0.02, knee), 0.56 * knee, 0.34 * knee, 1, 0.5 * knee), footAt(o, 1, -0.16, 0, -0.02, 1, 0);
+}
 
 const PLAY = {
   none() {},
@@ -559,24 +650,17 @@ const PLAY = {
   },
   slugger(o) {
     const { M, m, ball } = o;
-    if (m.gear) {
-      // the batter, side on to the pitcher, the bat over the back shoulder; hips first, then the hands, then the barrel
-      const p = m.plate || 1, back = p > 0 ? 1 : 0, bat = (x, y, z, dx, dy, dz, k) => (T.gp.set(x, y, z), T.gd.set(dx, dy, dz), T.gf.set(0, 1, 0), (T.g = [1 - back, back, 0.06, 0.2]), (T.gk = k), (T.two = 1));
-      const t = clockOf(m, [7], 0.6), bunt = m.anim === 9;
-      if (bunt) return (T.twist = p * 0.35), (T.drop = -0.12), bat(p * 0.12, 0.88, 0.62, p, 0.06, 0.12, 30);
-      if (t != null && t >= 0) {
-        if (t < 0.05 && ball) M.at = (M.at ?? new V3()).copy(ball);
-        const y = clamp(M.at?.y ?? 0.8, 0.5, 1.2), k = ease(t / 0.07), f = ease((t - 0.07) / 0.2), end = ease((t - 0.42) / 0.18);
-        (T.quick = 1), (T.twist = p * mix(mix(1.1, 0.15, k), -0.62, f) * (1 - end)), (T.lean = mix(0.1, -0.12, f)), (T.wide = 0.16);
-        bat(p * mix(mix(0.2, 0.36, k), -0.34, f), mix(mix(1.05, y + 0.04, k), 1.3, f), mix(mix(-0.4, 0.42, k), 0.4, f), p * mix(mix(0.25, 0.98, k), -0.72, f), mix(mix(0.6, -0.06, k), 0.5, f), mix(mix(-0.7, 0.24, k), -0.5, f), 70);
-        footAt(o, 1 - back, p * 0.02, 0, 0.34, 0.8 * (1 - end), 0), (T.fp[back] = 0.6);
-        return;
-      }
-      // waiting on it: a slow waggle, the weight back as the pitch comes
-      const load = t != null ? 1 : ball && ball.z > 1 && ball.z < 13 ? 1 - ball.z / 13 : 0, w = Math.sin(M.t * 3.1) * 0.09 * (1 - load);
-      (T.twist = p * (1.12 + 0.2 * load)), (T.drop = -0.08 - 0.04 * load), (T.wide = 0.12), (T.lean = 0.08);
-      return bat(p * 0.18, 1.06 + 0.04 * load, -0.42 - 0.08 * load, p * (0.12 + w), 0.86, -0.42 + w, 18);
+    T.round = true;
+    // in the dugout, and on the bases
+    if (m.anim === 12) {
+      (T.drop = 0.05), (T.lean = 0.06 + 0.04 * Math.sin(M.t * 0.9 + M.seed)), (T.twist = 0.12 * Math.sin(M.t * 0.5 + M.seed * 3));
+      for (const i of [0, 1]) footAt(o, i, SIDE[i] * 0.2, 0, 0.56, 1, 0), hand(i, SIDE[i] * 0.4, 0.5, 0.56, 10);
+      return;
     }
+    if (m.anim === 3) return tackle(o, m.act, true);
+    if (m.anim === 4) return dive(o, m.act, m.dive || 1);
+    if (m.gear) return batter(o);
+    if (m.mound || m.anim === 10 || m.anim === 11 || m.pre?.[0] === 11) return pitcher(o);
     const t = clockOf(m, [8], 0.62);
     if (t != null) {
       // a throw: the arm over the top off a stride, the glove side pulled in
@@ -587,10 +671,19 @@ const PLAY = {
       hand(0, 0.55, 0.92, mix(0.62, 0.2, f), 30);
       return;
     }
-    if (m.crouch) return void ((T.drop = -0.24), (T.wide = 0.16), (T.lean = 0.12), hand(0, 0.12, 0.72, 0.82), hand(1, -0.6, 0.6, -0.1)); // the catcher, the mitt up
-    if (!o.moving) (T.drop = -0.09), (T.wide = 0.1), (T.lean += 0.16), hand(0, 0.32, 0.62, 0.6), hand(1, -0.46, 0.62, 0.5);
-    // the glove goes up to a ball on its way in
-    if (ball && ball.y > 0.9 && Math.hypot(ball.x, ball.z) < 1.6) put(0, o.loc(A, ball.x, ball.y, ball.z), 0.9);
+    if (m.crouch) {
+      // the catcher: down on the heels, the bare hand behind, the mitt out and over to where the ball is coming
+      (T.drop = -0.25), (T.wide = 0.18), (T.lean = 0.1), hand(1, -0.62, 0.56, -0.12);
+      const near = ball && ball.z > 0.2 ? 1 - sat((ball.z - 1) / 9) : 0;
+      return hand(0, mix(0.06, clamp(ball?.x ?? 0, -0.6, 0.62), near), mix(0.72, clamp(ball?.y ?? 0.7, 0.24, 1.5), near), 0.86, 24);
+    }
+    if (!o.moving) (T.drop = -0.1), (T.wide = 0.12), (T.lean += 0.2), hand(0, 0.34, 0.5, 0.66), hand(1, -0.42, 0.5, 0.6);
+    // the glove goes to a ball on its way in: up for a fly, down for a grounder
+    if (ball && Math.hypot(ball.x, ball.z) < 1.7 && ball.y < 2.2) {
+      if (ball.y < 0.5) (T.drop = -0.24), (T.lean += 0.3);
+      put(0, o.loc(A, ball.x, Math.max(0.12, ball.y), ball.z), 0.9);
+      if (ball.y > 1.2) hand(1, -0.1, 1.45, 0.6, 26);
+    }
   },
   football(o) {
     const { M, m, ball } = o;

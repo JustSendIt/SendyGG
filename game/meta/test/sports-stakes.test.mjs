@@ -150,7 +150,7 @@ test("stakes: the host picks $SEND; the server opens the pot; Ready counts only 
     await settle();
     let r = w.room(c);
     assert.deepEqual(r.stake, { kind: "send", amount: String(100n * E18), pot: 1, opening: false, error: null });
-    assert.deepEqual(w.chain.sent[0], ["stakesOpen", 2, String(100n * E18), 4, STAKES.lockS]);
+    assert.deepEqual(w.chain.sent[0], ["stakesOpen", 2, String(100n * E18), 10, STAKES.lockS]);
     // Ready before locking in is refused; the page's lock (its own wallet) then "locked" makes it count
     w.send(b, { op: "ready", ready: true });
     assert.match(w.said(b), /Lock in your stake first/);

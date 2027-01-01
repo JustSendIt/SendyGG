@@ -287,13 +287,13 @@ export const RINKS = [
   },
 ];
 /**
- * Curling (curling.js): one sheet on the flat, its hack `curl.z0` m in front of the start. Everyone throws for
- * themselves, in turn; the server plays every stone. Won on points (a park event's rule: the best count takes it).
+ * Curling (curling.js): one sheet on the flat, its hack `curl.z0` m in front of the start. Two sides of four, sixteen
+ * stones in turn; the server plays every one. Won on points (a park event's rule: the best count takes it).
  */
 export const CURLS = [
   { ...ICE, id: "curling", name: "Send Curling", emoji: "🥌", level: "blue", style: "Curling", theme: "glacier", event: "park", format: "curl",
-    blurb: "Two stones each, in turn. Set the broom, pick weight and turn, sweep it home: nearest the button wins.",
-    curl: { z0: 5 }, length: 64, half: 15, floorV: 5, maxMs: 10 * 60_000 },
+    blurb: "Four a side, 16 stones. Set the broom, pick weight and turn, call the sweep: nearest the button scores.",
+    curl: { z0: 5 }, length: 64, half: 15, floorV: 5, maxMs: 12 * 60_000 },
 ];
 /**
  * Snow cross (motor.js): a closed track of groomed snow on the flat, a straight each side and a banked turn at each

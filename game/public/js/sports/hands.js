@@ -4,6 +4,7 @@
 // (game/meta/sports-rewind.mjs); its picture takes over as soon as it has it. vr/motion.js says how your hands move.
 import * as THREE from "three";
 import { G, RUN, ballStep } from "../meta/sports/core.js";
+import { PITCHES, flyOn } from "../meta/sports/rules/batball.js";
 import { nearRod, offFace } from "../meta/sports/rules/hand.js";
 import { fieldToWorld, worldToField } from "../meta/sports/stadiums.js";
 import * as BALLS from "./hands-ball.js";
@@ -165,10 +166,10 @@ const baseball = {
   mask: 7,
   swung: false, done: false, ready: 0,
   step(T, dt, main, off, now, ball, ballWas) {
-    const s = now.s, { rules, idx, side } = T.o, i = idx(), me = [s.a[i * 5], s.a[i * 5 + 1]];
+    const s = now.s, { rules, idx } = T.o, i = idx(), me = [s.a[i * 5], s.a[i * 5 + 1]];
     if (s.bat === i && s.ph === "flight") return this.bat(T, main, now, ball, ballWas);
     this.swung = this.done = false;
-    const mound = rules.FIELD.mound, pitching = s.ph === "pitch" && (s.top ? 0 : 1) !== side() && Math.hypot(me[0] - mound[0], me[1] - mound[1]) < 1;
+    const mound = rules.FIELD.mound, pitching = s.ph === "pitch" && s.pt === i && Math.hypot(me[0] - mound[0], me[1] - mound[1]) < 1;
     if (!pitching) return (this.had = false), T.hold(null);
     if (T.flying) return;
     this.throws(T, main);
@@ -189,7 +190,7 @@ const baseball = {
         const b = T.toField(at.lerpVectors(a[0], a[1], (k - 1 + hit.k) / N)), out = rules.offBat(now.v, T.dirToField(r), along, at.y - on.y);
         this.done = true;
         T.knock(main, "bat", out.bunt ? 0.1 : 0.4 + 0.6 * out.q, out.bunt ? "spThud" : "spCrack");
-        return T.sent(out.bunt ? "bunt" : "hit", [b[0], Math.max(0.2, b[1]), b[2]], out.v, out.q, (p, h) => ballStep(p, h, { g: G, r: 0.037, drag: 0.0032, rest: 0.42, grip: 0.7 }));
+        return T.sent(out.bunt ? "bunt" : "hit", [b[0], Math.max(0.2, b[1]), b[2]], out.v, out.q, (p, h) => flyOn(p.up == null ? Object.assign(p, rules.spinOf(out.v)) : p, h));
       }
       (h0 = h1), (l0 = l1);
     }
@@ -204,7 +205,8 @@ const baseball = {
     const f = main.fling(), v = T.dirToField(f);
     if (v[2] > -1.5) return; // (not toward the plate: it's still in your hand)
     const b = at(), w = -main.w.dot(W.copy(f).normalize()), { kind, power, aim } = rules.offHand(b, v, w);
-    const T0 = Math.abs(b[2] - rules.FIELD.home[1]) / (kind === "fast" ? 21 + 7 * Math.min(1.1, power) : kind === "curve" ? 19 : 16.5);
+    // (as the rules will have it: its pace by the level, and by how hard it was thrown)
+    const P = PITCHES[kind], mph = P.mph[0] + (P.mph[1] - P.mph[0]) * power, T0 = (((rules.PACE[T.o.level?.()] ?? rules.PACE.pro) * P.slow * (P.mph[1] / mph)) * (b[2] - rules.FIELD.home[1])) / (rules.FIELD.mound[1] - 1.8 - rules.FIELD.home[1]);
     T.knock(main, "loose", 1);
     T.sent("pitch", b, v, w, (p, h) => ((p.x += ((aim[0] - b[0]) / T0) * h), (p.y += ((aim[1] - b[1]) / T0) * h), (p.z += ((rules.FIELD.home[1] - b[2]) / T0) * h)));
   },
@@ -255,6 +257,6 @@ createHands.say = (sport, s, i, side, sideOf) => {
   if (!s) return "";
   if (BALLS.SAY[sport]) return BALLS.SAY[sport](s, i, side, sideOf);
   if (sport === "tennis") return s.ph === "serve" && s.srv === side ? "Squeeze, toss it up, hit it" : "Swing at the ball";
-  if (sport === "slugger") return s.bat === i ? "Swing your bat" : (s.top ? 0 : 1) !== side && s.ph === "pitch" ? "Squeeze, throw, let go" : "";
+  if (sport === "slugger") return s.bat === i ? "Swing your bat" : s.pt === i && s.ph === "pitch" ? "Squeeze, throw, let go" : "";
   return s.turn === i && s.ph === "aim" ? "Squeeze, swing, let go" : "";
 };

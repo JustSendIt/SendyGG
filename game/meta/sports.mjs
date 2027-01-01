@@ -4,8 +4,8 @@
  * code, the way Send Golf is; the stadium islands in the Universe are their pictures now, a kiosk at each opening its page.
  *
  * - **A room**: a party's code (six letters, public/js/partycode.js; one code space with Send Golf's parties: one code is one party), its
- *   sport, its host, the side size (1 up to the sport's real team size) and the NPCs' level, and up to that many
- *   players a side. Everyone taps Ready; the match starts when everyone in the room is. "Play vs NPCs" is a room of
+ *   sport, its host, the side size (as many a side as the professionals play it with; tennis: singles or doubles) and the NPCs' level,
+ *   and up to that many players a side: NPCs have every place left. Everyone taps Ready; the match starts when everyone in the room is. "Play vs NPCs" is a room of
  *   one that starts at once.
  * - **A match**: this server steps it at 30 Hz with the sport's own rules (public/js/meta/sports/rules/<sport>.js),
  *   NPCs filling every empty place; the pages send only their sticks and buttons and get a snapshot of every step (30 a second: a press is on the
@@ -41,7 +41,7 @@ import { CUPGAME, CUP_OFF, cupEmpty, cupIn, cupLate, cupNo, cupNpcs, cupOf, cupO
 import { gameTotal, scorecard } from "../public/js/meta/sports/rules/bowling.js";
 import { spanOf, spanStart } from "../public/js/results/rank.js";
 import { FRAMES, frameGate } from "./frames.mjs";
-import { createRewind, handOf } from "./sports-rewind.mjs";
+import { createRewind, goOf, handOf } from "./sports-rewind.mjs";
 import { CODE_MISSES_TEXT, createCodeMisses, missKeys } from "./codemiss.mjs";
 import { CODE_WORDS, PARTY_LOCKED, isCode, makeCode, readCode } from "../public/js/partycode.js";
 
@@ -80,7 +80,7 @@ export const PLAYABLE = Object.keys(RULES).filter((s) => s !== "putt");
 /** A party's code as typed: six letters, any case, spaces taken off (partycode.js). */
 export const normCode = readCode;
 // the events a page hears about (for its sounds and its line)
-const KEEP = new Set(["goal", "score", "point", "game", "over", "whistle", "period", "overtime", "shootout", "soShot", "save", "strike", "spare", "split", "clock", "gutter", "homer", "out", "run", "walk", "holed", "hole", "serve", "fault", "block", "steal", "catch", "tiebreak", "side", "hit", "contact", "shot", "pass", "pin", "bowl", "putt", "bounce", "tackle", "check", "rim", "net", "spike", "set", "swingMiss", "ball", "foul", "thrownOut", "down", "first", "td", "fg", "xp", "kick", "punt", "sack", "int", "fumble", "snap", "safety", "turnover", "incomplete", "airball", "board", "crossover", "won"]);
+const KEEP = new Set(["goal", "score", "point", "game", "over", "whistle", "period", "overtime", "shootout", "soShot", "save", "strike", "spare", "split", "clock", "gutter", "homer", "out", "run", "walk", "holed", "hole", "serve", "fault", "block", "steal", "catch", "tiebreak", "side", "hit", "contact", "shot", "pass", "pin", "bowl", "putt", "bounce", "tackle", "check", "rim", "net", "spike", "set", "swingMiss", "ball", "foul", "thrownOut", "down", "first", "td", "fg", "xp", "kick", "punt", "sack", "int", "fumble", "snap", "safety", "turnover", "incomplete", "airball", "board", "crossover", "won", "mitt", "hbp", "bobble"]);
 
 /**
  * @param o.db the net's meta store (store.mjs); the sports tables are made here
@@ -583,7 +583,7 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
       seq = Math.max(seq, p.id);
     }
     R.table = tableFor(R, table);
-    Object.assign(R, { starting: false, touched: t, overAt: t });
+    Object.assign(R, { starting: false, touched: t, overAt: t, size: clampSize(R.sport, R.size) }); // (a party from before every sport had its pro sides)
     rooms.set(code, R);
     const M = R.match;
     if (!M) return;
@@ -710,8 +710,8 @@ export function createSports({ db, clock = Date.now, log = () => {}, random = Ma
       if (!bucket(pl, "in", SPORTS.inPerSec)) return;
       const M = pl.room?.match;
       if (!M?.players.has(pl)) return;
-      const key = String(pl.id), hand = handOf(m), was = M.inputs[key]?.m;
-      M.inputs[key] = { x: clampN(m.x), z: clampN(m.z), k: (m.k | 0) & 63, ...(Number.isFinite(m.ha) ? { ha: Math.max(0, Math.min(10, m.ha)) } : {}) };
+      const key = String(pl.id), hand = handOf(m), was = M.inputs[key]?.m, go = goOf(m.go) ?? M.inputs[key]?.go;
+      M.inputs[key] = { x: clampN(m.x), z: clampN(m.z), k: (m.k | 0) & 63, ...(Number.isFinite(m.ha) ? { ha: Math.max(0, Math.min(10, m.ha)) } : {}), ...(go ? { go } : {}) }; // (a swing or a pitch stays till the tick that plays it: the rules take each number once)
       if (!hand) return;
       // (by hand, in VR: a move waits for the tick that plays it, whatever comes after it)
       const H = (M.hands ??= { back: createRewind(M.S, { random }), moves: {} }), move = hand.m && hand.m.n > (H.moves[key] ?? 0) ? hand.m : null;

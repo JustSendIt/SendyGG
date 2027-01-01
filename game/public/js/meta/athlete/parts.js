@@ -234,6 +234,27 @@ const colored = (g, hex) => {
   g.deleteAttribute("uv");
   return g;
 };
+/** A fielder's glove, on the end of the forearm (+x), its pocket open to what's coming: padded fingers round a deep, dark pocket, a web, its laces. */
+export function gloveGeometry() {
+  const R = 40, pts = [[0, -0.05], [0.07, -0.052], [0.125, -0.028], [0.158, 0.012], [0.168, 0.05], [0.158, 0.082], [0.138, 0.092], [0.118, 0.08], [0.095, 0.045], [0.06, 0.018], [0, 0.008]];
+  const g = new THREE.LatheGeometry(new THREE.CatmullRomCurve3(pts.map(([r, x]) => V(r, x, 0))).getPoints(34).map((q) => new THREE.Vector2(Math.max(0, q.x), q.y)), R), pos = g.attributes.position, c = new Float32Array(pos.count * 3);
+  const hide = new THREE.Color("#a0642c"), dark = new THREE.Color("#4a2b12"), C = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), r = Math.hypot(x, z), a = Math.atan2(x, z);
+    // (four fingers up, the thumb to one side, the web in the gap between them)
+    const up = Math.max(0, Math.cos(a)), ridge = Math.abs(Math.sin(a * 3.2)), k = 1 + (r / 0.168) ** 3 * (0.2 * up + 0.07 * ridge - 0.05);
+    pos.setXYZ(i, x * k, y * (1 - 0.12 * (1 - ridge) * (r / 0.168)), z * k);
+    C.copy(hide).lerp(dark, y > -0.01 && r < 0.125 ? 0.85 * (1 - r / 0.16) + 0.25 : 0.28 * (1 - ridge)).toArray(c, i * 3);
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+  g.deleteAttribute("uv");
+  const lace = colored(new THREE.TorusGeometry(0.172, 0.0052, 6, 44).rotateX(Math.PI / 2).scale(1.05, 1, 1.12).translate(0, 0.05, 0.012).toNonIndexed(), "#ead9b0");
+  const body = g.toNonIndexed();
+  body.computeVertexNormals();
+  // (turned on the forearm: its open side along +x, its fingers up)
+  const out = mergeGeometries([body, lace]).rotateZ(-Math.PI / 2).rotateX(-Math.PI / 2);
+  return out.translate(0.075, 0, 0);
+}
 export function gearGeometry(kind) {
   if (kind === "bat")
     return mergeGeometries([

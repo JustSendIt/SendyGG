@@ -15,7 +15,7 @@
 .bc-chip { flex: 0 0 auto; width: 10px; height: 22px; border-radius: 3px; background: var(--bc-team, var(--green-bright, #c6f000)); border: 2px solid var(--bc-trim, #ffffff); }
 .bc-side.home .bc-chip { background: var(--bc-home, var(--green-bright, #c6f000)); border-color: var(--bc-home-trim, #ffffff); }
 .bc-side.away .bc-chip { background: var(--bc-away, #ffffff); border-color: var(--bc-away-trim, #c6f000); }
-.bc-name { font-weight: 800; font-size: max(var(--text-floor, 14px), 0.85rem); letter-spacing: 0.4px; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 9ch; }
+.bc-name { font-weight: 800; font-size: max(var(--text-floor, 14px), 0.85rem); letter-spacing: 0.4px; text-transform: uppercase; line-height: 1.05; text-align: center; flex: 0 0 auto; width: max-content; max-width: 13ch; overflow-wrap: break-word; } /* (a long name takes a second line: nothing is cut off) */
 .bc-side.on .bc-name::after { content: " •"; color: var(--bc-lime); }
 .bc-score { font-family: var(--font-disp, "Luckiest Guy", "Rubik", system-ui, sans-serif); font-size: max(var(--text-floor, 14px), 1.55rem); line-height: 1; min-width: 1.1ch; text-align: center; font-variant-numeric: tabular-nums; color: var(--bc-text); padding-top: 3px; }
 .bc-sub { font-weight: 800; font-size: max(var(--text-floor, 14px), 0.85rem); color: var(--bc-ink); background: var(--bc-lime); border-radius: 6px; padding: 1px 6px; font-variant-numeric: tabular-nums; }
@@ -83,7 +83,7 @@
 /* a phone: the bug is tighter, the card sits above the touch controls */
 @media (max-width: 760px), (pointer: coarse) {
   .bc-side { padding: 4px 7px; gap: 5px; }
-  .bc-name { max-width: 6ch; font-size: max(var(--text-floor, 14px), 0.78rem); }
+  .bc-name { max-width: 8ch; font-size: max(var(--text-floor, 14px), 0.78rem); }
   .bc-score { font-size: max(var(--text-floor, 14px), 1.3rem); }
   .bc-time { padding: 2px 7px; }
   .bc-lineup { bottom: auto; top: calc(max(10px, env(safe-area-inset-top)) + 96px); padding: 10px 12px 8px; }

@@ -8,7 +8,8 @@ import { readFileSync } from "node:fs";
 import { buildSpiral } from "../../public/js/meta/layout-spiral.js";
 import { locationsOf } from "../../tools/universe-twins.mjs";
 import { ARENA, ARENA_IDS, GATE_W, footDist, inGate, outline, standsTop, toLocal, toWorld, wallTop } from "../../public/js/meta/sports/arenas.js";
-import { buildArenas, collide, playSpot } from "../../public/js/meta/sports/arenas-draw.js";
+import { buildArenas, collide, diamondOf, playSpot } from "../../public/js/meta/sports/arenas-draw.js";
+import { FT } from "../../public/js/meta/sports/rules/diamond.js";
 import { createColliders } from "../../public/js/meta/collide.js";
 import { destOf, ringTarget } from "../../public/js/meta/portal-dest.js";
 import { SPORT_PAGES } from "../../public/js/routes.js";
@@ -143,7 +144,7 @@ test("arenas: walk in through the main gate; the walls stop you everywhere else;
 
 test("arenas: drawn as one set of merged meshes (a handful of draws for all nine), clean geometry, a portal on each field", () => {
   const noop = () => {};
-  const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : noop), set: (o, k, v) => ((o[k] = v), true) });
+  const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : String(k).endsWith("Gradient") ? () => ({ addColorStop: noop }) : noop), set: (o, k, v) => ((o[k] = v), true) });
   globalThis.document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) };
   const added = [];
   const root = { add: (g) => added.push(g) };
@@ -183,4 +184,12 @@ test("arenas: world.js builds them in the Universe, their gates join its portals
   assert.match(world, /for \(const a of layout\.arenas \?\? \[\]\) if \(\(a\.x - x\) \*\* 2/);
   assert.match(read("public/js/meta/xmas.js"), /layout\.arenas/);
   assert.match(read("public/js/meta/fun/world.js"), /layout\.arenas/);
+});
+
+test("arenas: Diamond Park's diamond is the real one to scale: bases, mound and boxes where the ball park's rules have them", () => {
+  const D = diamondOf(11, 11), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), ft = (d) => d / D.k / FT;
+  // (bag to bag from their middles: a hair under the 90 feet between the lines)
+  for (const [a, b] of [["home", "first"], ["first", "second"], ["second", "third"], ["third", "home"]]) assert.ok(Math.abs(ft(far(D[a], D[b])) - 90) < 1.5, `${a} to ${b}: ${ft(far(D[a], D[b])).toFixed(1)} ft`);
+  assert.ok(D.first[0] < 0 && D.third[0] > 0, "first base on the right, seen from home");
+  assert.ok(ft(far(D.home, D.mound)) > 59 && ft(far(D.home, D.mound)) < 62, `${ft(far(D.home, D.mound)).toFixed(1)} ft to the rubber`);
 });

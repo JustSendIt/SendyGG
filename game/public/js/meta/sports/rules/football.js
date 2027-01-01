@@ -1,5 +1,5 @@
-// Send Football (pure): American football on a real field (120 × 53⅓ yards, 10-yard end zones), 5 to 11 a side
-// (backyard to the real thing), four 2-minute quarters (ends changed at the half), one overtime quarter, then a tie.
+// Send Football (pure): American football on a real field (120 × 53⅓ yards, 10-yard end zones), 11 a side as the
+// professionals play it, four 2-minute quarters (ends changed at the half), one overtime quarter, then a tie.
 // Downs and distance: four downs to gain ten yards; a touchdown (6) and the extra point (an automatic kick, made most of
 // the time), field goals (3: the longer, the less likely), a safety (2), punts on fourth down, turnovers on downs,
 // interceptions and fumbles. A play: the call (a small playbook: Slants, Deep shot, Outs, HB dive, Screen; Punt and Field
@@ -13,8 +13,8 @@ import { mulberry } from "./goalgame.js";
 import { size as speedOf, toward } from "./hand.js";
 
 export const SPORT = {
-  id: "football", name: "Send Football", emoji: "🏈", sizes: [5, 11], real: 11, minutes: 12, draws: true,
-  blurb: "Backyard to the pros: 5 to 11 a side, real downs and distance, four 2-minute quarters",
+  id: "football", name: "Send Football", emoji: "🏈", sizes: [11, 11], real: 11, minutes: 12, draws: true,
+  blurb: "11 a side, real downs and distance, four 2-minute quarters",
   help: { A: "Snap · Throw · Juke · Dive tackle", B: "Change the play · Next receiver · Switch player", C: "Stiff arm", RUN: "Sprint" },
 };
 const YD = 0.9144;
@@ -705,7 +705,7 @@ export function call(S, side, kind, id) {
   if (S.ph !== "pre" || S.over) return false;
   const off = side === S.poss;
   if (kind === "off" && off && callsFor(S).includes(id)) return (S.call[side] = id), align(S), true;
-  if (kind === "def" && !off && DEFS[id]) return (S.dcall[side] = id), true;
+  if (kind === "def" && !off && Object.hasOwn(DEFS, id)) return (S.dcall[side] = id), true;
   if (kind !== "go") return false;
   S.ready[side] = true;
   if (off && S.huddle > 0.8) snapBall(S);
