@@ -6,7 +6,7 @@
 @keyframes stop-card-in { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
 @media (prefers-reduced-motion: reduce) { .stop-card { animation: none; } }
 .stop-card-head { flex: 0 0 auto; padding: 0.7rem 0.9rem 0.35rem; }
-.stop-card-kicker { margin: 0; font-weight: 800; font-size: max(var(--text-floor), 0.74rem); letter-spacing: 0.08em; text-transform: uppercase; color: var(--meta-lime, #c6f000); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stop-card-kicker { margin: 0; font-weight: 800; font-size: max(var(--text-floor), 0.74rem); letter-spacing: 0.08em; text-transform: uppercase; color: var(--meta-lime, #c6f000); text-wrap: balance; }
 .stop-card-title { margin: 0.1rem 0 0; font-size: max(var(--text-floor), 1.25rem); line-height: 1.15; color: #ffffff; }
 /* the stops: the list scrolls when there's little room, the head and the buttons always show */
 .stop-card-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 0.1rem 0.5rem; list-style: none; display: grid; gap: 0.3rem; }
@@ -24,7 +24,8 @@
 .stop-card-acts { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.55rem 0.9rem 0.8rem; }
 .stop-card-acts .btn { flex: 1 1 auto; min-height: 44px; justify-content: center; }
 .stop-card-go { flex: 2 1 0; }
-.stop-card-go-to { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 14em; }
+/* (in a headset the key beside it has a long name, "Right trigger": where there's no room, the words take a second line) */
+.stop-card-go-say { min-width: 0; text-wrap: balance; }
 /* the keys as solid keycaps, white on ink (as the portal card's), on the rows and the buttons alike */
 .stop-card kbd { display: inline-grid; place-items: center; min-width: 1.9em; padding: 0.05rem 0.4rem; border-radius: 6px; border: 2px solid var(--ink-3, #14170f); background: var(--ink-3, #14170f); color: #ffffff; font: inherit; font-weight: 900; font-size: max(var(--text-floor), 0.78rem); line-height: 1.3; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
 .stop-card-acts kbd { margin-left: 0.4rem; }
@@ -44,4 +45,22 @@
   .stop-card-time { font-size: max(var(--text-floor), 0.72rem); }
   .stop-card-acts { flex-wrap: nowrap; padding: 0.4rem 0.6rem 0.5rem; }
   .stop-card-go-to, .stop-card kbd { display: none; }
+}
+/* a phone on its side has no room under the minimap: between the stick's corner and the touch buttons, top to bottom */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .stop-card { left: var(--g-l); right: var(--mid-r-low); top: var(--g); width: auto; max-width: 480px; margin-inline: auto; max-height: calc(100cqh - var(--g) - var(--g-b)); }
+}
+/* a small phone held upright: no room under the minimap either, so it lies over it, as wide as the screen */
+@media (max-width: 760px) and (max-height: 720px) and (orientation: portrait) {
+  .portal-card, .stop-card { right: var(--g-r); top: var(--g); max-height: calc(100cqh - 2 * var(--g) - var(--band-b)); }
+  .meta-layer:has(> :is(.portal-card, .stop-card):not([hidden])) > :is(.meta-social, .meta-minimap-wrap) { visibility: hidden; }
+}
+/* (on a phone these two lie where Ask Sendy, the chips and the name tags are: they're all back when it closes) */
+@media (max-width: 760px), (pointer: coarse) {
+  body:has(:is(.portal-card, .stop-card):not([hidden])) .sg-root:not(.open) .sg-dock { display: none; }
+  .meta-layer:has(> :is(.portal-card, .stop-card):not([hidden])) > :is(.fun-hud, .meta-hint, .sky-alt) { visibility: hidden; }
+  html:not(.in-vr) .meta-layer:has(> :is(.portal-card, .stop-card):not([hidden])) > .meta-labels { opacity: 0; } /* (in VR they hang in the world) */
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .meta-layer:has(> :is(.portal-card, .stop-card):not([hidden])) > .meta-social { visibility: hidden; }
 }

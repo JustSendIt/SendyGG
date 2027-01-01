@@ -50,6 +50,8 @@ const STEER = /^(WASD|W A S D|A D|◀ ▶|← →|A\/D|Arrows)$/i;
 /** A key as it's written ("E", "W / ↑", "W W", "A D", "Click / J") → what does it on your controllers, or null. */
 export function keyWay(label, rows, L, { hand = "right", mode = null } = {}) {
   const say = label.trim(), N = namesFor(hand);
+  // (only a card in the middle says so, on the button that leaves it: B does that wherever you point, and a bare hand pinches it)
+  if (/^esc(ape)?$/i.test(say)) return N.B ?? N.RT;
   const steer = (L.arms === "pull" && N.grips) || N.LS;
   if (STEER.test(say)) return steer;
   const does = (input) => rows.filter((x) => x.input === input).flatMap((x) => rows.filter((y) => y.does === x.does).map((y) => wayIn(y.input, L, hand))).find(Boolean) ?? null;

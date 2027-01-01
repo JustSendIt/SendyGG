@@ -24,7 +24,7 @@ export function createPointer({ keys, stir }) {
   const V = new THREE.Vector3();
 
   // the frame round what you point at, and the dots
-  const lime = new THREE.MeshBasicMaterial({ color: "#c6f000", transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide });
+  const lime = new THREE.MeshBasicMaterial({ color: "#c6f000", transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, forceSinglePass: true });
   const frame = new THREE.Mesh(new THREE.BufferGeometry(), lime);
   (frame.renderOrder = 9050), (frame.frustumCulled = false), (frame.visible = false);
   const N = 8, FP = new Float32Array(4 * N * 6 * 3);

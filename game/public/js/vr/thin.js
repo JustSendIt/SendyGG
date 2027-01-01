@@ -3,12 +3,11 @@
 // eyes. Here a big mesh is drawn in lots (its triangles sorted, neighbors together) and one that stands in many places only
 // where it's in view, from the game's own points and with its own shaders: nothing you'd see is missing.
 import * as THREE from "three";
+import { cutIn, packed, sameIn } from "./cut.js";
 
 /** Half as wide as this at a meter's distance is about a dot in a headset, and smaller isn't drawn (a light a good deal later: it glows). */
 export const DOT = 0.001, SPARK = 0.0004;
 const HEAVY = 3000; // triangles from which a thing is worth it
-const LOTS = 200; // lots a mesh is cut in, about
-const EVERY = 4096; // points or triangles from one breath to the next
 
 // ---- does a shader leave a mesh's points where they are? ---------------------------------------------------------------
 
@@ -76,7 +75,7 @@ const LINES = [
 ];
 /** (One of those pieces has a number in its first line that's filled in on the way: what's between that and its last.) */
 const piece = (k) => (/NUM_/.test(THREE.ShaderChunk[k]) ? THREE.ShaderChunk[k].split("\n").slice(1, -1).join("\n") : THREE.ShaderChunk[k]);
-const OWN = /\b(modelMatrix|modelViewMatrix|normalMatrix)\b/, TOLD = /uniform\s+(?:highp\s+)?mat[34]\s+(?:modelMatrix|modelViewMatrix|normalMatrix)\s*;/g;
+const OWN = /\b(modelMatrix|modelViewMatrix|normalMatrix)\b/, asks = (t) => (t.includes("modelMatrix") || t.includes("modelViewMatrix") || t.includes("normalMatrix")) && OWN.test(t), TOLD = /uniform\s+(?:highp\s+)?mat[34]\s+(?:modelMatrix|modelViewMatrix|normalMatrix)\s*;/g;
 const times = (text, s) => text.split(s).length - 1, without = (text, list) => list.reduce((t, s) => t.split(s).join(""), text).replace(TOLD, "");
 /**
  * Whether a thing with this vertex shader is drawn the same as one of many in one send (vr/bunch.js): nothing but three.js's own
@@ -97,8 +96,9 @@ export function hears(g, as = null) {
   g.shaderSource = function (shader, text) {
     if (text.includes("gl_Position")) SAID.has(shader) || SAID.set(shader, text), as && (text = as(text)); // (whoever hears it first: later on it may be made over for two eyes)
     else {
-      if (/#define FLAT_SHADED|cross\(\s*dFd[xy]/.test(text)) FACES.add(shader);
-      if (OWN.test(text) && OWN.test(without(text, SEEN))) ALONE.add(shader);
+      // (they're long, and there are hundreds: a plain word is found many times sooner than a pattern)
+      if (text.includes("#define FLAT_SHADED") || /cross\(\s*dFd[xy]/.test(text)) FACES.add(shader);
+      if (asks(text) && asks(without(text, SEEN))) ALONE.add(shader);
     }
     return say.call(this, shader, text);
   };
@@ -115,117 +115,73 @@ function rows(t) {
   (d.n = t.itemSize), (d.by = t.normalized ? 1 / ({ Int8Array: 127, Uint8Array: 255, Int16Array: 32767, Uint16Array: 65535 }[d.a.constructor.name] ?? 1) : 1);
   return d;
 }
+/** A geometry as cut.js knows one: its numbers, and nothing of three.js. */
+const plain = ({ attributes, index, drawRange }) => ({
+  count: attributes.position.count,
+  index: index?.array ?? null,
+  start: Math.max(0, drawRange.start),
+  end: Math.max(0, drawRange.start) + drawRange.count,
+  P: rows(attributes.position),
+  list: index ? [] : Object.values(attributes).filter((t) => !t.isInstancedBufferAttribute).map(rows),
+});
 /** For a mesh with no index, three points to a triangle: which of them are the same in everything (each as its first). */
-export function* same(geo) {
-  const n = geo.attributes.position.count, list = Object.values(geo.attributes).filter((t) => !t.isInstancedBufferAttribute).map(rows);
-  for (const d of list) if (d.a.BYTES_PER_ELEMENT === 4) d.a = new Uint32Array(d.a.buffer, d.a.byteOffset, d.a.length); // (to the bit)
-  const mask = (1 << (33 - Math.clz32(n))) - 1, at = new Int32Array(mask + 1).fill(-1), to = new Uint32Array(n);
-  for (let i = 0; i < n; i++) {
-    let h = 0x2f;
-    for (const { a, s, o, n: k } of list) for (let j = i * s + o, e = j + k; j < e; j++) (h = Math.imul(h ^ a[j], 0x9e3779b1)), (h ^= h >>> 15);
-    for (h &= mask; ; h = (h + 1) & mask) {
-      const f = at[h];
-      if (f < 0) {
-        at[h] = to[i] = i;
-        break;
-      }
-      let is = true;
-      for (const { a, s, o, n: k } of list) for (let j = 0; is && j < k; j++) is = a[i * s + o + j] === a[f * s + o + j];
-      if (is) {
-        to[i] = f;
-        break;
-      }
-    }
-    if (i % EVERY === EVERY - 1) yield;
-  }
-  return to;
-}
-const indexOf = (list, n) => new THREE.BufferAttribute(n > 65535 ? list : new Uint16Array(list), 1);
-
-/**
- * A mesh's triangles sorted so that neighbors stand together, and cut in lots. The points are the game's own, not touched.
- * asIs: one you see through is cut in the order it has, or what's laid over what would change. flat: its faces share no points
- * (a chip takes faces that do together at their edges, and a flat one would have dots there that are lit like neither).
- * → { index, n: how many lots, first, many: where each begins in it and how long it is, ball: the one each fits in, x y z r }
- */
+export const same = (geo) => sameIn(plain(geo));
+const worn = (s) => ((s.index = new THREE.BufferAttribute(s.index, 1)), s);
+/** A mesh's triangles in lots (cut.js cutIn), its index one of three.js's. */
 export function* cut(geo, asIs = false, flat = false) {
-  const P = geo.attributes.position, X = geo.index?.array, p = rows(P), to = X || flat ? null : yield* same(geo);
-  const a = Math.max(0, geo.drawRange.start), T = Math.max(0, Math.floor((Math.min(X ? geo.index.count : P.count, a + geo.drawRange.count) - a) / 3));
-  const at = X ? (i) => X[a + i] : to ? (i) => to[a + i] : (i) => a + i;
-  // where each triangle is: its middle (three times it), on a grid with 1024 cells along the longest side, numbered so that
-  // near ones have near numbers
-  const mid = new Float32Array(T * 3), low = [Infinity, Infinity, Infinity], top = [-Infinity, -Infinity, -Infinity];
-  for (let i = 0; i < T; i++) {
-    const u = at(i * 3) * p.s + p.o, v = at(i * 3 + 1) * p.s + p.o, w = at(i * 3 + 2) * p.s + p.o;
-    for (let k = 0; k < 3; k++) {
-      const m = (mid[i * 3 + k] = p.a[u + k] + p.a[v + k] + p.a[w + k]);
-      if (m < low[k]) low[k] = m;
-      if (m > top[k]) top[k] = m;
-    }
-    if (i % EVERY === EVERY - 1) yield;
-  }
-  const f = 1023 / Math.max(1e-9, top[0] - low[0], top[1] - low[1], top[2] - low[2]);
-  const spread = (v) => ((v = (v | (v << 16)) & 0x30000ff), (v = (v | (v << 8)) & 0x300f00f), (v = (v | (v << 4)) & 0x30c30c3), (v | (v << 2)) & 0x9249249);
-  const key = new Uint32Array(T);
-  let order = new Uint32Array(T), other = new Uint32Array(T);
-  for (let i = 0; i < T; i++) {
-    (order[i] = i), (key[i] = spread((mid[i * 3] - low[0]) * f) | (spread((mid[i * 3 + 1] - low[1]) * f) << 1) | (spread((mid[i * 3 + 2] - low[2]) * f) << 2));
-    if (i % EVERY === EVERY - 1) yield;
-  }
-  for (let s = 0; s < 30 && !asIs; s += 10) {
-    const sum = new Uint32Array(1025);
-    for (let i = 0; i < T; i++) sum[((key[i] >>> s) & 1023) + 1]++;
-    for (let i = 0; i < 1024; i++) sum[i + 1] += sum[i];
-    yield;
-    for (let i = 0; i < T; i++) {
-      other[sum[(key[order[i]] >>> s) & 1023]++] = order[i];
-      if (i % EVERY === EVERY - 1) yield;
-    }
-    [order, other] = [other, order];
-  }
-  const size = Math.max(128, Math.ceil((T * 1.5) / LOTS)), starts = [];
-  const halve = (i, j) => {
-    if (j - i <= size) return void starts.push(i);
-    const x = asIs ? 0 : key[order[i]] ^ key[order[j - 1]];
-    let m = (i + j) >> 1;
-    if (x) {
-      // (where the grid's biggest line between them runs)
-      const bit = 1 << (31 - Math.clz32(x));
-      let lo = i, hi = j - 1;
-      while (lo + 1 < hi) (m = (lo + hi) >> 1), key[order[m]] & bit ? (hi = m) : (lo = m);
-      m = hi;
-    }
-    halve(i, m), halve(m, j);
-  };
-  if (T) halve(0, T);
-  const list = new Uint32Array(T * 3), n = starts.length, first = new Int32Array(n), many = new Int32Array(n), ball = new Float32Array(n * 4);
-  for (let l = 0; l < n; l++) {
-    const i = starts[l], j = starts[l + 1] ?? T;
-    // (inside a lot in the game's own order: what lies on something else stays there, and a chip, which remembers the last
-    // points it worked out, finds more of them again)
-    order.subarray(i, j).sort();
-    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity, r = 0;
-    for (let t = i; t < j; t++)
-      for (let k = 0; k < 3; k++) {
-        const v = (list[t * 3 + k] = at(order[t] * 3 + k)) * p.s + p.o, x = p.a[v], y = p.a[v + 1], z = p.a[v + 2];
-        if (x < x0) x0 = x;
-        if (x > x1) x1 = x;
-        if (y < y0) y0 = y;
-        if (y > y1) y1 = y;
-        if (z < z0) z0 = z;
-        if (z > z1) z1 = z;
-      }
-    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2;
-    for (let t = i * 3; t < j * 3; t++) {
-      const v = list[t] * p.s + p.o;
-      r = Math.max(r, (p.a[v] - cx) ** 2 + (p.a[v + 1] - cy) ** 2 + (p.a[v + 2] - cz) ** 2);
-    }
-    (first[l] = i * 3), (many[l] = (j - i) * 3);
-    (ball[l * 4] = cx * p.by), (ball[l * 4 + 1] = cy * p.by), (ball[l * 4 + 2] = cz * p.by), (ball[l * 4 + 3] = Math.sqrt(r) * p.by * 1.0001);
-    if (l % 8 === 7) yield;
-  }
-  return { index: indexOf(list, P.count), n, first, many, ball };
+  return worn(yield* cutIn(plain(geo), asIs, flat));
 }
+
+// A big one takes a headset's own processor a good part of a second, and a world has a hundred of them: a helper beside the
+// page does it (cut-worker.js), a few at a time, while the page goes on. Without one it's done here, bit by bit.
+const AWAY = Symbol("the helper has it"), WORTH = 2000, MOST = 6; // (triangles from which it's worth asking; how many it has at a time)
+let helper = null, none = typeof Worker === "undefined", asked = 0, news = 0, resting = 0;
+const waits = new Map(); // what was asked for, by its number → who waits for it
+function help() {
+  if (helper || none) return helper;
+  try {
+    helper = new Worker(new URL("./cut-worker.js", import.meta.url), { type: "module", name: "vr-cut" });
+  } catch {
+    return (none = true), null;
+  }
+  const off = () => {
+    (none = true), news++, helper?.terminate(), (helper = null);
+    for (const say of waits.values()) say(null);
+    waits.clear();
+  };
+  helper.onmessage = ({ data: { id, got } }) => {
+    const say = waits.get(id);
+    waits.delete(id), news++, say?.(got);
+    // (nothing more for half a minute: it goes, and comes back with the next)
+    clearTimeout(resting), (resting = setTimeout(() => waits.size || (helper?.terminate(), (helper = null)), 30_000)), resting?.unref?.();
+  };
+  helper.onerror = (e) => (e?.preventDefault?.(), off());
+  return helper;
+}
+/** kind: "lots" | "asIs" | "rows" (only which points are the same), each with or without "Flat". Yields AWAY while the helper has it. */
+function* lotsOf(geo, kind) {
+  const flat = kind.endsWith("Flat"), only = kind.startsWith("rows"), asIs = kind.startsWith("asIs");
+  if (only && (geo.index || flat)) return { index: geo.index };
+  const g = plain(geo), w = (g.index ?? { length: g.count }).length / 3 >= WORTH ? help() : null;
+  if (w) {
+    let got;
+    const id = ++asked, copies = new Map(), copy = (a) => copies.get(a) ?? (copies.set(a, a.slice()), copies.get(a));
+    // (copies of what it needs, handed over: the page's own stay as they are)
+    const sent = { ...g, index: g.index && copy(g.index), P: { ...g.P, a: copy(g.P.a) }, list: flat ? [] : g.list.map((d) => ({ ...d, a: copy(d.a) })) };
+    waits.set(id, (x) => (got = x));
+    try {
+      w.postMessage({ id, g: sent, only, asIs, flat }, [...copies.values()].map((a) => a.buffer));
+    } catch {
+      waits.delete(id), (got = null);
+    }
+    while (got === undefined) yield AWAY;
+    if (got) return worn(got);
+  }
+  if (!only) return worn(yield* cutIn(g, asIs, flat));
+  return worn({ index: packed(yield* sameIn(g), g.count) });
+}
+/** What's made of a geometry, and what of it is kept for the next visit. */
+const KINDS = ["lots", "lotsFlat", "asIs", "asIsFlat", "rows", "rowsFlat"], KEPT = Object.fromEntries(KINDS.map((k) => [k, new WeakMap()]));
 
 // ---- in view? ----------------------------------------------------------------------------------------------------------
 
@@ -263,24 +219,15 @@ const ballOf = (o) => {
 };
 const F = new THREE.Frustum(), PM = new THREE.Matrix4(), B = new THREE.Sphere();
 
-/** A mesh with no index, but for faces that share no points: with one, its points are worked out once each. */
-function* joined(geo, flat) {
-  if (geo.index || flat) return { index: geo.index };
-  const to = yield* same(geo);
-  return { index: indexOf(to, to.length) };
-}
-/** What's made of a geometry, and what of it is kept for the next visit. */
-const HOW = { lots: (g) => cut(g), lotsFlat: (g) => cut(g, false, true), asIs: (g) => cut(g, true), asIsFlat: (g) => cut(g, true, true), rows: (g) => joined(g), rowsFlat: (g) => joined(g, true) };
-const KEPT = Object.fromEntries(Object.keys(HOW).map((k) => [k, new WeakMap()]));
-
 /** A renderer's own: what's heavy in what it draws, and how much of it goes to the chip. */
 export function createThin(r) {
   const g = r.getContext(), some = g.getExtension("WEBGL_multi_draw");
   const known = new WeakMap(), again = new WeakMap(), stays = new WeakMap(), wait = [], unread = new Set(), lots = new Set(), places = new Set(), byThing = new WeakMap(), byShape = new WeakMap(), all = new Set();
-  const has = Object.fromEntries(Object.keys(HOW).map((k) => [k, new WeakMap()]));
+  const has = Object.fromEntries(KINDS.map((k) => [k, new WeakMap()]));
   const V = new Float64Array(24), W = new Float64Array(24), Y = new Float64Array(24), eye = new THREE.Vector3(), turn = new Float64Array(14), AT = new Int32Array(4096), aim = new Float64Array(16);
   const used = []; // (those that gave way to what's left of them in this picture)
-  let job = null, rested = 0, pic = 0, main = null, light = 0, farthest = 4000, own = null, asks = null, pick = new Uint32Array(4096);
+  const busy = Object.fromEntries(KINDS.map((k) => [k, new WeakSet()]));
+  let job = null, away = [], come = [], heard = 0, rested = 0, pic = 0, main = null, light = 0, farthest = 4000, own = null, asks = null, pick = new Uint32Array(4096);
 
   /** Something of the scene's: is it worth it? (Looked into bit by bit: work().) */
   function meet(o) {
@@ -320,13 +267,19 @@ export function createThin(r) {
   const may = (o, s) => s.stays && !s.ids && (o.isInstancedMesh ? s.rows : !s.less);
   /** What's made from a geometry is made once, for all that have it, and goes when it does. */
   function* from(geo, kind) {
-    const by = has[kind];
+    const by = has[kind], on = busy[kind];
+    while (on.has(geo)) yield AWAY; // (another thing of that shape has asked for it)
     if (by.has(geo)) return by.get(geo);
     let made = KEPT[kind].get(geo);
     if (!made || !asWas(made)) {
       // (as it is before that begins. Points that were taken together were the same in everything, and have to stay so)
       const { index, drawRange: { start, count } } = geo, joins = !index && !kind.endsWith("Flat"), was = { index, version: index?.version, start, count, joins, of: Object.entries(geo.attributes).filter(([k, t]) => k === "position" || (joins && !t.isInstancedBufferAttribute)).map(([k, t]) => [k, t, store(t).version]) };
-      KEPT[kind].set(geo, (made = Object.assign(yield* HOW[kind](geo), { geo, was })));
+      on.add(geo);
+      try {
+        KEPT[kind].set(geo, (made = Object.assign(yield* lotsOf(geo, kind), { geo, was })));
+      } finally {
+        on.delete(geo);
+      }
     }
     const s = { ...made, users: new Set(), shape: null };
     by.set(geo, s), all.add(s);
@@ -595,19 +548,22 @@ export function createThin(r) {
     const t = performance.now(), over = () => performance.now() - t >= ms;
     for (const m of unread) if (unread.delete(m), saysOf(m), over()) return true;
     for (let idle = 0; ; ) {
+      if (heard !== news) (heard = news), come.push(...away.splice(0)); // (the helper has brought something)
+      job ??= come.shift() ?? null;
       if (!job) {
-        if (idle >= wait.length) return false;
+        if (idle >= wait.length || away.length >= MOST) return away.length > 0;
         const o = wait.shift(), says = known.get(o) === o.geometry ? saysOf(o.material, o.isInstancedMesh === true) : { stays: false };
         if (!says) wait.push(o), idle++; // (its shader isn't there yet: another time)
         else if (may(o, says)) (job = take(o, says)), (idle = 0);
       } else {
-        let done = true;
+        let done = true, value = null;
         try {
-          ({ done } = job.next());
+          ({ done, value } = job.next());
         } catch {} // (one that can't be sorted is drawn whole, as ever)
-        if (done) job = null;
+        if (!done && value === AWAY) away.push(job);
+        if (done || value === AWAY) job = null;
       }
-      if (over()) return Boolean(job) || idle < wait.length;
+      if (over()) return Boolean(job) || idle < wait.length || away.length + come.length > 0;
     }
   }
   /** Whether a thing is in the world (or what it's in). */
@@ -619,6 +575,10 @@ export function createThin(r) {
   return {
     meet,
     work,
+    /** Whether all there's left to do is the helper's (so there's no hurry to ask again). */
+    get waits() {
+      return !job && away.length > 0 && heard === news && (!wait.length || away.length >= MOST);
+    },
     /** A material's shaders are in: read now, there's no time for it in a picture. */
     read: (m) => void saysOf(m),
     /** What they say of a thing that's alone in its place (null: not there yet). */
@@ -662,7 +622,7 @@ export function createThin(r) {
     rest() {
       const t = performance.now(), ms = Math.max(0.5, Math.min(3, (t - rested) * 0.04));
       rested = t;
-      if (job || unread.size || pic % 16 === 0) work(ms);
+      if (job || heard !== news || come.length || unread.size || pic % 16 === 0) work(ms);
       if (pic % 600) return;
       for (const list of [lots, places]) for (const e of list) home(e.o) || leave(e);
       for (const s of all) s.users.size || s.gone();
@@ -671,7 +631,7 @@ export function createThin(r) {
     lots, places, wait,
     stop() {
       for (const s of all) s.gone();
-      (wait.length = 0), (job = null), unread.clear();
+      (wait.length = away.length = come.length = 0), (job = null), unread.clear();
     },
   };
 }

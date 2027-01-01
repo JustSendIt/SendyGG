@@ -132,7 +132,7 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
   S = {
     session,
     ended,
-    drawer: createDrawer(session, (e) => S?.report.oops("lean", e), { carried, sharp }),
+    drawer: createDrawer(session, (e) => S?.report.oops("lean", e), { carried, sharp, mark: tells }),
     best: null, // the best picture the place you're in can be given (steer()), and those of the places you've been in
     steered: new WeakMap(),
     report: createReport(),
@@ -202,6 +202,7 @@ async function setUp(session, { ended = () => {}, carried = false } = {}) {
     wait: 0, // since when the page's own 3D is being made ready for the headset (ms; 0: it isn't)
     wear: { key: "" },
     plays: 0, paints: 0, // (ms the last picture took of the page: the game's own frame, and drawing it)
+    paged: -1e9, // (when the page last had its frame)
     play: "foot",
     rows: { key: "", list: [] },
     taught: "",
@@ -766,6 +767,8 @@ function tick(t, frame) {
 }
 
 const SETTLE = 0.7, calm = () => {}; // s
+/** The waiting room's round you and a place goes up behind it, or is being made ready for the headset. */
+const goesUp = () => SEE.room && Boolean(SEE.engine || globalThis.SendyLoading?.isOpen), SELDOM = 150; // ms
 /** All of a frame but its picture. Answers what's to be drawn (null: the last picture stands). */
 function act(t, dt, frame) {
   const { view, head } = S;
@@ -792,7 +795,7 @@ function act(t, dt, frame) {
   // what you point at: the page in front of you, the wrist's button
   S.screen.canvas = SEE.engine?.canvas ?? null;
   const at = wrist(dt, main, off, aiming);
-  S.screen.update(dt, head, { main, off, side: main.side === "left" ? -1 : 1, wrist: at.at, glance: at.glance, page: S.acts.isOpen || SEE.room || S.play === "menu", slow: aiming || L.arms === "swing", ms: S.age < 2 ? 5 : 2.2 });
+  S.screen.update(dt, head, { main, off, side: main.side === "left" ? -1 : 1, wrist: at.at, glance: at.glance, page: S.acts.isOpen || SEE.room || S.play === "menu", rare: goesUp(), slow: aiming || L.arms === "swing", ms: S.age < 2 ? 5 : 2.2 });
   if (main.worn) main.a = false; // (it's the ☰'s press, no jump)
   if (at.press) summon(main);
   if (!S.knows && !S.told && name !== "menu" && S.age > 6 && !onPage(HOW)) (S.told = true), toast("Your map, score and Menu are on your other wrist: touch the ☰ there", { ms: 7000 });
@@ -817,9 +820,10 @@ function act(t, dt, frame) {
   SEE.body = rides && L.byBody ? body : null;
   if (rides && !L.byBody) add.x = Math.max(-1, Math.min(1, add.x + body.steer));
   // (one controller alone has no wrist to touch: its own top button, held, is the ☰)
-  // (and the B that closed a menu is no B in the game: not before it's let go and pressed again)
-  const b = main.b;
-  S.bMenu = b && (S.bMenu || name === "menu"), S.bCard = b && (S.bCard || S.acts.isOpen);
+  // (and the B that closed a menu is no B in the game: not before it's let go and pressed again. A portal's card is no menu,
+  // the game goes on behind it, and B closes it all the same)
+  const b = main.b, shuts = name === "menu" || Boolean(SEE.world?.api.portalCard?.isOpen);
+  S.bMenu = b && (S.bMenu || shuts), S.bCard = b && (S.bCard || S.acts.isOpen);
   if (S.bMenu && name !== "menu") main.b = false;
   const lone = main.on && !main.hand && !off.on, top = lone ? main : off, y = top.b;
   if (lone && name === "menu") S.yHeld = S.yTap = 0; // (there it's the way back)
@@ -844,7 +848,7 @@ function act(t, dt, frame) {
   top.b = y;
   [main.trigger, main.grip, off.grip] = as, (off.trigger = pulled);
   // (out of a menu with B, wherever you point: a card closes as Escape closes it; the launch pad has a back of its own)
-  if (name === "menu" && b) {
+  if (shuts && b) {
     if (!SEE.engine && !S.bCard) (S.pad.buttons[1].pressed = true), (S.pad.buttons[1].value = 1);
     else if (!S.bWas) S.acts.isOpen ? S.acts.close() : pressKey("Escape", { to: document.activeElement ?? document.body });
   }
@@ -884,13 +888,17 @@ function act(t, dt, frame) {
   if (own && want !== S.own) own((S.own = want));
   view.before(head, eyes, aiming);
   see();
-  // the page's own frame: the game, its HUD, its menus
+  // the page's own frame: the game, its HUD, its menus. (A few a second while a place goes up: nobody sees it yet, and a
+  // headset's processor had as much to do with them as with what was being built. Some of that waits for one, so never none)
   S.ran = true;
   const from = performance.now();
-  frames.run(t);
-  S.screen.grab(performance.now());
-  S.plays = performance.now() - from;
-  if (S.quiet.step(performance.now())) S.screen.stir();
+  if (!goesUp() || from - S.paged >= SELDOM) {
+    S.paged = from;
+    frames.run(t);
+    S.screen.grab(performance.now());
+    S.plays = performance.now() - from;
+    if (S.quiet.step(performance.now())) S.screen.stir();
+  }
   const E = placed(dt, head, eyes);
   aimNow(main);
   SEE.held?.position.add(WAS.subVectors(GUN.p, WAS)); // (you moved in the game's frame: your gun with you)
@@ -905,7 +913,7 @@ function act(t, dt, frame) {
     S.hands.aimAt(V.copy(GUN.o).addScaledVector(GUN.d, Number.isFinite(far) ? Math.min(far, 90) : 40), S.cam.position);
   } else S.hands.aimAt(null);
   wear(world ? w : null, eyes ? name : "", main);
-  S.floats.update();
+  if ((S.floats.root.visible = !SEE.room)) S.floats.update();
   S.visor.update(S.gap, view.kind === "ride" || view.kind === "you" ? view.rush : view.rush * 0.6, VP.tunnel, 0, SEE.rim);
   if (SEE.rim.hit) S.hands.struck(SEE.rim.hit > 1), (SEE.rim.hit = 0);
   return E;

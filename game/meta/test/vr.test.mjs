@@ -599,7 +599,7 @@ test("vr: what you hold to your eye or lean up to isn't cut open, and far roads 
 
 test("vr: a sign's or a light's color takes the page's curve like all else in a place, what's VR's own never", async () => {
   // (toneMapped: false says no to three.js's own curve, which the page never uses)
-  const thing = (o) => ({ isMesh: true, type: "Mesh", material: new THREE.MeshBasicMaterial(o), geometry: { attributes: {} } }), root = (list) => ({ traverse: (fn) => list.forEach(fn) });
+  const thing = (o) => ({ isMesh: true, type: "Mesh", material: new THREE.MeshBasicMaterial(o), geometry: { attributes: {} } }), root = (list) => ({ traverse: (fn) => list.forEach(fn), traverseVisible() {} });
   const sign = thing({ toneMapped: false }), two = thing({ toneMapped: false }), wall = thing(), sheet = thing({ toneMapped: false }), made = [], gl = { makeXRCompatible: async () => {}, getExtension: () => null };
   two.material = [two.material, new THREE.MeshBasicMaterial({ toneMapped: false })];
   const renderer = { state: {}, properties: { get: () => ({ currentProgram: { isReady: () => true, getUniforms() {} } }) }, domElement: new EventTarget(), getContext: () => gl, getRenderTarget: () => null, setRenderTarget() {}, initTexture() {}, compile: (some) => {
@@ -722,7 +722,7 @@ test("vr: haze is in the light itself, under the curve, in the site's own shader
   let seen = null;
   const gl = { makeXRCompatible: async () => {}, getExtension: () => null }, m = new THREE.MeshBasicMaterial(), o = { isMesh: true, type: "Mesh", material: m, geometry: { attributes: {} } };
   const renderer = { state: {}, properties: { get: () => ({ currentProgram: { isReady: () => true, getUniforms: () => 0 } }) }, domElement: new EventTarget(), getContext: () => gl, getRenderTarget: () => null, setRenderTarget() {}, initTexture() {}, compile: () => ((seen = { ...C }), new Set([m])) };
-  await prepare({ renderer, camera: { far: 100 }, scene: { traverse: (fn) => fn(o) } });
+  await prepare({ renderer, camera: { far: 100 }, scene: { traverse: (fn) => fn(o), traverseVisible() {} } });
   assert.equal(seen.fog_fragment, "");
   order(seen.tonemapping_fragment, "mix( gl_FragColor.rgb, ( sRGBTransferEOTF( vec4( fogColor, 1.0 ) ).rgb ), fogFactor )", "toneMapping( gl_FragColor.rgb )");
   assert.ok(seen.tonemapping_fragment.split("\n").every((l) => /^\s*#[^#]*$|^[^#]*$/.test(l)), "each # begins a line of its own");
@@ -759,7 +759,7 @@ test("vr: a glow is laid over the headset's picture, not added to it, and water 
     chunks = { ...C };
     return new Set(Object.values(mats));
   } };
-  await prepare({ renderer, camera: { far: 100 }, scene: { traverse: (fn) => fn({ isMesh: true, type: "Mesh", material: mats.wall, geometry: { attributes: {} } }) } });
+  await prepare({ renderer, camera: { far: 100 }, scene: { traverse: (fn) => fn({ isMesh: true, type: "Mesh", material: mats.wall, geometry: { attributes: {} } }), traverseVisible() {} } });
   const says = (k) => /^#define VR_LAID (.*)\n/.exec(made[k].src)?.[1], screen = [THREE.CustomBlending, THREE.OneFactor, THREE.OneMinusSrcColorFactor];
   for (const k of ["glow", "beam"]) assert.equal(says(k), "vec4( gl_FragColor.rgb * gl_FragColor.a, 0.0 )", k), assert.deepEqual(made[k].drawn, [[...screen, THREE.FrontSide, false], [...screen, THREE.DoubleSide, true]], `${k}: a screen, and all else about it as it is now`);
   assert.equal(says("water"), "gl_FragColor"), assert.equal(made.water.drawn[0][0], THREE.NormalBlending);
@@ -821,7 +821,7 @@ test("vr: the page's sheet is drawn whole, however much of the page moves: what 
   const src = read("js/vr/screen.js"), from = src.indexOf("  function work(ms) {"), code = src.slice(from, src.indexOf("\n  }\n", from) + 4);
   let now = 0, n = 0;
   const tiles = Array.from({ length: 12 }, (_, i) => ({ i, sum: -1, at: 0, m: {}, map: {}, last: 0, worst: 0 }));
-  const box = { performance: { now: () => now }, layout() {}, read: function* () { now += 8, yield* [0, 1, 2], n++; return []; }, painter: { news: 0 }, seen: 0, scan: null, dirty: true, until: 0, ops: [], done: -1e9, queue: [], owed: 0, tiles, rename() {}, document: {}, RULES: {}, sum: (_, x) => n, k: 1, paint: () => (now += 2) };
+  const box = { performance: { now: () => now }, layout() {}, read: function* () { now += 8, yield* [0, 1, 2], n++; return []; }, painter: { news: 0 }, seen: 0, scan: null, dirty: true, until: 0, ops: [], done: -1e9, queue: [], owed: 0, often: 1, tiles, rename() {}, document: {}, RULES: {}, sum: (_, x) => n, k: 1, paint: () => (now += 2) };
   const work = runInNewContext(`${code}\nwork`, box);
   // (a page that never stands still, 2 ms of it a frame: every frame it's all new)
   for (let f = 0; f < 2000; f++) {
@@ -976,7 +976,7 @@ test("vr: a place is waited for as long as its shaders keep coming, so the heads
       return out;
     } }, gl = { makeXRCompatible: async () => {}, getExtension: () => null };
     const joins = () => (objects.push({ isMesh: true, type: "Mesh", material: new THREE.MeshLambertMaterial(), geometry: { attributes: {} } }), parts.splice(0).forEach((put) => put()));
-    const clock = setInterval(() => ((now += 100), woken(), now > at && parts?.length && joins()), 0), next = { renderer, camera: { far: 100 }, scene: { traverse: (fn) => objects.forEach(fn) } };
+    const clock = setInterval(() => ((now += 100), woken(), now > at && parts?.length && joins()), 0), next = { renderer, camera: { far: 100 }, scene: { traverse: (fn) => objects.forEach(fn), traverseVisible() {} } };
     if (parts) SEE.world = { api: { engine: next, parts: [Promise.resolve(), new Promise((put) => parts.push(put))] } };
     try {
       await prepare(next, () => false, { easy });
@@ -1205,6 +1205,8 @@ test("vr: a layout as you have it: a left main hand, arms off, bare hands", () =
   // a bare hand has a pinch and nothing else to name
   assert.equal(keyWay("E", rowsOf("foot"), LAYOUTS.foot, { hand: "bare" }), "Pinch");
   assert.equal(keyWay("Space", rowsOf("foot"), LAYOUTS.foot, { hand: "bare" }), null);
+  // a card's way out (its "Cancel Esc"): the button that closes it from anywhere, and a bare hand pinches the words themselves
+  assert.deepEqual(["right", "left", "bare"].map((hand) => keyWay("Esc", rowsOf("foot"), LAYOUTS.foot, { hand })), ["B", "Y", "Pinch"]);
   for (const name of Object.keys(LAYOUTS)) for (const [k] of sayRows(LAYOUTS[name], "bare")) assert.match(k, /inch/);
   assert.equal(opens("foot", "bare"), "☰");
   // a land has no other stance to change to, and an arena nothing to heal with
@@ -1297,6 +1299,7 @@ test("vr: a gun held with both hands never opens anything, and the B that closes
   assert.match(V, /\(near && !climbs\) \|\| \(\(!\(aiming \|\| climbs\) \|\| main\.hand\) && along/), assert.match(V, /const at = wrist\(dt, main, off, aiming\);/);
   // (nor does a hand that climbs past the other one, on its hold: only one that stays there)
   assert.match(V, /const hung = Boolean\(off\.fix\?\.on\), climbs = hung \|\| Boolean\(main\.fix\?\.on\);/), assert.match(V, /s\.touched > \(hung \? 4 \* STAY : STAY\)/);
+  assert.match(V, /shuts = name === "menu" \|\| Boolean\(SEE\.world\?\.api\.portalCard\?\.isOpen\);[\s\S]*?if \(shuts && b\) \{[\s\S]*?pressKey\("Escape"/, "B closes a portal's card too, which is no menu: its button says so");
   const took = V.indexOf('if (S.bMenu && name !== "menu") main.b = false;');
   assert.ok(took > 0 && took < V.indexOf("padOf(S.pad, L, main, off, add, t);"), "before the game's pad is filled");
 });

@@ -42,7 +42,7 @@ export function createStopCard({ parent = document.body } = {}) {
       b.setAttribute("aria-selected", String(k === cur.pick));
       li.classList.toggle("on", k === cur.pick);
     });
-    go.replaceChildren("Ride", h("span.stop-card-go-to", ` to ${s.name}`), " ", h("kbd", "E"));
+    go.replaceChildren(h("span.stop-card-go-say", "Ride", h("span.stop-card-go-to", ` to ${s.name}`)), " ", h("kbd", "E"));
     go.setAttribute("aria-label", `Ride to ${s.name}`);
     go.dataset.tip = `Ride to ${s.name} (E or Enter)`;
   }

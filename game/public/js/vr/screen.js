@@ -37,7 +37,7 @@ export function createScreen({ feel = () => {}, begins = () => {} } = {}) {
     return veil ? [...(yield* painter.scan(veil, RULES)), ...(yield* painter.scan(document.body, COVERED))] : yield* painter.scan(document.body, RULES);
   }
   let W = 0, H = 0, A = 0, tall = 0, k = 1.5, tiles = [], ops = [], scan = null, done = 0, dirty = true, until = 0, seen = -1, queue = [], owed = 0;
-  let menu = false, menuAt = 0, whole = false, hurry = 0, looked = 0;
+  let menu = false, menuAt = 0, whole = false, hurry = 0, looked = 0, often = 1;
   const stir = () => ((dirty = true), (until = performance.now() + 700), holo.stir(), bits.touch(), begins());
   const UP = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), O = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Quaternion(), LID = new THREE.Vector3();
   const holo = createHolo({ painter, stir, rename: () => rename() }), bits = createBits({ painter, rename: (el) => rename(el), tell: () => feel(null, "told") }), pointer = createPointer({ keys, stir });
@@ -73,7 +73,9 @@ export function createScreen({ feel = () => {}, begins = () => {} } = {}) {
         const g = new THREE.PlaneGeometry(1, 1, 5, 1), p = g.attributes.position;
         for (let i = 0; i < p.count; i++) at((x + (p.getX(i) + 0.5) * w) / W, (y + (0.5 - p.getY(i)) * h) / H, V), p.setXYZ(i, V.x, V.y, V.z);
         g.computeBoundingSphere();
-        const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide }));
+        // (one pass: what's see-through from both sides three.js draws twice, and looks its shader up each time. Nothing of a sheet
+        // is behind itself)
+        const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, forceSinglePass: true }));
         (m.renderOrder = 9000), (m.visible = false);
         sheet.add(m);
         tiles.push({ x, y, w, h, c, g: c.getContext("2d"), m, map, sum: 0, at: 0 });
@@ -139,7 +141,7 @@ export function createScreen({ feel = () => {}, begins = () => {} } = {}) {
     if (painter.news !== seen) (seen = painter.news), (dirty = true);
     // (what a reading found new is drawn before the page is read again, or half a second goes by; and what waited longest comes
     // first: a page that never stands still would have its last pieces left as they were for good)
-    if (!scan && (dirty || t0 < until || ops.some((o) => o.live)) && t0 - done > (owed ? 500 : dirty ? 60 : t0 < until ? 220 : 600)) (dirty = false), rename(), (scan = read());
+    if (!scan && (dirty || t0 < until || ops.some((o) => o.live)) && t0 - done > (owed ? 500 : dirty ? 60 : t0 < until ? 220 : 600) * often) (dirty = false), rename(), (scan = read());
     while (scan && performance.now() < end) {
       let r;
       for (let i = 0; i < 6 && !r?.done; i++) r = scan.next();
@@ -205,7 +207,7 @@ export function createScreen({ feel = () => {}, begins = () => {} } = {}) {
   };
   /** Is a menu up: something of the page's own over the middle of the picture? */
   function menuUp(now) {
-    if (now - menuAt < 180) return menu;
+    if (now - menuAt < 180 * often) return menu;
     menuAt = now;
     let n = 0;
     const read = long();
@@ -287,10 +289,12 @@ export function createScreen({ feel = () => {}, begins = () => {} } = {}) {
      * Each frame. head: { p, q, yaw, pitch } in the rig's space; main, off: your hands, side: 1 if the main one is your right;
      * wrist: the ☰'s place on the other one, or null, glance: you're looking at it, and it at you; page: the page is all
      * there is to see (no game, or one still loading, or the Actions card is up); slow: there's a weapon in your main
-     * hand, and only a button it stays on is pressed. ms: what it may take for itself.
+     * hand, and only a button it stays on is pressed. rare: there's nothing on it but how far a place has come, so now and
+     * then will do. ms: what it may take for itself.
      */
-    update(dt, head, { main, off, side = 1, wrist = null, glance = false, page = false, slow = false, ms = 2 }) {
+    update(dt, head, { main, off, side = 1, wrist = null, glance = false, page = false, slow = false, rare = false, ms = 2 }) {
       const now = performance.now();
+      often = rare ? 4 : 1;
       layout(), stillTyping();
       const was = menu, on = menuUp(now) || page || !keep.canvas;
       if (on !== whole) all(on, now);

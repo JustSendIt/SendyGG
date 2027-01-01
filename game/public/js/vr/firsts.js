@@ -6,7 +6,7 @@
 //
 //   const F = firstUses(engine, target, draws, …)       draws(fn): the way the headset's picture is drawn (draw.js dressed);
 //                                                       ours(p): whether a shader is one of those
-//   F.lit()                                             the lights may be others by now
+//   F.lit(list)                                         the scene's lights, as they are by now
 //   F.draw(o)                                           one thing, and its shadow → false: not all of its shaders were there yet
 //   F.done()                                            whether the chip has done all of it (nobody's kept waiting: ask again)
 //   F.stop()
@@ -72,18 +72,14 @@ export function firstUses(E, target, draws, { two = false, smooth = true, ours }
   target.viewport.set(0, 0, DOTS, DOTS);
   r.setRenderTargetFramebuffer(target, on.framebuffer);
   const had = new Set();
-  let lights = null, asked = null;
-  const lit = () => {
-    const list = [];
-    return scene.traverseVisible((o) => o.isLight && list.push(alone(o))), list;
-  };
+  let now = [], lights = null, asked = null;
   return {
-    lit: () => void (lights = null),
+    lit: (list) => void ((now = list), (lights = null)),
     draw(o) {
       const { children, matrixWorldAutoUpdate, background } = scene, { shadowMap } = r, { autoUpdate, needsUpdate } = shadowMap;
       const [sort, shade] = sortsOf(r, o, ours), dark = autoUpdate && shade && !had.has(shade); // (asleep, nothing throws one: meta/engine.js)
       if (had.has(sort) && !dark) return true;
-      lights ??= lit();
+      lights ??= now.map(alone);
       // (what's lit asks for the lights' shadows: a chip draws nothing at all of it where there are none yet)
       const suns = lights.filter((l) => l.castShadow && l.shadow), lay = dark || suns.some((l) => !l.shadow.map), at = suns.map((l) => l.shadow.matrix.clone()), P = patienceOf(r);
       let whole = true;

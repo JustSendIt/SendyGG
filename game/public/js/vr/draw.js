@@ -161,6 +161,11 @@ export const woken = () => {
 export const LIGHT = "#1d6b43";
 const FIT = new WeakSet(); // contexts made ready for a headset
 export const isFit = (r) => Boolean(r && FIT.has(r.getContext()) && !r.getContext().isContextLost?.());
+/** The lights that are on in a scene. */
+export const lightsOf = (scene) => {
+  const out = [];
+  return scene.traverseVisible((o) => o.isLight && out.push(o)), out;
+};
 /** What's drawn in a scene, one of each: three.js makes a shader by the material and by these things of its object. */
 export function pieces(scene, seen = new Set()) {
   const out = [];
@@ -264,11 +269,12 @@ const OFTEN = 512; // pictures from one look at whether both eyes are still draw
  * context on the headset's graphics chip, every shader built the headset's way, every picture on the chip.
  * gone(): nobody waits for it any more. so(k): how far it is, 0 … 1. easy: while the page is still on the screen, so with
  * a rest after every two shaders. own: what VR adds to every place (your hands, the page's sheet); only: just that.
+ * mark(what): a step of it is done, for the report (its parts are all there; its shaders are).
  * two: for both eyes in one send, where the chip can (pair.js; the waiting room is always drawn the plain way: whatever
  * comes after it, a headset has a picture first), and unless the other way has held more here (govern.js). → whether it's
  * made for that: only if every shader came out right
  */
-export async function prepare(next, gone = () => false, { so = () => {}, easy = false, own = [], only = false, two = true, oops = () => {} } = {}) {
+export async function prepare(next, gone = () => false, { so = () => {}, easy = false, own = [], only = false, two = true, oops = () => {}, mark = () => {} } = {}) {
   const r = next.renderer, g = r.getContext();
   await fit(r.domElement, g);
   if (gone()) return;
@@ -315,7 +321,7 @@ export async function prepare(next, gone = () => false, { so = () => {}, easy = 
   };
   const use = async (part, some) => {
     for (const k of some) await pictures(k);
-    first.lit();
+    first.lit(lit());
     for (const o of part) {
       if (gone() || performance.now() > end) return;
       tried(() => first.draw(o)) || late.push(o);
@@ -337,15 +343,28 @@ export async function prepare(next, gone = () => false, { so = () => {}, easy = 
   };
   // (a world's late parts count too: let in before the race circuit, you'd stand still in front of it while it's put up)
   const due = new Set((!only && !easy && SEE.world?.api.engine === next && SEE.world.api.parts) || []);
-  for (const p of due) p.then(() => due.delete(p));
+  for (const p of due) p.then(() => due.delete(p) && !due.size && !gone() && mark("parts"));
+  // (three.js goes through all of the scene for its lights, each time it's asked for shaders: with every lot that's a thousand
+  // things again and again. They're looked up once a lot, and the first uses take them from there too)
+  let lights = null;
+  const lit = () => (lights ??= lightsOf(next.scene)), shaders = (part) => {
+    const { scene } = next, list = lit(), own = Object.getOwnPropertyDescriptor(scene, "traverseVisible");
+    Object.defineProperty(scene, "traverseVisible", { configurable: true, value: (fn) => list.forEach(fn) });
+    try {
+      return r.compile({ traverse: (fn) => part.forEach(fn), traverseVisible() {} }, next.camera, scene);
+    } finally {
+      own ? Object.defineProperty(scene, "traverseVisible", own) : delete scene.traverseVisible;
+    }
+  };
   const more = async () => {
     for (const n = due.size; n && n === due.size && !gone() && performance.now() < end; ) await nap();
   };
   for (let list; !gone() && performance.now() < end && ((list = all()).length || (due.size && (await more(), true))); ) for (let i = 0; i < list.length && !gone(); i += few) {
     const part = list.slice(i, i + few);
     if (!i && thin) next.scene.traverse(thin.meet);
+    lights = null;
     // (the scene's own lights count once: the part brings none)
-    const some = [...dressed(next, still, () => r.compile({ traverse: (fn) => part.forEach(fn), traverseVisible() {} }, next.camera, next.scene))].filter((k) => !mats.has(k) || part.some((o) => o.bunch && o.material === k));
+    const some = [...dressed(next, still, () => shaders(part))].filter((k) => !mats.has(k) || part.some((o) => o.bunch && o.material === k));
     for (const o of part) if (o.bunch) bunches.asked(o);
     // (a few at a time, each lot in before the next is asked for: a headset's chip makes them one by one, and the place
     // you stand in meanwhile, the page before you, even the headset's own picture would wait behind all of them)
@@ -358,19 +377,20 @@ export async function prepare(next, gone = () => false, { so = () => {}, easy = 
     if (some.length && performance.now() < end) end = Math.min(latest, performance.now() + stuck);
     if (easy) await wait(some.length ? 60 : 0);
   }
+  lights = null;
   await use(...ready);
   for (let k = 0; late.length && !gone() && k < 60; k++) await nap(), await use(late.splice(0), []);
-  first.stop(), still.dispose();
+  first.stop(), still.dispose(), mark("shaders");
   while (bunches?.fill() && !gone() && performance.now() < end) await turn();
   for (const k of two ? [...r.info.programs] : []) {
     if (gone()) return;
     if (!k.cacheKey.includes(TWO_SHEETS) || !k.isReady() || g.getProgramParameter(k.program, g.LINK_STATUS) || g.isContextLost()) continue;
     APART.add(next), WHY.set(next, "shader"), oops(new Error(`both eyes at once: ${k.name || k.type} doesn't link`));
-    return prepare(next, gone, { so, easy, own, only, two: false });
+    return prepare(next, gone, { so, easy, own, only, two: false, mark });
   }
   for (const k of mats) await pictures(k); // (one that has come meanwhile)
   if (gone()) return;
-  for (const till = performance.now() + 15000; thin && !gone() && performance.now() < till && thin.work(5); ) await (easy ? wait(40) : turn());
+  for (const till = performance.now() + 15000; thin && !gone() && performance.now() < till && thin.work(5); ) await (easy ? wait(40) : thin.waits ? nap() : turn());
   return two;
 }
 
@@ -378,7 +398,7 @@ export async function prepare(next, gone = () => false, { so = () => {}, easy = 
  * The session's pictures. oops(e): something went wrong, for the report. carried: VR came over from the page before. sharp():
  * how sharp they're to be, × what a headset's browser gives by itself each way (govern.js).
  */
-export function createDrawer(session, oops = () => {}, { carried = false, sharp: wanted = () => 1 } = {}) {
+export function createDrawer(session, oops = () => {}, { carried = false, sharp: wanted = () => 1, mark = () => {} } = {}) {
   const both = new THREE.ArrayCamera([]), M = new THREE.Matrix4(), N = new THREE.Matrix4(), T = {}, eyes = [], CLEAR = new THREE.Color();
   both.matrixWorldAutoUpdate = false;
   // (three.js hands a shader the camera's projectionMatrix, and one for both eyes takes two of them: these)
@@ -487,7 +507,7 @@ export function createDrawer(session, oops = () => {}, { carried = false, sharp:
       const dress = () => Promise.race([prepare(next, gone, { own: adds, only: true }), wait(3000)]).catch(() => {}).then(() => (m.own = true));
       if (m.ok) dress();
       else if (next.room) prepare(next, gone).then(() => gone() || ((m.ok = true), dress()), (e) => gone() || fail(e)); // (a room has a picture before it has your hands)
-      else prepare(next, gone, { own: adds, so: (k) => (m.far = Math.max(m.far, k)), two: !flat && !plain, oops }).then((two) => gone() || ((m.two = Boolean(two)), (m.ok = m.own = true)), (e) => gone() || fail(e));
+      else prepare(next, gone, { own: adds, so: (k) => (m.far = Math.max(m.far, k)), two: !flat && !plain, oops, mark }).then((two) => gone() || ((m.two = Boolean(two)), (m.ok = m.own = true)), (e) => gone() || fail(e));
       return m.ok;
     },
     /** Another place is going up in it: it's made ready anew. */

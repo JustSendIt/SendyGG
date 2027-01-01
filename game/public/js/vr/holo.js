@@ -43,7 +43,7 @@ export function createHolo({ painter, stir = () => {}, rename = () => {} }) {
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glassMaterial());
   (glass.renderOrder = 9020), (glass.visible = false);
   // the light it's made of: a thin fan from the wrist to its lower edge
-  const fan = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: "#c6f000", vertexColors: true, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide }));
+  const fan = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: "#c6f000", vertexColors: true, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, forceSinglePass: true }));
   const FP = new Float32Array(18), FC = new Float32Array(24).fill(1);
   fan.geometry.setAttribute("position", new THREE.BufferAttribute(FP, 3).setUsage(THREE.DynamicDrawUsage)), fan.geometry.setAttribute("color", new THREE.BufferAttribute(FC, 4).setUsage(THREE.DynamicDrawUsage));
   (fan.renderOrder = 9019), (fan.frustumCulled = false), (fan.visible = false);

@@ -148,8 +148,12 @@ function linesOf(node, box) {
   range.selectNodeContents(node);
   const rs = range.getClientRects(), list = [];
   const add = (s, r) => (s = s.replace(/\s+/g, " ")).trim() && r.width > 0 && list.push({ s: s.replace(/^ | $/g, ""), x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height });
-  if (rs.length === 1) add(text, rs[0]);
-  else if (rs.length) {
+  if (rs.length === 1) {
+    // (a space in front of the words is in their box: they begin after it)
+    const a = text.search(/\S/);
+    if (a > 0) range.setStart(node, a);
+    add(text, a > 0 ? range.getBoundingClientRect() : rs[0]);
+  } else if (rs.length) {
     // more than one line: word by word, a new line where the words drop
     let a = -1, top = 0, last = null, l = 0, r = 0;
     const flush = (to) => a >= 0 && last && add(text.slice(a, to), { left: l, top, width: r - l, height: last.height });

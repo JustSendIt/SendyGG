@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { keepShaders } from "../../public/js/engine/keepshaders.js";
 import { firstUses } from "../../public/js/vr/firsts.js";
-import { pieces } from "../../public/js/vr/draw.js";
+import { lightsOf, pieces } from "../../public/js/vr/draw.js";
 import { chip, world } from "./chip.mjs";
 
 function place({ slow = false } = {}) {
@@ -24,7 +24,9 @@ function place({ slow = false } = {}) {
     }
   };
   const some = (fn) => ((c.draws.length = 0), fn(), c.draws.slice());
-  return { ...c, E, W, target, draws, some, F: firstUses(E, target, draws), shot: () => some(() => renderer.render(W.scene, camera)) };
+  const F = firstUses(E, target, draws);
+  F.lit(lightsOf(W.scene));
+  return { ...c, E, W, target, draws, some, F, shot: () => some(() => renderer.render(W.scene, camera)) };
 }
 // (what a chip makes a shader's last part by: its text, how the points are kept, how it's mixed with what's behind it)
 const kind = (d) => JSON.stringify([d.text, Object.entries(d.points ?? {}).filter(([k]) => k !== "index").map(([k, v]) => [k, v.replace(/^\S+ /, "")]), d.settings.split(" ").filter((s) => (/^BLEND,enable/m.test(d.settings.replace(/ /g, "\n")) ? /^(blend|BLEND|colorMask)/ : /^(BLEND|colorMask)/).test(s))]);

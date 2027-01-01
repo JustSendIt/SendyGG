@@ -85,7 +85,10 @@ import { linesWithin } from "./road-surface.js";
 let Music = null;
 import("../engine/music.js").then((m) => (Music = m.Music)).catch(() => {});
 // the loading screen (loading.js, opened by main.js): each stage of the build moves its rocket on (and lets it paint)
-const loadStep = (label, pct) => window.SendyLoading?.step(label, pct);
+const loadStep = (label, pct) => {
+  const seen = window.SendyLoading?.step(label, pct);
+  return SEE.on ? breath() : seen; // (a headset shows none of the page's own pictures: nothing waits for one there)
+};
 
 const FOG = "#3a0f4f";
 const HOLD_MS = 450; // ms: E held this long on something with a hold (a beach ball's pick up) is a hold, not a tap

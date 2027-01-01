@@ -115,7 +115,7 @@ export function createPortalCard({ parent = document.body } = {}) {
     go.disabled = Boolean(dest.soon);
     go.title = dest.soon ? `${dest.name}: coming soon` : "";
     if (dest.soon) go.replaceChildren("Coming soon");
-    else go.replaceChildren("Go", h("span.portal-card-go-to", ` to ${dest.name}`), " ", h("kbd", "E")); // (a phone: "Go")
+    else go.replaceChildren(h("span.portal-card-go-say", "Go", h("span.portal-card-go-to", ` to ${dest.name}`)), " ", h("kbd", "E")); // (a phone: "Go")
     go.setAttribute("aria-label", dest.soon ? `${dest.name}: coming soon` : `Go to ${dest.name}`);
   }
 }
