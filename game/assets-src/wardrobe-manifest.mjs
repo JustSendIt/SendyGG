@@ -37,6 +37,7 @@ export const SLOTS = {
   handLeft: { attach: "Attach_Hand_L" },
   pet: { attach: "Attach_Pet" },
   backdrop: { attach: "Attach_Backdrop" },
+  back: { attach: "Attach_Back" }, // (the middle of the hull's back: the New Year Hunt's rocket pack and wings)
   feet: { attach: "Attach_Body" }, // shoes: their Leg_L / Leg_R parts ride the legs (avatar.js onLimbs)
 };
 

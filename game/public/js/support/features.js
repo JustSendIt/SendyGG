@@ -63,6 +63,7 @@ const GAMES = [
   ["quad", "🛞", "Quads and Sendy's Quadlands"],
   ["chess", "♟️", "Send Chess"],
   ["airdrop", "🎉", "AirDrop Parties"],
+  ["newyear", "🎆", "The New Year Hunt and fireworks"],
   ["sendmas", "🎁", "25 Days of Sendmas"],
   ["glitchlings", "👾", "Glitchlings and the Glitchdex"],
   ["quirks", "🎪", "Quirk Hunt and the world's toys"],

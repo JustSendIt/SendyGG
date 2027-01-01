@@ -26,6 +26,8 @@ export const HELD = {
   277: "tentacle", 284: "staff", 301: "phone", 308: "candycane", 309: "gift", 310: "globe", 321: "bell", 322: "drink",
   323: "snack", 336: "sword", 337: "bottle", 338: "trident", 340: "spyglass", 342: "map", 345: "watch",
   347: "binoculars", 351: "compass", 353: "shield", 354: "axe", 365: "flag", 373: "shield", 374: "ball",
+  // the New Year Hunt's (January 2027)
+  459: "sparkler", 462: "drink", 468: "popper",
 };
 
 // A kind: `move` (MOVES), `fx` what the use throws off (itemuse.js FX), `hue` its colour, `two` both
@@ -61,6 +63,7 @@ export const KIND = {
   sparkler: K("wave", "sparkle", "#ffe14a"),
   fan: K("fan", "breeze", "#ffd1f0"),
   sign: K("pump", "confetti", "#ff2bd6"),
+  popper: K("pump", "confetti", "#ffc53d"), // (held up high: pop, and pop again)
   balloon: K("throw", "splash", "#4fc3ff"),
   snowball: K("throw", "snow", "#f4f8ff"),
   ball: K("throw", "bounce", "#ff4a5e"),

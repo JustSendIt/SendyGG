@@ -13,6 +13,7 @@ export const TIERS = ["common", "uncommon", "rare", "epic", "legendary", "cosmic
 export const SOURCES = [
   { id: "shop", label: "Fitting Room", icon: "🛍️" },
   { id: "season", label: "Season Hall", icon: "🏛️" },
+  { id: "newyear", label: "New Year", icon: "🎆" },
   { id: "sendmas", label: "Sendmas", icon: "🎄" },
   { id: "sunken", label: "Sunken Treasure", icon: "🏴‍☠️" },
   { id: "find", label: "Map finds", icon: "🧭" },

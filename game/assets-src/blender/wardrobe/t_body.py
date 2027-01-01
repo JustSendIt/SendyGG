@@ -931,6 +931,13 @@ def necklace(I, chain='gold', pendant='dia'):
         mb.add(torus(0.075, 0.008, 14, 3), F.gold(), loc=p + Vector((0, -0.013, 0)), rot=(R(90), 0, 0))
         for w, h in ((0.09, 0.022), (0.022, 0.09)):
             mb.add(box(w, 0.01, h, bevel=0.003), F.gold(), loc=p + Vector((0, -0.014, 0)))
+    elif pendant == 'clock':
+        # a pocket-sized midnight: a white dial in a gold case with a lime ring, both hands at twelve, a winder on top
+        from t_newyear import clock
+        c = p + Vector((0, -0.012, -0.035))
+        clock(mb, F, 0.115, Matrix.Translation(c), ticks=12, depth=0.03)
+        mb.add(torus(0.137, 0.009, 24, 4), F.glow('lime', 1.3), loc=c, rot=(R(90), 0, 0))
+        mb.add(cyl(0.016, 0.03, 8, z0=0.118), F.gold(), loc=c)
     else:
         mb.add(slab(diamond_pts(0.7, 1.0), 0.05, bevel=0.015), F.gold(), loc=p + Vector((0, 0.005, 0)), scale=(0.2, 1, 0.2))
         mb.add(slab(diamond_pts(0.7, 1.0), 0.052, bevel=0.01), F.gem(pendant), loc=p + Vector((0, -0.006, 0.0)), scale=(0.14, 1, 0.14))

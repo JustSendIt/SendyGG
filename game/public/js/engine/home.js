@@ -2,7 +2,7 @@
 // sendmas designs and add in the launcher on that page not as a pop up, then take the user to the other world routes
 // from the launcher after a user has signed in"). The sign-in before it is the title (engine/title.js, main.js); once in
 // (a guest, a Send ID, a returning player) this is the page: the title's own night sky, Sendy, and at Christmas the 25
-// Days of Sendmas card (engine/sendmas.js), with the launch pad on the page beside them (meta/sendlings/launch.js with a
+// Days of Sendmas card (engine/sendmas.js; in January the New Year Hunt's: engine/newyear.js), with the launch pad on the page beside them (meta/sendlings/launch.js with a
 // host: no ✕, no world loading under it). Play and each world or sport on the pad go to that world's own address
 // (/world, /citadel, /golf…); Menu → 🚀 Launch pad comes back here. A new Send ID's first-Sendling present plays first
 // (meta/sendlings/arrive.js). Laid out to fit one screen, no scrolling (css/engine.css .home-screen): side by side on a
@@ -14,6 +14,7 @@ import { NET } from "../net.js";
 import { P } from "../state.js";
 import { isGuest, signUp } from "./guest.js";
 import { sendmas, sendmasOn } from "./sendmas.js";
+import { newyear, newyearOn } from "./newyear.js";
 import { shutLaunch } from "../meta/sendlings/launch.js";
 
 /** Draws sendy.gg/ into `root`; returns its cleanup (main.js, routing elsewhere). */
@@ -22,9 +23,11 @@ export function mountHome(root, { fresh = false } = {}) {
   const side = h("div.home-side", stage);
   const padHost = h("div.home-pad");
   const wrap = h("div.home-screen", h("div.title-sky", { "aria-hidden": "true" }, h("i.title-glow"), h("i.title-peak")), side, padHost);
-  // Christmas: the snow, the lights, Sendy's hat and the Sendmas card, as on the sign-in; its button goes in to hunt (a
-  // guest makes a Send ID first: a present opens for one)
-  const xm = sendmasOn() ? sendmas({ wrap, stage, onHunt: () => (isGuest() ? signUp() : go("world")), signUpFirst: () => isGuest() }) : null;
+  // the season's card, its sky and Sendy's hat: the New Year Hunt in January (from New Year's Eve), the 25 Days of Sendmas
+  // at Christmas; its button goes in to hunt (a guest makes a Send ID first: a present opens for one), and the New
+  // Year's other button to the fireworks (anyone)
+  const season = { wrap, stage, onHunt: () => (isGuest() ? signUp() : go("world")), signUpFirst: () => isGuest() };
+  const xm = newyearOn() ? newyear({ ...season, onShow: () => go("world") }) : sendmasOn() ? sendmas(season) : null;
   side.append(
     xm
       ? xm.card

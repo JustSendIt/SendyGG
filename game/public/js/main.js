@@ -169,7 +169,7 @@ async function route(e) {
   }
   if (raw === routed && !e?.detail?.force) return;
   routed = raw;
-  // sendy.gg/: the launch pad on the page, beside the 25 Days of Sendmas (engine/home.js); a world this page had stays
+  // sendy.gg/: the launch pad on the page, beside the season's card (engine/home.js); a world this page had stays
   // loaded out of sight (the pad's Play goes back into it), the HUD hides (css/engine.css)
   if (head === "home") {
     closeSheet(true); // (a world's sheet, the check-in say, doesn't follow you back to the launch pad)

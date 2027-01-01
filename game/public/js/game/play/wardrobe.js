@@ -27,7 +27,7 @@ import { P } from "../../state.js";
 import { catalog, hasSeasons, itemInfo, ledgerIdOf, splitId } from "./season.js";
 import { live, needJoin, rhBar, rhNow, resolveAccount, sameAddr, short, timeOf } from "./idoffice.js";
 import { onArrived } from "../../meta/sendlings/arrived.js";
-import { SENDMAS_TYPE, sendmasLine, sendmasProgress, sendmasStatus } from "../../meta/sendmas.js";
+import { huntOfType, sendmasLine, sendmasProgress, sendmasStatus } from "../../meta/sendmas.js";
 import { fmtN as int } from "../../engine/fmt.js";
 import { num as n } from "../../helpers.js";
 
@@ -288,11 +288,17 @@ export default {
 };
 
 // --- the shop ----------------------------------------------------------------------------------------------------
-/** The Sendmas Wrap's card: your presents so far (meta/sendmas.js) where a price would be: it is never sold. */
-function sendmasChip() {
-  const el = h("span.chip", { "data-tip": "Not sold: open all 25 presents of Sendy's Present Hunt by the end of Dec 31, on any days you like, and it's yours" }, "🎄 Open all 25 presents");
+/** A hunt's prize's card: how far you are (meta/sendmas.js) where a price would be: it is never sold. */
+function huntChip(H) {
+  const el = h("span.chip", { "data-tip": `Not sold: open all ${H.of} ${H.many} of ${H.hunt} by ${H.ends}, on any days you like, and ${H.it}` }, `${H.icon} Open all ${H.of} ${H.many}`);
   Promise.resolve(sendmasProgress())
-    .then((p) => p && ((el.textContent = sendmasLine(p)), el.setAttribute("data-tip", sendmasStatus(p, Boolean(RH.account)))))
+    .then((p) => {
+      if (!p) return;
+      const now = (p.id ?? "sendmas") === H.id; // (the hunt running now; an earlier one's prize was earned in its time)
+      if (!now && H.id !== "sendmas") return; // (one still to start: the words above)
+      el.textContent = now ? sendmasLine(p) : `${H.icon} ${H.past}`;
+      el.setAttribute("data-tip", now ? sendmasStatus(p, Boolean(RH.account)) : `Not sold: it was earned by opening all ${H.of} ${H.many} of ${H.hunt}`);
+    })
     .catch(() => {});
   return el;
 }
@@ -331,8 +337,8 @@ function shopStation(ctx) {
                 body.redraw();
               },
             })
-          : n(t.id) === SENDMAS_TYPE
-            ? sendmasChip()
+          : huntOfType(t.id)
+            ? huntChip(huntOfType(t.id))
             : h("span.chip", { "data-tip": "Not sold for SEND: it comes from the Workshop, Capsule Eggs and the Prize Draw" }, "not for sale"),
       ),
     );

@@ -425,7 +425,7 @@
       "title": "Sendy's Present Hunt",
       "group": "Sendlings",
       "facets": 3,
-      "functions": 5
+      "functions": 6
     },
     {
       "id": "sunken",
@@ -1735,8 +1735,16 @@
       "name": "3D sound: every sound in the world comes from where it is, left, right, ahead or behind, near or far, as your camera faces: other players' footsteps, emotes and rides, monsters and fights, the surf, the stadium crowds, the portals and golf shots (Settings → Sound: 3D sound)"
     },
     {
+      "id": "vr",
+      "name": "VR: open sendy.gg in your headset and press Enter VR, and the whole world and every game is all around you, seen from your Sendling's own eyes, with nothing in the way and as sharp as your headset can show it smoothly: your map, score, chat and Menu are a hologram on your wrist. Touch the ☰ there and it pops open, touch it again and it's gone. The ball sports, golf and Send Climbing are played by hand: swing the racket, the bat, the hockey stick or a golf club that fits your own height, shoot hoops, spike, throw a touchdown, pitch, bowl, and swing your arm low to kick, and the ball goes how hard and which way your arm did. On a wall you grab real holds, pull yourself up hand over hand and fling yourself over the gaps; elsewhere swing your arm to hit and point your hand to shoot. And you feel it all: every touch, blow, shot, engine and landing has a light buzz of its own in your hands. Your mittens wear your controllers' own buttons, and each lights up as you press it. Made for Meta Quest 3S controllers and just as ready for the other common ones and bare hands (Settings → VR view)"
+    },
+    {
       "id": "skyCircuitRaces",
       "name": "Send Sky Circuit races with items: drive up to the start line and press E for a grid box, everyone hits Go, 3, 2, 1, Send It! and three laps, first home wins; boost pads on the straights and Send crates that give you a Send Rocket, Neon Slick, Shock Pulse, Nitro Can or Bubble Shield to use on the cars around you"
+    },
+    {
+      "id": "cockpits",
+      "name": "Drive from inside the car: in first person you sit in the driver's seat of any of the seventeen cars, each with a cabin of its own, looking out through its windshield over its nose, your mittens on the wheel and the speed, revs, gear, nitro and lap on its gauges. In Send Racing press C (or 🎥) and on the Send Sky Circuit choose First person. In VR you sit there at real size and turn the wheel with your own hands"
     },
     {
       "id": "shoes",
@@ -1753,6 +1761,26 @@
     {
       "id": "sendPowerPlan",
       "name": "Send Power from SendRH.com only: your verified SendRH.com account's number, kept up to date while you play, on the HUD, nameplates, your Send ID and the Send Power Tower; everything you earn in Sendy Universe is XP toward one level that never goes down"
+    },
+    {
+      "id": "royaleWindow",
+      "name": "Send Royale from a car: shoot, and the window drops and your Sendling leans out with the gun, one mitten still on the wheel, ahead, behind, or over the roof for the far side; let go and you're back in your seat. Everyone sees you out there, and can hit you there. In VR, hold your own hand and head out of the window"
+    },
+    {
+      "id": "loadingClips",
+      "name": "Loading screens that show where you're going: a real clip of the very game or world you're entering, a tee shot before golf, a wave before surfing, the big fall before Send Royale, playing from the first second, on a phone too, without making anything load slower. In a VR headset it's all around you, with depth: look anywhere while you wait"
+    },
+    {
+      "id": "gunsByHand",
+      "name": "Guns by hand in VR, in Send Royale and the Arenas: your second hand steadies a long gun, you pull the old magazine out and push a new one in off your belt, a slide pulled back readies an emptied gun, and a hard swing hits whoever's right in front of you. The buttons still do it all"
+    },
+    {
+      "id": "rideByBody",
+      "name": "Ride with your body in VR: lean to carve, crouch to go faster and spring up to jump, on skis, snowboards, skateboards and surfboards, in the world and in Send Skiing, Send Surfing and the skate park. Sweep your poles back to push, swing your arms to skate and to paddle, lean out over your skis off the big hill, turn a snowmobile's bars with both hands, slide a curling stone and rub the ice in front of it, and shoot the biathlon with the rifle in your hands. Settings → VR view → Ride with your body turns it off"
+    },
+    {
+      "id": "fightByHand",
+      "name": "Fight with your own arms in VR, in the fight stance and the Send Colosseum: a blow lands where your sword, hammer or fist really goes, and a hard one hits harder. Down from over your head is the heavy one, a weapon or a shield held up before you is your guard (just before a blow: a parry), duck or step aside and the blow misses, and a flick of a wand casts. The trigger, the grips and the buttons still do it all"
     }
   ],
   "guide": {

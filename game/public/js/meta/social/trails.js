@@ -37,6 +37,7 @@ export const CELL = {
   drop: 50, plankton: 51, ping: 52, ink: 53, jet: 54, flake: 55, fizz: 56, leaf0: 57, leaf1: 58,
   // the element sets' trails, each a shape of its own
   coal: 59, splash: 60, pebble: 61, wisp: 62, bolt: 63, crystal: 27,
+  firework: 28, // the Firecracker Trail's
 };
 const GLYPHS = "01357ACEF9";
 
@@ -675,6 +676,21 @@ function atlas() {
       g.stroke();
     }
   });
+  cell(CELL.firework, () => {
+    // a little firework: rays thrown out from an empty middle, long and short by turns, each with a bead of light at its end
+    g.lineCap = "round";
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * TAU, long = i % 2 === 0, r = long ? 25 : 17;
+      g.lineWidth = long ? 2.4 : 1.7;
+      g.beginPath();
+      g.moveTo(Math.cos(a) * 7, Math.sin(a) * 7);
+      g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      g.stroke();
+      g.beginPath();
+      g.arc(Math.cos(a) * r, Math.sin(a) * r, long ? 3 : 2.1, 0, TAU);
+      g.fill();
+    }
+  });
   g.textAlign = "center";
   g.textBaseline = "middle";
   for (let k = 0; k < GLYPHS.length; k++)
@@ -801,6 +817,10 @@ const PAL = {
   leaves: cols(1, "#e4531c", "#f08a24", "#f2c230", "#b8321c", "#d96a1e", "#8d5a2b", "#9cc63a", "#f2a23a"),
   moonGold: col("#ffe066", 2),
   moonStar: col("#e8f4ff", 2.2),
+  // the New Year Hunt's trail (January 2027)
+  cracker: cols(2.5, "#ffc53d", "#fff3b0", "#9ee81f", "#5ff0ff", "#ffffff", "#ffc53d", "#ff8ac6"),
+  crackerRise: col("#ffd98a", 2.6),
+  crackerPop: col("#fffaf0", 3.2),
   // the element sets' trails (ELEMENTS.md "The element sets")
   pebbles: cols(1, "#8a7560", "#6e5d4c", "#a89276", "#5d5148", "#c9b38f"),
   earthDust: cols(0.85, "#b9a07e", "#a38b6b", "#cdb796"),
@@ -863,6 +883,12 @@ const SOOT = kind({ add: 0, a: 0.25, grav: -0.6, drag: 1.2, grow: 0.7 });
 const TWINKLE = kind({ add: 0.7, drag: 1.2, fl: F_TWINKLE });
 const RAY = kind({ add: 0.85, a: 0.38, drag: 0.5, mode: MODE.column, aspect: 0.17, wob: 0.35, fl: F_WAVE });
 const NOVA_CORE = kind({ drag: 2.5, grow: -0.6 });
+const CRACKER_GLINT = kind({ drag: 2, grow: -0.12, fl: F_TWINKLE });
+const CRACKER_RISE = kind({ streak: 0.09, drag: 0.4 });
+const CRACKER_POP = kind({ grow: 2.4 });
+const CRACKER_BLOOM = kind({ a: 0.95, grow: 1.9, grav: 0.4, drag: 2 });
+const CRACKER_RAY = kind({ streak: 0.07, grav: 2.4, drag: 2.6 });
+const CRACKER_BIT = kind({ grav: 2.4, drag: 2.4, grow: -0.05 });
 const NOVA_BIT = kind({ drag: 1.4 });
 const NOVA_FLASH = kind({ grow: 5 });
 const NOVA_RING = kind({ a: 0.95, mode: MODE.ground, grow: 11, ramp: R.nova, fl: F_LINEAR });
@@ -925,6 +951,19 @@ const D = [0, 0];
  *   tick(e, o, rnd, link) every `tickEvery` s while moving (and standing with tickIdle): link(lane, i) strings a
  *   ribbon's points together;  pulse(e, o, rnd) every `every(o)` s.
  */
+/** The Firecracker Trail's little firework at x, y, z, after `wait` s: a flash, the bloom and its sparks, one color. */
+function cracker(e, o, rnd, x, y, z, wait) {
+  CRACKER_POP.delay = CRACKER_BLOOM.delay = CRACKER_BIT.delay = CRACKER_RAY.delay = wait;
+  const c = pick(PAL.cracker, rnd()), a0 = rnd() * TAU, n = Math.max(6, Math.round(12 * o.k));
+  CRACKER_BLOOM.rot = a0;
+  e(x, y, z, 0, 0, 0, PAL.crackerPop, 0.28, 0.16, CELL.glow, CRACKER_POP);
+  e(x, y, z, 0, 0.1, 0, c, 0.24, 0.46, CELL.firework, CRACKER_BLOOM);
+  for (let i = 0; i < n; i++) {
+    const u = 1 - (2 * (i + 0.5)) / n, r = Math.sqrt(1 - u * u), a = i * 2.39996 + a0, s = 1.7 + rnd() * 0.5;
+    e(x, y, z, Math.cos(a) * r * s, u * s + 0.35, Math.sin(a) * r * s, i % 4 ? c : PAL.crackerPop, i % 2 ? 0.05 : 0.075, 0.55 + rnd() * 0.3, i % 2 ? CELL.streak : CELL.sparkle, i % 2 ? CRACKER_RAY : CRACKER_BIT);
+  }
+}
+
 const STYLES = {
   chalkDust: {
     // a fresh chalk line drawn on the grid behind you, in dashes, and a puff of pastel chalk dust at every step
@@ -1335,6 +1374,24 @@ const STYLES = {
       LEAF.flip = rnd() * TAU;
       LEAF.flipv = (rnd() < 0.5 ? -1 : 1) * (4 + rnd() * 3);
       e(o.fx + o.bx * 0.1, o.floor + 0.05, o.fz + o.bz * 0.1, o.bx * 0.8 + o.sx * foot * 0.4, 1.3 + rnd() * 0.6, o.bz * 0.8 + o.sz * foot * 0.4, pick(PAL.leaves, rnd()), 0.22 + rnd() * 0.08, 2.8 + rnd() * 0.6, rnd() < 0.55 ? CELL.leaf0 : CELL.leaf1, LEAF);
+    },
+  },
+  firecracker: {
+    // Firecracker Trail (New Year's): a spark whizzes up from every footstep and bursts into a little firework, one color
+    // each, its sparks dropping and going out; a crackle of gold behind you between them
+    rate: 10,
+    idle: 2,
+    spawn(e, o, rnd) {
+      const x = o.x + o.bx * 0.35 + (rnd() - 0.5) * 0.5, y = o.y + 0.25 + rnd() * 0.9, z = o.z + o.bz * 0.35 + (rnd() - 0.5) * 0.5;
+      e(x, y, z, (rnd() - 0.5) * 0.8, 0.3 + rnd() * 0.6, (rnd() - 0.5) * 0.8, pick(PAL.cracker, rnd() * 0.3), 0.1 + rnd() * 0.08, 0.35 + rnd() * 0.3, CELL.sparkle, CRACKER_GLINT);
+      if (o.air && o.moving && rnd() < 0.22) cracker(e, o, rnd, x + o.sx * (rnd() - 0.5) * 1.2, y + 0.3, z + o.sz * (rnd() - 0.5) * 1.2, 0); // (off the ground they go off behind you)
+    },
+    step(e, o, rnd) {
+      if (o.floor === NONE) return;
+      const a = rnd() * TAU, lean = 0.25 + rnd() * 0.35, up = 0.95 + rnd() * 0.75, T = 0.26;
+      const x = o.fx + o.bx * 0.35 + Math.cos(a) * lean, z = o.fz + o.bz * 0.35 + Math.sin(a) * lean, y = o.floor + up;
+      e(o.fx + o.bx * 0.2, o.floor + 0.05, o.fz + o.bz * 0.2, (x - o.fx - o.bx * 0.2) / T, up / T, (z - o.fz - o.bz * 0.2) / T, PAL.crackerRise, 0.05, T, CELL.streak, CRACKER_RISE);
+      cracker(e, o, rnd, x, y, z, T);
     },
   },
   // ---- the element sets' trails (wardrobe types 397, 408, 419, 430, 441, 452: contracts/sendlings/ELEMENTS.md) --------

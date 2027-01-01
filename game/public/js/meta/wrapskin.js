@@ -10,6 +10,9 @@
 export const WRAPS = {
   // Sendmas (gift 1: earned by opening all 25 presents, Dec 1–25): evergreen with candy-cane bands, snowflakes and gold stars
   sendmas: { name: "Sendmas Wrap", scale: 0.9, ground: "#0f5c3a", bands: ["#d7263d", "#fbfbf6", "#d7263d"], flake: "#fbfbf6", star: "#ffc93c" },
+  // the New Year Hunt's (January 2027, day 10): a midnight sky full of fireworks, each in its own colors, over a gold
+  // skyline with its windows lit
+  fireworks: { name: "Fireworks Night Wrap", scale: 0.7, ground: "#0d0a26", glow: "#2a1a6a", star: "#f4f6f0", bursts: [["#ffc53d", "#fff3b0"], ["#9ee81f", "#e9ffb0"], ["#5ff0ff", "#e8fbff"], ["#ff7ab8", "#ffe3f1"], ["#a45cff", "#e6d4ff"], ["#f4f6f0", "#ffc53d"]], city: "#1a1440", lit: "#ffc53d" },
   // the backdrops that became wraps (2026-12-02), each in its picture's pattern and colours: Launch Day's starry navy
   // sky, rockets on smoke and bunting; Snowy Night's trees on snow under a moon; Northern Lights' aurora over peaks
   launch: { name: "Launch Day", scale: 0.8, ground: "#1b2754", star: "#ffd84d", flags: ["#ff5fa2", "#ffd84d", "#45d4ff", "#9ee81f", "#ff8a3d"], body: "#f4f6f0", nose: "#e8344e", glass: "#45d4ff", smoke: "#e9ecf5" },
@@ -354,6 +357,50 @@ const PAINT = {
     }
     ctx.fillStyle = W.ember;
     for (let i = 0; i < 40; i++) tiled(size, r() * size, r() * size, (a, b) => ctx.fillRect(a, b, 3 * k, 3 * k));
+  },
+  fireworks(ctx, size, W) {
+    const k = size / 512, r = rand("fireworks");
+    // a glow low in the sky, stars, and a small skyline along the foot of the tile, its windows lit
+    for (const y of [0, 512]) {
+      const g = ctx.createLinearGradient(0, (y - 170) * k, 0, y * k);
+      g.addColorStop(0, "rgba(42,26,106,0)");
+      g.addColorStop(1, W.glow);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, (y - 170) * k, size, 170 * k);
+    }
+    sky(ctx, size, "fireworks", W.star, 46, [[430, 512]]);
+    for (let x = 0, i = 0; x < 512; i++) {
+      const w = Math.min(512 - x, 26 + Math.floor(r() * 26)), h = 34 + r() * 46;
+      ctx.fillStyle = W.city;
+      ctx.fillRect(x * k, (512 - h) * k, w * k, h * k);
+      ctx.fillStyle = W.lit;
+      for (let wy = 512 - h + 8; wy < 506; wy += 12) for (let wx = x + 6; wx < x + w - 6; wx += 10) if (r() < 0.5) ctx.fillRect(wx * k, wy * k, 4 * k, 5 * k);
+      x += w;
+    }
+    // the fireworks: rays curving down a little at their ends, each tipped with a spark, a bright heart
+    const at = [[110, 110, 92], [330, 78, 74], [232, 236, 104], [440, 226, 86], [64, 300, 70], [356, 366, 78]];
+    at.forEach(([bx, by, R], i) => {
+      const [c, core] = W.bursts[i % W.bursts.length], n = 16 + (i % 3) * 4;
+      tiled(size, bx * k, by * k, (a, b) => {
+        ctx.lineCap = "round";
+        for (let j = 0; j < n; j++) {
+          const t = (j / n) * Math.PI * 2 + i, L = R * (j % 2 ? 1 : 0.68) * k, ex = a + Math.cos(t) * L, ey = b + Math.sin(t) * L + 0.1 * L;
+          ctx.strokeStyle = c;
+          ctx.lineWidth = (j % 2 ? 4 : 3) * k;
+          ctx.beginPath();
+          ctx.moveTo(a + Math.cos(t) * L * 0.24, b + Math.sin(t) * L * 0.24);
+          ctx.quadraticCurveTo(a + Math.cos(t) * L * 0.7, b + Math.sin(t) * L * 0.66, ex, ey);
+          ctx.stroke();
+          ctx.fillStyle = core;
+          ctx.beginPath();
+          ctx.arc(ex, ey, (j % 2 ? 5.5 : 4) * k, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = core;
+        starShape(ctx, a, b, 13 * k, 8, 0.5);
+        ctx.fill();
+      });
+    });
   },
   waves(ctx, size, W) {
     const k = size / 512;

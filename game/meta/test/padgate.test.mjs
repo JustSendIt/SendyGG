@@ -186,7 +186,7 @@ test("padgate: /launch is still a page of the app, one word: sendy.gg/ now", () 
   assert.match(main, /if \(needsWallet \|\| \(!P\.name && !guestChosen\) \|\| wantSignUp\) \{/, "the sign-in: a player with no game yet, or a sign-up asked for");
 });
 
-test("sendy.gg/ is the sign-in, then the launch pad on the page beside the 25 Days of Sendmas; each world its own address", () => {
+test("sendy.gg/ is the sign-in, then the launch pad on the page beside the season's card; each world its own address", () => {
   assert.equal(routeOf("/", null), "home");
   assert.deepEqual(pathOf("home"), { path: "/", state: {} });
   assert.deepEqual(resolve("/"), { page: "index.html" });
@@ -195,7 +195,7 @@ test("sendy.gg/ is the sign-in, then the launch pad on the page beside the 25 Da
   assert.match(main, /if \(location\.pathname === "\/" && window\.SendyPad\?\.off\?\.\(\)\) history\.replaceState\(null, "", `\/\$\{frontDoor\(\)\}\$\{location\.search\}`\);/, "the playtests without --launch open / in the world, as before");
   assert.match(main, /if \(fresh && here\(\) !== "home" && /, "signed up at sendy.gg/: the pad is next there");
   const home = src("public/js/engine/home.js");
-  assert.match(home, /sendmasOn\(\) \? sendmas\(\{ wrap, stage, onHunt/, "the Sendmas card, as on the sign-in");
+  assert.match(home, /newyearOn\(\) \? newyear\(\{ \.\.\.season,[^}]*\}\) : sendmasOn\(\) \? sendmas\(season\) : null/, "the season's card: the New Year's from New Year's Eve, Sendmas's before it");
   assert.match(home, /m\.arrive\(\{ fresh, host: padHost \}\)/, "the present first, then the pad in the page");
   assert.match(home, /shutLaunch\(padHost\);/, "the pad goes with the page");
   const pad = src("public/js/meta/sendlings/launch.js");

@@ -116,6 +116,8 @@ export function createCamera(camera, colliders) {
     pace: 0, // m/s, eased: how fast you've been going
     air: 0, // s since you were last on the ground or in the water
     along: 0, // 0..1, eased: how much of your move the focus is carried by
+    gaze: 0, tilt: 0, // how far the lens tips up while you stand still, and how far it does now (gaze(), the fireworks)
+    sky: null, // { yaw, pitch, dist, till } the view eases up to the sky (lookUp(), fireworks/index.js)
     wall: null, // { yaw, pitch, dist } the view a climb eases to while you don't aim it yourself (wall(), peak/index.js)
     wallWas: null, // { pitch, dist } how you had it before the climb
     airborne: false, // something has you in the air on purpose (a BASE jump, its canopy: peak/index.js)
@@ -249,6 +251,7 @@ export function createCamera(camera, colliders) {
       s.shake = Math.max(0, s.shake - dt * 2.5);
     }
     camera.lookAt(s.focus);
+    if (s.tilt > 0.002) camera.rotateX(s.tilt);
   }
 
   return {
@@ -349,7 +352,10 @@ export function createCamera(camera, colliders) {
       const cp = Math.cos(s.pitch);
       dir.set(Math.sin(s.yaw) * cp, Math.sin(s.pitch), Math.cos(s.yaw) * cp);
       if (s.view === "first" || (s.shoulder && !s.chase)) lookFrom(camera.position);
-      else camera.lookAt(s.focus);
+      else {
+        camera.lookAt(s.focus);
+        if (s.tilt > 0.002) camera.rotateX(s.tilt);
+      }
     },
     /** Called every frame after the player moved. */
     update(dt, t, player, input, reduced = false, idle = 0) {
@@ -482,8 +488,20 @@ export function createCamera(camera, colliders) {
         s.dist += (s.settle.dist - s.dist) * k;
         if (Math.abs(s.pitch - s.settle.pitch) < 0.01) s.settle = null;
       }
+      // up at the sky (the fireworks): the view eases there, till you look round or walk off yourself
+      if (s.sky) {
+        if (looked || moving || s.seat || s.deck || s.wall || ch || s.photo || t > (s.sky.till ??= t + 5)) s.sky = null;
+        else {
+          const k = Math.min(1, dt * 1.9), d = s.sky.yaw === null ? 0 : s.sky.yaw - s.yaw;
+          s.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k;
+          s.pitch += (s.sky.pitch - s.pitch) * k;
+          if (s.sky.dist) s.dist += (s.sky.dist - s.dist) * k;
+        }
+      }
+      const up = s.gaze && !moving && s.view !== "first" && !s.shoulder && !s.seat && !s.deck && !s.wall && !ch && !s.photo && !s.roomRay ? s.gaze : 0;
+      s.tilt += (up - s.tilt) * Math.min(1, dt * (up ? 1.5 : 3));
       // idle drift
-      if (s.view !== "first" && !s.shoulder && !s.seat && !s.deck && !reduced && idle > 9 && !moving && !s.photo) s.yaw += dt * 0.05;
+      if (s.view !== "first" && !s.shoulder && !s.seat && !s.deck && !s.gaze && !reduced && idle > 9 && !moving && !s.photo) s.yaw += dt * 0.05;
       // a touch wider when running; a phone held upright sees more around you (wider, a little further back)
       const portrait = camera.aspect < 0.9;
       const base = (portrait ? 66 : 55) + (inside() ? 12 : ch && s.view === "first" ? (portrait ? 10 : 7) : s.deck ? (portrait ? 14 : 19) : 0); // (wider in a cabin, in a car's seat, and in a ship's hall: its windows all round you)
@@ -530,6 +548,22 @@ export function createCamera(camera, colliders) {
     /** Nitro on or off: a wider view held while it lasts (not under reduced motion). */
     setNitro(on) {
       s.nitroOn = on;
+    },
+    /**
+     * Up at the sky (the New Year fireworks): the view eases to `pitch` (below 0 looks up), from `yaw` when there's one,
+     * at `dist`; looking round or walking off ends it, and the usual view comes back once you're on your way.
+     */
+    lookUp({ yaw = null, pitch = 0.07, dist = null } = {}) {
+      s.sky = { yaw, pitch, dist, till: null };
+      s.settle = { pitch: REST.pitch, dist: REST.dist };
+    },
+    /** While the sky is the thing to see (radians, 0: no longer): the lens tips up by it whenever you stand still. */
+    gaze(up = 0) {
+      s.gaze = up;
+    },
+    /** True while the lens is tipped up at the sky (you stand still and watch). */
+    get gazing() {
+      return s.tilt > 0.12;
     },
     /** The orbit's pitch and distance now (for tools and tests). */
     get orbit() {

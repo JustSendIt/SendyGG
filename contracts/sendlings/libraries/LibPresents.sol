@@ -38,7 +38,9 @@ interface IPresentsEvents {
  *         operator, opens it for their Send ID: one wardrobe copy of a type from the hunt's pool, minted where Season
  *         Hall's pieces land (the Send ID's first linked wallet, else its vault). Each Send ID opens each day's
  *         present once; a day's present stays to be found until the hunt ends: when its last day does, but for the
- *         2026 hunt, whose presents stay until the year does (`endsAt`).
+ *         Christmas hunt of 2026, whose presents stay until the year does, and the New Year's hunt of 2027 (14 days
+ *         from the year's first), whose stay until January does (`endsAt`). A hunt set ahead of time waits its turn:
+ *         the one before it runs on until the new one starts (`current`).
  * @dev    The copies are the wardrobe's own (`LibWardrobe.mint`, within each type's supply cap, refused while the
  *         wardrobe is paused). Where the presents stand and which piece a present holds are the game server's;
  *         the chain holds when each day opens, which types may come out and who opened which day.
@@ -58,6 +60,12 @@ library LibPresents {
     ///      opened are as they were; a hunt with any other start ends with its last day.
     uint64 internal constant SENDMAS_2026_START = 1_796_083_200;
     uint64 internal constant SENDMAS_2026_END = 1_798_779_600;
+
+    /// @dev The New Year's hunt of 2027 (the one that starts as 2027 does in New York, 2027-01-01T05:00:00Z, the moment
+    ///      the 2026 hunt ends): 14 days, a piece of the New Year's outfit each, all there to be found until the end of
+    ///      31 January in New York (2027-02-01T05:00:00Z): the owner, 2026-12-31.
+    uint64 internal constant NEW_YEAR_2027_START = 1_798_779_600;
+    uint64 internal constant NEW_YEAR_2027_END = 1_801_458_000;
 
     struct Hunt {
         uint64 start;
@@ -83,15 +91,25 @@ library LibPresents {
         }
     }
 
+    /// @notice The hunt running now: the newest that has started. One set ahead of time doesn't cut the one before it
+    ///         short; before the very first starts, that one is the hunt (its day is 0). Reverts when there is none.
     function current() internal view returns (Hunt storage h, uint256 id) {
-        id = s().hunts;
+        id = currentId();
         if (id == 0) revert PresentsNoHunt();
         h = s().hunt[id];
     }
 
+    /// @notice The number of the hunt running now (0: none was ever set).
+    function currentId() internal view returns (uint256 id) {
+        Storage storage st = s();
+        id = st.hunts;
+        while (id > 1 && block.timestamp < st.hunt[id].start) --id;
+    }
+
     /// @notice A new hunt: day 1 opens at `start`, a present a day for `dayCount` days (1 to MAX_DAYS), holding
-    ///         types of `pool` (1 to MAX_POOL wardrobe types, none twice). What Send IDs opened in an earlier hunt
-    ///         stays theirs and is not carried into this one.
+    ///         types of `pool` (1 to MAX_POOL wardrobe types, none twice). It takes over at its start: the hunt running
+    ///         now goes on until then. What Send IDs opened in an earlier hunt stays theirs and is not carried into
+    ///         this one.
     function newHunt(uint64 start, uint8 dayCount, uint256[] calldata pool) internal returns (uint256 id) {
         if (start == 0 || dayCount == 0 || dayCount > MAX_DAYS) revert PresentsBadHunt();
         Storage storage st = s();
@@ -121,6 +139,7 @@ library LibPresents {
     /// @notice When hunt `h` ends: no present opens from this UTC second on.
     function endsAt(Hunt storage h) internal view returns (uint256) {
         if (h.start == SENDMAS_2026_START) return SENDMAS_2026_END;
+        if (h.start == NEW_YEAR_2027_START) return NEW_YEAR_2027_END;
         return uint256(h.start) + uint256(h.dayCount) * 1 days;
     }
 

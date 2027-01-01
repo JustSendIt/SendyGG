@@ -25,7 +25,7 @@ def hitz(bvh, x, y):
     return loc.z if loc else None
 items = []
 wm = json.load(open(os.path.join(PUB, 'models/wardrobe/manifest.json')))
-items += [('w' + k, os.path.join(PUB, it['file'])) for k, it in wm['items'].items() if it['attach'] == 'Attach_Head']
+items += [('w' + k, os.path.join(PUB, it['file'])) for k, it in wm['items'].items() if it.get('attach') == 'Attach_Head']
 mm = json.load(open(os.path.join(PUB, 'models/meta/manifest.json')))
 items += [('s:' + k, os.path.join(PUB, 'models/meta', it['file'])) for k, it in mm['items'].items() if it.get('attach') == 'Attach_Head' and it.get('file')]
 res = []

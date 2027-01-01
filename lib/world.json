@@ -879,7 +879,7 @@
       "id": "presents",
       "group": "Sendlings",
       "title": "Sendy's Present Hunt",
-      "summary": "A present a day hidden somewhere in the 3D world for a set run of days (the first: December 1 to 25, 2026). The game server sees a player walk up to one and, as the operator, opens it for their Send ID: one copy of a Christmas wardrobe piece from the hunt's pool (the server's pick, within each piece's supply), minted to the Send ID's first linked wallet, else its vault. Each Send ID opens each day's present once, and a day's present stays to be found until the hunt ends. The owner sets each hunt's start, length and pool; nothing here takes or moves SEND.",
+      "summary": "A present a day hidden somewhere in the 3D world for a set run of days (the first: December 1 to 25, 2026; the second, the New Year Hunt: January 1 to 14, 2027, there to find all January, with a prize for all 14). The game server sees a player walk up to one and, as the operator, opens it for their Send ID: one copy of a wardrobe piece from the hunt's pool (the server's pick, within each piece's supply), minted to the Send ID's first linked wallet, else its vault. Each Send ID opens each day's present once, and a day's present stays to be found until the hunt ends. The owner sets each hunt's start, length and pool; nothing here takes or moves SEND.",
       "facets": [
         "PresentsFacet",
         "PresentsViewFacet",

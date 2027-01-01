@@ -4,7 +4,7 @@
  * @send's claim does, then the plan (which sends nothing), one module's upgrade (the cut signed as that account, the
  * module's Send Power kinds, its seed, the loupe, the manifest and the backup), a second run that finds nothing to do,
  * the refusals, and then PRACTICE_UPGRADE=all for the seven Sendlings modules at once (each cut with its init once,
- * each seed, the wardrobe's 455-type catalogue in batches, the owner's own SEND in the practice draw and the Rally pot,
+ * each seed, the wardrobe's 470-type catalogue in batches, the owner's own SEND in the practice draw and the Rally pot,
  * their kinds), and every relayable move of theirs sent through the game server's relay (game/sendrh) on the upgraded
  * diamond, and never a hook.
  */
@@ -303,10 +303,10 @@ describe("practice upgrade: an optional module cut into a world built without it
     // the seeds: the Toy Shop, the wardrobe's whole catalogue in batches, the workshop's table, the practice draw, the pot
     expect((await call(D, "SendlingRulesViewFacet", "sendlingConfig")).batches).to.equal(2n);
     const wcfg = await call(D, "WardrobeViewFacet", "wardrobeConfig");
-    expect(CATALOGUE.fits.length).to.equal(455);
-    expect([wcfg.types, wcfg.sets]).to.deep.equal([455n, BigInt(CATALOGUE.sets.length)]);
+    expect(CATALOGUE.fits.length).to.equal(470);
+    expect([wcfg.types, wcfg.sets]).to.deep.equal([470n, BigInt(CATALOGUE.sets.length)]);
     const count = (c: string, fn: string) => mine.filter((t) => t.data?.startsWith(iface(c).getFunction(fn)!.selector)).length;
-    expect(count("WardrobeAdminFacet", "wardrobeAdminAddTypes")).to.equal(Math.ceil(455 / TYPE_BATCH));
+    expect(count("WardrobeAdminFacet", "wardrobeAdminAddTypes")).to.equal(Math.ceil(470 / TYPE_BATCH));
     // the element sets' seed: every element's eleven types, once
     expect((await call(D, "SendlingElementSetsFacet", "sendlingElementSetsInfo"))[1]).to.equal(63n);
     expect(count("WardrobeAdminFacet", "wardrobeAdminAddSets")).to.equal(Math.ceil(CATALOGUE.sets.length / SET_BATCH));

@@ -1,4 +1,4 @@
-// The launch pad, on sendy.gg/ itself (engine/home.js: `host`, on the page beside the 25 Days of Sendmas, no ✕; the
+// The launch pad, on sendy.gg/ itself (engine/home.js: `host`, on the page beside the season's card, no ✕; the
 // owner, 2026-12-08: "add in the launcher on that page not as a pop up, then take the user to the other world routes from
 // the launcher"; Menu → 🚀 Launch pad goes there): pick which of your Sendlings you play as, dress it, pick your live
 // emotes, then go: Play into Sendy Universe (or the Playground), where you left off or warped to any place the Menu's
@@ -512,7 +512,7 @@ export function openLaunch({ to = null, host = null } = {}) {
     }
     return r;
   };
-  const fullBtn = () => h("button.btn.btn-ghost.lp-wardrobe", { type: "button", "data-tip": "The Sendling panel's wardrobe: every slot, the Sendmas Wrap, the Vehicle wrap", onclick: () => openSheet("dress") }, "👕 Full wardrobe");
+  const fullBtn = () => h("button.btn.btn-ghost.lp-wardrobe", { type: "button", "data-tip": "The Sendling panel's wardrobe: every slot, the season's prize, the Vehicle wrap", onclick: () => openSheet("dress") }, "👕 Full wardrobe");
   async function drawDress(id) {
     if (!id) dressSum.textContent = "";
     if (!id) return void dressEl.replaceChildren(h("p.dim", st.account ? "Play as a Sendling (above) and dress it here, every slot." : "Your Sendling's wearables show here, every slot."));

@@ -92,7 +92,7 @@ def measure(pts, T, grip=None):
 def items():
     wm = json.load(open(os.path.join(PUB, 'models/wardrobe/manifest.json')))
     for k, it in wm['items'].items():
-        yield 'w' + k, it['slot'], it['attach'], os.path.join(PUB, it['file']), it.get('name')
+        if it.get('file'): yield 'w' + k, it['slot'], it['attach'], os.path.join(PUB, it['file']), it.get('name')   # (a wrap, a trail, an element piece has none)
     mm = json.load(open(os.path.join(PUB, 'models/meta/manifest.json')))
     for k, it in mm['items'].items():
         if it.get('file') and it.get('attach'):

@@ -774,7 +774,7 @@ export const GUIDE = [
     title: "The launch pad",
     line: "Where every visit starts: pick your Sendling, dress it, check its stats and choose a world.",
     body: [
-      "The launch pad is sendy.gg's front page. Sign in first, as a guest or with your SendRH account, and it is right there on the page, beside the 25 Days of Sendmas at Christmas. Each world and sport you pick opens at its own address (/world, /citadel, /golf…), and the Menu's first button, 🚀 Launch pad, brings you back to it from anywhere.",
+      "The launch pad is sendy.gg's front page. Sign in first, as a guest or with your SendRH account, and it is right there on the page, beside the season's card (in January, the New Year Hunt). Each world and sport you pick opens at its own address (/world, /citadel, /golf…), and the Menu's first button, 🚀 Launch pad, brings you back to it from anywhere.",
       "Your Sendling turns on the left, filling its box, with its name, level and Shine, and your own worlds below it with the World Kit. On the right: Play as (which Sendling you are), 📊 Stats, Dress (its wearables, saved looks and six emote slots), and everything to play, all in view: the Sendy Worlds, every sport and the Community Worlds (with a guide to adding your own). Tap one to go straight there, or pick it beside Play.",
     ],
     features: [],
@@ -815,20 +815,21 @@ export const GUIDE = [
     quiz: { q: "You hold one copy of an emote and three Sendlings. How many can use it?", options: ["One", "All three", "None until you buy more"], answer: 1, why: "Emote slots move nothing into escrow: one copy plays on every Sendling you hold." },
   },
   {
-    id: "sendmas",
+    id: "newyear",
     part: "sendlings",
     video: false,
     picture: false, // (no still made yet: about.js shows its icon instead of asking for a file that isn't there)
-    icon: "🎁",
+    icon: "🎆",
     kicker: "Sendlings",
-    title: "25 Days of Sendmas",
-    line: "A present a day from December 1 to 25, hidden in the world: each one a Christmas wearable for your Sendling.",
+    title: "The New Year Hunt and the fireworks",
+    line: "A New Year's outfit to find, a new piece a day for 14 days, and a 10-minute firework show over the Universe.",
     body: [
-      "Every day from December 1 to 25, a new present is hidden somewhere in Sendy Universe. Walk up to it and the game server opens it for your Send ID: one Christmas wearable from the hunt's pool (a Tree Topper Hat, Snowflake Shades, an Ugly Sweater, a Penguin Pal and more), minted to your first linked wallet, else your vault. Each Send ID opens each day's present once, and a day's present stays to be found until the hunt ends.",
-      "Open all 25, on any days you like before the hunt ends, and you earn the Sendmas Wrap, a Christmas wrap for whatever your Sendling rides. Nothing in the hunt takes or moves SEND.",
+      "From January 1, 2027 a new piece of a New Year's outfit is hidden somewhere in Sendy Universe every day at midnight Eastern, for 14 days: party glasses, a midnight tuxedo, golden dance shoes, a rocket pack and more. Walk up to its present and the game server opens it for your Send ID, minted to your first linked wallet, else your vault. Each piece stays to be found until January ends, so a day you miss is still there tomorrow.",
+      "Find all 14 and you earn the 2027 Firework Wings, a Legendary wearable: only 100 will ever be made. The board with the hints and the pictures is in the Menu, 🎆 New Year Hunt. Nothing in the hunt takes or moves SEND.",
+      "The fireworks play any time in January: 🎇 New Year fireworks in the Menu, or the button on the front page. The sky turns to night, the show runs 10 minutes over the whole land, and everyone in the world sees the same one. It ran by itself at midnight on New Year's Eve. The 25 Days of Sendmas, the hunt before this one, ended with 2026: what you found is yours.",
     ],
     module: ["presents"],
-    quiz: { q: "You miss December 3rd's present. Is it gone?", options: ["Yes, for good", "No: it stays to be found until the hunt ends", "Only owners can open it later"], answer: 1, why: "Each day's present waits until the hunt ends, once per Send ID." },
+    quiz: { q: "You miss January 3rd's piece. Is it gone?", options: ["Yes, for good", "No: it stays to be found until January ends", "Only owners can open it later"], answer: 1, why: "Every piece waits until January ends, once per Send ID." },
   },
   {
     id: "play",

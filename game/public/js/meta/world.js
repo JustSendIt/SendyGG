@@ -78,6 +78,7 @@ import { rememberPlay } from "../lastplay.js";
 import { EMOTE } from "./social/emote-list.js";
 import { liveEmotes } from "./social/emote-picks.js";
 import { round2 as round, escHtml as esc } from "../helpers.js";
+import { newyearOn } from "../engine/newyear.js";
 import { breath, curtain, inSteps } from "../engine/breath.js";
 import { linesWithin } from "./road-surface.js";
 
@@ -436,6 +437,8 @@ async function mount(LAND = null, WORLD = null) {
   let skyHook = null; // the sky (skyworld.js), once it has loaded
   let skiHook = null; // the mountains and the ski resort (ski/index.js), once they have loaded
   let xmasHook = null; // Christmas: the decorations and Sendy's Present Hunt (xmas.js), once the mountains are up
+  let newyearHook = null; // January 2027: the New Year Hunt (newyear.js), once the mountains are up
+  let showHook = null; // January 2027: the New Year fireworks (fireworks/index.js)
   let findsHook = null; // the map finds (finds.js): a marker at each spot, once the mountains are up
   let surfHook = null; // surfing on the mountains' shores (surf/index.js), once the sea and the mountains are up
   let sportsHook = null; // Send Sports: the stadium islands and their matches (sports/index.js), once the sea and the mountains are up
@@ -1336,6 +1339,25 @@ async function mount(LAND = null, WORLD = null) {
         xmasHook = null;
       }
     }
+    // the New Year (newyear.js, fireworks/): the hunt's presents, the show while one is on
+    if (newyearHook) {
+      try {
+        newyearHook.update(dt, t, reduced);
+      } catch (e) {
+        console.error("the New Year Hunt stopped", e);
+        newyearHook.dispose?.();
+        newyearHook = null;
+      }
+    }
+    if (showHook) {
+      try {
+        showHook.update(dt, t, reduced);
+      } catch (e) {
+        console.error("the fireworks stopped", e);
+        showHook.dispose?.();
+        showHook = null;
+      }
+    }
     // the map finds (finds.js): their markers turn
     if (findsHook) {
       try {
@@ -1904,6 +1926,8 @@ async function mount(LAND = null, WORLD = null) {
     dispose() {
       stop();
       xmasHook?.dispose?.();
+      newyearHook?.dispose?.();
+      showHook?.dispose?.();
       findsHook?.dispose?.();
       sportsHook?.dispose?.();
       circuitHook?.dispose?.();
@@ -1976,6 +2000,26 @@ async function mount(LAND = null, WORLD = null) {
           .then((h) => (xmasHook = api.xmas = h))
           .catch((e) => console.error("Christmas could not start", e))
       : Promise.resolve(null);
+  // the New Year Hunt (newyear.js) and the New Year fireworks (fireworks/index.js), in Sendy Universe from New Year's Eve
+  // until January is over: after the mountains (the ground its presents stand on, the peaks the rockets rise over);
+  // ?newyear=0 leaves both out
+  const newYear = !LAND && layout.kind === "spiral" && newyearOn();
+  api.newyearReady = newYear
+    ? api.skiReady
+        .then(() => import("./newyear.js"))
+        .then(rested)
+        .then((m) => m.installNewYear({ meta: api }))
+        .then((h) => (newyearHook = api.newyear = h))
+        .catch((e) => console.error("the New Year Hunt could not start", e))
+    : Promise.resolve(null);
+  api.fireworksReady = newYear
+    ? api.newyearReady
+        .then(() => import("./fireworks/index.js"))
+        .then(rested)
+        .then((m) => m.installFireworks({ meta: api, hud, lights: api.daynight }))
+        .then((h) => (showHook = api.fireworks = h))
+        .catch((e) => console.error("the fireworks could not start", e))
+    : Promise.resolve(null);
   // Sendy Beach (beach/index.js): the umbrellas, huts, palms, courts and games on the sand round the mountains' foot (the
   // sand itself is the mountains' ground: terrain.js BEACH); after the mountains; ?beach=0 leaves the things out
   api.beachReady =
@@ -2039,7 +2083,7 @@ async function mount(LAND = null, WORLD = null) {
     await api.firstView();
     if (!S.far) await curtain();
   };
-  api.parts = [api.seaReady, api.skyReady, api.skiReady, api.circuitReady, api.xmasReady, api.beachReady, api.surfReady, api.findsReady, api.sportsReady, api.skateReady]; // (nobody's let into it in a headset before these: vr/draw.js)
+  api.parts = [api.seaReady, api.skyReady, api.skiReady, api.circuitReady, api.xmasReady, api.newyearReady, api.fireworksReady, api.beachReady, api.surfReady, api.findsReady, api.sportsReady, api.skateReady]; // (nobody's let into it in a headset before these: vr/draw.js)
   SEE.world = { api, cam, player, controls, avatar }; // (in VR your head and hands stand in it: vr/view.js)
   api.landReady = LAND
     ? api.skyReady

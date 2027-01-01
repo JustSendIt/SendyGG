@@ -1051,6 +1051,49 @@ body[data-view="home"] > .hud { display: none; }
   .home-side .sendmas-go { width: 100%; white-space: normal; padding: 0.3rem 0.4rem; font-size: max(var(--text-floor), 0.85rem); }
 }
 
+/* ===== the New Year (engine/newyear.js, January 2027): the Sendmas card's place and layout, its own look: a midnight sky
+   with fireworks, gold and lime on black, a grid of the 14 days and the prize, and a second button for the fireworks ===== */
+.home-screen.newyear { background: radial-gradient(120% 70% at 50% 118%, #ffcf5a 0%, #8a6a1c 9%, #2c2a12 24%, #0d110b 52%, #050604 100%); }
+.home-screen.newyear .title-glow { background: radial-gradient(circle, rgba(255, 210, 63, 0.2), transparent 65%); }
+.home-screen.newyear .title-peak { height: 26%; opacity: 1; background: linear-gradient(180deg, #ffd23f 0 2%, #59601f 6%, #1d2411 22%, #050604 74%); }
+.newyear .sendmas-card { background: linear-gradient(135deg, #ffd23f, #fff3c0 22%, #c98a12 45%, #ffe27a 62%, #c6f000 100%); box-shadow: 0 0 34px rgba(255, 210, 63, 0.35), 0 14px 40px rgba(0, 0, 0, 0.55); }
+.newyear .sendmas-title { color: #ffd23f; text-shadow: 0 3px 0 #6b4a00, 0 0 18px rgba(255, 210, 63, 0.5); }
+.newyear .sendmas-title em { color: #c6f000; text-shadow: 0 3px 0 #46560a, 0 0 18px rgba(198, 240, 0, 0.55); }
+.newyear .sendmas-kicker { color: #fff3c0; }
+.newyear .sendmas-piece img { background: radial-gradient(circle at 50% 40%, #4c5a26, #151a0d 70%); }
+.newyear .sendmas-gifts .g0 { --p: #171c10; --r: #ffc53a; }
+.newyear .sendmas-gifts .g1 { --p: #ffc53a; --r: #11150c; }
+.newyear .sendmas-gifts .g2 { --p: #c6f000; --r: #11150c; }
+.newyear .sendmas-gifts .g3 { --p: #f4f6f0; --r: #ffc53a; }
+.newyear .sendmas-advent { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.newyear .sendmas-advent li { aspect-ratio: auto; height: 27px; }
+.newyear .sendmas-advent li.past { background: #fff3c0; }
+.newyear .sendmas-advent .ny-prize { grid-column: span 2; padding: 0; overflow: hidden; background: linear-gradient(90deg, #2b3216, #59680f); box-shadow: inset 0 0 0 1.5px #ffd23f; }
+.newyear .sendmas-advent .ny-prize.got { background: var(--green-bright); }
+.ny-prize img { width: auto; height: 32px; margin-block: -3px; filter: drop-shadow(0 0 6px rgba(255, 210, 63, 0.8)); }
+.ny-show { width: 100%; min-height: 44px; padding: 0.35rem 0.8rem; border: 2px solid #ffd23f; border-radius: 14px; background: rgba(5, 6, 4, 0.6); color: #ffe9a0; font-weight: 800; font-size: max(var(--text-floor), 0.98rem); box-shadow: none; }
+.ny-show:hover, .ny-show:focus-visible { background: #ffd23f; color: #1a0d00; }
+.home-side .ny-days li { font-size: max(var(--text-floor), 0.72rem); }
+@media (max-height: 940px) and (min-width: 1280px) { .home-side .ny-show { min-height: 40px; padding-block: 0.25rem; } }
+@media (max-height: 820px) and (min-width: 1280px) { .newyear .home-sendy { --cv: min(100%, 150px, 17vh); } .newyear .sendmas-when { display: none; } }
+@media (max-width: 1279px) {
+  .newyear .home-side .sendmas-in { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "title piece go show" "count piece go show"; }
+  .home-side .ny-show { grid-area: show; width: auto; min-height: 46px; white-space: nowrap; font-size: max(var(--text-floor), 0.92rem); }
+}
+@media (max-width: 1023px) {
+  .newyear .home-side .sendmas-in { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "title go show" "count go show"; column-gap: 0.6rem; }
+}
+@media (max-width: 760px) {
+  .home-side .ny-show { padding: 0 0.6rem; min-width: 46px; font-size: max(var(--text-floor), 1.25rem); }
+  .ny-show-l { display: none; }
+}
+@media (max-width: 560px) { .home-side .ny-show { min-width: 44px; min-height: 44px; } }
+@media (max-height: 560px) and (min-width: 561px) {
+  .newyear .home-side .sendmas-in { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "count" "go" "show"; }
+  .home-side .ny-show { width: 100%; padding: 0.25rem 0.4rem; font-size: max(var(--text-floor), 0.85rem); white-space: normal; }
+  .ny-show-l { display: inline; }
+}
+
 /* ===== gamepad focus ===== */
 html.pad :focus { outline: 3px solid var(--gold) !important; outline-offset: 3px; box-shadow: 0 0 0 7px rgba(0, 0, 0, 0.7), 0 0 24px var(--glow-o) !important; }
 

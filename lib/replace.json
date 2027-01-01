@@ -1210,13 +1210,64 @@
       "id": "sendmas-year-end-2026-12/PresentsFacet",
       "facet": "PresentsFacet",
       "module": "presents",
+      "applied": [
+        "sendy.gg"
+      ],
       "reason": "Sendy's Present Hunt of 2026 stays open until the end of 31 December in New York (the owner, 2026-12-25), not only to the end of its 25th day: LibPresents.endsAt. Its days, pool, storage and what each Send ID opened are as they were.",
       "deployed": [
         {
           "commit": "123778d0e3b85dcbff1e860fcd961b34ac427ad8",
           "code": "0x6dc0ffee882a33457a717532edcd2ed8ce6e03203bb93b11c78cdf8b4ac6e5e9",
           "checked": {
-            "sources": "0x3fee82ce0c12e1a7021e693fdec6f376c19ac62ae826b2fafc1fe1cc118b128e",
+            "sources": "0x335ca9cca5cbda3d6cc25b3d100c4d310c19923ffb8116b64b84e9fb546d1023",
+            "changed": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "new-year-2027/PresentsFacet",
+      "facet": "PresentsFacet",
+      "module": "presents",
+      "reason": "The New Year Hunt of 2027 (the owner, 2026-12-31): 14 days from midnight in New York as 2027 starts, its presents there to be found until January ends (LibPresents.endsAt); a hunt set ahead of time takes over at its start, the one before it running on until then (LibPresents.currentId). Storage, days opened and pools are as they were.",
+      "deployed": [
+        {
+          "commit": "a132eec6cd812fa020d6abcabccbd6a2c3430c76",
+          "code": "0x9464ba74381e87d3edf7d85a5d5ef1c85e89c2bb37634bfa24f4c756a6396836",
+          "checked": {
+            "sources": "0x335ca9cca5cbda3d6cc25b3d100c4d310c19923ffb8116b64b84e9fb546d1023",
+            "changed": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "new-year-2027/PresentsViewFacet",
+      "facet": "PresentsViewFacet",
+      "module": "presents",
+      "reason": "What the game reads follows the hunt running now, and presentsHuntAt reads one by its number (the New Year Hunt before it starts), with PresentsFacet.",
+      "deployed": [
+        {
+          "commit": "a132eec6cd812fa020d6abcabccbd6a2c3430c76",
+          "code": "0x63b10d5b140b5f5b82be6d2e56c2548f28a57b841ae2cbee6944162660b849e2",
+          "checked": {
+            "sources": "0x6774689570aaf5b2ea9d2335c1056222df583764941c494a15f61c2b53e09392",
+            "changed": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "new-year-2027/PresentsAdminFacet",
+      "facet": "PresentsAdminFacet",
+      "module": "presents",
+      "reason": "presentsAdminSetPool changes the pool of the hunt running now, never one still to start, with PresentsFacet.",
+      "deployed": [
+        {
+          "commit": "a132eec6cd812fa020d6abcabccbd6a2c3430c76",
+          "code": "0xb0da84560a91568a4da7b4f01d52c42d4b4fe46da0947fb27360441e3bea7361",
+          "checked": {
+            "sources": "0x16da84a1437a5d0a87cb8cdf5fd5ee8c3a6afa2b1a23db664302069aefc085f9",
             "changed": []
           }
         }

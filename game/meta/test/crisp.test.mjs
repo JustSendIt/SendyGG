@@ -57,6 +57,7 @@ test("a wearable shown large has its large picture, and falls back to the small 
   assert.equal(img.style.display, "none");
   // every present of the hunt and every sunken piece
   for (let id = 303; id <= 355; id++) assert.ok(existsSync(path.join(PUB, bigIcon(id).src)), `wardrobe ${id}`);
+  for (let id = 456; id <= 470; id++) assert.ok(bigIcon(id).src.includes("/big/") && existsSync(path.join(PUB, bigIcon(id).src)), `wardrobe ${id}`); // (the New Year Hunt's)
 });
 
 test("the pictures loaded at the start stay light, and each portal's picture is 1280 wide", () => {

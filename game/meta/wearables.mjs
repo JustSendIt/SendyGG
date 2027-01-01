@@ -32,18 +32,26 @@ const num = (v) => Number(v ?? 0);
  * (index.mjs: presents' onOpen); one that didn't land is tried again when the player comes back or opens their wardrobe.
  * (Until 2026-12-12 it took a day of play on each of the 25 days. Who got the wrap as a welcome gift on Dec 1 keeps it.)
  */
-export const SENDMAS = { giftId: 1, typeId: 355, hunt: 1, days: 25 };
+export const SENDMAS = { id: "sendmas", giftId: 1, typeId: 355, hunt: 1, days: 25 };
 /**
- * A Send ID's count from its hunt `mask` (a bit per present opened) on hunt day `day` (0 before it, 26 after it): days[i]
- * for day i + 1's present; count of 25; today (today's is open); waiting (presents out now and not opened yet); done (all
- * 25); open (it can still be finished).
+ * The New Year Hunt's prize (the owner, 2026-12-31: "anyone who finds all of them gets a special wearable that is super
+ * rare"): gift 15, the Legendary 2027 Firework Wings, once a Send ID has all 14 pieces of the 2027 hunt (its presents open
+ * on any day until January ends). Given exactly as the Sendmas Wrap is.
  */
-export function sendmasProgress(mask, day) {
-  const days = Array.from({ length: SENDMAS.days }, (_, i) => Boolean(mask & (1 << i)));
+export const NEWYEAR = { id: "newyear", giftId: 15, typeId: 470, hunt: 2, days: 14 };
+/** Each hunt's prize, by the hunt's number on the chain. */
+export const PRIZES = [SENDMAS, NEWYEAR];
+/**
+ * A Send ID's count from its hunt `mask` (a bit per present opened) on hunt day `day` (0 before it, one past its last
+ * after it): days[i] for day i + 1's present; count of `of` (25); today (today's is open); waiting (presents out now and
+ * not opened yet); done (all of them); open (it can still be finished).
+ */
+export function sendmasProgress(mask, day, of = SENDMAS.days) {
+  const days = Array.from({ length: of }, (_, i) => Boolean(mask & (1 << i)));
   const count = days.filter(Boolean).length;
-  const live = day >= 1 && day <= SENDMAS.days;
-  const done = count === SENDMAS.days;
-  return { day, of: SENDMAS.days, count, days, today: live && days[day - 1], waiting: live ? days.slice(0, day).filter((d) => !d).length : 0, done, open: live && !done };
+  const live = day >= 1 && day <= of;
+  const done = count === of;
+  return { day, of, count, days, today: live && days[day - 1], waiting: live ? days.slice(0, day).filter((d) => !d).length : 0, done, open: live && !done };
 }
 const TIERS = ["common", "uncommon", "rare", "epic", "legendary", "cosmic"];
 /** What a worn piece adds to the one skill it raises (contracts/sendlings/SENDLINGSTATS.md): by tier, a Season item by
@@ -58,7 +66,7 @@ const LOW = (1n << 200n) - 1n;
 /**
  * @param o.chain   the net's SendRH chain (view, send, has, deployed)
  * @param o.pieces  wardrobe type id → { name, tier } (the catalogue)
- * @param o.presents presents.mjs createPresents (what a Send ID opened: the Sendmas Wrap), or null for none
+ * @param o.presents presents.mjs createPresents (what a Send ID opened: the hunts' prizes), or null for none
  * @param o.finds   game/meta/finds.json (the map finds), or null for none
  * @param o.where   account → { region, p: [x, y, z] } where its world socket is now, or null
  */
@@ -89,14 +97,14 @@ export function createWearables({ chain, pieces, presents = null, finds = null, 
       const r = await chain.view("wearablesGiftOf", [giftId, account]);
       const g = r.gift ?? r[0], got = Boolean(r.got ?? r[1]);
       const typeId = num(g.typeId ?? g[0]), start = num(g.start ?? g[1]), end = num(g.end ?? g[2]);
-      out.push({ giftId, typeId, name: pieces.get(typeId)?.name ?? `Piece #${typeId}`, start, end, open: now >= start && (!end || now < end), got, earned: giftId === SENDMAS.giftId || findGift.has(giftId) });
+      out.push({ giftId, typeId, name: pieces.get(typeId)?.name ?? `Piece #${typeId}`, start, end, open: now >= start && (!end || now < end), got, earned: PRIZES.some((p) => p.giftId === giftId) || findGift.has(giftId) });
     }
     return out;
   }
   /** Gives `account` every open gift it hasn't got yet, but an earned one; returns what landed ([] for nothing). */
   async function welcome(account) {
     if (!(account > 0)) return [];
-    sendmas(account).catch((e) => log(`wearables: Sendmas Wrap for Send ID #${account}: ${e.message}`)); // (a wrap that didn't land)
+    sendmas(account).catch((e) => log(`wearables: the hunt's prize for Send ID #${account}: ${e.message}`)); // (one that didn't land)
     if (done.has(account)) return [];
     const prev = busy.get(account);
     if (prev) return prev.then(() => []);
@@ -126,36 +134,42 @@ export function createWearables({ chain, pieces, presents = null, finds = null, 
     }
   }
 
-  // --- the Sendmas Wrap (SENDMAS) -----------------------------------------------------------------------------------
-  const wrapped = new Map(); // account -> Promise of its wrap landing (this run's memory: the chain refuses a second)
-  const retryAt = new Map(); // account -> ms: a wrap that didn't land is tried again after 10 minutes
-  /** Gives `account` the Sendmas Wrap (its 25 presents are open), once. */
-  function giveWrap(account) {
-    if (wrapped.has(account) || (retryAt.get(account) ?? 0) > clock()) return wrapped.get(account) ?? Promise.resolve();
-    const name = pieces.get(SENDMAS.typeId)?.name ?? "Sendmas Wrap";
+  // --- the hunts' prizes (PRIZES: the Sendmas Wrap, the 2027 Firework Wings) ------------------------------------------
+  const wrapped = new Map(); // `${giftId}:${account}` -> Promise of its prize landing (this run's memory: the chain refuses a second)
+  const retryAt = new Map(); // the same key -> ms: one that didn't land is tried again after 10 minutes
+  /** Gives `account` hunt `P`'s prize (all its presents are open), once. */
+  function givePrize(P, account) {
+    const key = `${P.giftId}:${account}`;
+    if (wrapped.has(key) || (retryAt.get(key) ?? 0) > clock()) return wrapped.get(key) ?? Promise.resolve();
+    const name = pieces.get(P.typeId)?.name ?? "prize";
     const run = (async () => {
       try {
-        const hash = await chain.send("wearablesGive", [account, SENDMAS.giftId]);
-        log(`wearables: Send ID #${account} opened all ${SENDMAS.days} presents and got the ${name} (${hash})`);
-        tell(account, { t: "gift", gifts: [{ giftId: SENDMAS.giftId, typeId: SENDMAS.typeId, name }], sendmas: true });
+        const hash = await chain.send("wearablesGive", [account, P.giftId]);
+        log(`wearables: Send ID #${account} opened all ${P.days} presents and got the ${name} (${hash})`);
+        tell(account, { t: "gift", gifts: [{ giftId: P.giftId, typeId: P.typeId, name }], [P.id]: true });
       } catch (e) {
         if (e?.refusal?.name === "WearablesAlreadyGiven") return;
-        wrapped.delete(account);
-        retryAt.set(account, clock() + 10 * MIN);
+        wrapped.delete(key);
+        retryAt.set(key, clock() + 10 * MIN);
         log(`wearables: the ${name} for Send ID #${account} didn't land: ${e?.refusal?.name ?? e?.message ?? e}`);
       }
     })();
-    wrapped.set(account, run);
+    wrapped.set(key, run);
     return run;
   }
-  /** `account`'s presents towards the Sendmas Wrap (sendmasProgress) and when the hunt ends (ms); all 25 in: it is given. */
+  /**
+   * `account`'s presents towards the running hunt's prize (sendmasProgress), which hunt it is (`id`), the prize's gift and
+   * type, and when the hunt ends (ms); all of them in: it is given. null while no hunt with a prize runs.
+   */
   async function sendmas(account = 0) {
     if (!presents || !(await ready()) || !(await presents.ready())) return null;
     const h = await presents.hunt();
-    if (h.hunt !== SENDMAS.hunt) return null;
-    const p = sendmasProgress(account > 0 ? (await presents.mine(account)).mask : 0, presents.dayNow(h));
-    if (p.done) giveWrap(account);
-    return { ...p, ends: presents.endsAt(h) * 1000 };
+    const P = PRIZES.find((x) => x.hunt === h.hunt);
+    if (!P) return null;
+    const p = sendmasProgress(account > 0 ? (await presents.mine(account)).mask : 0, presents.dayNow(h), P.days);
+    if (p.done) givePrize(P, account);
+    const next = p.day < P.days && !p.done ? (h.start + p.day * 86_400) * 1000 : null; // (when the next day's present appears)
+    return { id: P.id, giftId: P.giftId, typeId: P.typeId, ...p, next, ends: presents.endsAt(h) * 1000 };
   }
   // --- map finds (finds.json) ---------------------------------------------------------------------------------------
   /** The map finds as a player sees them: each one's hint and spot (its marker's), and `got` for `account`'s. */
@@ -246,7 +260,7 @@ export function wearableMeta(root, id, origin = "") {
         ...["Energy", "Grit", "Moxie", "Brains"].map((k, i) => ({ trait_type: k, value: t.mods?.[i] ?? 0, display_type: "number" })),
         ...skillAttrs(skills.types[String(typeId)] ?? skills.bySlot[t.slot], TIER_BOOST[t.tier] ?? 1),
         ...(t.element ? [{ trait_type: "Element", value: t.element[0].toUpperCase() + t.element.slice(1) }] : []),
-        ...(t.event ? [{ trait_type: "From", value: t.id === SENDMAS.typeId ? "Sendmas: opened all 25 presents, Dec 1–25" : ({ christmas: "Sendy's Present Hunt", sunken: "Sunken Treasure", gift: "A gift", element: "An element set: every Sendling's holder gets its element's" }[t.event] ?? t.event) }] : []),
+        ...(t.event ? [{ trait_type: "From", value: t.id === SENDMAS.typeId ? "Sendmas: opened all 25 presents, Dec 1–25" : ({ christmas: "Sendy's Present Hunt", newyear: "The New Year Hunt, January 2027", "newyear-all": "The New Year Hunt: found all 14 pieces, January 2027", sunken: "Sunken Treasure", gift: "A gift", element: "An element set: every Sendling's holder gets its element's" }[t.event] ?? t.event) }] : []),
       ],
     };
   }
@@ -300,7 +314,7 @@ export async function wearablesRoute(m, req, res, url, who) {
   if (!(await W.ready())) return sendJson(res, 200, { module: false, gifts: [] }), true;
   const gifts = await W.gifts(who.account || 0);
   const wrap = await W.sendmas(who.account || 0);
-  const sendmas = wrap && { ...wrap, got: Boolean(gifts.find((g) => g.giftId === SENDMAS.giftId)?.got) };
+  const sendmas = wrap && { ...wrap, got: Boolean(gifts.find((g) => g.giftId === wrap.giftId)?.got) };
   sendJson(res, 200, { module: true, gifts, sendmas, finds: await W.finds(who.account || 0) });
   return true;
 }

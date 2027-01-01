@@ -57,6 +57,7 @@ const LOOKS = {
   stardust: [[k(sprite, CELL.flake)], [k(sprite, CELL.sparkle)]], // glitter flakes
   moonbeam: [[k(column, CELL.beam)], [k(ground, CELL.dot)], [k(sprite, CELL.crescent)]],
   fallingLeaves: [[k(sprite, CELL.leaf0), k(sprite, CELL.leaf1)], [k(ground, CELL.leaf0), k(ground, CELL.leaf1)]], // leaves that land flat
+  firecracker: [[k(sprite, CELL.firework)], [k(seg, CELL.streak)], [k(sprite, CELL.sparkle)]], // little fireworks, what they rise on and their sparks
   // the element sets' trails (contracts/sendlings/ELEMENTS.md)
   emberTrail: [[k(ground, CELL.coal)], [k(sprite, CELL.dot)]], // coals in the footprints, embers rising
   dropletTrail: [[k(sprite, CELL.splash)], [k(ground, CELL.shock)]], // a splash at each step, a ring where it landed

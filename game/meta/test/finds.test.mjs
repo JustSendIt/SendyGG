@@ -104,5 +104,5 @@ test("a find is picked up only at its spot, once per Send ID, and never given as
   assert.equal(list.length, 13);
   assert.deepEqual(list.filter((f) => f.got).map((f) => f.id).sort(), ["holomoon", "xmastrees"]);
   assert.ok(list.every((f) => f.hint && (f.region || Number.isFinite(f.x))));
-  assert.equal((await W.gifts(8)).filter((g) => g.earned).length, 14, "the wrap and the thirteen finds are earned, never welcome gifts");
+  assert.equal((await W.gifts(8)).filter((g) => g.earned).length, 15, "the wrap, the thirteen finds and the New Year's wings are earned, never welcome gifts");
 });

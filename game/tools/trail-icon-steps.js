@@ -8,6 +8,7 @@ const THREE = await import("three");
 const { createTrails, CELL } = await import("/js/meta/social/trails.js");
 const ICONS = {
   389: { cells: [CELL.leaf1, CELL.leaf0], colors: ["#f2c230", "#e4531c", "#f08a24", "#b8321c", "#d96a1e", "#9cc63a", "#f2a23a"] }, // Falling Leaves
+  463: { cells: [CELL.firework, CELL.sparkle], colors: ["#ffc53d", "#fff3b0", "#9ee81f", "#ffffff", "#5ff0ff", "#ffc53d", "#ff8ac6"] }, // Firecracker Trail
   // the element sets' trails (contracts/sendlings/ELEMENTS.md "The element sets")
   397: { cells: [CELL.coal, CELL.dot], colors: ["#ff5a1a", "#ffc53d", "#ff8a1f", "#fff0a0", "#e0301a"] }, // Ember Trail
   408: { cells: [CELL.splash, CELL.dot], colors: ["#8fdcff", "#c8f2ff", "#1fa3c7", "#e8fbff", "#6fcbff"] }, // Droplet Trail

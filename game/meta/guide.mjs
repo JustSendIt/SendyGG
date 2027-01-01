@@ -112,7 +112,7 @@ const ALSO = {
   teleport: "warp portal", travel: "warp portal", transport: "warp portal",
   friend: "frens fren", buddy: "frens", invit: "party invite code", multiplayer: "party frens together",
   boat: "jet ski sea", motorbike: "motorcycle bike", quad: "atv quad", atv: "quad",
-  christma: "sendmas presents", advent: "sendmas presents", xmas: "sendmas presents", gift: "presents sendmas", present: "presents sendmas",
+  christma: "sendmas presents", advent: "sendmas presents", xmas: "sendmas presents", gift: "presents sendmas hunt", present: "presents sendmas hunt", newyear: "year hunt fireworks", firework: "fireworks year", rocket: "rocket fireworks",
   run: "run shift", sprint: "run shift nitro", boost: "nitro", fast: "nitro run", speed: "nitro",
   mute: "sound music", volume: "sound music", nois: "sound", quiet: "sound mute",
   mobil: "phone touch", iphon: "phone touch", android: "phone touch", controller: "gamepad", xbox: "gamepad",

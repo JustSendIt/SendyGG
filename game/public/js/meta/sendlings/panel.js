@@ -436,7 +436,7 @@ export function openSendlingSheet({ focus = null, slot = null } = {}) {
   // --- 👕 Wardrobe: the one place to dress ---------------------------------------------------------------------------
   // wardrobe-view.js draws it (the launch pad's Dress the same): every slot at once, press one and the list shows only
   // what fits it, its saved looks under it. No colours here: a Sendling's look is its own, from its Toy Box.
-  /** The Sendmas Wrap's 25 presents (../sendmas.js), at the wardrobe's top until the season is over; null for none. */
+  /** The running hunt's count towards its prize (../sendmas.js: the Sendmas Wrap, the 2027 Firework Wings), at the wardrobe's top until it is over; null for none. */
   const sendmasEl = async () => sendmasCard(await Promise.resolve(sendmasProgress()).catch(() => null), { signedIn: Boolean(RH.account) });
   async function drawDress() {
     if (gate(dress.body)) return;

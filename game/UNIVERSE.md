@@ -1265,8 +1265,19 @@ its own manifest part (`manifest.chars.json`, `manifest.world.json`), and
 - **The hunt**: a present a day from 1 to 25 December, each in its own spot under a beam. E opens it for your Send
   ID (you must stand by it) and the chain mints that day's own Christmas wearable (25 pieces, a new one each day). A
   day's present stays until 31 December ends (Eastern); the Menu's "Sendy's Present Hunt" lists the days and what you found. The
-  title screen's "25 Days of Sendmas" banner counts down to the next present and gives today's hint, then counts down to the hunt's end. All 25
+  front page's "25 Days of Sendmas" card counts down to the next present and gives today's hint, then counts down to the hunt's end. All 25
   earn the Sendmas Wrap.
+- **The New Year Hunt** (`public/js/meta/newyear.js`, the owner, 2026-12-31) takes its place the second it ends, in Sendy
+  Universe: 14 presents, a piece of the New Year's outfit each, from 1 January 2027 at midnight Eastern until January
+  ends. Each sends up a small firework of its own, seen from the next district. The Menu's "New Year Hunt" is its board
+  (every day's piece, its hint once it has come, the prize); the front page's card (`public/js/engine/newyear.js`) has
+  the days, the clock and today's hint. All 14 earn the 2027 Firework Wings.
+- **The fireworks** (`public/js/meta/fireworks/`): a 10-minute show over the whole Universe, any time from New Year's Eve
+  until January ends: the 🎇 chip, the Menu, the board, the front page or the crate of rockets on the Ascension Deck
+  starts it. The same show for everyone from the second it began (`show.js` is its score, made from a fixed seed; the
+  world's server only says when: `game/meta/fireworks.mjs`), ten parts with their own music, 1,473 shells and a swarm of
+  lights that draws the clock, the countdown and the words. It makes its own night while it lasts (`daynight.js` `show`).
+  On New Year's Eve one starts by itself a minute before midnight in each US time zone.
 - **In both worlds**: each island day's present has a Sendy Universe twin at the same building (`tools/universe-twins.mjs`,
   kept a metre clear of the real walls), and the server opens it from either spot. `meta/test/presents-walk.test.mjs`
   checks every day in both worlds: on the ground, clear of walls, pads, portals and the hunt's quirks, walkable to

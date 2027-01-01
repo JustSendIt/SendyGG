@@ -168,9 +168,10 @@ test("a wrap that didn't land is tried again when they come back, even after the
   assert.equal((await W.sendmas(8)).day, 26);
   await settle();
   assert.deepEqual(chain.sent, [["wearablesGive", 8, 1]]);
-  await assert.rejects(open(9, 1), /the Present Hunt is over/);
+  await assert.rejects(open(9, 1), /the hunt is over/);
   const next = world(fakeChain({ hunt: 2 }), { ms: onDay(3) });
-  assert.equal(await next.W.sendmas(8), null, "2026's wrap is for 2026's hunt");
+  assert.equal((await next.W.sendmas(8)).giftId, 15, "2026's wrap is for 2026's hunt: the next one has a prize of its own");
+  assert.equal(await world(fakeChain({ hunt: 3 }), { ms: onDay(3) }).W.sendmas(8), null, "and one with no prize has none");
 });
 
 test("every wearable has ERC-1155 metadata, by its 64-digit hex id; anything else has none", () => {
@@ -208,7 +209,7 @@ test("one Vehicle wrap slot, 9 (the backdrop's before): every former backdrop is
   assert.ok(NAMED_SLOTS > 9, "it always shows in the wardrobe");
   assert.match(readFileSync(path.join(ROOT, "game/public/js/meta/wrap.js"), "utf8"), /export const WRAP_SLOT = 9;/, "wrap.js (it imports three: read as text)");
   const wraps = CATALOGUE.fits.filter((x) => x.slot === "wrap");
-  assert.deepEqual(wraps.map((t) => [t.id, t.wrap]), [[170, "launch"], [315, "snowynight"], [327, "aurora"], [355, "sendmas"], [367, "checkered"], [368, "holomoon"], [371, "mud"], [399, "blaze"], [410, "waves"], [421, "bedrock"], [432, "skyline"], [443, "thunderbolt"], [454, "glacier"]]);
+  assert.deepEqual(wraps.map((t) => [t.id, t.wrap]), [[170, "launch"], [315, "snowynight"], [327, "aurora"], [355, "sendmas"], [367, "checkered"], [368, "holomoon"], [371, "mud"], [399, "blaze"], [410, "waves"], [421, "bedrock"], [432, "skyline"], [443, "thunderbolt"], [454, "glacier"], [465, "fireworks"]]);
   for (const t of wraps) assert.ok(WRAPS[t.wrap], `${t.name}: skin ${t.wrap}`);
   assert.ok(!CATALOGUE.fits.some((t) => t.slot === "backdrop"));
   // a wrap with no skin of its own (a Workshop-built one) still gets one, the same every time

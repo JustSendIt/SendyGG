@@ -33,13 +33,13 @@ export function takeHuntWish() {
 }
 
 const pad = (n) => String(n).padStart(2, "0");
-const span = (ms) => {
+export const span = (ms) => {
   const s = Math.max(0, Math.floor(ms / 1000));
   const d = Math.floor(s / 86400), hh = Math.floor((s % 86400) / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
   return d ? `${d}d ${pad(hh)}:${pad(mm)}:${pad(ss)}` : `${pad(hh)}:${pad(mm)}:${pad(ss)}`;
 };
 /** "7:00 PM tonight", "7:00 PM Tue": a moment in the player's own time zone. */
-function localAt(ms) {
+export function localAt(ms) {
   const d = new Date(ms), today = new Date();
   const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const same = d.toDateString() === today.toDateString();
@@ -91,8 +91,8 @@ function snowCanvas() {
   return { el: c, start };
 }
 
-/** A string of lights sagging across the top of the screen. */
-function lightString() {
+/** A string of lights sagging across the top of the screen (the New Year's too, in its own colors: newyear.js). */
+export function lightString(bulbs = BULBS) {
   const n = 29, el = h("div.sendmas-lights", { "aria-hidden": "true" });
   const sag = (u) => Math.sin(((u * 4) % 1) * Math.PI) * 22; // four swags
   let d = "";
@@ -100,7 +100,7 @@ function lightString() {
   el.innerHTML = `<svg viewBox="0 0 100 30" preserveAspectRatio="none"><path d="${d}" stroke="#2a2236" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/></svg>`;
   for (let i = 0; i < n; i++) {
     const u = (i + 0.5) / n;
-    el.append(h("i", { style: `left:${(u * 100).toFixed(2)}%;top:${(sag(u) + 2).toFixed(1)}px;--c:${BULBS[i % BULBS.length]};animation-delay:${((i * 0.37) % 2.2).toFixed(2)}s` }));
+    el.append(h("i", { style: `left:${(u * 100).toFixed(2)}%;top:${(sag(u) + 2).toFixed(1)}px;--c:${bulbs[i % bulbs.length]};animation-delay:${((i * 0.37) % 2.2).toFixed(2)}s` }));
   }
   return el;
 }

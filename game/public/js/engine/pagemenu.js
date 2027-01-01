@@ -83,7 +83,7 @@ function install() {
     districts,
   );
   // the Launch pad: the Menu's first button, above the tabs, whichever tab is open (as the world's Menu: menuworld.js FIRST);
-  // it is sendy.gg/ itself now, on the page beside the 25 Days of Sendmas (engine/home.js)
+  // it is sendy.gg/ itself now, on the page beside the season's card (engine/home.js)
   const launch = item("/", "🚀", "Launch pad", "Pick your Sendling, dress it, then any world or a sport");
   launch.classList.add("pm-first");
   const herePanel = el(

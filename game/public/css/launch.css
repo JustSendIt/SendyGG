@@ -464,7 +464,7 @@ a.lp-worldpick { text-decoration: none; }
 }
 html.motion-off .lp, html.motion-off .lp-load-bar i { transition: none; }
 /* on sendy.gg/ itself (engine/home.js, .home-pad): the pad is part of the page, filling its side; nothing to close, so
-   🔊 takes the corner. Its columns follow the room it has (narrower than the screen: Sendmas is beside it) */
+   🔊 takes the corner. Its columns follow the room it has (narrower than the screen: the season's card is beside it) */
 .lp.lp-inline { position: absolute; inset: 0; z-index: auto; place-items: stretch; padding: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .lp-inline .lp-card { width: 100%; height: 100%; grid-template-columns: minmax(0, 1fr); container-type: inline-size; background: linear-gradient(180deg, rgba(23, 28, 19, 0.96), rgba(13, 16, 11, 0.97)); box-shadow: 0 0 34px rgba(198, 240, 0, 0.12), 0 14px 40px rgba(0, 0, 0, 0.5); }
 .lp-inline .lp-sound { right: 0.6rem; }
@@ -512,7 +512,7 @@ html.motion-off .lp, html.motion-off .lp-load-bar i { transition: none; }
   }
 }
 /* a phone on its side, or any short window: who you play as beside the tabs, each scrolling in its own place; Sendy and
-   Support sit under the Sendmas column (css/support.css), so the foot is the pad's own */
+   Support sit under the season card's column (css/support.css), so the foot is the pad's own */
 @media (max-height: 560px) and (min-width: 561px) {
   .lp-inline .lp-card { padding-top: 0.35rem; grid-template-columns: minmax(0, 1fr); }
   .lp-inline .lp-head { min-height: 44px; }

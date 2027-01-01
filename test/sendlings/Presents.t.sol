@@ -26,8 +26,8 @@ contract PresentsTest is WardrobeFixture, IPresentsEvents {
         setUpWardrobe();
         IDiamond.FacetCut[] memory cuts = new IDiamond.FacetCut[](3);
         cuts[0] = IDiamond.FacetCut(address(new PresentsFacet()), ADD, _one(PresentsFacet.presentsOpen.selector));
-        bytes4[] memory v = new bytes4[](2);
-        (v[0], v[1]) = (PresentsViewFacet.presentsHunt.selector, PresentsViewFacet.presentsOf.selector);
+        bytes4[] memory v = new bytes4[](3);
+        (v[0], v[1], v[2]) = (PresentsViewFacet.presentsHunt.selector, PresentsViewFacet.presentsHuntAt.selector, PresentsViewFacet.presentsOf.selector);
         cuts[1] = IDiamond.FacetCut(address(new PresentsViewFacet()), ADD, v);
         bytes4[] memory a = new bytes4[](2);
         (a[0], a[1]) = (PresentsAdminFacet.presentsAdminNewHunt.selector, PresentsAdminFacet.presentsAdminSetPool.selector);
@@ -130,6 +130,77 @@ contract PresentsTest is WardrobeFixture, IPresentsEvents {
         assertEq(LibPresents.endsAt(_h), uint256(start) + 3 days);
     }
 
+    /// @dev The New Year's hunt of 2027 (the owner, 2026-12-31): 14 days from the moment the 2026 hunt ends, and its
+    ///      presents stay to be found until 31 January ends in New York.
+    function test_The2027HuntStaysOpenUntilJanuaryEnds() public {
+        _h.start = 1_798_779_600; // 2027-01-01T05:00:00Z
+        _h.dayCount = 14;
+        assertEq(LibPresents.endsAt(_h), 1_801_458_000, "2027-02-01T05:00:00Z");
+        assertEq(LibPresents.dayAt(_h, 1_798_779_600 - 1), 0);
+        assertEq(LibPresents.dayAt(_h, 1_798_779_600 + 14 days - 1), 14);
+        assertEq(LibPresents.dayAt(_h, 1_798_779_600 + 14 days), 15, "its days are over, its presents aren't");
+        _h.start = 1_796_083_200;
+        _h.dayCount = 25;
+        assertEq(LibPresents.endsAt(_h), 1_798_779_600, "the 2026 hunt ends as it starts");
+    }
+
+    /// @dev On the chain's own clock: the New Year's hunt, set while the Christmas one still runs, takes over at midnight.
+    function test_TheNewYearsHuntTakesOverAtMidnight() public {
+        vm.warp(1_796_083_200);
+        padmin.presentsAdminNewHunt(1_796_083_200, 25, _pool3(CAP, SHADES, PUP));
+        vm.warp(1_798_779_600 - 3 hours); // 9 PM on New Year's Eve in New York
+        assertEq(padmin.presentsAdminNewHunt(1_798_779_600, 14, _pool3(MASK, SHADES, PUP)), 3);
+        PresentsHuntView memory h = pview.presentsHunt();
+        assertEq(h.hunt, 2, "Christmas runs on");
+        (PresentsHuntView memory next, uint256 ends) = pview.presentsHuntAt(3);
+        assertEq(next.hunt, 3, "with the next one waiting");
+        assertEq(next.start, 1_798_779_600);
+        assertEq(next.day, 0);
+        assertEq(next.pool.length, 3);
+        assertEq(ends, 1_801_458_000);
+        (, ends) = pview.presentsHuntAt(2);
+        assertEq(ends, 1_798_779_600);
+        (next, ends) = pview.presentsHuntAt(4);
+        assertEq(next.hunt, 0, "never set");
+        assertEq(next.start, 0);
+        assertEq(ends, 0);
+        _open(aliceId, 25, CAP); // the last hours' presents still open
+        vm.expectRevert(abi.encodeWithSelector(PresentsNotInPool.selector, MASK));
+        _open(aliceId, 24, MASK);
+        vm.warp(1_798_779_600);
+        h = pview.presentsHunt();
+        assertEq(h.hunt, 3);
+        assertEq(h.day, 1);
+        assertEq(h.dayCount, 14);
+        (uint32 mask, uint256[] memory got) = pview.presentsOf(aliceId);
+        assertEq(mask, 0, "a fresh start");
+        assertEq(got.length, 14);
+        _open(aliceId, 1, MASK);
+        vm.expectRevert(abi.encodeWithSelector(PresentsNotYet.selector, 2, uint256(1_798_779_600) + 1 days));
+        _open(aliceId, 2, MASK);
+        vm.warp(1_801_458_000 - 1);
+        _open(aliceId, 14, PUP);
+        vm.warp(1_801_458_000);
+        vm.expectRevert(abi.encodeWithSelector(PresentsOver.selector, 1_801_458_000));
+        _open(aliceId, 13, PUP);
+    }
+
+    /// @dev One set twice ahead of time (a deploy run again): the newest that has started runs, whatever waits behind it.
+    function test_HuntsSetAheadWaitTheirTurn() public {
+        vm.warp(start);
+        uint64 next = start + 100 days;
+        padmin.presentsAdminNewHunt(next, 12, _pool3(CAP, SHADES, PUP));
+        padmin.presentsAdminNewHunt(next + 100 days, 5, _pool3(CAP, SHADES, PUP));
+        assertEq(pview.presentsHunt().hunt, 1);
+        padmin.presentsAdminSetPool(_pool3(CAP, SHADES, MASK));
+        _open(aliceId, 1, MASK); // (the running hunt's pool is the one that changed)
+        vm.warp(next);
+        assertEq(pview.presentsHunt().hunt, 2);
+        assertEq(pview.presentsHunt().pool[2], PUP);
+        vm.warp(next + 100 days);
+        assertEq(pview.presentsHunt().hunt, 3);
+    }
+
     function test_OnlyThePoolsPiecesAndRealSendIds() public {
         vm.warp(start);
         vm.expectRevert(abi.encodeWithSelector(PresentsNotInPool.selector, PISTOL));
@@ -196,9 +267,12 @@ contract PresentsTest is WardrobeFixture, IPresentsEvents {
         uint64 next = start + 365 days;
         assertEq(padmin.presentsAdminNewHunt(next, 12, _pool3(CAP, SHADES, PUP)), 2);
         (uint32 mask, uint256[] memory got) = pview.presentsOf(aliceId);
+        assertEq(mask, 1, "until it starts, this one's days are the ones read");
+        assertEq(got.length, 25);
+        vm.warp(next);
+        (mask, got) = pview.presentsOf(aliceId);
         assertEq(mask, 0);
         assertEq(got.length, 12);
-        vm.warp(next);
         _open(aliceId, 1, CAP);
         assertEq(ledger.balanceOf(alice, LibWardrobe.ledgerId(CAP)), 2, "last year's is still hers");
     }

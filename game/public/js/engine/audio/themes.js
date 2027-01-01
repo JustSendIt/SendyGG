@@ -380,6 +380,45 @@ export const THEMES = {
     pump: 0.2,
     delay: { div: 3, fb: 0.28 },
   }),
+
+  // Auld Lang Syne (a Scots folk tune, in the public domain), for the New Year fireworks (meta/fireworks/): a bar is
+  // 2.5 s at this tempo, so its sixteen bars, verse then chorus, are 40 s and the shells open on its beats.
+  auld: D({
+    bpm: 96,
+    tonic: 60,
+    mode: "major",
+    sections: {
+      A: {
+        chords: ["C", "G", "C", "F", "C", "G", "F", "C"],
+        melody: "c5:6 c5:2 c5:4 e5:4 | d5:6 c5:2 d5:4 e5:4 | c5:6 c5:2 e5:4 g5:4 | a5:12 a5:4 | g5:6 e5:2 e5:4 c5:4 | d5:6 c5:2 d5:4 e5:4 | c5:6 a4:2 a4:4 g4:4 | c5:12 a5:4",
+      },
+      B: {
+        chords: ["C", "G", "C", "F", "C", "G", "F", "C"],
+        melody: "g5:6 e5:2 e5:4 c5:4 | d5:6 c5:2 d5:4 a5:4 | g5:6 e5:2 e5:4 g5:4 | a5:12 c6:4 | g5:6 e5:2 e5:4 c5:4 | d5:6 c5:2 d5:4 e5:4 | c5:6 a4:2 a4:4 g4:4 | c5:12 g4:4",
+      },
+    },
+    form: { A: { B: 1 }, B: { A: 1 } },
+    lead: { inst: "brass", low: 55, high: 88, vib: 9, alt: { inst: "pulse", width: 0.5 }, delay: 0.2, rev: 0.4 },
+    counter: { inst: "pulse", width: 0.25, interval: -2 },
+    bass: {
+      inst: "tri", low: 36, gate: 0.9,
+      light: ["R.......5......."],
+      main: ["R...R...5...R...", "R...R...5...O..."],
+      full: ["R.R.R.R.5.5.R.O.", "R.R.R.R.5.5.O.5."],
+    },
+    pad: { low: 52, high: 76, cutoff: [900, 3400], attack: 0.25 },
+    arp: { inst: "bell", low: 72, oct: 2, rate: 2, at: 1.25, pats: ["up", "updown"] },
+    tex: { inst: "bell", low: 84, prob: 0.6, max: 1, ratio: 2 },
+    drums: {
+      light: [{ h: "x.......x......." }],
+      main: [{ k: "x.......x.......", s: "....x.......x...", h: "x...x...x...x..." }],
+      full: [{ k: "x.......x.x.....", s: "....X.......X...", c: "x...............", h: "x.x.x.x.x.x.x.x.", t3: "x..............." }],
+      fills: [{ k: "x.......x.......", s: "....x...x.x.xxxX" }],
+    },
+    mix: { lead: 1, counter: 0.45, bass: 1.1, pad: 1.2, arp: 0.7, tex: 0.9, drums: 0.85 },
+    pump: 0.15,
+    delay: { div: 3, fb: 0.3 },
+  }),
 };
 
 export const THEME_NAMES = Object.keys(THEMES);

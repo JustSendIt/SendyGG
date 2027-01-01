@@ -134,6 +134,18 @@ checked against the world, Send Block shards and catches are capped, and stars o
 ## Latest updates
 
 <!-- sendy:updates:start -->
+**2027-01-01**
+
+- Sendy's Present Hunt: 5 → 6 functions
+- New: VR: open sendy.gg in your headset and press Enter VR, and the whole world and every game is all around you, seen from your Sendling's own eyes, with nothing in the way and as sharp as your headset can show it smoothly: your map, score, chat and Menu are a hologram on your wrist. Touch the ☰ there and it pops open, touch it again and it's gone. The ball sports, golf and Send Climbing are played by hand: swing the racket, the bat, the hockey stick or a golf club that fits your own height, shoot hoops, spike, throw a touchdown, pitch, bowl, and swing your arm low to kick, and the ball goes how hard and which way your arm did. On a wall you grab real holds, pull yourself up hand over hand and fling yourself over the gaps; elsewhere swing your arm to hit and point your hand to shoot. And you feel it all: every touch, blow, shot, engine and landing has a light buzz of its own in your hands. Your mittens wear your controllers' own buttons, and each lights up as you press it. Made for Meta Quest 3S controllers and just as ready for the other common ones and bare hands (Settings → VR view)
+- New: Drive from inside the car: in first person you sit in the driver's seat of any of the seventeen cars, each with a cabin of its own, looking out through its windshield over its nose, your mittens on the wheel and the speed, revs, gear, nitro and lap on its gauges. In Send Racing press C (or 🎥) and on the Send Sky Circuit choose First person. In VR you sit there at real size and turn the wheel with your own hands
+- New: Send Royale from a car: shoot, and the window drops and your Sendling leans out with the gun, one mitten still on the wheel, ahead, behind, or over the roof for the far side; let go and you're back in your seat. Everyone sees you out there, and can hit you there. In VR, hold your own hand and head out of the window
+- New: Loading screens that show where you're going: a real clip of the very game or world you're entering, a tee shot before golf, a wave before surfing, the big fall before Send Royale, playing from the first second, on a phone too, without making anything load slower. In a VR headset it's all around you, with depth: look anywhere while you wait
+- New: Guns by hand in VR, in Send Royale and the Arenas: your second hand steadies a long gun, you pull the old magazine out and push a new one in off your belt, a slide pulled back readies an emptied gun, and a hard swing hits whoever's right in front of you. The buttons still do it all
+- New: Ride with your body in VR: lean to carve, crouch to go faster and spring up to jump, on skis, snowboards, skateboards and surfboards, in the world and in Send Skiing, Send Surfing and the skate park. Sweep your poles back to push, swing your arms to skate and to paddle, lean out over your skis off the big hill, turn a snowmobile's bars with both hands, slide a curling stone and rub the ice in front of it, and shoot the biathlon with the rifle in your hands. Settings → VR view → Ride with your body turns it off
+- New: Fight with your own arms in VR, in the fight stance and the Send Colosseum: a blow lands where your sword, hammer or fist really goes, and a hard one hits harder. Down from over your head is the heavy one, a weapon or a shield held up before you is your guard (just before a blow: a parry), duck or step aside and the blow misses, and a flick of a wand casts. The trigger, the grips and the buttons still do it all
+- Contract functions in all: 1,671 → 1,672
+
 **2026-12-15**
 
 - New module: Born at zero (`sendlingZeroStart`), 1 facet, 1 function
@@ -274,13 +286,6 @@ checked against the world, Send Block shards and catches are capped, and stars o
 - The Kingdom Realm: 34 → 36 functions
 - New: Pictures and clips from anywhere: take a picture or record a clip of up to 30 seconds as you play (P, then 📸 or 🎥, or R in the 3D world; the 📸 button on the map), then download it, or post it to your SendRH.com Send Wall once your account is connected there and you ticked posting
 - Contract functions in all: 1,488 → 1,524
-
-**2026-11-24**
-
-- Accounts: 57 → 58 functions
-- Send Power: 51 → 52 functions
-- Sendlings: 69 → 70 functions
-- Contract functions in all: 1,485 → 1,488
 <!-- sendy:updates:end -->
 
 ## At a glance
@@ -289,13 +294,13 @@ checked against the world, Send Block shards and catches are capped, and stars o
 |  |  |
 | --- | --- |
 | Modules in the diamond | 82 in 8 groups |
-| Facets / functions | 202 / 1,671 |
+| Facets / functions | 202 / 1,672 |
 | Places in the world | 76 across 6 regions |
 | Talking characters (NPCs) | 121 |
 | Season items | 112 |
 | Tests (last recorded run) | 2,695 contract tests on each of 1 build profiles, 1,075 server tests (2026-12-03) |
 
-_Facts as of 2026-12-15, from `game/public/meta/about-facts.json` (`node game/tools/about-sync.mjs`)._
+_Facts as of 2027-01-01, from `game/public/meta/about-facts.json` (`node game/tools/about-sync.mjs`)._
 <!-- sendy:facts:end -->
 
 ## The white paper
@@ -342,8 +347,8 @@ Each module keeps its own storage in an ERC-7201 namespace (`send.<group>.<modul
 | SendRH | 6 | 27 | 253 |
 | Send Seasons | 2 | 4 | 40 |
 | Sendy's Universe | 3 | 9 | 72 |
-| Sendlings | 20 | 53 | 293 |
-| **Total** | 82 | 202 | 1,671 |
+| Sendlings | 20 | 53 | 294 |
+| **Total** | 82 | 202 | 1,672 |
 
 #### 3. The ledger and the currency model
 
@@ -480,7 +485,7 @@ The player's character on the chain: a Sendling is a unique ledger item with rol
 | **Sendlings** (`sendling`) | The player's character on-chain: every Send ID claims one free Toy Box, and more are bought for SEND (all of it to the treasury). Open a box, let its seed settle from the next block, and adopt one of the ten Sendlings inside, staking the batch's Fuel minimum by its rarity: six traits and a tint pack, a Shine Score with what it wears, Frenship from play (a Prize Ticket every 7 days of play), XP and levels to 99 riding along on the season XP its player earns, Kingdoms heroes as jobs for a bonus, skill points and respecs, a unique name, and Fuel: SEND credited to the Sendling itself, which travels with it through any sale. A Send ID plays as one Sendling; a Send-off (once its pocket is empty) burns one, returns what it wore and all its Fuel, passes its XP on and yields a Sendy Spark. The Hatchery on Sendling Isle is its home. | 7 | 70 |
 | **Borrow a Buddy** (`rental`) | Rent out the play of a Sendling, never its ownership: the holder lists it (it waits in the module escrow) for an upfront SEND price (0 allowed, paid straight to the lister), a period of up to 30 days, a split of the Fuel it earns during the rental between lister, renter and an optional partner, a payout Send ID and an optional reservation (one Send ID or a Send Squad). The renter restates the terms and plays it; any party claims the Fuel shares, earned only during the rental; the renter ends it any time, the lister after the period, anyone after the grace; extensions by mutual terms, auto-relist (never for a reserved listing), a per-Send-ID cap. | 3 | 23 |
 | **The Wardrobe** (`wardrobe`) | The items a Sendling wears: 302 item types in six tiers (common to cosmic) and 166 outfit sets, copies minted as ledger items within each type's supply cap and sold for SEND to the treasury. A Sendling has sixteen slots (body, face, eyes, head, two hands, back, trail, pet, backdrop and six spare), each item type names the slots it fills as a mask (a two-handed toy fills both hands), and Season Hall's items fit its head, face, back and trail too. Its holder dresses it at the Fitting Room: the piece fills every slot of its mask (a taken slot refuses: take it off first), goes onto the Sendling in the wardrobe's escrow and travels with it when it changes hands. The Loom is the owner's desk for the catalogue. Worn pieces and complete sets add modifiers and Shine; a set's first completion on a Sendling pays Send Power and a Prize Ticket; saved looks belong to the Sendling; and copies lent to another Send ID may be worn on its Sendlings until the loan expires. | 5 | 53 |
-| **Sendy's Present Hunt** (`presents`) | A present a day hidden somewhere in the 3D world for a set run of days (the first: December 1 to 25, 2026). The game server sees a player walk up to one and, as the operator, opens it for their Send ID: one copy of a Christmas wardrobe piece from the hunt's pool (the server's pick, within each piece's supply), minted to the Send ID's first linked wallet, else its vault. Each Send ID opens each day's present once, and a day's present stays to be found until the hunt ends. The owner sets each hunt's start, length and pool; nothing here takes or moves SEND. | 3 | 5 |
+| **Sendy's Present Hunt** (`presents`) | A present a day hidden somewhere in the 3D world for a set run of days (the first: December 1 to 25, 2026; the second, the New Year Hunt: January 1 to 14, 2027, there to find all January, with a prize for all 14). The game server sees a player walk up to one and, as the operator, opens it for their Send ID: one copy of a wardrobe piece from the hunt's pool (the server's pick, within each piece's supply), minted to the Send ID's first linked wallet, else its vault. Each Send ID opens each day's present once, and a day's present stays to be found until the hunt ends. The owner sets each hunt's start, length and pool; nothing here takes or moves SEND. | 3 | 6 |
 | **Sunken Treasure** (`sunken`) | Treasure chests on the floor of the deep sea in the 3D world. The game server sees a player swim down to one and, as the operator, opens it for their Send ID: one copy of a water, ocean, pirate or gold wardrobe piece from the treasure's pool (the server's pick, within each piece's supply), minted to the Send ID's first linked wallet, else its vault. Each Send ID opens each chest once; every chest stays for everyone else. The owner sets how many chests there are and the pool; nothing here takes or moves SEND. | 3 | 4 |
 | **Wearables (ERC-1155) and gifts** (`wearables`) | Every wearable (wardrobe copies, Season Hall items) is an ERC-1155 token over the ledger's own balances; ERC-1155 approvals move wearables only, never SEND. Gifts: the operator gives each Send ID a gift's piece once; the Sendmas Wrap (a Christmas vehicle wrap) only to Send IDs that opened all 25 presents of the 2026 hunt. | 4 | 12 |
 | **Toy Workshop** (`workshop`) | Recycle a wardrobe copy into Toy Pellets, a Blueprint of it, a Spring Core for its slot and tier and Capsule Egg progress; build a copy from those materials over time (shorter as a Send ID's Tinkering skill grows, 30 levels), claim it from the workshop's stock or freshly minted within the type's cap (or get every material back), and rush a build with SEND to the treasury. Capsule Eggs crack by commit, then settle from a block hash nobody knew: a tier table rolls the prize tier (sold-out tiers roll down), a separate hash picks the item, a roll with nothing at or below it the wardrobe can mint pays its tier's recycle Pellets (a prize whose cap was raised is restocked first and the same roll picks again; the egg never comes back to roll again, only a wardrobe that can't mint hands it back), and a crack left past 256 blocks hatches only its own row's lowest tier, waiting for a restock while that tier has none. The owner's dials are bounded together so recycling and rebuilding a copy never pays in eggs. | 4 | 28 |

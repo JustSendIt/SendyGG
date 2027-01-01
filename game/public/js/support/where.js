@@ -17,6 +17,7 @@ const WINDOWS = [
   [/check-?in/i, "checkin"],
   [/trophies|ranking|leaderboard|results/i, "trophies"],
   [/airdrop party/i, "airdrop"],
+  [/new year|firework/i, "newyear"],
   [/present|sendmas/i, "sendmas"],
   [/party|invite/i, "parties"],
   [/wardrobe|dress|wearable|lodge|gear/i, "clothes"],

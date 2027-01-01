@@ -21,6 +21,7 @@ import { COMPASS, devicePlace, lightOf, localMidnight, solarPosition, sunTimes, 
 import { smooth } from "../helpers.js";
 
 const RAD = Math.PI / 180;
+const SHOW_ALT = -14; // (how low the sun is while the New Year fireworks are on, in degrees: full night)
 const C = (hex, k = 1) => new THREE.Color(hex).multiplyScalar(k);
 
 // --- the look, keyed by the sun's altitude (degrees); between keys it eases --------------------------------
@@ -98,7 +99,7 @@ const skyFrag = /* glsl */ `
     float st = stars(s, 90.0, 0.982, uTwinkle) * 2.4 + stars(s * vec3(1.0, 1.0, 1.0), 260.0, 0.94, uTwinkle * 0.5) * 0.55;
     float bd = dot(s, vec3(0.3487, 0.1993, 0.9168)) * 4.2;
     float band = exp(-bd * bd);
-    vec3 milky = vec3(0.32, 0.22, 0.55) * band * (0.55 + 0.45 * hash(floor(vec2(atan(s.z, s.x + 1e-6), s.y) * 40.0))) * 0.09;
+    vec3 milky = vec3(0.32, 0.22, 0.55) * band * (0.45 + 0.6 * vnoise(s.xz * 13.0 + s.y * vec2(7.0, 11.0))) * 0.09; // (smooth clouds of it: never squares)
     col += (vec3(0.86, 0.9, 1.0) * st + milky) * vis;
     // the sun: a disc, gold to magenta top to bottom and cut by widening stripes when it's low (the synthwave
     // sun), white-gold and smaller up high; its glow on the haze
@@ -234,6 +235,11 @@ export function createDayNight({ scene, camera, eng, sky, lights, moon = () => n
     for (const n of NUMS) cur[n] = A[n] + (B[n] - A[n]) * k;
   }
 
+  // the New Year fireworks (fireworks/index.js): k, how far the real hour gives way to night (0…1); r, g, b, what the
+  // bursts throw on the world right now
+  const show = { k: 0, r: 0, g: 0, b: 0 };
+  let showK = 0;
+
   const sv = [0, 0, 0];
   const tmpV = new THREE.Vector3(), moonDir = new THREE.Vector3(), night = new THREE.Vector3();
   const lastKey = new THREE.Vector3(9, 9, 9);
@@ -249,13 +255,14 @@ export function createDayNight({ scene, camera, eng, sky, lights, moon = () => n
     U.uTwinkle.value = document.documentElement.classList.contains("motion-off") ? 0 : 1;
     // the sun, a few times a second (it moves a quarter of a degree a minute)
     const now = performance.now();
-    if (now - sunAt > 250 || clock.speed !== 1) {
+    if (now - sunAt > 250 || clock.speed !== 1 || show.k !== showK) {
       sunAt = now;
+      showK = show.k;
       st.ms = nowMs();
       const sp = solarPosition(st.ms, lat(), lon());
-      st.alt = sp.alt;
+      st.alt = sp.alt > SHOW_ALT ? sp.alt + (SHOW_ALT - sp.alt) * showK : sp.alt;
       st.az = sp.az;
-      sunVector(sp.alt, sp.az, sv);
+      sunVector(st.alt, sp.az, sv);
       st.sunDir.set(sv[0], sv[1], sv[2]);
       SUN_DIR.copy(st.sunDir); // sky.js's export stays the live sun for anyone who reads it
       // the stars turn about the celestial pole (north, up by the latitude) with the local sidereal time
@@ -353,13 +360,30 @@ export function createDayNight({ scene, camera, eng, sky, lights, moon = () => n
     eng.grade.uniforms.toneMappingExposure.value = cur.exp;
     if (eng.bloom) eng.bloom.strength = cur.bloom;
     weather(dt, L, sp, airY);
+    if (show.k > 0 && show.r + show.g + show.b > 0.004) burstLight(1 - sp);
+  }
+  /** What the bursts throw: the sky's dome, the haze and everything the sky lights take their color for a moment. */
+  function burstLight(k) {
+    const { r, g, b } = show, top = Math.max(r, g, b) * k, I = hemi.intensity, add = 1.5 * k;
+    hemi.intensity = I + 1.5 * top;
+    hemi.color.setRGB((hemi.color.r * I + r * add) / hemi.intensity, (hemi.color.g * I + g * add) / hemi.intensity, (hemi.color.b * I + b * add) / hemi.intensity);
+    hemi.groundColor.lerp(hemi.color, Math.min(0.5, top * 0.5));
+    st.skyAmb.copy(hemi.color).multiplyScalar(hemi.intensity);
+    st.groundAmb.copy(hemi.groundColor).multiplyScalar(hemi.intensity);
+    tmpCol.setRGB(r * k, g * k, b * k);
+    U.uZen.value.add(tmpCol.multiplyScalar(0.016));
+    tmpCol.setRGB(r * k, g * k, b * k).multiplyScalar(0.036);
+    U.uHor.value.add(tmpCol);
+    U.uHorSun.value.add(tmpCol);
+    st.horizon.add(tmpCol);
+    if (fog) fog.color.add(tmpCol.multiplyScalar(0.8));
   }
   // --- the player's weather (weather/index.js sets wx): the cloud sheet, the dimmer, greyer light, the fog, lightning ---
   const wx = { cover: 0, dark: 0, fog: 1, flash: 0, rainbow: 0, warm: 0, drift: 0 };
   const greyCol = new THREE.Color(), warmCol = new THREE.Color(1, 0.72, 0.42);
   function weather(dt, L, sp, airY) {
     wx.drift += dt;
-    const cover = wx.cover, dark = wx.dark, flash = wx.flash;
+    const clear = 1 - 0.88 * show.k, cover = wx.cover * clear, dark = wx.dark * clear, flash = wx.flash; // (the clouds part for the fireworks)
     // (up high you're over the weather: it thins out by 600 m and is gone in space)
     const under = 1 - smooth(260, 650, airY);
     const k = cover * under;
@@ -404,6 +428,8 @@ export function createDayNight({ scene, camera, eng, sky, lights, moon = () => n
     state: st,
     /** The player's weather (weather/index.js): { cover, dark, fog (× the fog), flash (lightning, 0..1), rainbow (0..1) }. */
     wx,
+    /** The New Year fireworks' hold on the sky: { k (0 the real hour … 1 night), r, g, b (the bursts' light now) }. */
+    show,
     update,
     /** The clock now (epoch ms): the device's, or a pinned one. */
     now: nowMs,

@@ -28,9 +28,10 @@ const loader = new GLTFLoader();
 const parse = (buf) => new Promise((ok, bad) => loader.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), "", ok, bad));
 const verbose = process.argv.includes("-v");
 
-const SLOT_ATTACH = { head: "Attach_Head", eyes: "Attach_Face", face: "Attach_Face", body: "Attach_Body", hand: "Attach_Hand_R", handLeft: "Attach_Hand_L", pet: "Attach_Pet", backdrop: "Attach_Backdrop", feet: "Attach_Body" };
-const TRIS = { pet: 3000, backdrop: 4500, body: 3200, feet: 3000 }; // every other slot 2500 (Season Hall's item budget); a body piece covers the hull (seat)
-const ITEM_BYTES = 96 * 1024;                           // one GLB
+const SLOT_ATTACH = { back: "Attach_Back", head: "Attach_Head", eyes: "Attach_Face", face: "Attach_Face", body: "Attach_Body", hand: "Attach_Hand_R", handLeft: "Attach_Hand_L", pet: "Attach_Pet", backdrop: "Attach_Backdrop", feet: "Attach_Body" };
+const TRIS = { pet: 3000, backdrop: 4500, body: 3200, feet: 3000, back: 3600 }; // every other slot 2500 (Season Hall's item budget); a body piece covers the hull (seat)
+const ITEM_BYTES = 96 * 1024;                           // one GLB (a back piece: 120 KB)
+const bytesFor = (slot) => (slot === "back" ? 120 * 1024 : ITEM_BYTES);
 const SET_BYTES = 12 * 1048576;                         // all GLBs
 const ICON_SET_BYTES = 6 * 1048576;                     // all icons
 const TINT_NAMES = ["Orange Soda", "Grape Fizz", "Liquorice", "Bubblegum Pop", "Blueberry", "Mint Leaf", "Pool Day", "Midnight", "Strawberry Milk", "Sky High", "Tangerine", "Lavender", "Neon Pink"];
@@ -84,6 +85,8 @@ function placed(slot, box, attach) {
       return box.min.y > -0.03 && box.max.x < -0.45 ? null : `not beside the Sendling on the ground (x max ${box.max.x.toFixed(2)}, y min ${box.min.y.toFixed(2)})`;
     case "backdrop":
       return box.max.z < -0.4 && box.min.y > -0.03 && s.x > 1.5 ? null : `not behind the Sendling (z max ${box.max.z.toFixed(2)})`;
+    case "back": // (on its back: behind the hull, in the middle, off the ground, wings as wide as they like)
+      return c.z < -0.3 && box.min.y > 0.1 && c.y > 0.4 && Math.abs(c.x) < 0.2 ? null : `not on the back (centre ${c.toArray().map((v) => v.toFixed(2))}, y min ${box.min.y.toFixed(2)})`;
     case "feet":
       return box.min.y > -0.03 && box.max.y < 0.45 && s.x > 0.5 && Math.abs(c.x) < 0.05 ? null : `not on both feet (y ${box.min.y.toFixed(2)}..${box.max.y.toFixed(2)}, width ${s.x.toFixed(2)})`;
   }
@@ -148,7 +151,7 @@ for (const f of cat.fits) {
   bytes += buf.length; models++;
   if (buf.length !== e.bytes) fail(where, `${buf.length} bytes, the manifest says ${e.bytes}`);
   if (sha(buf) !== e.sha256) fail(where, "sha256 is not the manifest's");
-  if (buf.length > ITEM_BYTES) fail(where, `${(buf.length / 1024).toFixed(0)} KB, budget ${ITEM_BYTES / 1024} KB`);
+  if (buf.length > bytesFor(f.slot)) fail(where, `${(buf.length / 1024).toFixed(0)} KB, budget ${bytesFor(f.slot) / 1024} KB`);
   let g;
   try { g = await parse(buf); } catch (err) { fail(where, `does not parse: ${err.message}`); continue; }
   const root = g.scene.children.find((o) => o.name === e.root);

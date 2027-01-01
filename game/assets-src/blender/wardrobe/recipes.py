@@ -11,6 +11,7 @@ import t_body as B
 import t_hand as K
 import t_pet as P
 import t_feet as T
+import t_newyear as N
 
 RECIPES = {}
 
@@ -433,6 +434,21 @@ r(386, T.shoes, kind='loafer', main='black', second='gold', gem='ruby')         
 r(387, T.shoes, kind='crystal', main='ice', second='white', gem='dia', trim='cyan')                                      # Crystal Slippers
 r(388, T.shoes, kind='jet', main='lime', second='ink', sole='ink', glow_='lime', mark='bolt', trim='gold')                 # Send Jet Boots
 
+# ================================================================ Sendy's New Year Hunt (January 2027: a piece a day, t_newyear.py)
+r(456, N.year_glasses, view=(14, 6))                                                                                    # 2027 Party Glasses
+r(457, N.countdown_hat, view=(16, 8))                                                                                   # Countdown Party Hat
+r(458, N.party_horn, view=(48, 6))                                                                                      # Party Horn
+r(459, N.sparkler)                                                                                                      # Midnight Sparkler
+r(460, N.dance_shoes)                                                                                                   # Golden Dance Shoes
+r(461, N.tuxedo, view=(150, 10))                                                                                          # Midnight Tuxedo
+r(462, N.toast)                                                                                                         # Fizzy Toast
+r(464, N.disco_pal, view=(20, 6))                                                                                       # Disco Ball Pal
+r(466, N.rocket_pack, view=(200, 8))                                                                                    # Firework Rocket Pack
+r(467, N.ball_drop, view=(18, 8))                                                                                       # Ball Drop Crown
+r(468, N.popper)                                                                                                        # Confetti Popper
+r(469, B.necklace, chain='gold', pendant='clock', view=(20, 6))                                                         # Midnight Clock Medal
+r(470, N.firework_wings, view=(196, 6), no_sparkle=True)                                                                # 2027 Firework Wings (every piece found)
+
 
 FEET_RING = {'body': (0.05, 0.64), 'head': (0.12, 0.7), 'eyes': (0.19, 0.76), 'face': (0.26, 0.82)}   # (height, radius)
 ATTACH_AT = {'body': Vector((0.0, 0.0, BODY_Z)), 'head': Vector(FIT['head']), 'eyes': Vector((0.0, FACE_Y, EYE_Z)),
@@ -457,6 +473,7 @@ def build_one(it):
     p = dict(p)
     stuff, trim, view = p.pop('stuff', None), p.pop('trim_stuff', None), p.pop('view', None)
     face_out, out = p.pop('face_out', False), p.pop('out', 0.0)
+    plain = p.pop('no_sparkle', False)
     item = Item(it, stuff, trim)
     fn(item, **p)
     if it['slot'] == 'body':
@@ -478,7 +495,7 @@ def build_one(it):
             view = (yaw, pitch)
         for o in item.rig.root.children:
             o.matrix_basis = Matrix.Translation((sx * out, 0, 0)) @ o.matrix_basis
-    if it['tier'] == 5 and not p.get('no_sparkle'):
+    if it['tier'] == 5 and not plain:
         objs = [o for o in tree(item.rig.root) if o.type == 'MESH']
         lo, hi = bounds(objs)
         c = (lo + hi) / 2

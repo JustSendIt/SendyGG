@@ -30,15 +30,18 @@
   "backdrop": {
    "attach": "Attach_Backdrop"
   },
+  "back": {
+   "attach": "Attach_Back"
+  },
   "feet": {
    "attach": "Attach_Body"
   }
  },
  "totals": {
-  "items": 455,
-  "glbBytes": 11495464,
-  "iconBytes": 5239852,
-  "tris": 484450
+  "items": 470,
+  "glbBytes": 12279316,
+  "iconBytes": 5436792,
+  "tris": 511228
  },
  "items": {
   "1": {
@@ -6321,6 +6324,232 @@
    "element": "ice",
    "icon": "img/wardrobe/455.png",
    "iconBytes": 2944
+  },
+  "456": {
+   "name": "2027 Party Glasses",
+   "slot": "eyes",
+   "tier": 1,
+   "rarity": "uncommon",
+   "attach": "Attach_Face",
+   "root": "Wardrobe_456",
+   "file": "models/wardrobe/456.glb",
+   "bytes": 48516,
+   "sha256": "4bb0a03e035d69dc161d864e6f09914cd9f35bb9e067a7e2c5c4102e5cd8bd8b",
+   "icon": "img/wardrobe/456.png",
+   "iconBytes": 20437,
+   "tris": 2184
+  },
+  "457": {
+   "name": "Countdown Party Hat",
+   "slot": "head",
+   "tier": 0,
+   "rarity": "common",
+   "attach": "Attach_Head",
+   "root": "Wardrobe_457",
+   "file": "models/wardrobe/457.glb",
+   "bytes": 65672,
+   "sha256": "4c21979b4c668c5cd2bedc696dc57c3c4c5e120481b36ad5c3d0f9ef08f504f3",
+   "icon": "img/wardrobe/457.png",
+   "iconBytes": 11881,
+   "tris": 2162
+  },
+  "458": {
+   "name": "Party Horn",
+   "slot": "face",
+   "tier": 0,
+   "rarity": "common",
+   "attach": "Attach_Face",
+   "root": "Wardrobe_458",
+   "file": "models/wardrobe/458.glb",
+   "bytes": 27752,
+   "sha256": "2c1dd7ee3798932e2db1457e0268a77c002aff7bfbd25f32b88c34a86095d4d1",
+   "icon": "img/wardrobe/458.png",
+   "iconBytes": 14514,
+   "tris": 1068,
+   "clips": [
+    "Idle"
+   ]
+  },
+  "459": {
+   "name": "Midnight Sparkler",
+   "slot": "hand",
+   "tier": 1,
+   "rarity": "uncommon",
+   "attach": "Attach_Hand_R",
+   "attachAlt": "Attach_Hand_L",
+   "root": "Wardrobe_459",
+   "file": "models/wardrobe/459.glb",
+   "bytes": 41504,
+   "sha256": "872e13930bce956e2134169cfb8170ec06099d92ceca3bbc11e1ca295e16fb40",
+   "icon": "img/wardrobe/459.png",
+   "iconBytes": 5101,
+   "tris": 1264,
+   "clips": [
+    "Idle"
+   ]
+  },
+  "460": {
+   "name": "Golden Dance Shoes",
+   "slot": "feet",
+   "tier": 2,
+   "rarity": "rare",
+   "attach": "Attach_Body",
+   "root": "Wardrobe_460",
+   "file": "models/wardrobe/460.glb",
+   "bytes": 41112,
+   "sha256": "cc7932be0528162e8f85658441c0ad6c10a0ff6db71144f800ca871ec3d168da",
+   "icon": "img/wardrobe/460.png",
+   "iconBytes": 9694,
+   "tris": 2128
+  },
+  "461": {
+   "name": "Midnight Tuxedo",
+   "slot": "body",
+   "tier": 2,
+   "rarity": "rare",
+   "attach": "Attach_Body",
+   "root": "Wardrobe_461",
+   "file": "models/wardrobe/461.glb",
+   "bytes": 76084,
+   "sha256": "625ab016e05872e426ab6b4d86bea2656600e9257bc36bf864c4ccfecb03deaf",
+   "icon": "img/wardrobe/461.png",
+   "iconBytes": 13630,
+   "tris": 2570
+  },
+  "462": {
+   "name": "Fizzy Toast",
+   "slot": "handLeft",
+   "tier": 0,
+   "rarity": "common",
+   "attach": "Attach_Hand_L",
+   "root": "Wardrobe_462",
+   "file": "models/wardrobe/462.glb",
+   "bytes": 40812,
+   "sha256": "de2e8484aa71724fc3b7c3eb5c65f52cc150b9e19c272a76a0894372914c9e03",
+   "icon": "img/wardrobe/462.png",
+   "iconBytes": 6249,
+   "tris": 1180,
+   "clips": [
+    "Idle"
+   ]
+  },
+  "463": {
+   "name": "Firecracker Trail",
+   "slot": "trail",
+   "tier": 2,
+   "rarity": "rare",
+   "trail": "firecracker",
+   "icon": "img/wardrobe/463.png",
+   "iconBytes": 13606
+  },
+  "464": {
+   "name": "Disco Ball Pal",
+   "slot": "pet",
+   "tier": 2,
+   "rarity": "rare",
+   "attach": "Attach_Pet",
+   "root": "Wardrobe_464",
+   "file": "models/wardrobe/464.glb",
+   "bytes": 79172,
+   "sha256": "46ede1943b7d3d82f33b6435e4b073afabce31cc99695e772bb407a835a504a2",
+   "icon": "img/wardrobe/464.png",
+   "iconBytes": 13818,
+   "tris": 2166,
+   "clips": [
+    "Idle"
+   ]
+  },
+  "465": {
+   "name": "Fireworks Night Wrap",
+   "slot": "wrap",
+   "tier": 3,
+   "rarity": "epic",
+   "wrap": "fireworks",
+   "icon": "img/wardrobe/465.png",
+   "iconBytes": 20305
+  },
+  "466": {
+   "name": "Firework Rocket Pack",
+   "slot": "back",
+   "tier": 3,
+   "rarity": "epic",
+   "attach": "Attach_Back",
+   "root": "Wardrobe_466",
+   "file": "models/wardrobe/466.glb",
+   "bytes": 70028,
+   "sha256": "1b8c18117e11edf03e29e16998423896a58185dbfa3f92c77126fa41c3f244d2",
+   "icon": "img/wardrobe/466.png",
+   "iconBytes": 19908,
+   "tris": 2468,
+   "clips": [
+    "Idle"
+   ]
+  },
+  "467": {
+   "name": "Ball Drop Crown",
+   "slot": "head",
+   "tier": 3,
+   "rarity": "epic",
+   "attach": "Attach_Head",
+   "root": "Wardrobe_467",
+   "file": "models/wardrobe/467.glb",
+   "bytes": 61404,
+   "sha256": "6c16b955e808f0df677b68c915aa38d9fb8a8ed8ec091c8f8fbb6ceaa1e43650",
+   "icon": "img/wardrobe/467.png",
+   "iconBytes": 11893,
+   "tris": 1892,
+   "clips": [
+    "Idle"
+   ]
+  },
+  "468": {
+   "name": "Confetti Popper",
+   "slot": "hand",
+   "tier": 1,
+   "rarity": "uncommon",
+   "attach": "Attach_Hand_R",
+   "attachAlt": "Attach_Hand_L",
+   "root": "Wardrobe_468",
+   "file": "models/wardrobe/468.glb",
+   "bytes": 55844,
+   "sha256": "73bfa7bd8f9d7fd9471cc92073dd704be11763e9e89a538ad9555d0cf6a83aac",
+   "icon": "img/wardrobe/468.png",
+   "iconBytes": 7136,
+   "tris": 1404,
+   "clips": [
+    "Idle"
+   ]
+  },
+  "469": {
+   "name": "Midnight Clock Medal",
+   "slot": "body",
+   "tier": 1,
+   "rarity": "uncommon",
+   "attach": "Attach_Body",
+   "root": "Wardrobe_469",
+   "file": "models/wardrobe/469.glb",
+   "bytes": 60780,
+   "sha256": "912a98722559c49e8edf565b5acb7e0f063f75becb3078e792cd5fab9e47368f",
+   "icon": "img/wardrobe/469.png",
+   "iconBytes": 12595,
+   "tris": 2872
+  },
+  "470": {
+   "name": "2027 Firework Wings",
+   "slot": "back",
+   "tier": 4,
+   "rarity": "legendary",
+   "attach": "Attach_Back",
+   "root": "Wardrobe_470",
+   "file": "models/wardrobe/470.glb",
+   "bytes": 115172,
+   "sha256": "a9b92ee87b9b8bcbc0db7a814afc8a004ecc7214119f7a3953297d380fd9db2d",
+   "icon": "img/wardrobe/470.png",
+   "iconBytes": 16173,
+   "tris": 3420,
+   "clips": [
+    "Idle"
+   ]
   }
  }
 }

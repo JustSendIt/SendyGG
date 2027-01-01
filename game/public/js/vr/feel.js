@@ -50,7 +50,7 @@ export const FEELS = {
   win: both([0.2, 16, 70], [0.3, 16, 70], [0.5, 56]), lose: both([0.32, 60, 60], [0.18, 120]), news: hand([0.14, 14, 50], [0.14, 14]), count: both([0.2, 18]), go: both([0.6, 100]), quake: both(...again(3, [0.2, 50, 6])),
   // things and weather
   soft: hand([0.14, 34]), squeeze: hand([0.1, 20], [0.24, 24]), spring: both([0.1, 20], [0.3, 26], [0.14, 30]), purr: both(...again(6, [0.12, 22, 14])), beat: hand([0.17, 20]), note: hand([0.13, 22]), clunk: both([0.32, 20, 30], [0.16, 24]),
-  zap: both(...again(5, [0.42, 8, 12], 0.88)), thunder: both([0.12, 70], [0.42, 120], [0.2, 180], [0.08, 240]), gust: both([0.08, 70], [0.2, 110], [0.08, 90]), glow: both([0.06, 90], [0.13, 120], [0.06, 90]), horn: both([0.2, 320]),
+  zap: both(...again(5, [0.42, 8, 12], 0.88)), thunder: both([0.12, 70], [0.42, 120], [0.2, 180], [0.08, 240]), gust: both([0.08, 70], [0.2, 110], [0.08, 90]), glow: both([0.06, 90], [0.13, 120], [0.06, 90]), firework: both([0.24, 22, 20], [0.1, 90], [0.05, 130]), horn: both([0.2, 320]),
 };
 
 /** A sound of your own doing → what it feels like. (null: nothing of it reaches a hand, and why) */
@@ -64,7 +64,7 @@ export const SOUND = {
   thunder: "thunder", wxPuff: "gust", wxMist: "glow", wxGust: "gust", wxSun: "glow", wxThermal: "liftoff", wxPillow: "spring", wxRainbow: "win", wxZap: "zap", wxSplash: "splash",
   // things you use, gifts, the party
   useWhoosh: "swing", useSlam: "heavy", useZap: "magic", useGulp: "squeeze", usePop: "slap", useShine: "glow", useSplash: "splash", useStrum: "note", useJingle: "coins", useFlash: "press",
-  presentOpen: "gift", partyNews: "news", partySlip: "miss", partyCatch: "glove", success: "win",
+  presentOpen: "gift", newYearOpen: "gift", fwTick: "count", partyNews: "news", partySlip: "miss", partyCatch: "glove", success: "win",
   // ski, skate, surf, the circuit
   skiBeep: "count", skiGo: "go", skiGate: "gate", skiTrick: "trick", skiSend: "big", skPop: "pop", skKick: "push", skLand: "land", skSketch: "rough", skGrind: "clack", skTrick: "trick", skBig: "big", skSend: "big", skBail: "bail",
   surfPop: "pop", surfSet: "wave", surfTrick: "trick", surfCrash: "wave", cirLight: "count", cirGo: "go", cirBest: "win", cirHit: "crash", cirItem: "pick", cirShift: "gear",

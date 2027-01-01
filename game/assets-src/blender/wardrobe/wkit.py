@@ -14,6 +14,7 @@
 #   handLeft  Attach_Hand_L    inside the left mitten, upright
 #   pet       Attach_Pet       a ground spot left of the Sendling and a little behind it (on the root)
 #   backdrop  Attach_Backdrop  a ground spot 1.05 behind the Sendling (on the root)
+#   back      Attach_Back      the middle of the hull's back, on its surface: a piece stands off it toward +Y
 #   feet      Attach_Body      shoes: a part on each leg's hip pivot (Leg_L / Leg_R), which the game hangs on the legs
 import sys, os, math, json, hashlib
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -30,8 +31,8 @@ WRECORDS = os.path.join(WWORK, 'records')
 CATALOGUE = os.path.join(REPO, 'lib', 'seeds', 'wardrobe-catalogue.json')
 TIERS = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'cosmic']
 ATTACH = {'head': 'Attach_Head', 'eyes': 'Attach_Face', 'face': 'Attach_Face', 'body': 'Attach_Body', 'hand': 'Attach_Hand_R',
-          'handLeft': 'Attach_Hand_L', 'pet': 'Attach_Pet', 'backdrop': 'Attach_Backdrop', 'feet': 'Attach_Body'}
-BUDGET = {'pet': 3000, 'backdrop': 4500, 'body': 3200, 'feet': 3000}  # triangles; every other slot 2500 (a body
+          'handLeft': 'Attach_Hand_L', 'pet': 'Attach_Pet', 'backdrop': 'Attach_Backdrop', 'feet': 'Attach_Body', 'back': 'Attach_Back'}
+BUDGET = {'pet': 3000, 'back': 3600, 'backdrop': 4500, 'body': 3200, 'feet': 3000}  # triangles; every other slot 2500 (a body
                                                         # piece's seat and flush rows: t_body.py; shoes are two)
 IDLE = 4.0                                             # every moving item's Idle loop; each motion divides it
 
@@ -642,10 +643,11 @@ def finish_item(item, view=None, budget=None):
 
 
 ICON_VIEW = {'head': (24, 14), 'eyes': (18, 4), 'face': (24, 4), 'body': (205, 8), 'hand': (22, 6), 'handLeft': (-22, 6),
-             'pet': (28, 8), 'backdrop': (0, 4), 'feet': (35, 16)}
+             'pet': (28, 8), 'backdrop': (0, 4), 'feet': (35, 16), 'back': (200, 8)}
 
 
-GHOST_AT = {'head': (0.0, 0.0, HEAD_Z), 'eyes': (0.0, FACE_Y, EYE_Z), 'face': (0.0, FACE_Y, EYE_Z), 'body': (0.0, 0.0, BODY_Z)}
+GHOST_AT = {'head': (0.0, 0.0, HEAD_Z), 'eyes': (0.0, FACE_Y, EYE_Z), 'face': (0.0, FACE_Y, EYE_Z), 'body': (0.0, 0.0, BODY_Z),
+            'back': (0.0, FIT['back_y'], FIT['back_z'])}
 
 
 def ghost(item):

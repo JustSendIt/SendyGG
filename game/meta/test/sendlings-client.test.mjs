@@ -102,7 +102,7 @@ test("the eye kit has every node a band names, and the Sendling rig the nodes th
 
 test("every wardrobe item goes in a slot whose attachment point is the manifest's own empty, and its file exists", () => {
   const items = Object.entries(WARD.items);
-  assert.equal(items.length, 455);
+  assert.equal(items.length, 470);
   for (const [id, it] of items) {
     const slots = FIT_SLOTS[it.slot];
     assert.ok(slots?.length, `item ${id}: slot ${it.slot}`);

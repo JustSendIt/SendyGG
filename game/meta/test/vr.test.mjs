@@ -1026,7 +1026,7 @@ test("vr: a world built while you wait in VR gives the headset its picture betwe
   // the world: its islands and its scenery part by part, and a picture before each of the places that join later
   const world = read("js/meta/world.js");
   assert.match(world, /await inSteps\(islandsInSteps\(/), assert.match(world, /await inSteps\(propsInSteps\(/);
-  const late = ["ocean", "skyworld", "ski/index", "circuit/index", "xmas", "beach/index", "surf/index", "finds", "sports/index", "skate/island"];
+  const late = ["ocean", "skyworld", "ski/index", "circuit/index", "xmas", "newyear", "fireworks/index", "beach/index", "surf/index", "finds", "sports/index", "skate/island"];
   assert.deepEqual(late.filter((f) => !new RegExp(`import\\("\\./${f}\\.js"\\)\\)?\\s*\\.then\\(rested\\)`).test(world)), []);
   // and nobody's let in before all of those are there: what joins last is made ready with the rest
   const parts = /api\.parts = \[([^\]]*)\]/.exec(world)[1].match(/\w+(?=Ready)/g);

@@ -1,7 +1,7 @@
 /**
  * The wardrobe's seed (lib/seeds/wardrobe.ts) against the real catalogue: a diamond with the accounts, Send Power
  * and the wardrobe modules of lib/world.json, the seed stopped part-way and resumed with the same journal, then
- * every one of the 375 types and 166 sets read back and compared with lib/seeds/wardrobe-catalogue.json, the
+ * every one of the 470 types and 166 sets read back and compared with lib/seeds/wardrobe-catalogue.json, the
  * relayable moves marked (and nothing that moves SEND or a wallet's copies), and a second run that sends nothing.
  */
 import { expect } from "chai";
@@ -74,17 +74,17 @@ describe("wardrobe seed: the whole catalogue, resumable", function () {
     const out = (await wardrobe.run(ctx(second))) as { types: number; sets: number; relayable: string[] };
     const batches = Math.ceil(CATALOGUE.fits.length / TYPE_BATCH) + Math.ceil(CATALOGUE.sets.length / SET_BATCH) + 1;
     expect(first.sent() + second.sent()).to.equal(batches, "every batch once, plus the relay step");
-    expect(out.types).to.equal(455); // (thirteen pairs of shoes, slot 10; the Falling Leaves, a trail, slot 7; the six element sets, 390–455)
+    expect(out.types).to.equal(470); // (thirteen pairs of shoes, slot 10; the Falling Leaves, a trail, slot 7; the six element sets, 390–455; the New Year's outfit and its prize, 456–470)
     expect(out.sets).to.equal(166);
 
     const c = await view.wardrobeConfig();
-    expect(c.types).to.equal(455n);
+    expect(c.types).to.equal(470n);
     expect(c.sets).to.equal(166n);
     for (const tier of CATALOGUE.tiers) expect(c.tierPrice[tier.id]).to.equal(BigInt(tier.priceSend) * E18);
     expect(c.tierShine.map(Number)).to.deep.equal(CATALOGUE.tiers.map((t) => t.shine));
 
     // every type, as the JSON has it
-    for (let from = 1; from <= 455; from += 100) {
+    for (let from = 1; from <= 470; from += 100) {
       const page = await view.wardrobeTypes(from, 100);
       for (const v of page) {
         const want = CATALOGUE.fits[Number(v.id) - 1];

@@ -11,7 +11,7 @@ seed `lib/seeds/wearables.ts`). Additive: no live facet's code changes, so there
 | Library | `libraries/LibWearables.sol`, ERC-7201 `send.sendlings.wearables` |
 | Pause and lock key | `sendlings.wearables` |
 | Send Power | `game.wearables.gift` (10, once a day), paid to the gift's wallet (a vault earns nothing) |
-| Server | `game/meta/wearables.mjs`: the gifts as a player comes back, the Sendmas Wrap for all 25 presents; `GET /api/rh/meta/wearables[/<id>.json]` |
+| Server | `game/meta/wearables.mjs`: the gifts as a player comes back, the Sendmas Wrap for all 25 presents, the 2027 Firework Wings for all 14 of the New Year's; `GET /api/rh/meta/wearables[/<id>.json]` |
 | Tests | `test/sendlings/Wearables.t.sol`, `game/meta/test/wearables.test.mjs` |
 
 ## A wearable
@@ -53,6 +53,11 @@ up. The chain is the record (`presentsOf`); the server keeps nothing (`game/meta
 player's wearables like any other piece (their wallet or vault), and they put it on in the wardrobe. Until 2026-12-12 the
 rule was a day of play on each of the 25 days. Send IDs that got it as a welcome-back gift on Dec 1, before any rule, keep
 it.
+
+**Gift 15, the 2027 Firework Wings** (wardrobe type 470, catalogue `event: "newyear-all"`, slot `back`, legendary, 100
+copies) is the New Year Hunt's prize (the owner, 2026-12-31: "Anyone who finds all of them gets a special wearable that is
+super rare"): the game server gives it to a Send ID that has opened all 14 presents of hunt 2, as the 14th opens
+(`game/meta/wearables.mjs` `PRIZES`). While that hunt runs, the wardrobe's count is its own ("🎆 2027 Firework Wings: 3/14").
 
 ## Map finds
 

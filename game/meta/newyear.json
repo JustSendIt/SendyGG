@@ -1,0 +1,123 @@
+{
+ "about": "The New Year Hunt of 2027 (contracts/sendlings/PRESENTS.md; the owner, 2026-12-31): where each day's piece of the New Year's outfit stands in Sendy Universe and the hint the Menu gives for it. Server-side only (game/meta/presents.mjs): the client is told a day's spot once that day has come (GET /api/rh/meta/presents), and the server opens a present only for a player standing within `reach` meters of it. Day n's appears at the hunt's start (`open.start`, a UTC second: midnight in New York as 2027 starts) plus n - 1 days, and all of them stay to be found until `open.to` (the chain's own end for it: LibPresents.sol endsAt). x and z are Sendy Universe's own (/world); y is the ground's height there.",
+ "id": "newyear-2027",
+ "open": {
+  "start": 1798779600,
+  "to": "2027-02-01T05:00:00Z"
+ },
+ "reach": 9,
+ "spots": [
+  {
+   "day": 1,
+   "x": 0.4,
+   "z": -58.5,
+   "y": 0,
+   "where": "The Town Crier, Crystal Palace",
+   "hint": "The Town Crier shouted it first: Happy New Year! Look beside the stand, at the foot of the Crystal Palace."
+  },
+  {
+   "day": 2,
+   "x": 25.9,
+   "z": -126,
+   "y": 0,
+   "where": "The Chronicle, Forge Heights",
+   "hint": "Last year's story is all written down. Look by The Chronicle in Forge Heights."
+  },
+  {
+   "day": 3,
+   "x": 260.7,
+   "z": 75.6,
+   "y": 0,
+   "where": "Rally Stadium, Fun Fair",
+   "hint": "Make some noise where the crowd does: Rally Stadium at the Fun Fair."
+  },
+  {
+   "day": 4,
+   "x": -44.8,
+   "z": -147.1,
+   "y": 0,
+   "where": "The Blacksmith, Kingdom Keep",
+   "hint": "Sparks fly here all year round. Look by The Blacksmith in Kingdom Keep."
+  },
+  {
+   "day": 5,
+   "x": 98.6,
+   "z": 63,
+   "y": 0,
+   "where": "Community Halls, Frens Commons",
+   "hint": "Every good dance needs a hall: Community Halls in Frens Commons."
+  },
+  {
+   "day": 6,
+   "x": 7.4,
+   "z": 66.1,
+   "y": 0,
+   "where": "The Premium Club, Market Quarter",
+   "hint": "Dress code tonight: fancy. Look outside the Premium Club in Market Quarter."
+  },
+  {
+   "day": 7,
+   "x": 56.9,
+   "z": 141.6,
+   "y": 0,
+   "where": "The Bribe Tavern, Frens Commons",
+   "hint": "Cheers! Someone left a lemonade by the Bribe Tavern in Frens Commons."
+  },
+  {
+   "day": 8,
+   "x": 16.3,
+   "z": 111.5,
+   "y": 0,
+   "where": "Meme Market, Market Quarter",
+   "hint": "Pop, pop, pop! It's always popping off at the Meme Market in Market Quarter."
+  },
+  {
+   "day": 9,
+   "x": 151.8,
+   "z": -96.1,
+   "y": 0,
+   "where": "Sendling Day Care, Sendling Gardens",
+   "hint": "A new pal is waiting for someone to play with: Sendling Day Care in Sendling Gardens."
+  },
+  {
+   "day": 10,
+   "x": -172.8,
+   "z": -0.4,
+   "y": 0,
+   "where": "The Lighthouse, Send Farms",
+   "hint": "The best seat for a night sky: under The Lighthouse at Send Farms."
+  },
+  {
+   "day": 11,
+   "x": 50,
+   "z": 247.1,
+   "y": 0,
+   "where": "The Rocket Pad, Market Quarter",
+   "hint": "Three, two, one, lift off! Look round the Rocket Pad in Market Quarter."
+  },
+  {
+   "day": 12,
+   "x": 50,
+   "z": -268.6,
+   "y": 0,
+   "where": "Crown Hall, Forge Heights",
+   "hint": "Every crown needs a home. Look by Crown Hall, at the far end of Forge Heights."
+  },
+  {
+   "day": 13,
+   "x": -85.5,
+   "z": -5.4,
+   "y": 0,
+   "where": "The Airdrop Tower, Bank Street",
+   "hint": "Good things rain from the sky here: the Airdrop Tower on Bank Street."
+  },
+  {
+   "day": 14,
+   "x": 100.9,
+   "z": -160.6,
+   "y": 0,
+   "where": "The Watchtower, Forge Heights",
+   "hint": "It watched every minute of last year tick by: The Watchtower in Forge Heights."
+  }
+ ]
+}

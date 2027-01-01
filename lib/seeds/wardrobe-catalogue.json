@@ -1,5 +1,5 @@
 {
- "about": "The Wardrobe catalogue (module wardrobe): every wardrobe item type and outfit set, seeded on chain by lib/seeds/wardrobe.ts. Ids are this file's. Slots: head, eyes, face, body, hand (either hand), handLeft (left only), pet, backdrop, feet (shoes: slot 10, handed out by Season Hall, `hall: \"feet\"`), trail (slot 7: no model, `trail` names its particle style in game/public/js/meta/social/trails.js); `slots` (when present) names every slot an item fills at once, a mask over the Sendling's sixteen (the two-handed toys: both hands). Tiers 0-5: common, uncommon, rare, epic, legendary, cosmic (by supply: 1000, 500, 250, 100, 10-50, 1-5). mods = [energy, grit, moxie, brains]; a set's shine and mods count when every piece is worn. forSale: sold for SEND at its tier price; the rest come from the Workshop, Capsule Eggs and the Prize Draw. Art is the game's own (game/assets-src); nothing here is anyone else's drawing. event (when present): the event that hands a type out instead of the shop or Season Hall (christmas: Sendy's Present Hunt, lib/seeds/presents.ts; element: the element set every Sendling's holder gets, one set a Sendling, its `element` one of the six (contracts/sendlings/ELEMENTS.md \"The element sets\"); never in Season Hall's weekly pieces).",
+ "about": "The Wardrobe catalogue (module wardrobe): every wardrobe item type and outfit set, seeded on chain by lib/seeds/wardrobe.ts. Ids are this file's. Slots: head, eyes, face, body, hand (either hand), handLeft (left only), pet, backdrop, feet (shoes: slot 10, handed out by Season Hall, `hall: \"feet\"`), trail (slot 7: no model, `trail` names its particle style in game/public/js/meta/social/trails.js); `slots` (when present) names every slot an item fills at once, a mask over the Sendling's sixteen (the two-handed toys: both hands). Tiers 0-5: common, uncommon, rare, epic, legendary, cosmic (by supply: 1000, 500, 250, 100, 10-50, 1-5). mods = [energy, grit, moxie, brains]; a set's shine and mods count when every piece is worn. forSale: sold for SEND at its tier price; the rest come from the Workshop, Capsule Eggs and the Prize Draw. Art is the game's own (game/assets-src); nothing here is anyone else's drawing. event (when present): the event that hands a type out instead of the shop or Season Hall (christmas: Sendy's Present Hunt, lib/seeds/presents.ts; newyear: Sendy's New Year Hunt, the same file, a piece a day from January 1, 2027, and newyear-all: what finding all of them earns (lib/seeds/wearables.ts); element: the element set every Sendling's holder gets, one set a Sendling, its `element` one of the six (contracts/sendlings/ELEMENTS.md \"The element sets\"); never in Season Hall's weekly pieces).",
  "tiers": [
   {
    "id": 0,
@@ -6687,6 +6687,233 @@
    "forSale": false,
    "event": "element",
    "element": "ice"
+  },
+  {
+   "id": 456,
+   "name": "2027 Party Glasses",
+   "slot": "eyes",
+   "tier": 1,
+   "maxSupply": 5000,
+   "mods": [
+    0,
+    0,
+    2,
+    0
+   ],
+   "forSale": false,
+   "event": "newyear"
+  },
+  {
+   "id": 457,
+   "name": "Countdown Party Hat",
+   "slot": "head",
+   "tier": 0,
+   "maxSupply": 10000,
+   "mods": [
+    0,
+    0,
+    1,
+    0
+   ],
+   "forSale": false,
+   "event": "newyear"
+  },
+  {
+   "id": 458,
+   "name": "Party Horn",
+   "slot": "face",
+   "tier": 0,
+   "maxSupply": 10000,
+   "mods": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "forSale": false,
+   "event": "newyear"
+  },
+  {
+   "id": 459,
+   "name": "Midnight Sparkler",
+   "slot": "hand",
+   "tier": 1,
+   "maxSupply": 5000,
+   "mods": [
+    1,
+    0,
+    1,
+    0
+   ],
+   "forSale": false,
+   "event": "newyear"
+  },
+  {
+   "id": 460,
+   "name": "Golden Dance Shoes",
+   "slot": "feet",
+   "tier": 2,
+   "maxSupply": 1000,
+   "mods": [
+    1,
+    0,
+    2,
+    0
+   ],
+   "forSale": false,
+   "event": "newyear"
+  },
+  {
+   "id": 461,
+   "name": "Midnight Tuxedo",
+   "slot": "body",
+   "tier": 2,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    1,
+    1,
+    1
+   ],
+   "forSale": false,
+   "event": "newyear"
+  },
+  {
+   "id": 462,
+   "name": "Fizzy Toast",
+   "slot": "handLeft",
+   "tier": 0,
+   "maxSupply": 10000,
+   "mods": [
+    0,
+    0,
+    1,
+    0
+   ],
+   "forSale": false,
+   "event": "newyear"
+  },
+  {
+   "id": 463,
+   "name": "Firecracker Trail",
+   "slot": "trail",
+   "tier": 2,
+   "maxSupply": 1000,
+   "mods": [
+    1,
+    0,
+    2,
+    0
+   ],
+   "forSale": false,
+   "event": "newyear",
+   "trail": "firecracker"
+  },
+  {
+   "id": 464,
+   "name": "Disco Ball Pal",
+   "slot": "pet",
+   "tier": 2,
+   "maxSupply": 1000,
+   "mods": [
+    0,
+    1,
+    1,
+    1
+   ],
+   "forSale": false,
+   "event": "newyear"
+  },
+  {
+   "id": 465,
+   "name": "Fireworks Night Wrap",
+   "slot": "wrap",
+   "tier": 3,
+   "maxSupply": 500,
+   "mods": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "forSale": false,
+   "event": "newyear",
+   "wrap": "fireworks"
+  },
+  {
+   "id": 466,
+   "name": "Firework Rocket Pack",
+   "slot": "back",
+   "tier": 3,
+   "maxSupply": 500,
+   "mods": [
+    2,
+    0,
+    1,
+    1
+   ],
+   "forSale": false,
+   "event": "newyear"
+  },
+  {
+   "id": 467,
+   "name": "Ball Drop Crown",
+   "slot": "head",
+   "tier": 3,
+   "maxSupply": 500,
+   "mods": [
+    0,
+    1,
+    2,
+    1
+   ],
+   "forSale": false,
+   "event": "newyear"
+  },
+  {
+   "id": 468,
+   "name": "Confetti Popper",
+   "slot": "hand",
+   "tier": 1,
+   "maxSupply": 5000,
+   "mods": [
+    1,
+    0,
+    1,
+    0
+   ],
+   "forSale": false,
+   "event": "newyear"
+  },
+  {
+   "id": 469,
+   "name": "Midnight Clock Medal",
+   "slot": "body",
+   "tier": 1,
+   "maxSupply": 5000,
+   "mods": [
+    0,
+    1,
+    0,
+    1
+   ],
+   "forSale": false,
+   "event": "newyear"
+  },
+  {
+   "id": 470,
+   "name": "2027 Firework Wings",
+   "slot": "back",
+   "tier": 4,
+   "maxSupply": 100,
+   "mods": [
+    2,
+    1,
+    2,
+    1
+   ],
+   "forSale": false,
+   "event": "newyear-all"
   }
  ],
  "sets": [

@@ -73,6 +73,7 @@ import { createInvites, partyPeek } from "./invites.mjs";
 import { createCircuit } from "./circuit.mjs";
 import { createPeak } from "./peak.mjs";
 import { createMoonFlags } from "./moonflags.mjs";
+import { createFireworks } from "./fireworks.mjs";
 import { createWeather } from "./weather.mjs";
 import { createUniverseXp, savedLevels, savedPasses, savedSteps } from "./xp.mjs";
 import { codexFns } from "./steps.mjs";
@@ -115,6 +116,7 @@ export function createMeta({ rh, root, log = (...a) => console.log(`[meta ${new 
   const realmCatalogue = JSON.parse(readFileSync(path.join(root, "game", "public", "meta", "realm-catalogue.json"), "utf8")); // the Kingdom Realm (realm.mjs)
   const citadelCatalogue = JSON.parse(readFileSync(path.join(root, "game", "public", "meta", "citadel-catalogue.json"), "utf8")); // the Sendlands (citadel.mjs)
   const presentsDoc = JSON.parse(readFileSync(path.join(HERE, "presents.json"), "utf8")); // Sendy's Present Hunt's spots (presents.mjs): never served whole
+  const newYearDoc = JSON.parse(readFileSync(path.join(HERE, "newyear.json"), "utf8")); // the New Year Hunt's spots, the hunt after it
   const presentPieces = new Map(JSON.parse(readFileSync(path.join(root, "lib", "seeds", "wardrobe-catalogue.json"), "utf8")).fits.filter((t) => t.event).map((t) => [t.id, { name: t.name, tier: t.tier, ...(t.wreck ? { wreck: t.wreck } : {}) }]));
   const sunkenDoc = JSON.parse(readFileSync(path.join(HERE, "sunken.json"), "utf8")); // the Sunken Treasure's chests (sunken.mjs)
   const findsDoc = JSON.parse(readFileSync(path.join(HERE, "finds.json"), "utf8")); // the map finds' spots (wearables.mjs): never served whole
@@ -230,12 +232,13 @@ export function createMeta({ rh, root, log = (...a) => console.log(`[meta ${new 
     // Send Tournaments (tournaments.mjs): 3, 5 or 10 games across every game server above, one table of points
     tournaments = createTournaments({ db, servers: [golf, sports, colosseum, racing, skiing, royale, skate, surfing, climbing], clock, log, misses: codeMisses, looksOf: (a) => sendlings.lookOf(a), codeTaken: takenBut("tournaments") });
     const citadel = createCitadel({ db, chain: n.chain, realm, pets, facts, catalogue: citadelCatalogue, clock, log }); // the Sendlands (citadel.mjs): its acts, pack, quests, world; room citadel of the realm socket
-    const presents = createPresents({ chain: n.chain, where: (a) => world?.whereIs(a), doc: presentsDoc, pieces: presentPieces, twins: twins.presents, clock, log, onOpen: (a) => wearables.sendmas(a).catch((e) => log(`wearables: Sendmas Wrap for Send ID #${a}: ${e.message}`)) }); // Sendy's Present Hunt (presents.mjs)
+    const presents = createPresents({ chain: n.chain, where: (a) => world?.whereIs(a), doc: presentsDoc, more: [newYearDoc], pieces: presentPieces, twins: twins.presents, clock, log, onOpen: (a) => wearables.sendmas(a).catch((e) => log(`wearables: the hunt's prize for Send ID #${a}: ${e.message}`)) }); // the hunts (presents.mjs): Sendy's Present Hunt, then the New Year Hunt
     const sunken = createSunken({ chain: n.chain, where: (a) => world?.whereIs(a), doc: sunkenDoc, pieces: presentPieces, twins: twins.sunken ?? {}, clock, log }); // the Sunken Treasure (sunken.mjs)
     const quirkHunt = createQuirkHunt({ db, where: (a) => world?.whereIs(a), clock, score }); // the Quirk Hunt (quirks.mjs): its quirk_finds live in this store
     const emotes = createEmotes({ chain: n.chain, clock, log }); // Emotes as items (emotes.mjs): the operator gives the earned ones
-    const wearables = createWearables({ chain: n.chain, pieces: presentPieces, presents, finds: findsDoc, twins: twins.finds, where: (a) => world?.whereIs(a), clock, log }); // Wearables (wearables.mjs): the gifts, the Sendmas Wrap for all 25 presents
-    world = createWorld({ net, sessions: n.sessions, facts, progress, barks: (r) => brain.barks(r, worldOfRegion(r) === "universe" ? universeHome : undefined), clock, log, badgeOf: net === "local" ? badgeOf : null, race, sky, pads: createLaunchPads({ sky, twins: twins.pads, own: twins.launch }), clouds: createCloudBounce({ sky, clock }), party, friends, sendlings, ski, circuit, peak, moonFlags, wearables, xp, playgroundLocked, reports });
+    const wearables = createWearables({ chain: n.chain, pieces: presentPieces, presents, finds: findsDoc, twins: twins.finds, where: (a) => world?.whereIs(a), clock, log }); // Wearables (wearables.mjs): the gifts, the hunts' prizes for all their presents
+    const fireworks = createFireworks({ clock }); // the New Year fireworks (fireworks.mjs): one shared start, and the midnights of New Year's Eve
+    world = createWorld({ net, sessions: n.sessions, facts, progress, barks: (r) => brain.barks(r, worldOfRegion(r) === "universe" ? universeHome : undefined), clock, log, badgeOf: net === "local" ? badgeOf : null, race, sky, pads: createLaunchPads({ sky, twins: twins.pads, own: twins.launch }), clouds: createCloudBounce({ sky, clock }), party, friends, sendlings, ski, circuit, peak, moonFlags, fireworks, wearables, xp, playgroundLocked, reports });
     // the Sendy World Kit (kitworlds.mjs): every Send ID's own worlds, and community worlds (kitcommunity.mjs: the
     // SendRH communities read on this chain)
     const kitBrain = createKitBrain({ shared, memory, knowledge: kitKnowledge, log, clock }); // "Describe it" and Ask Sendy (kitbrain.mjs): the NPC brains' client and caps

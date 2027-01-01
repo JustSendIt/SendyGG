@@ -170,7 +170,7 @@ body:has(.meta-sheet.open, .meta-menu.open, .sheet.open, .inv-pick, .lp-guide) .
 }
 /* (the sign-in, engine/title.js: the bottom corner, whatever page waits under it) */
 html.on-title body .sg-root:not(.moved) .sg-dock { left: auto; right: calc(20px + env(safe-area-inset-right, 0px)); top: auto; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); flex-direction: row-reverse; }
-/* (sendy.gg/: in the launch pad's foot, beside its Play; a phone's, beside "Where I left off"; on its side, under Sendmas) */
+/* (sendy.gg/: in the launch pad's foot, beside its Play; a phone's, beside "Where I left off"; on its side, under the season's card) */
 body[data-view="home"] .sg-root:not(.moved) .sg-dock { bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 640px) { body[data-view="home"] .sg-root:not(.moved) .sg-dock { right: calc(26px + env(safe-area-inset-right, 0px)); bottom: calc(26px + env(safe-area-inset-bottom, 0px)); } }
 @media (max-height: 560px) and (min-width: 561px) { body[data-view="home"] .sg-root:not(.moved) .sg-dock { left: calc(14px + env(safe-area-inset-left, 0px)); right: auto; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); flex-direction: row; } }
@@ -181,7 +181,7 @@ body[data-view="home"] .sg-root:not(.moved) .sg-dock { bottom: calc(20px + env(s
   .sg-help { width: 36px; padding: 0; justify-content: center; } .sg-help::after { inset: -5px; }
   .sg-help-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
-/* (a small phone on its side, at the launch pad: the column under Sendmas is narrow) */
+/* (a small phone on its side, at the launch pad: the column under the season's card is narrow) */
 @media (max-height: 560px) and (min-width: 561px) and (max-width: 780px) {
   body[data-view="home"] .sg-help { width: 40px; padding: 0; justify-content: center; }
   body[data-view="home"] .sg-help-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

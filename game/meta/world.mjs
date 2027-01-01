@@ -140,12 +140,13 @@ const wrapAngle = (r) => Math.atan2(Math.sin(r), Math.cos(r));
  * @param o.sports    sports.mjs createSports (Send Sports: the fields, lobbies, queues, bookings, matches, picks), or null
  * @param o.circuit   circuit.mjs createCircuit (the Send Sky Circuit: the car on the card, laps, races), or null
  * @param o.peak      peak.mjs createPeak (the Send Spire: BASE jumps read from kept moves for its board), or null
+ * @param o.fireworks fireworks.mjs createFireworks (the New Year fireworks' one shared start), or null
  * @param o.moonFlags moonflags.mjs createMoonFlags (flags on the Send Moon: first visits from kept moves, plants), or null
  * @param o.wearables wearables.mjs createWearables (a Send ID's welcome-back gifts as it joins, the Sendmas Wrap), or null
  * @param o.xp        xp.mjs createUniverseXp: each Send ID's one level on its card (`lv`: { level, title }), or null
  * @param o.badgeOf   (account) => the "✓ sendrh.com #N" badge with the member's Send Power from SendRH.com (gate/sendrh-connect.mjs), or null
  */
-export function createWorld({ net, sessions, facts, progress, barks = () => [], clock = Date.now, log = () => {}, limits = {}, random = Math.random, badgeOf = null, race = null, sky = null, pads = null, clouds = null, party = null, friends = null, sendlings = null, ski = null, sports = null, circuit = null, peak = null, moonFlags = null, wearables = null, xp = null, playgroundLocked = false, reports = null }) {
+export function createWorld({ net, sessions, facts, progress, barks = () => [], clock = Date.now, log = () => {}, limits = {}, random = Math.random, badgeOf = null, race = null, sky = null, pads = null, clouds = null, party = null, friends = null, sendlings = null, ski = null, sports = null, circuit = null, peak = null, moonFlags = null, fireworks = null, wearables = null, xp = null, playgroundLocked = false, reports = null }) {
   const L = { ...LIMITS, ...limits };
   const regions = new Map(WORLD_REGIONS.map((r) => [r, []])); // region -> [instance] (space is one too)
   const byAccount = new Map(); // account -> player (one live socket per Send ID)
@@ -203,6 +204,14 @@ export function createWorld({ net, sessions, facts, progress, barks = () => [], 
     },
     one: (pl, obj) => send(pl, obj),
     err: (pl, code, msg) => err(pl, code, msg),
+  });
+  // the New Year fireworks (fireworks.mjs): a show someone starts is told to every socket, guests too
+  fireworks?.attach({
+    all(obj) {
+      const text = JSON.stringify(obj);
+      for (const pl of all) if (pl.hello && !pl.closed) sendRaw(pl, text);
+    },
+    one: (pl, obj) => send(pl, obj),
   });
   // AirDrop Parties (party.mjs): every drop goes to every socket, guests too; a catch is told to its Send ID
   party?.attach({
@@ -534,6 +543,10 @@ export function createWorld({ net, sessions, facts, progress, barks = () => [], 
         return circuit ? circuit.onMsg(pl, m) : undefined;
       case "moonFlag":
         return moonFlags ? moonFlags.onMsg(pl, m) : undefined;
+      case "fireworks": // (ask: what's on; else Play, from anyone, guests too: one show at a time)
+        pl.buckets.show ??= bucket(4, 3000, clock());
+        if (!fireworks || !pl.hello || !pl.buckets.show(clock())) return;
+        return m.ask ? fireworks.hello(pl) : fireworks.press(pl);
       case "ping":
         return send(pl, { t: "pong", at: Number.isFinite(m.at) ? m.at : clock(), now: Math.round(clock()) });
       default:
@@ -576,6 +589,7 @@ export function createWorld({ net, sessions, facts, progress, barks = () => [], 
     pl.backSpot = pl.account ? spotOf(pl.account) : null;
     leapt(pl, clock(), { back: Boolean(pl.backSpot?.settled) && backAt(pl.backSpot, pl.region, pl.p) });
     if (race) race.leapt(pl, pl.p), send(pl, race.hello()); // the sky race's ring now (everyone sees it, guests too); a hello lands anywhere
+    fireworks?.hello(pl); // the New Year fireworks, when they're on
     if (party) for (const msg of party.hello(pl)) send(pl, msg); // AirDrop Parties: the open parties, every drop in the world now, your catches so far
   }
 

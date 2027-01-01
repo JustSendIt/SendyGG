@@ -41,6 +41,7 @@ export const PET_KINDS = {
   324: { move: "fly", size: 0.62, perch: true }, // Bauble Pal, bobbing on its hook
   326: { move: "walk", size: 0.85, swims: true, waddle: true }, // Penguin Pal
   339: { move: "fly", size: 0.8, perch: true, bird: true }, // Parrot Pal
+  464: { move: "fly", size: 0.74, perch: true }, // Disco Ball Pal, turning as it hangs in the air
   // the element sets' pets (drawn by elementgear.js at the Sendling's gear tier)
   398: { move: "fly", size: 0.62, perch: true }, // Ember Sprite
   409: { move: "walk", size: 0.7, swims: true }, // Brook Newt

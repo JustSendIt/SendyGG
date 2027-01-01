@@ -1,4 +1,4 @@
-// Pieces the game server puts in your wardrobe: a Sendmas present (../xmas.js), a sunken chest (../sea/treasure.js), a
+// Pieces the game server puts in your wardrobe: a hunt's present (../xmas.js, ../newyear.js), a sunken chest (../sea/treasure.js), a
 // map find (../finds.js), a gift (../social/index.js). None is a move of your own, so nothing on the page heard of it:
 // the wardrobe went on showing the list it had read minutes before, without the new piece (the owner, 2026-12-26:
 // "presents that are received after the 25th don't show in the sendling's wardrobe", as the hunt's last days are opened

@@ -13,7 +13,7 @@ export const OUT = path.join(HERE, "..", "public", "meta", "wardrobe-facets.json
 /** Where a catalogue type comes from (wardrobe-filter.js SOURCES): its event, else Season Hall's, the Fitting Room's
  *  shop (forSale), or the Workshop, Capsule Eggs and the Prize Draw (the catalogue's "the rest"). */
 export const sourceOf = (t) =>
-  ({ christmas: "sendmas", sunken: "sunken", find: "find", gift: "gift", element: "element" })[t.event] ?? (t.hall ? "season" : t.forSale ? "shop" : "workshop");
+  ({ christmas: "sendmas", newyear: "newyear", "newyear-all": "newyear", sunken: "sunken", find: "find", gift: "gift", element: "element" })[t.event] ?? (t.hall ? "season" : t.forSale ? "shop" : "workshop");
 
 /** { source: { typeId: source }, sets: [{ id, name, pieces }] } */
 export function buildFacets(catalogue) {

@@ -13,7 +13,7 @@ export const PLAYGROUND = { id: "playground", name: "Playground", icon: "🛝", 
 export const UNIVERSE_OWN = ["tour"];
 /** The entries that belong to the island worlds (Sendy Universe and the Playground share what's past the islands: the
  *  mountains, the sea, space, the stadiums, the Sky Circuit): theirs first there, in the 🌌 tab anywhere else. */
-export const WORLD_OWN = ["finds", "ski", "circuit", "skyrace", "spire", "quad", "skateisland", "sea", "surf", "quirks", "presents", "sports"];
+export const WORLD_OWN = ["finds", "ski", "circuit", "skyrace", "spire", "quad", "skateisland", "sea", "surf", "quirks", "presents", "fireworks", "sports"];
 /** The Launch pad: always the Menu's first button, above everything else, in every world and on every page (the owner,
  *  2026-12-08: "make the launch pad always the first button people see in the menu button no matter what"). */
 export const FIRST = "launch";

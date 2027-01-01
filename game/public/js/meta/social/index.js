@@ -186,6 +186,9 @@ export function startSocial(meta) {
         case "quirk":
           meta.bus.emit("worldMsg", m); // someone else's press on a quirk (fun/quirks.js)
           break;
+        case "fireworks":
+          meta.bus.emit("worldMsg", m); // the New Year fireworks: a show that's on, or that someone started (fireworks/index.js)
+          break;
         case "moonFlags":
         case "moonFlagUp":
         case "moonFlagNo":
@@ -213,14 +216,22 @@ export function startSocial(meta) {
           break;
         case "gift": {
           // a gift landed in your wardrobe (game/meta/wearables.mjs): say so, with a way to put it on; m.sendmas: the
-          // Sendmas Wrap, for opening all 25 presents
+          // Sendmas Wrap, for opening all 25 presents; m.newyear: the 2027 Firework Wings, for all 14 pieces of the hunt
           const names = (Array.isArray(m.gifts) ? m.gifts : []).map((g) => String(g?.name ?? "").slice(0, 40)).filter(Boolean);
           if (!names.length) break;
           pieceArrived(RH.account, m.gifts.map((g) => g?.typeId));
-          const open = () => import("../sendlings/index.js").then((x) => x.openSendling("dress", 9));
-          const what = m.sendmas ? `🎄 You opened all 25 Sendmas presents: the ${names.join(" and the ")} is yours, in your wardrobe.` : `🎁 A gift for you: the ${names.join(" and the ")} is in your wardrobe.`;
-          window.metaFun?.hud?.say?.(`${what} Put it in the 🛞 Vehicle wrap slot and everything you ride wears it.`, { actions: [["👕 Put it on", open, "Open your wardrobe at the Vehicle wrap slot"]], ms: 15000 });
-          chat.add("sys", m.sendmas ? `🎄 The ${names.join(", ")}: yours for opening all 25 Sendmas presents.` : `🎁 A gift: ${names.join(", ")}, in your wardrobe.`);
+          const all = names.join(" and the ");
+          if (m.newyear) {
+            const wear = () => import("../sendlings/arrived.js").then((x) => x.dressWith(Number(m.gifts[0]?.typeId)));
+            window.metaFun?.hud?.say?.(`🎆 You found all 14 pieces of the New Year Hunt: the super-rare ${all} are yours, in your wardrobe. Only 100 pairs will ever be made!`, { actions: [["🪽 Put them on", wear, "Open your wardrobe at your new wings"]], ms: 20000 });
+            chat.add("sys", `🎆 The ${all}: yours for finding all 14 pieces of the New Year Hunt.`);
+            import("../../engine/celebrate.js").then((x) => x.celebrate({ kind: "find", tier: "big", title: "All 14 found!", sub: all })).catch(() => {});
+          } else {
+            const open = () => import("../sendlings/index.js").then((x) => x.openSendling("dress", 9));
+            const what = m.sendmas ? `🎄 You opened all 25 Sendmas presents: the ${all} is yours, in your wardrobe.` : `🎁 A gift for you: the ${all} is in your wardrobe.`;
+            window.metaFun?.hud?.say?.(`${what} Put it in the 🛞 Vehicle wrap slot and everything you ride wears it.`, { actions: [["👕 Put it on", open, "Open your wardrobe at the Vehicle wrap slot"]], ms: 15000 });
+            chat.add("sys", m.sendmas ? `🎄 The ${names.join(", ")}: yours for opening all 25 Sendmas presents.` : `🎁 A gift: ${names.join(", ")}, in your wardrobe.`);
+          }
           Chip.play("success");
           import("../sendmas.js").then((x) => x.forgetSendmas()).catch(() => {});
           meta.bus.emit("worldMsg", m);

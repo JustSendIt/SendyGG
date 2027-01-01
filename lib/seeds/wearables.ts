@@ -14,10 +14,12 @@ import { CATALOGUE, addTypes } from "./wardrobe.ts";
 /** The ERC-1155 metadata URI (`{id}`: the id in 64 hex digits); the game server answers it (game/meta/wearables.mjs). */
 export const WEARABLES_URI = process.env.WEARABLES_URI ?? "https://sendy.gg/api/rh/meta/wearables/{id}.json";
 /** The gifts, by gift id: the catalogue piece each gives and when it opens (a UTC second; it has no end): the gifts
- *  (2026-12-01Z), then the map finds (2026-12-03Z), each in catalogue order. */
+ *  (2026-12-01Z), then the map finds (2026-12-03Z), then the New Year Hunt's prize (2027-01-01T05:00Z: gift 15), each in
+ *  catalogue order. A gift's id is its place here: a new kind goes at the end, or every later one would change. */
 export const GIFTS = [
   ...CATALOGUE.fits.filter((t) => t.event === "gift").map((t) => ({ typeId: t.id, start: 1796083200 })),
   ...CATALOGUE.fits.filter((t) => t.event === "find").map((t) => ({ typeId: t.id, start: 1796256000 })),
+  ...CATALOGUE.fits.filter((t) => t.event === "newyear-all").map((t) => ({ typeId: t.id, start: 1798779600 })),
 ].map((g, i) => ({ id: i + 1, ...g }));
 
 /** One owner call a world's gifts still need (the upgrade sends it as the diamond's owner). */
