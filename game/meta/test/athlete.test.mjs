@@ -9,6 +9,7 @@ import { separate } from "../../public/js/meta/sports/core.js";
 import { createGoal, netCloth, stepCloth } from "../../public/js/meta/sports/goalnet.js";
 import { gapsOf } from "../../public/js/meta/sports/gatehouse.js";
 import { RADIUS, createGlide, rollBall, soccerFaces } from "../../public/js/meta/sports/balls.js";
+import { letGo } from "../../public/js/meta/sports/let-go.js";
 
 const SPORTS = ["soccer", "hockey", "hoops", "tennis", "volley", "slugger", "football", "bowling", "putt"];
 const still = (o = {}) => ({ x: 0, y: 0, z: 0, ry: 0, air: 0, sport: "soccer", anim: 0, act: 0, pre: null, wind: 0, power: 0.6, ball: null, bv: null, own: false, over: false, held: false, guard: false, gear: null, gk: false, joy: false, dive: 0, plate: 0, crouch: false, ...o });
@@ -156,3 +157,29 @@ test("a ball goes from the field to somebody's hands and back without a leap, an
   // (no time gone by: a picture drawn again is the same picture)
   assert.equal(r(at.set(0, 0, 0), 5, 0).x, 0);
 });
+
+test("a batter's swing keeps its finish till they run, and the bat they let go of falls and lies there", () => {
+  const M = createMotion(4), was = new THREE.Vector3();
+  let turned = 0;
+  for (let k = 0; k <= 42; k++) {
+    stepMotion(M, still({ sport: "slugger", anim: 7, act: k / 60, gear: true, plate: 1 }), 1 / 60);
+    if (k > 24) turned = Math.max(turned, was.angleTo(M.gear.dir));
+    was.copy(M.gear.dir);
+  }
+  assert.ok(turned < 0.12, `it doesn't snap back into the stance (${turned.toFixed(2)} in a picture)`);
+  const ground = 0.3, B = letGo(M.gear, [0.6, -0.7], ground), from = M.gear.pos.clone(), last = from.clone(), end = new THREE.Vector3();
+  for (let t = 0; t < 2.5; t += 1 / 60) {
+    const { pos, dir } = B.at(t);
+    finite(pos, "the bat");
+    assert.ok(Math.abs(dir.length() - 1) < 1e-6);
+    assert.ok(pos.distanceTo(last) < 0.14, `it falls, it doesn't leap (${pos.distanceTo(last).toFixed(2)} at ${t.toFixed(2)} s)`);
+    end.copy(pos).addScaledVector(dir, 0.85);
+    assert.ok(Math.min(pos.y, end.y) > ground - 0.06, `never in the dirt (${Math.min(pos.y, end.y).toFixed(2)} at ${t.toFixed(2)} s)`);
+    last.copy(pos);
+  }
+  assert.ok(pos0(B, 2).distanceTo(pos0(B, 3)) < 1e-3, "then it lies still");
+  const { pos, dir } = B.at(3);
+  assert.ok(Math.abs(dir.y) < 0.02 && pos.y - ground > 0.02 && pos.y - ground < 0.04, "flat on the ground");
+  assert.ok(Math.hypot(pos.x - from.x, pos.z - from.z) < 1.6, "beside where they stood");
+});
+const pos0 = (B, t) => B.at(t).pos.clone();

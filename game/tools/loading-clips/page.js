@@ -264,7 +264,7 @@
    * A clip's stills out of a take: its first picture and one from its middle, in both shapes (<as>-wide.webp,
    * <as>-wide-2.webp …), and a sheet of four to look at. join.mjs makes the clip itself. tall: the phone's from another second.
    */
-  FILM.cut = async (name, from, { as = name, tall = from, seconds = 3.2, still = 90000 } = {}) => {
+  FILM.cut = async (name, from, { as = name, tall = from, seconds = 3.2, still = 90000, second = 0.55 } = {}) => {
     const done = [];
     for (const shape of ["wide", "tall"]) {
       const d = unpack(await (await fetch(`/film/get?name=${name}-${shape}.take`)).arrayBuffer()), i0 = Math.round((shape === "tall" ? tall : from) * 30), N = Math.round(seconds * 30), wide = shape === "wide";
@@ -276,7 +276,7 @@
         output: (f) => {
           const i = Math.round((f.timestamp * 30) / 1e6) - i0, q = [0, Math.round(N / 3), Math.round((2 * N) / 3), N - 1].indexOf(i);
           if (q >= 0) wide ? x.drawImage(f, (q % 2) * 480, Math.floor(q / 2) * 270, 480, 270) : x.drawImage(f, q * 270, 0, 270, 480);
-          if (i === 0 || i === Math.round(N * 0.55)) g.drawImage(f, 0, 0, pic.width, pic.height), stills.push(createImageBitmap(pic));
+          if (i === 0 || i === Math.round(N * second)) g.drawImage(f, 0, 0, pic.width, pic.height), stills.push(createImageBitmap(pic));
           f.close();
         },
         error: () => {},

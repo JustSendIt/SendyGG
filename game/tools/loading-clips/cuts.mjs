@@ -22,7 +22,7 @@ export const CUTS = {
   "golf-tee": ["golf-tee", 1],
   tennis: ["tennis-y", 2.75],
   volleyball: ["volleyball-n", 10],
-  baseball: ["baseball-p", 15.35],
+  ballgame: ["ballgame-a", 0.3], // (baseball, filmed again on its field to the rule book's measures)
   football: ["football-c", 17.4],
   basketball: ["basketball-k", 6],
   soccer: ["soccer-a", 6.2],
@@ -51,7 +51,7 @@ export const ROUNDS = {
   golf: ["golf-t", 0],
   tennis: ["tennis-t", 0],
   volleyball: ["volleyball-t", 0],
-  baseball: ["baseball-t", 0],
+  ballgame: ["ballgame-t", 0],
   football: ["football-t", 0],
   basketball: ["basketball-t", 0],
   soccer: ["soccer-t", 0],

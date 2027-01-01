@@ -86,15 +86,16 @@ const weightOf = (a) => (a.role === "gk" ? 1.35 : 1) * (a.anim === 3 && a.act > 
 /**
  * Bodies that meet (round, `gap` m across): they stand `gap` apart, the lighter giving more ground, and what speed they
  * brought into each other passes between them, so a sprinter who runs into someone is stopped and they are knocked on,
- * two shoulders meet and slide off, and nobody is ever inside anybody. `bounce`: how much of it comes back.
+ * two shoulders meet and slide off, and nobody is ever inside anybody. `bounce`: how much of it comes back; `weigh`: who
+ * gives way to whom, where it isn't by their build.
  */
-export function separate(list, gap, bounce = 0.12) {
+export function separate(list, gap, bounce = 0.12, weigh = weightOf) {
   for (let round = 0; round < 2; round++) // (twice: a crowd round the ball settles)
     for (let i = 0; i < list.length; i++)
       for (let j = i + 1; j < list.length; j++) {
         const p = list[i], q = list[j], dx = q.x - p.x, dz = q.z - p.z, d = len(dx, dz);
         if (d >= gap || d < 1e-6) continue;
-        const mp = weightOf(p), mq = weightOf(q), over = (gap - d) / (mp + mq), ux = dx / d, uz = dz / d;
+        const mp = weigh(p), mq = weigh(q), over = (gap - d) / (mp + mq), ux = dx / d, uz = dz / d;
         p.x -= ux * over * mq;
         p.z -= uz * over * mq;
         q.x += ux * over * mp;

@@ -410,7 +410,7 @@ function swing(o, p, t, y, z) {
   footAt(o, front, p * 0.52, 0, 0.05, 1, 0), footAt(o, 1 - front, -p * 0.3, 0.02, 0.02, 1, 0.8 * ease(t / 0.12));
 }
 function batter(o) {
-  const { M, m, ball } = o, p = m.plate || 1, t = clockOf(m, [7], 0.62);
+  const { M, m, ball } = o, p = m.plate || 1, t = m.anim === 7 ? Math.min(m.act, 0.62) : clockOf(m, [7], 0.62); // (its finish is held till they run: not a moment back in the stance)
   if (m.anim === 9) {
     // squared round to bunt: the bat flat over the plate, the top hand up by the barrel, at the ball's height
     if (ball && ball.x * p > 0.7) M.at = (M.at ?? new V3()).copy(ball);

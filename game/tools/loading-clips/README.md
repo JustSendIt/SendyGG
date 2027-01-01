@@ -37,7 +37,8 @@ from its own place and near things stand before far ones:
     **square page** (1440 × 1440 at `--dpr 2`): both shapes are cut from the same picture, the phone's strip following `at`. It leaves a
     sheet of it (`name.jpg`), the time in every picture.
   - `FILM.peek(take, from)` puts twelve bigger pictures of a stretch of it on a sheet: is it the one?
-  - `FILM.cut(take, from, { as })` cuts 3.2 s of it from that second on, whole and sharp, for `encode.swift`, with its stills.
+  - `FILM.cut(take, from, { as })` cuts 3.2 s of it from that second on, whole and sharp, for `encode.swift`, with its stills (the
+    first picture, and the one `second` of the way in, 0.55).
   - `FILM.scout(name, views)` puts many angles on one sheet.
 - `round.js` goes in after `page.js`: `FILM.round(name, { at, yaw, seconds, each, keep })` films all the way round one spot, drawn as a
   headset draws the place. Stand **still**, eyes 1.6 m over the ground, in the middle of what goes on, nothing nearer than a good meter:

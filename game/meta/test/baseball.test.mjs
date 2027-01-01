@@ -244,3 +244,24 @@ test("baseball between two pitches: the ball is tossed back to the pitcher, it n
   assert.ok(worst < 2.2, `${worst.toFixed(2)} m from the pitcher as the next pitch began`);
   assert.ok(step < 3.2, `${step.toFixed(2)} m between two moments on its way back`);
 });
+test("baseball's players are never inside one another: the catcher waits till the batter's off, a runner has the bag to themselves", () => {
+  let least = 9, tight = 0, all = 0, early = 0;
+  for (let g = 0; g < 4; g++) {
+    const S = R.create({ seed: 40 + g, level: "pro" });
+    while (!S.over && S.t < 1800) {
+      R.step(S, {}, DT);
+      if (S.ph !== "play" && S.ph !== "dead" && S.ph !== "switch") continue;
+      all++;
+      const up = S.ath.filter((a) => a.rest !== 12);
+      let d = 9;
+      for (const [k, a] of up.entries()) for (const b of up.slice(k + 1)) d = Math.min(d, Math.hypot(a.x - b.x, a.z - b.z));
+      least = Math.min(least, d), (tight += d < 0.85 ? 1 : 0);
+      // (the plate is the batter's till they've left it)
+      const r = S.runners.find((q) => q.batter && !q.base), a = r && S.ath[r.ath], c = S.ath.find((q) => q.pos === "C" && q.side !== a?.side);
+      if (S.ph === "play" && a && S.play.chase !== c.i && Math.hypot(a.x - D.HOME[0], a.z - D.HOME[1]) < 2 && c.z > D.HOME[1] - 0.6) early++;
+    }
+  }
+  assert.ok(least > 0.7, `two bodies ${least.toFixed(2)} m apart`);
+  assert.ok(tight < all * 0.002, `${tight} of ${all} pictures with two bodies touching`);
+  assert.equal(early, 0, "the catcher steps through the batter");
+});

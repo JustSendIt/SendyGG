@@ -25,6 +25,7 @@ import { DECK_Y, ballTexture, pinGeometry } from "./alley.js";
 import { createMarkers } from "./markers.js";
 import { soccerCam, uprightCam } from "./soccer-cam.js";
 import { diamondCam } from "./diamond-cam.js";
+import { letGo } from "./let-go.js";
 import { HOME, hillAt, upNow } from "./rules/diamond.js";
 import { heightAt as greenAt, HOLES } from "./rules/putt.js";
 import { delayFor } from "../../engine/broadcast.js";
@@ -278,7 +279,15 @@ export function createSportsView(meta) {
         root.position.set(w.x, gy + (anim === 4 ? 0 : Math.max(0, y)), w.z);
         root.rotation.y = ry + D.f.stadium.ry + (D.f.frame[2] ?? 0);
         // how they move (athlete/motion.js), from what the rules say they're doing
-        if (anim !== D.anims[i]) (D.anims[i] = anim), (D.since[i] = 0);
+        if (anim !== D.anims[i]) {
+          // (baseball: whoever hit it lets go of the bat as they run: back and off to the side, out of everyone's way)
+          const g = D.motion[i].gear;
+          if (D.sport === "slugger" && b.ph === "play" && (D.anims[i] === 7 || D.anims[i] === 9) && g.on) {
+            const to = fieldToWorld(D.f, fx + (fx > 0 ? 0.6 : -0.1), fz - 0.7);
+            D.bat = { t: 0, B: letGo(g, [to.x - w.x, to.z - w.z], gy) };
+          }
+          (D.anims[i] = anim), (D.since[i] = 0);
+        }
         // (a swing the server only heard of as the ball left the bat: it's at the plate already)
         if (anim === 7 && !D.since[i] && D.sport === "slugger" && b.ph === "play") D.since[i] = 0.085;
         D.since[i] += dt;
@@ -307,6 +316,11 @@ export function createSportsView(meta) {
       }
       D.rings.count = rings;
       D.rings.instanceMatrix.needsUpdate = true;
+      if (D.bat && b.ph !== "play" && b.ph !== "dead") D.bat = null; // (the next pitch: it's been picked up)
+      if (D.bat) {
+        const at = D.bat.B.at((D.bat.t += dt));
+        athletes.lay("bat", at.pos, at.dir);
+      }
       // the ball (and its shadow on the ground under it)
       // (faster than any ball goes, it has been put somewhere: for a serve, a face-off, a kick. It's there, not a streak across the field)
       const cut = Math.hypot(b.b[0] - a.b[0], b.b[2] - a.b[2]) * hz > (a.ph !== b.ph && STOPS.has(b.ph) && D.sport !== "slugger" ? SET : CUT), kb = cut ? 1 : k;

@@ -7,7 +7,7 @@
 import http from "node:http";
 import { registerHooks, syncBuiltinESMExports } from "node:module";
 import { BroadcastChannel, isMainThread, threadId } from "node:worker_threads";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { streamFile } from "../../gate/static.mjs";
 
@@ -126,7 +126,11 @@ http.createServer = (...args) => {
     if (url.pathname === "/film/rate") runAll({ k: Math.min(8, Math.max(0.02, Number(url.searchParams.get("k")) || 1)), on: false });
     if (url.pathname === "/film/hold") runAll({ on: url.searchParams.get("on") !== "0" });
     if (url.pathname === "/film/step") await stepAll(Math.min(100, Math.max(0, Number(url.searchParams.get("ms")) || 0)));
-    if (url.pathname === "/film/get") return res.writeHead(200, { "content-type": "application/octet-stream" }).end(readFileSync(path.join(OUT, path.basename(url.searchParams.get("name")))));
+    if (url.pathname === "/film/get") {
+      const file = path.join(OUT, path.basename(url.searchParams.get("name") ?? ""));
+      if (!existsSync(file) || file === OUT) return res.writeHead(404).end();
+      return res.writeHead(200, { "content-type": "application/octet-stream" }).end(readFileSync(file));
+    }
     if (url.pathname === "/film/save") {
       const chunks = [];
       for await (const c of req) chunks.push(c);

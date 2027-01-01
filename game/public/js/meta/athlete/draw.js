@@ -407,6 +407,14 @@ export function createAthletes(scene, { cap = 48, gltf: given = null, shadows = 
         if (j >= 0) kit.mesh[k.gear].setMatrixAt(j, M4.makeBasis(X.crossVectors(M.gear.dir, Z.copy(M.gear.face)).normalize(), M.gear.dir, Z).setPosition(M.gear.pos));
       }
     },
+    /** A thing by itself (a bat on the ground): its grip's end at `pos`, along `dir`. */
+    lay(kind, pos, dir) {
+      const j = kit?.mesh[kind] ? next(kind) : -1;
+      if (j < 0) return;
+      X.set(dir.z, 0, -dir.x);
+      if (X.lengthSq() < 1e-6) X.set(1, 0, 0);
+      kit.mesh[kind].setMatrixAt(j, M4.makeBasis(X.normalize(), dir, Z.crossVectors(X, dir)).setPosition(pos));
+    },
     end() {
       if (!kit) return;
       const up = (a, c) => (a.clearUpdateRanges(), a.addUpdateRange(0, c * a.itemSize), (a.needsUpdate = true));

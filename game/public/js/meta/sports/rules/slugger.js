@@ -15,7 +15,7 @@
 // By hand (VR, hand.js): the bat is where your arms have it, and a pitch is thrown. What the ball does off the wood is
 // where it was met along the bat, how fast that was going and which way (offBat); a hard swing that meets nothing is a
 // strike. Pitches to a bat in the hand take a third longer to get there: a headset shows them that much later.
-import { A, B, C, RUN as FAST, athlete, clamp, gauss, goalOdds, len, levelOf, moveAthlete, r2, readInput, roster, seek, shown, wrapPi } from "../core.js";
+import { A, B, C, RUN as FAST, athlete, clamp, gauss, goalOdds, len, levelOf, moveAthlete, r2, readInput, roster, seek, separate, shown, wrapPi } from "../core.js";
 import { mulberry } from "./goalgame.js";
 import { near, sent, size as speedOf } from "./hand.js";
 import { BAGS, BASES, DECK, DUGOUT, FENCE, FENCE_H, HOME, MOUND, benchSpot, fair, upNow } from "./diamond.js";
@@ -33,7 +33,7 @@ export const POS = { P: MOUND, C: [0, HOME[1] - 1.35], "1B": [-18.9, HOME[1] + 2
 const ORDER = ["P", "C", "1B", "SS", "2B", "3B", "CF", "LF", "RF"], OUTFIELD = new Set(["LF", "CF", "RF"]);
 const COVER = { 1: ["1B", "P", "2B"], 2: ["2B", "SS", "CF"], 3: ["3B", "SS", "P"], 0: ["C", "P", "1B"] };
 const RUN = { walk: 4.4, run: 8.4, accel: 3, decel: 8, turn: 13 }, THROW = 35.5, LEAD = [0, 2.6, 3.4, 2.2], LEG = len(BAGS[1][0] - HOME[0], BAGS[1][1] - HOME[1]);
-const REACH = 1.05, LEAP = 2.6, INNINGS = 3, MAX_INN = 5;
+const REACH = 1.05, GAP = 0.92, LEAP = 2.6, INNINGS = 3, MAX_INN = 5;
 // s: the pitcher's wait, an NPC's wind-up, the arm coming round, how late a swing's word may be, the pauses after a pitch and a play, the card between halves
 const READY = 0.85, WIND = 0.95, DELIVER = 0.34, LATE = 0.42, DEAD = 1.1, AFTER = 2.2, PLAN_S = 9, LOB = 0.74; // (LOB: the ball's way back to the pitcher)
 /** A full fastball's way to the plate, s, by level (a real one's is 0.4). */
@@ -547,11 +547,14 @@ function fieldStep(S, dt) {
     if (best) (busy = pl.chase = best.f.i), (spot = best.m), (pl.eta = S.t + spot.t), (pl.spot = [spot.x, 0, spot.z]), (pl.drop ||= !spot.air && S.t - pl.t0 > 0.35 && len(spot.x - HOME[0], spot.z - HOME[1]) > 47), (pl.deep = spot.air && len(spot.x - HOME[0], spot.z - HOME[1]) > 62);
   }
   const on = covers(S, busy), at = new Map(Object.entries(on).map(([k, f]) => [f.i, +k]));
+  // (the plate is the batter's till they're off: the catcher comes up, and steps out in front of it behind them)
+  const gone = S.runners.find((r) => r.batter && !r.base), full = gone && len(S.ath[gone.ath].x - HOME[0], S.ath[gone.ath].z - HOME[1]) < 2.4;
   for (const f of fs) {
     if (f.cool > 0) halt(f);
     else if (loose && f.i === busy) chase(S, f, spot, dt);
     else if (f.think > 0 || f.i === pl.holder) continue;
-    else if (at.has(f.i)) go(f, ...bag(at.get(f.i), b), dt, true, 1);
+    else if (at.get(f.i) === 0 && full && f.pos === "C") go(f, f.x, f.z, dt);
+    else if (at.has(f.i)) go(f, ...bag(at.get(f.i)), dt, true, 1);
     else if (OUTFIELD.has(f.pos) && loose) {
       // behind whoever's going for it, in case it gets by
       const [hx, hz] = HOME, d = len(spot.x - hx, spot.z - hz) || 1, k = Math.min(FENCE - 2, d + 9) / d;
@@ -562,10 +565,16 @@ function fieldStep(S, dt) {
   }
   if (pl.holder >= 0 && !pl.thrown) carry(S, dt);
 }
-/** Where a fielder stands to take a throw at base b: on the side of the bag the ball comes from. */
-function bag(b, ball) {
-  const [x, z] = b ? BAGS[b] : [HOME[0], HOME[1] + 0.5], d = len(ball.x - x, ball.z - z) || 1;
-  return [x + ((ball.x - x) / d) * 0.4, z + ((ball.z - z) / d) * 0.4];
+/** Where a fielder stands to take a throw at base b: a foot on its inner side, clear of the runner's way to it. */
+const INSIDE = [0, 1, 2, 3].map((b) => {
+  const [x, z] = BAGS[b], [px, pz] = BAGS[(b + 3) % 4], d = len(x - px, z - pz);
+  return [r2(x + ((z - pz) / d) * GAP), r2(z - ((x - px) / d) * GAP)];
+});
+const bag = (b) => INSIDE[b];
+/** Nobody is ever inside anybody: whoever is on the bases or after the ball keeps their way, and the others make room. */
+function room(S) {
+  const on = new Set(S.runners.map((r) => r.ath)), pl = S.ph === "play" ? S.play : null;
+  separate(S.ath.filter((a) => a.rest !== 12), GAP, 0, (a) => (on.has(a.i) ? 1e3 : pl && (a.i === pl.holder || a.i === pl.chase || a.i === pl.thrown?.who) ? 20 : 1));
 }
 function chase(S, f, spot, dt) {
   const b = S.ball, pl = S.play;
@@ -629,8 +638,7 @@ function carry(S, dt) {
   const lead = S.outs < 2 ? can.filter((p) => p.room > 0.22).sort((p, q) => q.n - p.n)[0] : null, want = lead ?? can[0];
   if (want?.alone) {
     // (the bag's right there)
-    const [x, z] = BAGS[want.b];
-    return go(h, x, z, dt, true, 0.3);
+    return go(h, ...bag(want.b), dt, true, 0.3);
   }
   if (pl.held < pl.need) return void moveAthlete(h, 0, 0, false, dt, RUN);
   if (want?.f) return toss(S, h, want.b, want.f);
@@ -640,7 +648,7 @@ function carry(S, dt) {
   else moveAthlete(h, 0, 0, false, dt, RUN);
 }
 function toss(S, h, b, f) {
-  const pl = S.play, [x, z] = bag(b, h), d = len(x - h.x, z - h.z), T = throwTime(d) * (1.06 - 0.08 * h.lvl.smart) + (d > 30 ? S.rnd() ** 2 * 0.6 * Math.min(1, d / 85) : 0); // (a long one's seldom right on the bag)
+  const pl = S.play, [x, z] = bag(b), d = len(x - h.x, z - h.z), T = throwTime(d) * (1.06 - 0.08 * h.lvl.smart) + (d > 30 ? S.rnd() ** 2 * 0.6 * Math.min(1, d / 85) : 0); // (a long one's seldom right on the bag)
   pl.thrown = { by: h.i, who: f.i, base: b, from: [r2(h.x), 1.75, r2(h.z)], to: [r2(x), 1.15, r2(z)], t0: S.t, T, arc: Math.min(9, (9.81 * T * T) / 8) };
   pl.holder = -1;
   h.anim = 8;
@@ -664,7 +672,7 @@ function beaten(S) {
   for (const r of [...S.runners]) {
     const a = S.ath[r.ath], back = r.to === r.base, on = !r.off && back;
     if (on || r.base >= 4) continue;
-    const b = back ? r.base : r.base + 1, g = BAGS[b % 4], there = len(h.x - g[0], h.z - g[1]) < 1.05, must = back ? r.tag : forced(S, r), near = len(a.x - h.x, a.z - h.z) < 1.15;
+    const b = back ? r.base : r.base + 1, g = BAGS[b % 4], there = len(h.x - g[0], h.z - g[1]) < 1.3, must = back ? r.tag : forced(S, r), near = len(a.x - h.x, a.z - h.z) < 1.15;
     if (!(there && must) && !near) continue;
     S.runners = S.runners.filter((x) => x !== r);
     S.events.push({ e: "thrownOut", base: b % 4, by: h.i, on: a.i });
@@ -859,6 +867,7 @@ export function step(S, inputs = {}, dt) {
     if (S.hit && S.t >= S.hit.at) offWood(S);
     else if (!S.hit && S.t > over + (humanOf(S, S.bh) && !S.swung ? (bat.hv ? 0.34 : LATE) : 0.1)) inMitt(S);
   } else if (S.ph === "play") playStep(S, dt);
+  if (S.ph === "play" || S.ph === "dead" || S.ph === "switch") room(S);
   for (const a of S.ath) {
     if (a.act > 0) a.act -= dt;
     if (a.act <= 0) a.anim = len(a.vx, a.vz) > 0.6 ? 1 : S.ph === "play" && !a.rest ? 0 : a.rest ?? 0;

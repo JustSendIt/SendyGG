@@ -49,7 +49,7 @@
     golf: ['golf', 'golf-tee'],
     tennis: ['tennis'],
     volleyball: ['volleyball'],
-    baseball: ['baseball'],
+    baseball: ['ballgame'],
     football: ['football'],
     basketball: ['basketball'],
     soccer: ['soccer'],
@@ -65,7 +65,7 @@
     colosseum: ['colosseum'],
     colosseumstands: ['colosseum'],
     // (every game in one table: a different one each time)
-    tournaments: ['racing', 'soccer', 'golf', 'surfing', 'basketball', 'bowling', 'skiing', 'tennis', 'football', 'climbing', 'hockey', 'baseball', 'volleyball'],
+    tournaments: ['racing', 'soccer', 'golf', 'surfing', 'basketball', 'bowling', 'skiing', 'tennis', 'football', 'climbing', 'hockey', 'ballgame', 'volleyball'],
     citadel: ['citadel'],
     kingdomsea: ['sea'],
     robinhoodworld: ['robinhoodworld'],
