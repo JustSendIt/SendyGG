@@ -391,7 +391,7 @@ export async function installXmas({ meta }) {
       title: `🎁 Day ${day}'s present`,
       body: [
         h("div.xmas-reveal", h("img", bigIcon(r.typeId)), h("p.lead", `You got: ${r.name}!`), h("p.muted", `${TIER[r.tier] ?? ""} · a Christmas piece for your Sendling. It's in your wardrobe now: dress your Sendling from My Sendling or at the Fitting Room in Sendling Gardens.`), h("p.muted", wrapWords())),
-        h("div.row", h("button.btn.btn-primary", { type: "button", "data-tip": "Open your wardrobe and dress your Sendling", onclick: () => (document.querySelector('[data-panel="present-reveal"] .meta-x')?.click(), dressWith(r.typeId)) }, "👗 Dress my Sendling"), h("button.btn.btn-ghost", { type: "button", "data-tip": "Open the Sendmas present hunt", onclick: () => openSheet() }, "🎄 The hunt")),
+        h("div.row", h("button.btn.btn-primary", { type: "button", "data-tip": "Your Sendling puts it on (what it wears there goes back to your wardrobe)", onclick: () => (document.querySelector('[data-panel="present-reveal"] .meta-x')?.click(), dressWith(r.typeId)) }, "👗 Wear it"), h("button.btn.btn-ghost", { type: "button", "data-tip": "Open the Sendmas present hunt", onclick: () => openSheet() }, "🎄 The hunt")),
       ],
     });
   }

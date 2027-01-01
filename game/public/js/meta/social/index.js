@@ -223,7 +223,7 @@ export function startSocial(meta) {
           const all = names.join(" and the ");
           if (m.newyear) {
             const wear = () => import("../sendlings/arrived.js").then((x) => x.dressWith(Number(m.gifts[0]?.typeId)));
-            window.metaFun?.hud?.say?.(`🎆 You found all 14 pieces of the New Year Hunt: the super-rare ${all} are yours, in your wardrobe. Only 100 pairs will ever be made!`, { actions: [["🪽 Put them on", wear, "Open your wardrobe at your new wings"]], ms: 20000 });
+            window.metaFun?.hud?.say?.(`🎆 You found all 14 pieces of the New Year Hunt: the super-rare ${all} are yours, in your wardrobe. Only 100 pairs will ever be made!`, { actions: [["🪽 Put them on", wear, "Your Sendling puts them on (what it wears on its back goes back to your wardrobe)"]], ms: 20000 });
             chat.add("sys", `🎆 The ${all}: yours for finding all 14 pieces of the New Year Hunt.`);
             import("../../engine/celebrate.js").then((x) => x.celebrate({ kind: "find", tier: "big", title: "All 14 found!", sub: all })).catch(() => {});
           } else {

@@ -43,6 +43,15 @@ const keep = ({ q, ...f }) => {
   } catch {}
 };
 
+/** What a piece a Sendling wears is: { name, icon, rarity, season }, or null (`items`: the wardrobe manifest's). */
+export async function pieceWords(piece, items) {
+  const p = pieceOf(piece);
+  if (!p) return null;
+  if (p.kind === "wardrobe") return { name: items[String(p.typeId)]?.name ?? `Item #${p.typeId}`, icon: wardrobeIcon(items[String(p.typeId)]), rarity: items[String(p.typeId)]?.rarity ?? "common", season: false };
+  const it = await itemOf(p.itemId);
+  return { name: it?.name ?? "Season item", icon: it?.icon ? `/${String(it.icon).replace(/^\//, "")}` : null, rarity: it?.rarity ?? "common", season: true };
+}
+
 /**
  * Sendling `id`'s wardrobe: { grid, listHead, list, looksEl } to place. `say(text)` reports; `after(result, then)` runs
  * once a move is done (the caller redraws, then calls `then`); `state.slot` is the slot picked and `state.f` the
@@ -52,13 +61,7 @@ export async function wardrobeView(id, { say, after, state = {} }) {
   const man = await wardrobeManifest();
   const items = man.items ?? {};
   const [lo, held, season, looks, acctLook, fac] = await Promise.all([C.loadoutOf(id), C.wardrobeHeld(Object.keys(items)), C.seasonHeld().catch(() => []), C.looksOf(id).catch(() => [[], 0n]), C.seasonLoadout().catch(() => ({})), facets()]);
-  const nameOf = async (piece) => {
-    const p = pieceOf(piece);
-    if (!p) return null;
-    if (p.kind === "wardrobe") return { name: items[String(p.typeId)]?.name ?? `Item #${p.typeId}`, icon: wardrobeIcon(items[String(p.typeId)]), rarity: items[String(p.typeId)]?.rarity ?? "common", season: false };
-    const it = await itemOf(p.itemId);
-    return { name: it?.name ?? "Season item", icon: it?.icon ? `/${String(it.icon).replace(/^\//, "")}` : null, rarity: it?.rarity ?? "common", season: true };
-  };
+  const nameOf = (piece) => pieceWords(piece, items);
   const booked = [...lo.booked].map(big);
   const multiOf = (typeId) => multiSlotsOf(man, typeId);
   // the named slots always (the Vehicle wrap's among them); a spare one (10–15) only once something fills it

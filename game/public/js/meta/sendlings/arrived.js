@@ -8,6 +8,7 @@
 //   pieceArrived(RH.account, r.typeId);        a piece landed (one type, or several)
 //   const off = onArrived((account) => …);     hear it
 //   arrivals(RH.account)                       { typeId: { at (ms), seen } } of the last NEW_DAYS
+//   dressWith(typeId)                          what a "Wear it" button does
 const KEY = "ward.new";
 export const NEW_DAYS = 3;
 const MOST = 60; // pieces remembered
@@ -65,11 +66,37 @@ export function sawArrivals(account, typeIds) {
   if (any) save();
 }
 
-/** Opens the wardrobe at the slot `typeId` goes on (its "Put it on" button sits first in the list there). */
-export async function dressWith(typeId) {
-  const [{ openSendling }, slot] = await Promise.all([
-    import("./index.js"),
-    Promise.all([import("./look.js"), import("./data.js")]).then(async ([L, D]) => D.placesOf((await L.wardrobeManifest()).items?.[String(typeId)]).at[0] ?? null).catch(() => null),
-  ]);
-  return openSendling("dress", slot);
+const kit = () =>
+  Promise.all([import("./index.js"), import("./chain.js"), import("./data.js"), import("./fit.js"), import("./look.js"), import("./wardrobe-view.js"), import("../../ui.js")]).then(([I, C, D, F, L, V, U]) => ({ open: I.openSendling, C, D, F, manifest: L.wardrobeManifest, words: V.pieceWords, say: U.toast }));
+
+/** The Sendling you play as (0n: none yet), what its slots hold, and your copy of `typeId` to put on. */
+async function wearing(C, D, typeId) {
+  const id = D.big((await C.accountOf()).active);
+  if (!id) return { id, worn: [], piece: null };
+  const [lo, held] = await Promise.all([C.loadoutOf(id), C.wardrobeHeld([typeId])]);
+  return { id, worn: [...lo.booked].map(D.big), piece: held[0]?.ledgerId ?? null };
+}
+
+/**
+ * What "Wear it" does for piece `typeId`: puts it on the Sendling you play as, at once, in a free slot where it has the
+ * choice (a hand piece); what its slot holds goes back to your wardrobe first, and each move says so. With no Sendling
+ * yet the Toy Box opens; with no copy to put on (lent out, on another Sendling) the wardrobe does, at its slot.
+ * Resolves to the move's result once it is on.
+ */
+export async function dressWith(typeId, using = kit()) {
+  const { open, C, D, F, manifest, words, say } = await using;
+  const items = await manifest().then((m) => m.items ?? {}, () => ({}));
+  const item = items[String(typeId)] ?? null, name = item?.name ?? "this piece";
+  const { at, fills } = D.placesOf(item);
+  const now = await wearing(C, D, typeId).catch(() => null); // (the chain didn't answer: the wardrobe says so itself)
+  if (now && !now.id) {
+    say(`👗 Pick your Sendling first, then it can wear the ${name}.`, { kind: "gold", ms: 6000 });
+    return open("box");
+  }
+  if (now && !now.piece && now.worn.includes(D.wardrobeLedgerId(typeId))) return void say(`👗 Your Sendling wears the ${name} already.`);
+  if (!now?.piece || !at.length) return open("dress", at[0] ?? null);
+  const slot = F.freePlace(at, fills, now.worn) ?? at.at(-1);
+  const on = await C.putOn(now.id, slot, fills ?? [slot], now.piece, name, now.worn, async (p) => (await words(p, items))?.name ?? "a piece");
+  if (on && item.wrap) say("🛞 Hop on anything you ride: it wears the wrap.");
+  return on;
 }

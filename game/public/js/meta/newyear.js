@@ -222,7 +222,7 @@ export async function installNewYear({ meta }) {
         h("div.ny-reveal", h("img", bigIcon(r.typeId)), h("p.lead", `You got: ${r.name}!`), h("p.muted", `${TIER[r.tier] ?? ""} · a piece of the New Year's outfit, in your Sendling's wardrobe now.`), h("p.muted", prizeWords())),
         h(
           "div.row.ny-row",
-          h("button.btn.btn-primary", { type: "button", "data-tip": "Open your wardrobe and put it on your Sendling", onclick: () => (shut(), dressWith(r.typeId)) }, "👗 Wear it"),
+          h("button.btn.btn-primary", { type: "button", "data-tip": "Your Sendling puts it on (what it wears there goes back to your wardrobe)", onclick: () => (shut(), dressWith(r.typeId)) }, "👗 Wear it"),
           h("button.btn.btn-ghost", { type: "button", "data-tip": "Every day's piece and its hint", onclick: () => openSheet() }, "🔎 The hunt"),
         ),
       ],
@@ -265,7 +265,7 @@ export async function installNewYear({ meta }) {
                     : `🔒 Appears ${localAt(startMs(d))} your time.`,
           ),
         ),
-        got ? h("button.btn.btn-sm.btn-primary.ny-wear", { type: "button", "data-tip": "Open your wardrobe and put it on your Sendling", onclick: () => (document.querySelector('[data-panel="presents"] .meta-x')?.click(), dressWith(id)) }, "👗 Wear it") : null,
+        got ? h("button.btn.btn-sm.btn-primary.ny-wear", { type: "button", "data-tip": "Your Sendling puts it on (what it wears there goes back to your wardrobe)", onclick: () => (document.querySelector('[data-panel="presents"] .meta-x')?.click(), dressWith(id)) }, "👗 Wear it") : null,
         ].filter(Boolean),
       );
     };

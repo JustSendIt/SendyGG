@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import * as D from "../../public/js/meta/sendlings/data.js";
+import * as F from "../../public/js/meta/sendlings/fit.js";
 import { EMPTY, cleared, matches, prepare, sortItems } from "../../public/js/meta/sendlings/wardrobe-filter.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), JS = path.join(HERE, "..", "..", "public", "js");
@@ -60,7 +62,7 @@ test("every way the game server gives a piece tells the page: presents, sunken c
     const src = read(f), at = src.indexOf(`rhApi("${api}"`);
     assert.ok(at > 0, `${f}: ${api}`);
     assert.match(src.slice(at, at + 160), /pieceArrived\(RH\.account, r\.typeId\)/, `${f}: as it lands`);
-    assert.match(src, /dressWith\(r\.typeId\)/, `${f}: its button opens the wardrobe at the slot it goes on`);
+    assert.match(src, /dressWith\(r\.typeId\)/, `${f}: its button puts it on`);
     assert.match(src, /import \{ RH, /, f);
   }
   assert.match(read("meta/social/index.js"), /pieceArrived\(RH\.account, m\.gifts\.map\(\(g\) => g\?\.typeId\)\)/);
@@ -69,4 +71,53 @@ test("every way the game server gives a piece tells the page: presents, sunken c
   const sends = new Set();
   for (const f of ["presents", "sunken", "wearables"]) for (const m of readFileSync(path.join(HERE, "..", `${f}.mjs`), "utf8").matchAll(/chain\.send\("(\w+)"/g)) sends.add(m[1]);
   assert.deepEqual([...sends].sort(), ["presentsOpen", "sunkenOpen", "wearablesGive"]);
+});
+
+test("freePlace: a piece goes on only where nothing has to come off for it", () => {
+  const worn = (...slots) => Array.from({ length: 16 }, (_, i) => (slots.includes(i) ? 9n : 0n));
+  assert.equal(F.freePlace([2], null, worn(0, 1, 3)), 2);
+  assert.equal(F.freePlace([2], null, worn(2)), null);
+  assert.equal(F.freePlace([4, 5], null, worn()), 5, "the right hand, of two free ones");
+  assert.equal(F.freePlace([4, 5], null, worn(5)), 4, "the other hand");
+  assert.equal(F.freePlace([4, 5], null, worn(4, 5)), null);
+  assert.equal(F.freePlace([4], [4, 5], worn()), 4, "a two-handed toy");
+  assert.equal(F.freePlace([4], [4, 5], worn(5)), null, "and not with one hand full");
+  assert.equal(F.freePlace([], null, worn()), null, "a piece nobody knows");
+});
+
+test("\"Wear it\" puts a piece on at once; what its slot holds goes back to the wardrobe, by name", async () => {
+  const MAN = JSON.parse(readFileSync(path.join(JS, "..", "models", "wardrobe", "manifest.json"), "utf8"));
+  const press = async (typeId, { active = 77n, worn = {}, holds = true, chain = true, goes = true } = {}) => {
+    const did = [];
+    const C = {
+      accountOf: async () => (chain ? { active } : Promise.reject(new Error("offline"))),
+      loadoutOf: async () => ({ booked: Array.from({ length: 16 }, (_, i) => worn[i] ?? 0n) }),
+      wardrobeHeld: async ([t]) => (holds ? [{ typeId: t, ledgerId: D.wardrobeLedgerId(t) }] : []),
+      putOn: async (id, slot, fills, piece, name, now, nameOf) => {
+        const off = [...new Set(fills.map((s) => now[s]).filter(Boolean))];
+        did.push(["on", String(id), slot, fills, piece === D.wardrobeLedgerId(typeId), name, await Promise.all(off.map(nameOf))]);
+        return goes || null;
+      },
+    };
+    const words = async (p, items) => items[String(D.pieceOf(p)?.typeId)] ?? null;
+    const r = await A.dressWith(typeId, { open: (...at) => void did.push(["open", ...at]), C, D, F, manifest: async () => MAN, words, say: (t) => did.push(["say", t]) });
+    return { did, r };
+  };
+  const L = D.wardrobeLedgerId, hunt = (t) => MAN.items[t].name;
+  assert.deepEqual(await press(456), { did: [["on", "77", 2, [2], true, "2027 Party Glasses", []]], r: true });
+  const other = Number(Object.keys(MAN.items).find((t) => MAN.items[t].slot === "eyes" && t !== "456"));
+  assert.deepEqual((await press(456, { worn: { 2: L(other), 3: 5n } })).did, [["on", "77", 2, [2], true, "2027 Party Glasses", [hunt(other)]]], "the eyes' piece makes room, nothing else");
+  assert.deepEqual((await press(456, { holds: false, worn: { 2: L(456) } })).did, [["say", "👗 Your Sendling wears the 2027 Party Glasses already."]]);
+  assert.deepEqual((await press(456, { holds: false })).did, [["open", "dress", 2]], "lent out, or on another Sendling");
+  assert.deepEqual((await press(456, { chain: false })).did, [["open", "dress", 2]], "the chain doesn't answer");
+  assert.deepEqual((await press(456, { active: 0n })).did, [["say", "👗 Pick your Sendling first, then it can wear the 2027 Party Glasses."], ["open", "box"]]);
+  assert.deepEqual((await press(999_999)).did, [["open", "dress", null]], "a piece nobody knows");
+  // a hand piece takes a free hand, and the right one when both are full
+  const hand = async (worn) => (await press(459, { worn })).did[0][2];
+  assert.deepEqual([await hand({}), await hand({ 5: 5n }), await hand({ 4: 5n }), await hand({ 4: 5n, 5: 6n })], [5, 4, 5, 5]);
+  // the wrap's hint comes only once it is on
+  assert.deepEqual((await press(465)).did.map((x) => x[0]), ["on", "say"]);
+  assert.deepEqual((await press(465, { goes: false })).did.map((x) => x[0]), ["on"]);
+  // every piece of the hunt, and its prize, has a place to go
+  for (let t = 456; t <= 470; t++) assert.equal((await press(t)).did[0][0], "on", hunt(t));
 });

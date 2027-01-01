@@ -28,7 +28,8 @@ function install() {
   .more-below:hover { background: #ffffff; border-color: #c6f000; }
   .more-below:focus-visible { outline: 3px solid #c6f000; outline-offset: 2px; }
   .more-below[hidden] { display: none; }
-  html.ui-off .more-below { display: none; }`;
+  html.ui-off .more-below { display: none; }
+  body:has(> #toast-zone > *) > .more-below { visibility: hidden; }`; // (a message shows at the same edge: it comes first)
   document.head.append(css);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const pins = new Map(); // scroller (or the page) → its button

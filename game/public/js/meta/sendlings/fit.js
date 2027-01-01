@@ -7,6 +7,7 @@
 //   fitKey({ kind: "wardrobe", typeId: 12 }) -> "w12";  fitKey({ kind: "season", key: "cyberVisor" }) -> "s:cyberVisor"
 //   fitsOf(fit, [key, …])                -> Map(key -> { d: [x, y, z] metres, s: scale }) for the pieces that move
 //   takesOff(fills, worn)                 -> the slots a piece going on clears: only its own (never another slot's)
+//   freePlace(at, fills, worn)            -> the slot it can go on with nothing coming off, or null
 //   backPush(fit, bodyKey, backKey)       -> metres
 
 export const FIT_ORDER = ["body", "head", "back", "face", "eyes", "hand", "handL", "pet", "feet"];
@@ -52,5 +53,9 @@ export function fitsOf(fit, keys) {
 /** The slots a piece going on clears first: the ones it fills itself (`fills`: a two-handed toy's both hands), and
  *  only those that hold something else. Never another slot's piece, whatever it touches. */
 export const takesOff = (fills, worn, piece = null) => fills.filter((f) => worn[f] && String(worn[f]) !== String(piece ?? ""));
+
+/** The slot of `at` a piece can go on with nothing coming off for it (`fills`: all of a two-handed toy's), or null. Of two
+ *  free hands, the right one. */
+export const freePlace = (at, fills, worn) => [...at].reverse().find((s) => (fills ?? [s]).every((f) => !worn[f])) ?? null;
 
 export const backPush = (fit, body, back) => (body && back && Number(fit?.push?.[body]?.[back])) || 0;

@@ -223,7 +223,7 @@ html.motion-off .sl-pill { animation: none !important; }
   .sl-top { grid-template-columns: minmax(200px, 240px) minmax(0, 1fr); }
 }
 /* the one wardrobe (sendlings/panel.js): a slot is a button that shows what fits it; the picked one is lit */
-.sl-slot { position: relative; }
+.sl-slot { position: relative; scroll-margin-top: 0.5rem; }
 .sl-slot-pick { display: grid; justify-items: center; gap: 0.2rem; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; border-radius: var(--r-1); }
 .sl-slot-pick:hover .meta-ward-ico { outline: 2px solid color-mix(in srgb, var(--meta-lime) 60%, transparent); }
 .sl-slot.is-picked { border-style: solid; border-color: var(--meta-lime); box-shadow: 0 0 0 2px color-mix(in srgb, var(--meta-lime) 35%, transparent); }

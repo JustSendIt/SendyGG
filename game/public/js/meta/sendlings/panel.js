@@ -606,7 +606,9 @@ export function openSendlingSheet({ focus = null, slot = null } = {}) {
   say("Reading your Sendlings…");
   redraw().then(() => {
     const target = { box, mine, dress, care, more }[focus];
-    if (target) target.el.scrollIntoView({ block: "start", behavior: "instant" });
+    // (opened at a slot: from that slot's row, so what fits it shows under the slots, not below the fold)
+    const row = focus === "dress" && st.slot != null ? dress.el.querySelector(".sl-slot.is-picked") : null;
+    (row ?? target?.el)?.scrollIntoView({ block: "start", behavior: "instant" });
   });
   cleanups.push(onRh(() => redraw()), onArrived(() => redraw())); // (a gift may land with the sheet open)
   return pnl;

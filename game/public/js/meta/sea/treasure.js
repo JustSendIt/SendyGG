@@ -167,7 +167,7 @@ export function createTreasure({ scene, interact, bus, ocean }) {
       title: "🏴‍☠️ Sunken treasure!",
       body: [
         h("div.sunken-reveal", h("img", bigIcon(r.typeId)), h("p.lead", `You found: ${r.name}!`), h("p.muted", `${TIER[r.tier] ?? ""} · ${state.pieces[r.typeId]?.wreck ? `from ${WRECK_BY_ID[state.pieces[r.typeId].wreck]?.name ?? "a wreck"}, sunk ${WRECK_BY_ID[state.pieces[r.typeId].wreck]?.era ?? "long ago"}` : "a piece of the Sunken Treasure"}, for your Sendling. It's in your wardrobe now: dress your Sendling from My Sendling or at the Fitting Room in Sendling Gardens.`)),
-        h("div.row", h("button.btn.btn-primary", { type: "button", "data-tip": "Open your Sendling's wardrobe", onclick: () => (document.querySelector('[data-panel="sunken-reveal"] .meta-x')?.click(), dressWith(r.typeId)) }, "👗 Dress my Sendling"), h("button.btn.btn-ghost", { type: "button", "data-tip": "Every chest and its clue", onclick: () => openMap() }, "🗺️ Treasure map")),
+        h("div.row", h("button.btn.btn-primary", { type: "button", "data-tip": "Your Sendling puts it on (what it wears there goes back to your wardrobe)", onclick: () => (document.querySelector('[data-panel="sunken-reveal"] .meta-x')?.click(), dressWith(r.typeId)) }, "👗 Wear it"), h("button.btn.btn-ghost", { type: "button", "data-tip": "Every chest and its clue", onclick: () => openMap() }, "🗺️ Treasure map")),
       ],
     });
   }

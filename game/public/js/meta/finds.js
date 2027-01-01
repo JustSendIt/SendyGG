@@ -105,7 +105,7 @@ export function installFinds({ meta }) {
       title: "✨ A map find",
       body: [
         h("div.row", h("img", { src: icon(r.typeId), alt: "", width: 96, height: 96 }), h("div", h("h3", r.name), h("p.muted", f?.where ? `Found at ${f.where}. It's in your wardrobe now: one of a kind to this spot.` : "It's in your wardrobe now."))),
-        h("div.row", h("button.btn.btn-primary", { type: "button", "data-tip": "Open your Sendling's wardrobe", onclick: () => (document.querySelector('[data-panel="find-reveal"] .meta-x')?.click(), dressWith(r.typeId)) }, "👕 Put it on"), h("button.btn.btn-ghost", { type: "button", "data-tip": "Every map find and its hint", onclick: () => openList() }, "🗺️ Map finds")),
+        h("div.row", h("button.btn.btn-primary", { type: "button", "data-tip": "Your Sendling puts it on (what it wears there goes back to your wardrobe)", onclick: () => (document.querySelector('[data-panel="find-reveal"] .meta-x')?.click(), dressWith(r.typeId)) }, "👕 Put it on"), h("button.btn.btn-ghost", { type: "button", "data-tip": "Every map find and its hint", onclick: () => openList() }, "🗺️ Map finds")),
       ],
     });
   }

@@ -26,6 +26,7 @@ test("More below names the next part whole, its last part, or nothing: never a c
   assert.equal(moreName(null), "");
   for (const t of ["Wardrobe & colors", "Sendy Universe: The Ascension", "x".repeat(80)]) assert.ok(moreName(t).length <= 24);
   assert.doesNotMatch(read("js/morebelow.js"), /text-overflow: ellipsis/);
+  assert.match(read("js/morebelow.js"), /body:has\(> #toast-zone > \*\) > \.more-below \{ visibility: hidden; \}/, "a message at the same edge comes first");
 });
 
 test("Sendy and Support step aside for a sheet, a panel, the Menu and an invite, on every screen size", () => {

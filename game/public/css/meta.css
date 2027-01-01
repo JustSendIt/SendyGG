@@ -216,6 +216,8 @@ html.meta-photo-on .hud:hover { opacity: 1; }
   .meta-layer { --social-max: calc(100cqh - var(--band-b) - var(--prompt-h) - var(--top-off) - 2 * var(--g)); }
   /* playing on a phone: toasts come up over the band (above the cluster and the prompt), not over the columns up top */
   body[data-view="world"] #toast-zone { top: auto; bottom: calc(var(--dock-h, 0px) + var(--band-b) + var(--prompt-h) + 6px); left: var(--g-l); right: var(--g-r); }
+  /* (over an open sheet, which covers the band and the prompt: at the sheet's own bottom edge, never across its middle) */
+  body[data-view="world"]:has(.meta-sheet.open, .meta-menu.open, .sheet.open) #toast-zone { bottom: calc(var(--dock-h, 0px) + 12px); }
   /* the Go card is a bar across the top (under the objective it came from): the columns step down for it */
   .meta-layer:has(> .meta-go.on) { --top-off: 60px; }
   .meta-minimap-wrap { top: calc(var(--g) + var(--top-off)); transition: top 0.25s var(--ease-out); }
