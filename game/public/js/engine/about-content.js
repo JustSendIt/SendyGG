@@ -17,6 +17,7 @@ export const PARTS = {
 /**
  * Guide sections, in reading order.
  *   part      a PARTS key (the nav's group)
+ *   from      when it joins the guide (ms; engine/holidays.js): a season's section, left out until its second
  *   video     media/about/<id>.mp4 (+ .jpg poster, .vtt captions); `video: false` shows the still
  *   picture   false: no still made yet (the section shows its icon, and asks for no file: meta/test/padgate.test.mjs
  *             checks every other section's files are there)
@@ -774,7 +775,7 @@ export const GUIDE = [
     title: "The launch pad",
     line: "Where every visit starts: pick your Sendling, dress it, check its stats and choose a world.",
     body: [
-      "The launch pad is sendy.gg's front page. Sign in first, as a guest or with your SendRH account, and it is right there on the page, beside the season's card (in January, the New Year Hunt). Each world and sport you pick opens at its own address (/world, /citadel, /golf…), and the Menu's first button, 🚀 Launch pad, brings you back to it from anywhere.",
+      "The launch pad is sendy.gg's front page. Sign in first, as a guest or with your SendRH account, and it is right there on the page, beside the season's card (the 25 Days of Sendmas in December, the New Year Hunt in January). Each world and sport you pick opens at its own address (/world, /citadel, /golf…), and the Menu's first button, 🚀 Launch pad, brings you back to it from anywhere.",
       "Your Sendling turns on the left, filling its box, with its name, level and Shine, and your own worlds below it with the World Kit. On the right: Play as (which Sendling you are), 📊 Stats, Dress (its wearables, saved looks and six emote slots), and everything to play, all in view: the Sendy Worlds, every sport and the Community Worlds (with a guide to adding your own). Tap one to go straight there, or pick it beside Play.",
     ],
     features: [],
@@ -816,6 +817,7 @@ export const GUIDE = [
   },
   {
     id: "newyear",
+    from: Date.UTC(2027, 0, 1, 5), // (engine/holidays.js NEW_YEAR: this file is read without its imports)
     part: "sendlings",
     video: false,
     picture: false, // (no still made yet: about.js shows its icon instead of asking for a file that isn't there)
@@ -826,7 +828,7 @@ export const GUIDE = [
     body: [
       "From January 1, 2027 a new piece of a New Year's outfit is hidden somewhere in Sendy Universe every day at midnight Eastern, for 14 days: party glasses, a midnight tuxedo, golden dance shoes, a rocket pack and more. Walk up to its present and the game server opens it for your Send ID, minted to your first linked wallet, else your vault. Each piece stays to be found until January ends, so a day you miss is still there tomorrow.",
       "Find all 14 and you earn the 2027 Firework Wings, a Legendary wearable: only 100 will ever be made. The board with the hints and the pictures is in the Menu, 🎆 New Year Hunt. Nothing in the hunt takes or moves SEND.",
-      "The fireworks play any time in January: 🎇 New Year fireworks in the Menu, or the button on the front page. The sky turns to night, the show runs 10 minutes over the whole land, and everyone in the world sees the same one. It ran by itself at midnight on New Year's Eve. The 25 Days of Sendmas, the hunt before this one, ended with 2026: what you found is yours.",
+      "The fireworks play any time in January: 🎇 New Year fireworks in the Menu, or the button on the front page. The sky turns to night, the show runs 10 minutes over the whole land, and everyone in the world sees the same one. On New Year's Eve it began by itself, a minute before midnight. The 25 Days of Sendmas, the hunt before this one, ended that same second: what you found is yours.",
     ],
     module: ["presents"],
     quiz: { q: "You miss January 3rd's piece. Is it gone?", options: ["Yes, for good", "No: it stays to be found until January ends", "Only owners can open it later"], answer: 1, why: "Every piece waits until January ends, once per Send ID." },

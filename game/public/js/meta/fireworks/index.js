@@ -2,8 +2,9 @@
 // any time in January 2027. Anyone starts them with one press: 🎇 in the Menu, the hunt's board (newyear.js), the front
 // page's card, or the launcher on the Ascension Deck. Whoever pressed watches at once; everyone else in the world is
 // asked, and joins at the same second of the same show (game/meta/fireworks.mjs keeps its start). On New Year's Eve it
-// starts by itself a minute before midnight. A small bar shows its part and time, with the best view, the start again
-// (just for you) and stop.
+// starts by itself a minute before midnight. The chip, the Menu's entry and the crate come out the second the New Year
+// begins (engine/holidays.js), in a world that was already open too. A small bar shows its part and time, with the best
+// view, the start again (just for you) and stop.
 //
 //   const F = await installFireworks({ meta });   F.update(dt, t, reduced); F.press(); F.stop(); F.dispose()
 import * as THREE from "three";
@@ -12,7 +13,7 @@ import { h, toast } from "../../ui.js";
 import { SEE, lightChip } from "../../vr/see.js";
 import { win } from "../../onpage.js";
 import { Menu } from "../menu.js";
-import { ACTS, MIDNIGHT, SECS, actAt, nextMidnight, nightAt, openAt } from "./show.js";
+import { ACTS, MIDNIGHT, SECS, WINDOW, actAt, nextMidnight, nightAt, openAt } from "./show.js";
 
 const AFTER = 13; // (s past the end: the last sparks fall, the sky comes back)
 
@@ -110,10 +111,12 @@ export async function installFireworks({ meta }) {
   }
   let fade = null; // (stopped halfway: the real hour comes back over a few seconds)
 
+  /** Why there's nothing to play now: the New Year hasn't begun, or January is over. */
+  const notNow = () => toast(now() < WINDOW.from ? "🎇 The New Year fireworks begin at midnight Eastern, as 2027 does" : "The New Year fireworks are over. Happy 2027!");
   /** Play: for the whole world when its server is there, for you alone when it isn't. */
   function press() {
-    if (!openAt(now())) return toast("The New Year fireworks are over. Happy 2027!");
     if (run && !run.own) return toast("🎇 They're on: look up!");
+    if (!openAt(now())) return notNow();
     asked = performance.now();
     const t0 = asked;
     if (link()?.state === "open" || link()?.clockSet) link()?.send?.({ t: "fireworks" });
@@ -121,7 +124,7 @@ export async function installFireworks({ meta }) {
   }
   const offMsg = bus.on("worldMsg", (m) => {
     if (m?.t !== "fireworks" || gone) return;
-    if (!m.at) return asked && ((asked = 0), toast("The New Year fireworks are over. Happy 2027!"));
+    if (!m.at) return asked && ((asked = 0), notNow());
     shared = m;
     const mine = asked > 0, t = (now() - m.at) / 1000;
     if (mine) return (asked = 0), void start(m.at);
@@ -131,8 +134,6 @@ export async function installFireworks({ meta }) {
     if (here || (run && m.zone)) return void start(m.at);
     if (!run) askToWatch(m, m.zone ? `Midnight, ${m.zone} time: the New Year fireworks are on!` : t > 20 ? "The New Year fireworks are on!" : `${m.by ?? "Someone"} started the New Year fireworks!`);
   });
-
-  Menu.register("fireworks", { open: () => press(), label: "New Year fireworks", sub: "Ten minutes over the whole Universe: press to start, any time in January" });
 
   // --- the chip beside the AirDrop one, all January: one press from anywhere -------------------------------------
   const chip = h("button.fun-pill.fw-chip", { type: "button", "aria-label": "New Year fireworks", "data-tip": "New Year fireworks: ten minutes over the whole Universe. Press to start them, any time in January", onclick: () => press() }, h("span.fun-pill-icon", { "aria-hidden": "true" }, "🎇"), h("b.fw-chip-n", "Fireworks"));
@@ -149,8 +150,12 @@ export async function installFireworks({ meta }) {
   // --- the launcher on the Ascension Deck: a crate of rockets by where everyone arrives ---------------------------
   const prop = launcher();
   const P = layout.palace, sp = layout.launchpad?.spawn;
-  let offUse = null;
-  if (P?.deck && sp) {
+  let offUse = null, out = false;
+  /** The New Year has begun: the Menu's entry and the crate (the chip shows itself). */
+  function comeOut() {
+    out = true;
+    Menu.register("fireworks", { open: () => press(), label: "New Year fireworks", sub: "Ten minutes over the whole Universe: press to start, any time in January" });
+    if (!P?.deck || !sp) return;
     const a = Math.atan2(sp.x - P.x, sp.z - P.z) + 0.16, r = P.deck.r - 1.75; // (at the rail, beside you as you look out)
     prop.g.position.set(P.x + Math.sin(a) * r, P.deck.y, P.z + Math.cos(a) * r);
     prop.g.rotation.y = a + Math.PI;
@@ -180,6 +185,7 @@ export async function installFireworks({ meta }) {
     next: () => nextMidnight(now()),
     update(dt, t, reduced) {
       const open = openAt(now());
+      if (open && !out) comeOut();
       prop.g.visible = Boolean(offUse) && open;
       if (chip.hidden !== (Boolean(run) || !open)) chip.hidden = Boolean(run) || !open;
       if (offer && now() > offer.until) offer.el.remove(), (offer = null);

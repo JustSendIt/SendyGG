@@ -27,7 +27,7 @@ import { P } from "../../state.js";
 import { catalog, hasSeasons, itemInfo, ledgerIdOf, splitId } from "./season.js";
 import { live, needJoin, rhBar, rhNow, resolveAccount, sameAddr, short, timeOf } from "./idoffice.js";
 import { onArrived } from "../../meta/sendlings/arrived.js";
-import { huntOfType, sendmasLine, sendmasProgress, sendmasStatus } from "../../meta/sendmas.js";
+import { huntOfType, sendmasLine, sendmasProgress, sendmasStatus, unseenYet } from "../../meta/sendmas.js";
 import { fmtN as int } from "../../engine/fmt.js";
 import { num as n } from "../../helpers.js";
 
@@ -307,7 +307,7 @@ function shopStation(ctx) {
   const amt = num("Copies", "How many copies to buy (1 to 100)", "1", { min: 1 });
   const body = live(async () => {
     const types = await allTypes();
-    const list = types.filter((t) => !pick.saleOnly || t.forSale);
+    const list = types.filter((t) => (!pick.saleOnly || t.forSale) && !unseenYet(t.id));
     const pages = Math.max(1, Math.ceil(list.length / 12));
     pick.page = Math.min(pick.page, pages - 1);
     const shown = list.slice(pick.page * 12, pick.page * 12 + 12);

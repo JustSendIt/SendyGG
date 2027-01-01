@@ -9,10 +9,12 @@
 //   nightAt(t)               how dark the show makes the sky (0 the real hour, 1 night)
 //   MIDNIGHTS, midnightNear  the shows that start by themselves on New Year's Eve, one for each US time zone
 
+import { JANUARY_ENDS, NEW_YEAR } from "../../engine/holidays.js";
+
 /** The whole show, and the second of it that is midnight: it starts a minute before the year does. */
 export const SECS = 600, MIDNIGHT = 60;
-/** When it can be played: from New Year's Eve until January 2027 is over in New York. */
-export const WINDOW = { from: Date.UTC(2026, 11, 31), to: Date.UTC(2027, 1, 1, 5) };
+/** When it can be played: from the second Sendmas ends until January 2027 does (engine/holidays.js). */
+export const WINDOW = { from: NEW_YEAR, to: JANUARY_ENDS };
 export const openAt = (ms) => ms >= WINDOW.from && ms < WINDOW.to;
 
 /** Midnights with a show of their own, by the clock of each: it begins MIDNIGHT seconds before. */

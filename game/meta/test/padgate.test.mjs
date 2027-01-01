@@ -195,7 +195,7 @@ test("sendy.gg/ is the sign-in, then the launch pad on the page beside the seaso
   assert.match(main, /if \(location\.pathname === "\/" && window\.SendyPad\?\.off\?\.\(\)\) history\.replaceState\(null, "", `\/\$\{frontDoor\(\)\}\$\{location\.search\}`\);/, "the playtests without --launch open / in the world, as before");
   assert.match(main, /if \(fresh && here\(\) !== "home" && /, "signed up at sendy.gg/: the pad is next there");
   const home = src("public/js/engine/home.js");
-  assert.match(home, /newyearOn\(\) \? newyear\(\{ \.\.\.season,[^}]*\}\) : sendmasOn\(\) \? sendmas\(season\) : null/, "the season's card: the New Year's from New Year's Eve, Sendmas's before it");
+  assert.match(home, /newyearOn\(\) \? newyear\(season\) : sendmasOn\(\) \? sendmas\(season\) : null/, "the season's card: Sendmas's until the second it ends, the New Year's from then");
   assert.match(home, /m\.arrive\(\{ fresh, host: padHost \}\)/, "the present first, then the pad in the page");
   assert.match(home, /shutLaunch\(padHost\);/, "the pad goes with the page");
   const pad = src("public/js/meta/sendlings/launch.js");

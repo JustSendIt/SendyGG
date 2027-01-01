@@ -23,11 +23,20 @@ export function mountHome(root, { fresh = false } = {}) {
   const side = h("div.home-side", stage);
   const padHost = h("div.home-pad");
   const wrap = h("div.home-screen", h("div.title-sky", { "aria-hidden": "true" }, h("i.title-glow"), h("i.title-peak")), side, padHost);
-  // the season's card, its sky and Sendy's hat: the New Year Hunt in January (from New Year's Eve), the 25 Days of Sendmas
-  // at Christmas; its button goes in to hunt (a guest makes a Send ID first: a present opens for one), and the New
-  // Year's other button to the fireworks (anyone)
-  const season = { wrap, stage, onHunt: () => (isGuest() ? signUp() : go("world")), signUpFirst: () => isGuest() };
-  const xm = newyearOn() ? newyear({ ...season, onShow: () => go("world") }) : sendmasOn() ? sendmas(season) : null;
+  // the season's card, its sky and Sendy's hat: the 25 Days of Sendmas at Christmas, and the New Year Hunt in its place
+  // from the second it ends until January does (holidays.js), on a page left open too. Its button goes in to hunt (a
+  // guest makes a Send ID first: a present opens for one), and the New Year's other button to the fireworks (anyone)
+  const season = { wrap, stage, onHunt: () => (isGuest() ? signUp() : go("world")), signUpFirst: () => isGuest(), onShow: () => go("world"), onOver: () => turnOfTheYear() };
+  const seasonCard = () => (newyearOn() ? newyear(season) : sendmasOn() ? sendmas(season) : null);
+  let xm = seasonCard(), hatOn = null;
+  function turnOfTheYear() {
+    if (!alive || !newyearOn()) return;
+    const old = xm;
+    old.dispose();
+    xm = seasonCard();
+    old.card.replaceWith(xm.card);
+    hatOn?.();
+  }
   side.append(
     xm
       ? xm.card
@@ -56,7 +65,8 @@ export function mountHome(root, { fresh = false } = {}) {
         sendy3d = m.createSendy3D(canvas, { background: null, quality: "high" });
         await sendy3d.ready;
         if (!alive) return void sendy3d.dispose();
-        xm?.hat(sendy3d, canvas);
+        hatOn = () => xm?.hat(sendy3d, canvas);
+        hatOn();
         const REACT = { cheer: "cheer", twirl: "spin", sendit: "boost", vee: "nod", wink: "nod", hug: "bounce", giggle: "bounce" };
         setTimeout(() => alive && sendy3d?.react(REACT[P.meta?.equipped?.emote] ?? "cheer"), 600);
       })

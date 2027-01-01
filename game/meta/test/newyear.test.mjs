@@ -13,6 +13,11 @@ import { createPresents } from "../presents.mjs";
 import { NEWYEAR, SENDMAS, createWearables } from "../wearables.mjs";
 import { GIFTS } from "../../../lib/seeds/wearables.ts";
 import { CATALOGUE } from "../../../lib/seeds/wardrobe.ts";
+import { JANUARY_ENDS, NEW_YEAR, newYearNear, newYearOut, toCome } from "../../public/js/engine/holidays.js";
+import { WINDOW } from "../../public/js/meta/fireworks/show.js";
+import { unseenYet } from "../../public/js/meta/sendmas.js";
+import { SOURCES } from "../../public/js/meta/sendlings/wardrobe-filter.js";
+import { GUIDE } from "../../public/js/engine/about-content.js";
 
 const GAME = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const read = (rel) => JSON.parse(readFileSync(path.join(GAME, rel), "utf8"));
@@ -173,13 +178,38 @@ test("gift 15 is the last one: the 2027 Firework Wings, earned, never given for 
   assert.ok(!sent.some(([fn, , g]) => fn === "wearablesGive" && g === 15));
 });
 
-test("the front page's card: from New Year's Eve until the hunt is over, in Sendmas's place", async () => {
-  globalThis.location ??= { search: "" };
-  const src = readFileSync(path.join(GAME, "public/js/engine/newyear.js"), "utf8");
-  const from = src.match(/from: (Date\.UTC\([^)]*\))/)[1], start = src.match(/start: (Date\.UTC\([^)]*\))/)[1], ends = src.match(/ends: (Date\.UTC\([^)]*\))/)[1];
-  const at = (s) => Date.UTC(...s.match(/\(([^)]*)\)/)[1].split(",").map(Number));
-  assert.deepEqual([at(from), at(start), at(ends)], [Date.UTC(2026, 11, 31), START, ENDS]);
-  const home = readFileSync(path.join(GAME, "public/js/engine/home.js"), "utf8");
+test("the New Year's things come out the second Sendmas's go, everywhere at once", () => {
+  assert.deepEqual([NEW_YEAR, JANUARY_ENDS], [START, ENDS]);
+  assert.deepEqual([newYearOut(START - 1), newYearOut(START), newYearOut(ENDS - 1), newYearOut(ENDS)], [false, true, true, false]);
+  assert.deepEqual([newYearNear(START - DAY - 1), newYearNear(START - DAY), newYearNear(ENDS)], [false, true, false], "the world sets them up a day before, out of sight");
+  const src = (rel) => readFileSync(path.join(GAME, "public/js", rel), "utf8");
+  // the front page: one card or the other, and the change on a page left open
+  assert.match(src("engine/newyear.js"), /NEWYEAR = \{ start: NEW_YEAR, days: 14, ends: JANUARY_ENDS \}/);
+  assert.match(src("engine/sendmas.js"), /to: NEW_YEAR, .*ends: NEW_YEAR \}/);
+  const home = src("engine/home.js");
   assert.match(home, /newyearOn\(\) \? newyear\(.*\) : sendmasOn\(\) \? sendmas\(/, "its card stands where the Sendmas card stood");
+  assert.match(home, /onOver: \(\) => turnOfTheYear\(\)/);
+  // the world: Christmas's decorations and hunt end as the fireworks and the New Year Hunt begin
+  assert.equal(Date.parse(xmas.decor.to), START, "the server's date for the decorations");
+  assert.match(src("meta/xmas.js"), /now\(\) < NEW_YEAR\) Menu\.register\("presents"/);
+  assert.equal(WINDOW.from, START);
+  const fw = src("meta/fireworks/index.js"), reg = fw.indexOf('Menu.register("fireworks"');
+  assert.ok(reg > fw.indexOf("function comeOut()") && reg < fw.indexOf("if (meta.newyear?.wish"), "their Menu entry and crate wait for it");
+  assert.match(fw, /if \(open && !out\) comeOut\(\);/);
+  // the Menu: the hunt of the season by the clock, and no fireworks before
+  const menu = src("meta/menu.js");
+  assert.match(menu, /HUNTS\[Date\.now\(\) < NEW_YEAR \? 0 : 1\]/);
+  assert.match(menu, /\{ id: "fireworks", from: NEW_YEAR,/);
+  assert.match(menu, /filter\(\(f\) => f && !toCome\(f\)\)/);
+  // the wardrobe's filter, the shop's every-type list, the guide
+  assert.equal(SOURCES.find((s) => s.id === "newyear").from, START);
+  assert.deepEqual([455, 456, 470, 471].map((t) => unseenYet(t, START - 1)), [false, true, true, false]);
+  assert.ok(!unseenYet(456, START));
+  const guide = GUIDE.find((s) => s.id === "newyear");
+  assert.ok(toCome(guide, START - 1) && !toCome(guide, START) && !toCome(GUIDE[0], 0));
+});
+
+test("the front page's card: every button says what it does", () => {
+  const src = readFileSync(path.join(GAME, "public/js/engine/newyear.js"), "utf8");
   for (const m of src.matchAll(/h\("button\.[^"]*", \{([^}]*)\}/g)) assert.match(m[1], /"data-tip"/, m[0].slice(0, 80));
 });

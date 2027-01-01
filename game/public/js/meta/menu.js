@@ -33,6 +33,7 @@ import { FIRST, HIDDEN, NEXT_KEY, UNIVERSE, nextOf, sectionsFor, universeOnly, w
 import { spiralRegions } from "./worlds.js";
 import { LAUNCH_SPORTS, TOURNAMENT } from "./sendlings/launchplan.js";
 import { warmAhead } from "../engine/warm.js";
+import { NEW_YEAR, toCome } from "../engine/holidays.js";
 
 export const REGION_ORDER = ["town", "sendlings", "forge", "kingdom", "valley", "frontier"];
 /**
@@ -59,7 +60,15 @@ const worldSheet = (id) => () => {
   else import("../ui.js").then((m) => m.toast("⏳ Opening as soon as the world is up"));
 };
 
-/** The first level's features. `open` runs on the second click. */
+/** The hunt of the season, by the clock: Sendy's Present Hunt (xmas.js) until the second it ends, the New Year Hunt
+ *  (newyear.js) from then; each registers its own sheet once the world is up. */
+const HUNTS = [
+  { icon: "🎁", label: "Sendy's Present Hunt", keys: "christmas xmas present presents gift gifts hunt scavenger advent santa elf reindeer snowman december holiday holidays wearables decorations tree lights sendmas" },
+  { icon: "🎆", label: "New Year Hunt", keys: "new year newyear 2027 hunt scavenger outfit wearable wearables firework wings party hat daily piece pieces present presents gift gifts january christmas xmas sendmas" },
+];
+const huntNow = () => HUNTS[Date.now() < NEW_YEAR ? 0 : 1];
+
+/** The first level's features. `open` runs on the second click; one with a `from` still to come isn't there yet. */
 const FEATURES = [
   // (sendy.gg/ itself: the launch pad on its page, beside the season's card (the New Year Hunt in January); this world waits out of sight, and the
   // pad's Play comes back into it: engine/home.js)
@@ -94,8 +103,8 @@ const MORE = [
   { id: "skyrace", icon: "🛸", label: "Sky race", keys: "sky race rings ring leaderboard board space moon stars launch pad fly sunrise sunset", open: () => import("./skyboard.js").then((m) => m.openRingBoard()) },
   { id: "ski", icon: "⛷️", label: "Sendy Ski Mountains", keys: "ski skiing snowboard resort lodge mountain mountains ring areas powder snowfall snow slope slopes trail trails green blue black double diamond cliff cliffs chute chutes terrain park kicker jump rail send it trick tricks spin flip grab slalom race racing gates heat gear skis poles helmet goggles suit outfit chairlift lift gondola", open: worldSheet("ski") }, // ski/index.js registers the real sheet once the world is up
   { id: "circuit", icon: "🏁", label: "Send Sky Circuit", keys: "race racing track circuit car cars supercar hypercar drive driving lap laps fastest leaderboard board grid nitro drift garage v12 electric roadster send sky circuit", open: worldSheet("circuit") }, // circuit/index.js registers the real sheet once the world is up
-  { id: "presents", icon: "🎆", label: "New Year Hunt", keys: "new year newyear 2027 hunt scavenger outfit wearable wearables firework wings party hat daily piece pieces present presents gift gifts january christmas xmas sendmas", open: worldSheet("presents") }, // the hunt of the season: newyear.js in January 2027 (xmas.js at Christmas) registers the real one
-  { id: "fireworks", icon: "🎇", label: "New Year fireworks", keys: "fireworks firework show new year newyear 2027 midnight countdown rockets sky lights watch play celebration party january", open: worldSheet("fireworks") }, // fireworks/index.js registers the real one
+  { id: "presents", get icon() { return huntNow().icon; }, get label() { return huntNow().label; }, get keys() { return huntNow().keys; }, open: worldSheet("presents") },
+  { id: "fireworks", from: NEW_YEAR, icon: "🎇", label: "New Year fireworks", keys: "fireworks firework show new year newyear 2027 midnight countdown rockets sky lights watch play celebration party january", open: worldSheet("fireworks") }, // fireworks/index.js registers the real one
   { id: "spire", icon: "🧗", label: "Send Spire", keys: "spire peak climb climbing rock boulder bouldering route routes lead free solo dyno chalk harness base jump jumping parachute canopy skydive wingsuit tracking pull landing send spire", open: worldSheet("spire") }, // peak/index.js registers the real sheet once the mountains are up
   { id: "quad", icon: "🛞", label: "Sendy's Quadlands", keys: "atv atvs quad quads quadbike four wheeler wheelers trick park kicker kickers step up whoops rollers berm berms quarterpipe freestyle fmx nitro wheelie power slide dirt quadlands", open: worldSheet("quad") }, // atv/index.js registers the real one once the mountains are up: it takes you to the park
   { id: "sports", icon: "🏟️", label: "Send Sports", keys: "sports sport stadium stadiums soccer football basketball hoops tennis volleyball volley hockey ice baseball slugger bat bowling bowl putt putting golf match game play book schedule queue field pick picks odds winner team", open: worldSheet("sports") },
@@ -263,7 +272,7 @@ async function searchIndex(W = worldNow()) {
   if (frontDoor() === "world")
     items.push({ kind: "place", id: CLUB_REGION.id, label: `The ${CLUB_REGION.name}`, sub: `Up in space · the club inside the Send Moon: warp in${island ? "" : U_TAG}`, hay: "holo moon club party dance floor dj lasers rave space send moon holomoon", icon: "🪩", go: () => (island ? (close(true), onWarp?.({ moon: true })) : toUniverse({ moon: true })) });
   for (const f of [...FEATURES, ...MORE]) {
-    if (HIDDEN.includes(f.id)) continue;
+    if (HIDDEN.includes(f.id) || toCome(f)) continue;
     const there = universeOnly(f.id, W);
     items.push({ kind: "feature", id: f.id, label: f.label, sub: `${f.sub ?? ""}${there ? U_TAG : ""}`, hay: `${f.label} ${f.keys ?? ""}`.toLowerCase(), icon: f.icon, go: () => (there ? toUniverse({ feature: f.id }) : runFeature(f)) });
   }
@@ -480,7 +489,7 @@ const featureBtn = (f, run = () => runFeature(f), id = f.id) => {
     h("span.meta-feature-txt", h("b", ...breakable(c?.label ?? f.label)), h("small", c?.sub ?? f.sub ?? "")),
   );
 };
-const byIds = (ids) => ids.map((id) => [...FEATURES, ...MORE].find((f) => f.id === id)).filter(Boolean);
+const byIds = (ids) => ids.map((id) => [...FEATURES, ...MORE].find((f) => f.id === id)).filter((f) => f && !toCome(f));
 
 /** The places by region: the world's own (`pick` opens one; the warps where the world is up), or Sendy Universe's from
  *  another world's 🌌 tab (each goes there first). On a phone each region is folded to its name (one tap opens it);
@@ -756,7 +765,8 @@ export function open(focus = null) {
   warmAhead();
   opener = document.activeElement;
   const W = worldNow();
-  if (indexFor !== W.id) (indexFor = W.id), (indexP = null); // (the search labels things by the world you're in)
+  const key = `${W.id}:${huntNow().label}`;
+  if (indexFor !== key) (indexFor = key), (indexP = null); // (the search labels things by the world you're in, and by the season)
   drawMain(focus);
   input.value = "";
   results.hidden = true;

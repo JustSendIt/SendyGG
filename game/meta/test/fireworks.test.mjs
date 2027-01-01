@@ -78,8 +78,10 @@ test("the fireworks: they make their own night, and give the real hour back", ()
   for (let t = 0; t < SECS; t += 0.5) assert.ok(Math.abs(nightAt(t + 0.5) - nightAt(t)) < 0.15, `no jump at ${t} s`);
 });
 
-test("the fireworks: from New Year's Eve until January is over, and by themselves at midnight in six US time zones", () => {
+test("the fireworks: from the second Sendmas ends until January does, and by themselves at midnight in six US time zones", () => {
+  assert.equal(WINDOW.from, Date.UTC(2027, 0, 1, 5), "midnight Eastern as 2027 begins: Sendmas's last second");
   assert.equal(WINDOW.to, Date.UTC(2027, 1, 1, 5), "midnight Eastern as January ends, with the hunt");
+  assert.equal(MIDNIGHTS[0].at, WINDOW.from, "the first countdown's zero is that very second");
   assert.ok(!openAt(WINDOW.from - 1) && openAt(WINDOW.from) && openAt(WINDOW.to - 1) && !openAt(WINDOW.to));
   assert.deepEqual(MIDNIGHTS.map((m) => [m.zone, new Date(m.at).toISOString()]), [
     ["Eastern", "2027-01-01T05:00:00.000Z"],
@@ -148,6 +150,19 @@ test("the fireworks' server: midnight comes by itself in each time zone, and the
   c.ms = WINDOW.to + 1;
   F.press({ name: "Late", id: 9 });
   assert.deepEqual([said.at(-1)[0], said.at(-1)[1].at], ["Late", 0], "over: only the one who pressed hears it");
+  F.stop();
+});
+
+test("the fireworks' server: before the New Year a press starts nothing, and the countdown's minute is joined", () => {
+  const { c, said, F } = stage(WINDOW.from - 3 * 3_600_000);
+  F.press({ name: "Early", id: 1 });
+  assert.deepEqual(said, [["Early", { t: "fireworks", at: 0 }]], "only the one who pressed hears it, and nothing is on");
+  assert.equal(F.now(), null);
+  F.hello({ name: "Bea", id: 2 });
+  assert.equal(said.length, 1);
+  c.ms = MIDNIGHTS[0].start + 20_000; // 11:59:20 PM Eastern
+  F.press({ name: "Cy", id: 3 });
+  assert.deepEqual([said.at(-1)[0], said.at(-1)[1].at, said.at(-1)[1].join], ["Cy", MIDNIGHTS[0].start, true], "the countdown that is on");
   F.stop();
 });
 

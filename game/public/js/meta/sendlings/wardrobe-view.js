@@ -23,6 +23,7 @@ import { SKILLS, boostText, seasonSkill, typeSkill } from "./stats.js";
 import * as WF from "./wardrobe-filter.js";
 import { fmtN as int } from "../../engine/fmt.js";
 import { num as n } from "../../helpers.js";
+import { toCome } from "../../engine/holidays.js";
 
 const TIERS = WF.TIERS;
 const KEEP = "ward.filters"; // (this browser's last filters and sort; never the search)
@@ -146,7 +147,7 @@ export async function wardrobeView(id, { say, after, state = {} }) {
     ["slot", "Slot", slotChips],
     ["rarity", "Rarity", TIERS.map((t) => [t, t[0].toUpperCase() + t.slice(1)])],
     ["element", "Element set", ELEMENTS.map((e) => [e.id, `${e.icon} ${e.name}`])],
-    ["source", "Where it's from", WF.SOURCES.map((s) => [s.id, `${s.icon} ${s.label}`])],
+    ["source", "Where it's from", WF.SOURCES.filter((s) => !toCome(s)).map((s) => [s.id, `${s.icon} ${s.label}`])],
     ["worn", "Worn", [["on", "✅ Worn now"], ["off", "Not worn"]]],
     ["skill", "Skill", SKILLS.map((k, i) => [i, `${k.icon} ${k.name}`])],
   ];

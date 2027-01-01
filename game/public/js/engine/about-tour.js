@@ -7,11 +7,14 @@ import { SFX } from "../sfx.js";
 import { DEFAULT_NAME, P, save } from "../state.js";
 import { h } from "../ui.js";
 import { showGuideSection } from "./about.js";
-import { GUIDE } from "./about-content.js";
+import { GUIDE as ALL } from "./about-content.js";
+import { toCome } from "./holidays.js";
 import { burst, reveal, typewriter } from "./juice.js";
 import { reducedMotion } from "./loop.js";
 import { equipped } from "./meta.js";
 import { sendy2d } from "./sendy2d.js";
+
+const GUIDE = ALL.filter((s) => !toCome(s)); // (as the guide itself: about.js)
 
 let running = null;
 

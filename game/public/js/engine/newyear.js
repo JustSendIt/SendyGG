@@ -5,23 +5,29 @@
 // piece in the player's own time, today's hint once it is out (the server's GET, which never tells a day still to come),
 // and two ways in: the hunt (meta/newyear.js opens its board) and the 10-minute fireworks (meta/fireworks/).
 //
-// Up from 31 December until January is over in New York; ?newyear=1 puts it up any day, ?newyear=0 never.
+// Up from the second Sendmas ends (holidays.js) until January is over in New York; ?newyear=1 puts it up any day,
+// ?newyear=0 never.
 //
 //   if (newyearOn()) { const s = newyear({ wrap, stage, onHunt, onShow }); ...; s.hat(sendy3d, canvas); ... s.dispose(); }
 import { rhApi } from "../sendrh/rh.js";
 import { h } from "../ui.js";
 import { reducedMotion as reduced } from "../helpers.js";
+import { JANUARY_ENDS, NEW_YEAR, newYearNear, newYearOut } from "./holidays.js";
 import { lightString, localAt, span } from "./sendmas.js";
 
-/** The hunt (lib/seeds/presents.ts NEW_YEAR_2027: day 1 as 2027 starts in New York, until February does) and the card's days. */
-export const NEWYEAR = { from: Date.UTC(2026, 11, 31), start: Date.UTC(2027, 0, 1, 5), days: 14, ends: Date.UTC(2027, 1, 1, 5) };
+/** The hunt (lib/seeds/presents.ts NEW_YEAR_2027: day 1 as 2027 starts in New York, until February does); the card's days too. */
+export const NEWYEAR = { start: NEW_YEAR, days: 14, ends: JANUARY_ENDS };
 const DAY = 86_400_000;
 const WISH = "newyear.go";
 
-export function newyearOn(now = Date.now()) {
+const flag = (is, now) => {
   const f = new URLSearchParams(location.search).get("newyear");
-  return f === "1" || (f !== "0" && now >= NEWYEAR.from && now < NEWYEAR.ends);
-}
+  return f === "1" || (f !== "0" && is(now));
+};
+/** Whether its card is up (and everything else of it out). */
+export const newyearOn = (now = Date.now()) => flag(newYearOut, now);
+/** Whether the world sets it up: from a day before, out of sight until its second (meta/world.js). */
+export const newyearReady = (now = Date.now()) => flag(newYearNear, now);
 /** What the front page sent the player into the world for ("hunt", "show" or null), once. */
 export function takeNewYearWish() {
   try {
@@ -133,10 +139,10 @@ const countBits = (m) => {
 
 export function newyear({ wrap, stage, onHunt, onShow, signUpFirst = () => false }) {
   wrap.classList.add("sendmas", "newyear");
-  const sky = skyShow();
-  wrap.querySelector(".title-sky")?.append(sky.el, lightString(["#ffd23f", "#c6f000", "#ffffff", "#ffd23f", "#ffb340", "#c6f000"]));
+  const sky = skyShow(), lights = lightString(["#ffd23f", "#c6f000", "#ffffff", "#ffd23f", "#ffb340", "#c6f000"]), gifts = h("div.sendmas-gifts", { "aria-hidden": "true" }, ...[0, 1, 2, 3].map((i) => h(`i.g${i}`)));
+  wrap.querySelector(".title-sky")?.append(sky.el, lights);
   requestAnimationFrame(() => sky.start());
-  stage.append(h("div.sendmas-gifts", { "aria-hidden": "true" }, ...[0, 1, 2, 3].map((i) => h(`i.g${i}`))));
+  stage.append(gifts);
 
   // --- the card -----------------------------------------------------------------------------------------------------
   let hunt = { start: NEWYEAR.start / 1000, days: NEWYEAR.days, ends: NEWYEAR.ends / 1000, pool: [] }, spots = [], mine = null, pieces = {};
@@ -286,7 +292,8 @@ export function newyear({ wrap, stage, onHunt, onShow, signUpFirst = () => false
     dispose() {
       clearInterval(tick);
       sky.stop();
-      hatEl?.remove();
+      for (const el of [sky.el, lights, gifts, hatEl]) el?.remove();
+      wrap.classList.remove("sendmas", "newyear");
     },
   };
 }

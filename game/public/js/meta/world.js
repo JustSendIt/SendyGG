@@ -78,7 +78,7 @@ import { rememberPlay } from "../lastplay.js";
 import { EMOTE } from "./social/emote-list.js";
 import { liveEmotes } from "./social/emote-picks.js";
 import { round2 as round, escHtml as esc } from "../helpers.js";
-import { newyearOn } from "../engine/newyear.js";
+import { newyearReady } from "../engine/newyear.js";
 import { breath, curtain, inSteps } from "../engine/breath.js";
 import { linesWithin } from "./road-surface.js";
 
@@ -2000,10 +2000,10 @@ async function mount(LAND = null, WORLD = null) {
           .then((h) => (xmasHook = api.xmas = h))
           .catch((e) => console.error("Christmas could not start", e))
       : Promise.resolve(null);
-  // the New Year Hunt (newyear.js) and the New Year fireworks (fireworks/index.js), in Sendy Universe from New Year's Eve
-  // until January is over: after the mountains (the ground its presents stand on, the peaks the rockets rise over);
-  // ?newyear=0 leaves both out
-  const newYear = !LAND && layout.kind === "spiral" && newyearOn();
+  // the New Year Hunt (newyear.js) and the New Year fireworks (fireworks/index.js), in Sendy Universe until January is
+  // over: after the mountains (the ground its presents stand on, the peaks the rockets rise over); set up from a day
+  // before, out of sight, they come out the second Sendmas ends (engine/holidays.js). ?newyear=0 leaves both out
+  const newYear = !LAND && layout.kind === "spiral" && newyearReady();
   api.newyearReady = newYear
     ? api.skiReady
         .then(() => import("./newyear.js"))

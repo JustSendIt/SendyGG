@@ -6,14 +6,16 @@
 // present stays until the year ends); and its button drops you into the world with the hunt's
 // sheet open (sessionStorage "xmas.hunt": xmas.js reads it once the world is up).
 //
-// Up from now to the end of 1 January (UTC); ?xmas=1 puts it up any day, ?xmas=0 never.
+// Up until the hunt ends, and then the New Year's card takes its place, on an open page too (home.js, holidays.js);
+// ?xmas=1 puts it up any day, ?xmas=0 never.
 //
 //   if (sendmasOn()) { const s = sendmas({ wrap, stage, onHunt }); ...; s.hat(sendy3d, canvas); ... s.dispose(); }
 import { rhApi } from "../sendrh/rh.js";
 import { h } from "../ui.js";
 import { reducedMotion as reduced } from "../helpers.js";
+import { NEW_YEAR } from "./holidays.js";
 
-export const SENDMAS = { from: Date.UTC(2026, 10, 30), to: Date.UTC(2027, 0, 2), start: Date.UTC(2026, 11, 1), days: 25, ends: Date.UTC(2027, 0, 1, 5) }; // (ends: the hunt's, the end of 31 December Eastern; the server's wins)
+export const SENDMAS = { from: Date.UTC(2026, 10, 30), to: NEW_YEAR, start: Date.UTC(2026, 11, 1), days: 25, ends: NEW_YEAR }; // (ends: the hunt's, the end of 31 December Eastern; the server's wins)
 const DAY = 86_400_000;
 const BULBS = ["#ff3b3b", "#ffd23f", "#3bd1ff", "#9ee81f", "#c6f000", "#ffffff"];
 
@@ -108,12 +110,13 @@ export function lightString(bulbs = BULBS) {
 /** Sendy's Santa hat: an SVG over the 3D canvas, kept on his head every frame. */
 const HAT = `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="smh" x1="0" x2="1"><stop offset="0" stop-color="#ff4a5e"/><stop offset="0.6" stop-color="#e0203a"/><stop offset="1" stop-color="#a3102a"/></linearGradient></defs><path d="M17 80 Q 26 34 64 14 Q 86 4 93 30 Q 80 22 72 32 Q 66 52 84 80 Z" fill="url(#smh)"/><path d="M30 70 Q 40 40 64 22" stroke="#ff8a96" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.6"/><rect x="9" y="71" width="82" height="19" rx="9.5" fill="#fbf6ff"/><rect x="9" y="81" width="82" height="9" rx="4.5" fill="#d9d2f0"/><circle cx="92" cy="32" r="8.5" fill="#fbf6ff"/><circle cx="90" cy="30" r="3.5" fill="#fff"/></svg>`;
 
-export function sendmas({ wrap, stage, onHunt, signUpFirst = () => false }) {
+/** The card, its snow, lights and gifts, and Sendy's hat; `onOver` is called once, as the hunt ends with the page open. */
+export function sendmas({ wrap, stage, onHunt, onOver, signUpFirst = () => false }) {
   wrap.classList.add("sendmas");
-  const snow = snowCanvas();
-  wrap.querySelector(".title-sky")?.append(snow.el, lightString());
+  const snow = snowCanvas(), lights = lightString(), gifts = h("div.sendmas-gifts", { "aria-hidden": "true" }, ...[0, 1, 2, 3].map((i) => h(`i.g${i}`)));
+  wrap.querySelector(".title-sky")?.append(snow.el, lights);
   requestAnimationFrame(() => snow.start());
-  stage.append(h("div.sendmas-gifts", { "aria-hidden": "true" }, ...[0, 1, 2, 3].map((i) => h(`i.g${i}`))));
+  stage.append(gifts);
 
   // --- the banner ---------------------------------------------------------------------------------------------------
   let hunt = { start: SENDMAS.start / 1000, days: SENDMAS.days, ends: SENDMAS.ends / 1000, pool: [] }, spots = [], mine = null, pieces = {};
@@ -241,7 +244,12 @@ export function sendmas({ wrap, stage, onHunt, signUpFirst = () => false }) {
   }
   paint();
   load().catch(() => {});
-  const tick = setInterval(() => (card.isConnected ? paint() : clearInterval(tick)), 1000);
+  const before = Date.now() < SENDMAS.ends;
+  const tick = setInterval(() => {
+    if (!card.isConnected) return clearInterval(tick);
+    if (before && onOver && Date.now() >= SENDMAS.ends) return clearInterval(tick), onOver();
+    paint();
+  }, 1000);
 
   // --- Sendy's hat --------------------------------------------------------------------------------------------------
   let hatEl = null;
@@ -276,7 +284,8 @@ export function sendmas({ wrap, stage, onHunt, signUpFirst = () => false }) {
     hat,
     dispose() {
       clearInterval(tick);
-      hatEl?.remove();
+      for (const el of [snow.el, lights, gifts, hatEl]) el?.remove();
+      wrap.classList.remove("sendmas");
     },
   };
 }

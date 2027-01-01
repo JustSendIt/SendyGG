@@ -40,10 +40,9 @@ export function createFireworks({ clock = Date.now, wait = setTimeout } = {}) {
       if (s) out?.one(pl, say(s));
     },
     press(pl) {
-      const now = clock();
-      if (!openAt(now)) return out?.one(pl, { t: "fireworks", at: 0 });
-      const s = on(now);
+      const now = clock(), s = on(now);
       if (s) return out?.one(pl, { ...say(s), join: true });
+      if (!openAt(now)) return out?.one(pl, { t: "fireworks", at: 0 }); // (from midnight Eastern until January ends)
       show = { at: Math.round(now) + 1200, by: pl.name ?? null, id: pl.id, zone: null };
       out?.all(say(show));
     },

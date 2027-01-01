@@ -24,6 +24,7 @@ import { Menu, panel } from "./menu.js";
 import { Chip } from "./sounds.js";
 import { celebrate } from "../engine/celebrate.js";
 import { PAL, toy } from "./mats.js";
+import { NEW_YEAR } from "../engine/holidays.js";
 import { takeHuntWish } from "../engine/sendmas.js";
 import { endsWords, forgetSendmas, huntAnswer } from "./sendmas.js";
 import { createFirs, firModel, firTexture, PART, reach } from "./xmastree.js";
@@ -57,7 +58,6 @@ export const XMAS = {
 const BULBS = ["#ff4a3d", "#ffc94a", "#5fd17a", "#5aa8ff", "#ffe6b8"]; // (the bridges' strings: the old coloured bulbs)
 const WRAP = [["#d81e3a", "#ffd23f"], ["#1f8a4c", "#ffffff"], ["#2b59ff", "#ffd23f"], ["#ff2bd6", "#ffffff"], ["#ffb340", "#d81e3a"]];
 const KEY = "meta3d.xmasDay";
-const DECO_ENDS = Date.parse("2027-01-01T05:00:00Z"); // the 2026 hunt's end (presents.json open.to): midnight Eastern
 
 /** The present boxes and the tree's gifts: a box, a ribbon round it each way and a bow (shared geometry). */
 function giftModel(i, size = 0.8) {
@@ -424,7 +424,7 @@ export async function installXmas({ meta }) {
     return n;
   };
   // (the Menu's hunt is Christmas's while its presents are out; the New Year Hunt has it from then: newyear.js)
-  if (now() < DECO_ENDS) Menu.register("presents", { open: () => (refresh().catch(() => {}), openSheet()), label: "Sendy's Present Hunt", sub: "25 presents to find until the year ends: Christmas wearables" });
+  if (now() < NEW_YEAR) Menu.register("presents", { open: () => (refresh().catch(() => {}), openSheet()), label: "Sendy's Present Hunt", sub: "25 presents to find until the year ends: Christmas wearables" });
 
   // --- the server's answer: the hunt, the days that have come, yours ---------------------------------------------------
   let lastFetch = 0, lastDay = -1;

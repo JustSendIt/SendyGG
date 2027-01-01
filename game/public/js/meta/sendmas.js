@@ -2,8 +2,9 @@
 // the 2027 Firework Wings for all 14 pieces of the New Year Hunt. Any days will do until the hunt ends, and the prize is
 // yours as the last one opens; a present missed on its day waits, so joining late is fine. Shown in the wardrobe
 // (sendlings/panel.js), on the prize's card in the Fitting Room (game/play/wardrobe.js) and as a present opens (xmas.js,
-// newyear.js). Its one import is pure (engine/dayclock.js): the server's tests read the words.
+// newyear.js). Its imports are pure: the server's tests read the words.
 import { leftWords, nextReset } from "../engine/dayclock.js";
+import { NEW_YEAR } from "../engine/holidays.js";
 
 export const SENDMAS_TYPE = 355;
 export const NEWYEAR_TYPE = 470;
@@ -16,6 +17,8 @@ export const HUNTS = {
 export const huntOf = (p) => HUNTS[p?.id] ?? HUNTS.sendmas;
 /** The hunt whose prize wardrobe type `typeId` is, or null. */
 export const huntOfType = (typeId) => Object.entries(HUNTS).map(([id, H]) => ({ id, ...H })).find((H) => H.type === Number(typeId)) ?? null;
+/** Whether wardrobe type `typeId` is the New Year Hunt's (its 14 pieces and the wings) and the hunt hasn't begun. */
+export const unseenYet = (typeId, now = Date.now()) => now < NEW_YEAR && Number(typeId) > NEWYEAR_TYPE - 15 && Number(typeId) <= NEWYEAR_TYPE;
 /** When the hunt ends, on this device's clock: "Jan 1, 12:00 AM your time". */
 export const endsWords = (ms, locale = undefined, timeZone = undefined) => `${new Date(ms).toLocaleString(locale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone })} your time`;
 

@@ -12,7 +12,8 @@ import { C, NET } from "../chain.js";
 import { SFX, getAudio, onGate } from "../sfx.js";
 import { P, save } from "../state.js";
 import { clear, h } from "../ui.js";
-import { GUIDE, PAPER, PARTS } from "./about-content.js";
+import { GUIDE as ALL, PAPER, PARTS } from "./about-content.js";
+import { toCome } from "./holidays.js";
 import { burst, floatText } from "./juice.js";
 import { reducedMotion } from "./loop.js";
 import { dayLabel, newsSummary, summaryText } from "./news.js";
@@ -25,6 +26,8 @@ import { AWAY_PAGES } from "../meta/sendlings/launchplan.js";
 import { audioButton } from "./audiobtn.js";
 import { did } from "./did.js";
 import { fmtN as num } from "./fmt.js";
+
+const GUIDE = ALL.filter((s) => !toCome(s)); // (a season's section joins at its second)
 
 /** This page booted as an about page alone (main.js: no world, no HUD under it): the game is a page load away. */
 const alone = () => document.documentElement.classList.contains("page-alone");

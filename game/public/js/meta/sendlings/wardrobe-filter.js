@@ -8,12 +8,15 @@
 // value within one: { q, slot, rarity, element, source, skill (lists), worn ("on" | "off" | null), set (an id or null),
 // sort }.
 
+import { NEW_YEAR } from "../../engine/holidays.js";
+
 export const TIERS = ["common", "uncommon", "rare", "epic", "legendary", "cosmic"];
-/** Where a piece comes from (tools/wardrobe-facets.mjs sourceOf; a Season Hall item is "season" too). */
+/** Where a piece comes from (tools/wardrobe-facets.mjs sourceOf; a Season Hall item is "season" too); `from`: when its
+ *  pieces first come out (no chip for it before: wardrobe-view.js). */
 export const SOURCES = [
   { id: "shop", label: "Fitting Room", icon: "🛍️" },
   { id: "season", label: "Season Hall", icon: "🏛️" },
-  { id: "newyear", label: "New Year", icon: "🎆" },
+  { id: "newyear", label: "New Year", icon: "🎆", from: NEW_YEAR },
   { id: "sendmas", label: "Sendmas", icon: "🎄" },
   { id: "sunken", label: "Sunken Treasure", icon: "🏴‍☠️" },
   { id: "find", label: "Map finds", icon: "🧭" },
