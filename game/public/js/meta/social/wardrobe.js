@@ -222,7 +222,7 @@ export function turntable({ colors, size = [300, 340], fill = 0 } = {}) {
   function frame(now) {
     if (!alive) return;
     raf = requestAnimationFrame(frame);
-    if (!canvas.isConnected) return;
+    if (!canvas.isConnected || !sizeOf(canvas).w) return; // (not on the page, or not shown: the launch pad on a small phone)
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
     last = now;
     if (!drag && !held) {

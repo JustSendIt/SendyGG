@@ -63,6 +63,19 @@ test("brand: every page carries the tokens, the theme colour and the icons", () 
   assert.equal((read("fonts/fonts.css").match(/font-family: 'IBM Plex Mono'/g) ?? []).length, 2, "the label face: Latin and Latin Extended");
 });
 
+test("brand: the older emoji are in color on Apple's browsers too, in every weight of both faces, and only what is an emoji by itself", () => {
+  const css = bare(read("fonts/fonts.css"));
+  const faces = [...css.matchAll(/@font-face \{([^}]*local\('Apple Color Emoji'\)[^}]*)\}/g)].map((m) => m[1]);
+  const at = (f) => [/font-family: '([^']+)'/.exec(f)[1], Number(/font-weight: (\d+)/.exec(f)[1])].join(" ");
+  const own = [...css.matchAll(/@font-face \{([^}]*url\((?:luckiest|rubik)[^}]*)\}/g)].map((m) => at(m[1]));
+  assert.deepEqual(faces.map(at).sort(), [...new Set(own)].sort(), "one for each weight the page has (a face only joins its own weight's)");
+  for (const f of faces) {
+    const has = (ch) => /unicode-range: ([^;]+);/.exec(f)[1].split(", ").some((r) => { const [a, b = a] = r.slice(2).split("-").map((x) => parseInt(x, 16)); const c = ch.codePointAt(0); return c >= a && c <= b; });
+    for (let c = 0x2000; c < 0x3300; c++) assert.equal(has(String.fromCodePoint(c)), /^\p{Emoji_Presentation}$/u.test(String.fromCodePoint(c)), `U+${c.toString(16)}`);
+    assert.ok(!f.includes("url("), "nothing to download");
+  }
+});
+
 test("brand: no token points at itself, and the old near-misses stay gone", () => {
   // (cream, lavender greys, a second cyan, a second lime, off inks: each now one of the brand's tokens)
   const GONE = ["#fff8ee", "#141a12", "#00e5ff", "#9ee81f", "#d3d9c9", "#c9bfe6", "#0b1000", "#effcff", "#f4f7ff", "#111410", "#cdbfee", "#b9b3d6", "#4fc3ff", "#8ad315"];

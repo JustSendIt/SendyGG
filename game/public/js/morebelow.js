@@ -4,8 +4,8 @@
 // that heading up; at the end it goes. It floats over the scroller (it never goes into another screen's DOM), one per
 // scroller, and moves with it. Reduced motion: a jump, not a glide. Every page loads it with the tips (ui.js, pagemenu.js).
 
-/** What scrolls: the world's sheets and Menu, the engine's sheets, the launch pad's cards, the modals (and the page). */
-export const MORE_SCROLLERS = ".meta-sheet-body, .sheet-body, .meta-menu-scroll, .lp-card, .lp-guide-card, .modal-card";
+/** What scrolls: the world's sheets and Menu, the engine's sheets, the launch pad's cards and panels, the modals (and the page). */
+export const MORE_SCROLLERS = ".meta-sheet-body, .sheet-body, .meta-menu-scroll, .lp-card, .lp-panel, .lp-guide-card, .modal-card";
 const HEADS = "h2, h3, h4, legend, summary, [data-anchor]";
 /** A heading's name for the button: whole, or its part after the last colon, or nothing when neither fits. */
 export function moreName(text, max = 24) {

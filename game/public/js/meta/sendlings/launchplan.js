@@ -96,6 +96,19 @@ export function warpChoices(locations, regions, stateOf, order = [], club = null
   return out;
 }
 
+/** Play's own words for a place picked from that list ("🏦 Play at the Bank"), or null for one that isn't a place. */
+export function warpLabel(value, label) {
+  const [, icon, name] = String(label ?? "").match(/^(\S+)\s+(.+)$/) ?? [];
+  if (!warpOf(value) || !name) return null;
+  return `${icon} Play ${String(value).startsWith("region:") ? "in" : "at"} ${name.replace(/^The /, "the ")}`;
+}
+
+/** The pad's layouts, the roomiest first (css/launch.css [data-room]). On a wide screen: everything; no lines under the
+ *  names; no headings; lower tiles. With tabs: Play right across; Play sharing its row; no headings; the tabs alone on top. */
+export const ROOMS = ["roomy", "cozy", "snug", "tight"];
+/** The first of them in which `fits(room)` says everything shows, else the last (its list scrolls). */
+export const roomFor = (fits) => ROOMS.find((r) => fits(r)) ?? ROOMS.at(-1);
+
 /** A warpChoices value as the Menu's warp takes it ({ region } | { place } | { moon }), or null to stay put. */
 export function warpOf(value) {
   const v = String(value ?? "");

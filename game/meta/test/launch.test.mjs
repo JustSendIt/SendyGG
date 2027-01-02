@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { GOLF, SPORT_PAGES, WORDS } from "../../public/js/routes.js";
-import { LAUNCH_SPORTS, LEARN, arrival, warpChoices, warpOf } from "../../public/js/meta/sendlings/launchplan.js";
+import { LAUNCH_SPORTS, LEARN, ROOMS, arrival, roomFor, warpChoices, warpLabel, warpOf } from "../../public/js/meta/sendlings/launchplan.js";
 
 const GAME = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const src = (rel) => readFileSync(path.join(GAME, rel), "utf8");
@@ -57,6 +57,42 @@ test("warping in: where you left off, then the Menu's own built places by region
   assert.deepEqual(warpOf("moon"), { moon: true });
   assert.equal(warpOf(""), null);
   assert.equal(warpOf("bogus"), null);
+});
+
+test("Play names the place you picked, and only a place", () => {
+  assert.equal(warpLabel("place:bank", "🏦 The Bank"), "🏦 Play at the Bank");
+  assert.equal(warpLabel("region:farms", "⤳ Send Farms"), "⤳ Play in Send Farms");
+  assert.equal(warpLabel("moon", "🪩 The Holo Moon"), "🪩 Play at the Holo Moon");
+  for (const [v, l] of [["", "🌌 Sendy Universe"], ["golf", "⛳ Golf"], ["place:bank", ""], [null, null]]) assert.equal(warpLabel(v, l), null, String(v));
+});
+
+// The owner, 2026-12-08: "reduce scrolling on the launch pad so everything is shown immediately"; 2027-01-02, "Yes, fix
+// it": on a phone every world and game had scrolled in a strip 130 px tall. The pad now measures itself (launch.js
+// fitRoom) and takes the roomiest of its layouts that shows them all.
+test("the pad takes the roomiest layout in which everything to play shows, and every layout has its styles", () => {
+  const tried = [];
+  assert.equal(roomFor((r) => tried.push(r) && r === "snug"), "snug");
+  assert.deepEqual(tried, ["roomy", "cozy", "snug"], "the roomiest first, and none past the one that fits");
+  assert.equal(roomFor(() => true), "roomy");
+  assert.equal(roomFor(() => false), "tight", "a screen too small for any: the tightest, and its list scrolls");
+  const css = src("public/css/launch.css"), js = src("public/js/meta/sendlings/launch.js");
+  const named = new Set([...css.matchAll(/\[data-room="(\w+)"\]/g)].map((m) => m[1]));
+  assert.ok(named.size > 2 && [...named].every((r) => ROOMS.includes(r)), [...named].join());
+  assert.match(js, /roomFor\(\(r\) => \(\(wrap\.dataset\.room = r\), playPanel\.scrollHeight <= playPanel\.clientHeight \+ 1\)\)/, "measured, never worked out from the screen's size");
+  for (const what of ["host ?? wrap", "playSec", "playBtn.parentElement"]) assert.ok(/for \(const e of \[(.*?)\]\) sizes\.observe\(e\)/.exec(js)[1].includes(what), `fits itself again when ${what} changes size`);
+});
+
+test("on a screen with tabs: the same screens in every file, the community's worlds under yours, what gets you a Sendling among the tabs", () => {
+  const TABBED = "(max-width: 899px), (max-height: 560px)";
+  const css = src("public/css/launch.css"), js = src("public/js/meta/sendlings/launch.js"), vr = src("public/js/vr/boot.js");
+  assert.ok(css.includes(`@media ${TABBED} {`) && js.includes(`matchMedia("${TABBED}")`) && vr.includes(`matchMedia?.("${TABBED}")`));
+  assert.match(js, /\(tabbed\.matches \? ownEl\.parentElement : playSec\)\.append\(community\);\s*fitRoom\(\);/);
+  assert.match(js, /h\("div\.lp-tabs", h\("div\.lp-tablist", \{ role: "tablist"[^}]*\}, tabBtns\), callBtn\)/, "a button beside the tabs, not one of them");
+  assert.match(css, /\.lp\.nosend:not\(\.guest\) \.lp-call \{ display: grid; \}/);
+  assert.match(js, /setCall\("🎁", "Open", "Open your free present/);
+  // (a party by its code, right after the tournaments)
+  assert.match(js, /h\("a\.lp-sport\.lp-cup\.[^\n]*\n\s*joinEl,\n\s*LAUNCH_SPORTS\.map/);
+  assert.match(src("public/js/morebelow.js"), /MORE_SCROLLERS = "[^"]*\.lp-panel/, "what does scroll (your clothes, your stats) says there's more");
 });
 
 test("the explainer says what a Sendling is, how you play, and its care: pats, XP only from playing, the Day Care", () => {

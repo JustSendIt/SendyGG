@@ -258,9 +258,13 @@ html.motion-off .fs-present *, html.motion-off .fs-sky::after, html.motion-off .
 .lp-colC > .lp-panel > .lp-sec { min-height: 100%; }
 /* the tabs: 📊 Stats and 👕 Dress here (a phone has 🌍 Worlds and 🪐 Yours too) */
 .lp-tabs { display: flex; gap: 0.4rem; }
+.lp-tablist { display: contents; }
 .lp-tab { flex: 1 1 0; display: grid; align-content: center; gap: 1px; min-width: 0; min-height: 44px; padding: 0.3rem 0.6rem; border-radius: 12px; border: 2px solid rgba(244, 246, 240, 0.16); background: rgba(244, 246, 240, 0.06); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .lp-tab b { font-size: max(var(--text-floor), 0.95rem); white-space: nowrap; }
+.lp-tab i, .lp-long, .lp-warp-face i { font-style: normal; }
+.lp-warp-face { display: none; }
 .lp-inline .lp-fold-sum > :nth-child(2) { display: none; } /* (its six emotes: in the tab itself) */
+.lp-call { display: none; }
 .lp-tab:hover { border-color: rgba(198, 240, 0, 0.7); }
 .lp-tab:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .lp-tab[aria-selected="true"] { border-color: var(--green-bright); background: rgba(198, 240, 0, 0.16); }
@@ -270,29 +274,27 @@ html.motion-off .fs-present *, html.motion-off .fs-sky::after, html.motion-off .
   .lp:is([data-tab="stats"], [data-tab="worlds"], [data-tab="own"]) .lp-colB > [data-panel="stats"], .lp[data-tab="dress"] .lp-colB > [data-panel="dress"] { display: block; }
 }
 .lp-stage { display: grid; justify-items: center; gap: 0.3rem; align-content: start; min-width: 0; }
-/* the worlds (at the side, and your own under your Sendling) */
-.lp-worlds { display: grid; gap: 0.3rem; }
-.lp-worldpick { display: flex; align-items: center; gap: 0.5rem; min-width: 0; min-height: 48px; padding: 0.25rem 0.55rem; border-radius: 14px; border: 2px solid rgba(244, 246, 240, 0.16); background: rgba(244, 246, 240, 0.06); color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+/* the worlds: a picture with its name on it; one with none (your own, the World Kit), its icon beside its name */
+.lp-worlds { display: grid; grid-auto-rows: minmax(48px, 1fr); gap: 0.4rem; }
+.lp-worldpick { position: relative; display: flex; align-items: center; gap: 0.5rem; min-width: 0; min-height: 48px; padding: 0.25rem 0.55rem; overflow: hidden; border-radius: 14px; border: 2px solid rgba(244, 246, 240, 0.16); background: rgba(244, 246, 240, 0.06); color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 .lp-worldpick:hover, .lp-worldpick:focus-visible { border-color: rgba(198, 240, 0, 0.7); }
 .lp-worldpick.on { border-color: var(--green-bright); background: rgba(198, 240, 0, 0.16); }
 .lp-worldico { flex: 0 0 auto; font-size: max(var(--text-floor), 1.35rem); line-height: 1; }
 .lp-worldtxt { display: grid; gap: 1px; min-width: 0; }
-/* (a world's name and line wrap rather than cut off: the tiles have the room below them) */
-.lp-worldtxt b { font-size: max(var(--text-floor), 0.9rem); line-height: 1.2; overflow-wrap: break-word; }
+/* (a world's name wraps rather than cut off) */
+.lp-worldtxt b { font-size: max(var(--text-floor), 0.9rem); line-height: 1.15; overflow-wrap: break-word; }
 .lp-worldtxt small { font-size: max(var(--text-floor), 0.74rem); line-height: 1.2; opacity: 0.78; overflow-wrap: break-word; }
 .lp-worldpick.on small { color: var(--green-bright); opacity: 1; }
+.lp-worldpick:has(> .lp-worldpic) { align-items: flex-end; min-height: 64px; padding: 0; }
+.lp-worldpic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.lp-worldpic ~ .lp-worldtxt { position: relative; flex: 1 1 auto; padding: 1.2rem 0.55rem 0.35rem; background: linear-gradient(180deg, transparent, rgba(5, 6, 4, 0.78) 45%, rgba(5, 6, 4, 0.92)); }
+.lp-worldpic ~ .lp-worldtxt b { text-shadow: 0 1px 3px #050604; }
+.lp-worldpick.on:has(> .lp-worldpic) { box-shadow: 0 0 0 2px var(--green-bright); }
 /* a world that isn't open yet (the Sendlands for anyone but @send, the owner 2026-12-15): greyed, "Coming soon" over it,
    and nothing to press (a div, no tab stop, no click) */
-.lp-worldpick.lp-soon { position: relative; cursor: not-allowed; filter: grayscale(1); opacity: 0.55; }
+.lp-worldpick.lp-soon { cursor: not-allowed; filter: grayscale(1); opacity: 0.55; }
 .lp-worldpick.lp-soon:hover { border-color: rgba(244, 246, 240, 0.16); }
-.lp-soonbadge { position: absolute; top: 0.4rem; right: 0.4rem; z-index: 1; padding: 0.15rem 0.5rem; border-radius: 999px; background: #f4f6f0; color: #14170f; font-weight: 800; font-size: max(var(--text-floor), 0.72rem); line-height: 1.3; letter-spacing: 0.02em; }
-/* every world at the side, two or three across; under your Sendling the worlds of your own, and the way to build one */
-.lp-colC .lp-worlds { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 0.5rem; }
-/* (a world's card on the right: its picture over its name; a world with none, its icon on the card's own green) */
-.lp-colC .lp-worlds .lp-worldpick { flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden; }
-.lp-colC .lp-worlds .lp-worldpic, .lp-colC .lp-worlds .lp-worldico { width: 100%; height: auto; aspect-ratio: 5 / 2; object-fit: cover; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, #2b3d10, var(--ink-3, #14170f) 75%); }
-.lp-colC .lp-worlds .lp-worldico { font-size: max(var(--text-floor), 2.2rem); }
-.lp-colC .lp-worlds .lp-worldtxt { padding: 0.4rem 0.6rem 0.5rem; }
+.lp-soonbadge { position: absolute; top: 0.3rem; right: 0.3rem; z-index: 1; padding: 0.15rem 0.5rem; border-radius: 999px; background: #f4f6f0; color: #14170f; font-weight: 800; font-size: max(var(--text-floor), 0.72rem); line-height: 1.3; letter-spacing: 0.02em; }
 /* a guest: no Sendling, so no stats and nothing to dress; their emotes are there */
 .lp.guest .lp-tab[data-tab="stats"], .lp.guest .lp-dress { display: none; }
 .lp.guest .lp-emote-h { margin-top: 0; }
@@ -300,38 +302,34 @@ html.motion-off .fs-present *, html.motion-off .fs-sky::after, html.motion-off .
   .lp.guest .lp-tabs, .lp.guest:is([data-tab="stats"], [data-tab="worlds"], [data-tab="own"]) .lp-colB > [data-panel="stats"] { display: none; }
   .lp.guest .lp-colB > [data-panel="dress"] { display: block; }
 }
+.lp-own { grid-auto-rows: auto; }
 .lp-own-none { grid-column: 1 / -1; margin: 0; font-size: max(var(--text-floor), 0.85rem); }
 /* 📊 Stats (above Dress): the chips, the four traits, the thirteen skills, the chain's facts */
 .lp-statsfull { display: grid; gap: 0.55rem; }
 .lp-facts { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-.lp-traits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.35rem; }
+.lp-traits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35rem; }
 .lp-traits > span { display: grid; justify-items: center; padding: 0.3rem; border-radius: 10px; background: rgba(244, 246, 240, 0.06); }
 .lp-traits b { font-size: max(var(--text-floor), 1.1rem); }
 .lp-traits small { font-size: max(var(--text-floor), 0.76rem); opacity: 0.8; }
 .lp-meta { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.8rem; margin: 0; font-size: max(var(--text-floor), 0.88rem); }
 .lp-meta dt { opacity: 0.75; }
 .lp-meta dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-/* the sports inside 🌍 Worlds: one list, its Sports under the worlds */
-.lp-sports-h { margin: 0.35rem 0 0.25rem; font-size: max(var(--text-floor), 0.95rem); }
-/* 🌍 Worlds in two: Sendy Worlds, then Community Worlds (with the World Kit and the way to add your own) */
-.lp-worlds-h { margin: 0.35rem 0 0.25rem; font-size: max(var(--text-floor), 0.95rem); }
 /* every way to play, all in view: the Sendy Worlds, the sports, the Community Worlds (launch.js wGroup) */
-.lp-wgroup + .lp-wgroup { margin-top: 0.55rem; }
-/* (the three Sendy Worlds side by side, a picture and a name each, so the sports are in view under them) */
-.lp-colC [data-wgroup="sendy"] .lp-worlds { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
-.lp-colC [data-wgroup="sendy"] .lp-worldtxt { padding: 0.35rem 0.45rem 0.4rem; }
-.lp-sport.on { outline: 3px solid var(--ctl-2-fill, #f4f6f0); outline-offset: -3px; }
-@container (max-width: 1100px) { .lp-colC [data-wgroup="sendy"] .lp-worldtxt small { display: none; } }
+.lp-worlds-h { margin: 0.35rem 0 0.25rem; font-size: max(var(--text-floor), 0.95rem); }
 .lp-worlds-h:first-of-type { margin-top: 0.2rem; }
-a.lp-worldpick { text-decoration: none; }
-.lp-addworld { width: 100%; margin-top: 0.3rem; border-style: dashed; border-color: rgba(198, 240, 0, 0.55); }
-/* (.lp first: invites.js styles .lp-joinparty as a grid in a sheet of its own, added later) */
-.lp .lp-joinparty { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; margin-top: 0.35rem; }
-.lp .lp-joinparty > small { font-size: max(var(--text-floor), 0.85rem); opacity: 0.85; }
-.lp .lp-joinparty > .inv-joinbox { flex: 1 1 14rem; min-width: 0; }
-.lp .inv-joinbox .inv-say:empty { display: none; } /* (its line only once it has something to say) */
-@media (min-width: 900px) and (min-height: 561px) { .lp-addworld .lp-worldtxt small { display: none; } .lp-addworld { min-height: 44px; } }
-.lp-addworld .lp-worldico { display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: rgba(198, 240, 0, 0.16); color: var(--green-bright); }
+.lp-wgroup + .lp-wgroup { margin-top: 0.55rem; }
+.lp-sport.on { outline: 3px solid var(--ctl-2-fill, #f4f6f0); outline-offset: -3px; }
+.lp-addworld { width: 100%; margin-top: 0.4rem; border-style: dashed; border-color: rgba(198, 240, 0, 0.55); }
+.lp-addworld .lp-worldico { display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: rgba(198, 240, 0, 0.16); color: var(--green-bright); font-size: max(var(--text-floor), 1.1rem); }
+/* (a party by its code, beside the tournaments; what it has to say gets a line of its own. .lp first: invites.js styles
+   these in a sheet of its own, added later) */
+.lp .lp-joinparty, .lp .lp-joinparty > .inv-joinbox { display: contents; }
+.lp .lp-joinparty .inv-join { grid-column: span 2; display: flex; gap: 4px; min-width: 0; margin: 0; }
+.lp .lp-joinparty input { flex: 1 1 0; width: 0; min-width: 0; max-width: none; min-height: 44px; padding: 0.3rem 0.1rem 0.3rem 0.4rem; letter-spacing: 0.06em; }
+.lp .lp-joinparty input::placeholder { letter-spacing: -0.02em; text-transform: none; color: rgba(244, 246, 240, 0.72); }
+.lp .lp-joinparty .inv-b { flex: 0 0 auto; min-height: 44px; padding: 0.3rem 0.6rem; }
+.lp .lp-joinparty .inv-say { grid-column: 1 / -1; margin: 0; }
+.lp .lp-joinparty .inv-say:empty { display: none; }
 /* "Add your own community world": a step at a time, over the pad */
 .lp-guide { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: rgba(5, 7, 4, 0.7); }
 .lp-guide-card { position: relative; display: grid; gap: 0.7rem; width: min(540px, 100%); max-height: 100%; overflow-y: auto; padding: 1rem 1.1rem; border-radius: 20px; background: linear-gradient(180deg, #171c13, var(--ink-2, #0c0e09)); border: 2px solid rgba(198, 240, 0, 0.45); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55); color: var(--ctl-2-fill); }
@@ -369,24 +367,31 @@ a.lp-worldpick { text-decoration: none; }
 .lp-sec { display: grid; align-content: start; gap: 0.4rem; padding: 0.6rem 0.7rem; border-radius: 16px; background: rgba(244, 246, 240, 0.05); border: 1px solid rgba(244, 246, 240, 0.1); min-width: 0; }
 .lp-sec h3 { margin: 0; font-size: max(var(--text-floor), 1.05rem); }
 .lp-sec h4 { margin: 0.3rem 0 0; font-size: max(var(--text-floor), 0.95rem); opacity: 0.9; }
-.lp-mine { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.2rem; scroll-snap-type: x proximity; }
+/* (the one picked with its name, the others by their looks: a handful on one line. Three lines of them at most) */
+.lp-mine { display: flex; flex-wrap: wrap; gap: 4px; max-height: 160px; overflow-y: auto; }
 .lp-mine > p { margin: 0; font-size: max(var(--text-floor), 0.95rem); }
 /* (no Sendling yet: its line and the button share the row when there's room, else the button goes under the line, at
    its own width, never squeezed into a tall egg beside it) */
-.lp-mine:has(> p) { flex-wrap: wrap; align-items: center; overflow-x: visible; }
+.lp-mine:has(> p) { gap: 0.5rem; align-items: center; max-height: none; overflow: visible; }
 .lp-mine:has(> p) > p { flex: 1 1 13rem; }
 .lp-mine:has(> p) > .btn { flex: 1 1 auto; min-height: 44px; padding: 0.45rem 0.8rem; font-size: max(var(--text-floor), 0.95rem); line-height: 1.1; }
-.lp-pick { flex: 0 0 auto; display: grid; justify-items: center; gap: 1px; width: 96px; min-height: 44px; padding: 0.3rem; border-radius: 14px; border: 2px solid rgba(244, 246, 240, 0.14); background: rgba(244, 246, 240, 0.06); color: inherit; cursor: pointer; scroll-snap-align: start; }
+.lp-pick { flex: 0 0 auto; display: grid; grid-template: "pic name" 1fr "pic what" 1fr / 40px minmax(0, auto); justify-items: start; column-gap: 0.4rem; max-width: 190px; min-height: 48px; padding: 0.1rem 0.5rem 0.1rem 0.25rem; border-radius: 14px; border: 2px solid rgba(244, 246, 240, 0.14); background: rgba(244, 246, 240, 0.06); color: inherit; text-align: left; cursor: pointer; }
 .lp-pick.on { border-color: var(--green-bright); background: rgba(198, 240, 0, 0.16); }
-.lp-pick b { font-size: max(var(--text-floor), 0.82rem); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-pick:not(.on) { grid-template: "pic" 1fr / 40px; padding-inline: 2px; }
+.lp-pick:not(.on) :is(b, small) { display: none; }
+.lp-pick b { align-self: end; max-width: 100%; font-size: max(var(--text-floor), 0.82rem); line-height: 1.1; overflow-wrap: anywhere; }
 .lp-pick small { white-space: nowrap; font-size: max(var(--text-floor), 0.72rem); opacity: 0.8; }
-.lp-thumb { display: grid; place-items: center; width: 72px; height: 84px; }
-.lp-thumb canvas { width: 72px; height: 84px; }
-.lp-dress { display: grid; gap: 0.45rem; }
+.lp-thumb { grid-area: pic; align-self: center; display: grid; place-items: center; }
+.lp-thumb, .lp-thumb canvas { width: 38px; height: 44px; }
+.lp-dress { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.45rem; }
 .lp-wardrobe { justify-self: start; min-height: 44px; }
 /* the wardrobe right in the pad (sendlings/wardrobe-view.js): its slots wrap to the side column */
 .lp-dress .sl-slots { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
 .lp-dress .sl-list .sl-items { max-height: 320px; overflow-y: auto; }
+.lp-dress .sl-namein { min-height: 44px; }
+.lp-dress .sl-look-new { flex: 1 1 100%; flex-wrap: wrap; max-width: 24rem; border-radius: 26px; }
+.lp-dress .sl-look-new .sl-namein { flex: 1 1 6rem; width: 0; }
+.lp-dress .sl-items .meta-ward-txt { flex: 1 1 6.5rem; }
 /* emotes: every one you have, live ones lit, the locked ones dim */
 .lp-emotes { display: grid; gap: 0.45rem; }
 .lp-emote-n { margin: 0; font-size: max(var(--text-floor), 0.85rem); opacity: 0.8; }
@@ -407,16 +412,23 @@ a.lp-worldpick { text-decoration: none; }
 .lp-play { min-height: 52px; font-size: max(var(--text-floor), 1.1rem); }
 .lp-warp-l { display: flex; align-items: center; gap: 0.45rem; }
 .lp-warp-l small { white-space: nowrap; font-size: max(var(--text-floor), 0.78rem); opacity: 0.75; }
-.lp-warp { min-height: 44px; max-width: 16rem; padding: 0 0.5rem; border-radius: 10px; border: 1px solid rgba(244, 246, 240, 0.3); background: var(--ink-3, #14170f); color: inherit; font: inherit; font-size: max(var(--text-floor), 0.9rem); }
-/* (the twelve sports: each its icon over its name, every name whole) */
-.lp-sports { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 0.3rem; }
-.lp-sport { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-width: 0; min-height: 54px; padding: 0.15rem 0; border-radius: 14px; text-decoration: none; color: inherit; font-size: max(var(--text-floor), 0.8rem); line-height: 1.15; letter-spacing: -0.03em; }
+/* (its own arrow: Safari on a Mac draws a list with the system's look half as tall) */
+.lp-warp { min-height: 44px; max-width: 16rem; padding: 0 1.9rem 0 0.6rem; border-radius: 10px; border: 1px solid rgba(244, 246, 240, 0.3); appearance: none; -webkit-appearance: none; background: linear-gradient(45deg, transparent 50%, currentColor 50%) right 15px center / 6px 6px no-repeat, linear-gradient(135deg, currentColor 50%, transparent 50%) right 9px center / 6px 6px no-repeat, var(--ink-3, #14170f); color: inherit; font: inherit; font-size: max(var(--text-floor), 0.9rem); }
+/* the games: one table, four across on every screen, the tournaments and a party's code over them; each its icon over its
+   name, every name whole */
+.lp-sports { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(46px, 1fr); gap: 0.3rem; }
+.lp-sport { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-width: 0; min-height: 44px; padding: 0; border-radius: 14px; text-decoration: none; color: inherit; font-size: max(var(--text-floor), 0.8rem); line-height: 1.15; letter-spacing: -0.04em; }
+.lp-sport:not(.lp-cup) { container-type: size; }
 .lp-sport span { font-size: max(var(--text-floor), 1.2rem); }
 .lp-sport b { white-space: nowrap; }
-.lp-cup { grid-column: 1 / -1; display: grid; grid-template-columns: auto auto; justify-content: center; gap: 0 0.6rem; min-height: 48px; border-color: var(--green-bright); background: linear-gradient(180deg, var(--green-bright), var(--green-dark)); color: var(--on-green); }
+@supports (width: 1cqh) { /* (a tall tile, a bigger icon; its name as wide as the tile lets it) */
+  .lp-sport:not(.lp-cup) span { font-size: max(var(--text-floor), 1.2rem, min(40cqh, 3.2rem)); }
+  .lp-sport:not(.lp-cup) b { font-size: max(var(--text-floor), 0.8rem, min(19cqh, 17cqw, 1.15rem)); }
+}
+.lp-cup { grid-column: span 2; display: grid; grid-template-columns: auto auto; align-content: center; justify-content: center; gap: 0 0.5rem; border-color: var(--green-bright); background: linear-gradient(180deg, var(--green-bright), var(--green-dark)); color: var(--on-green); }
 .lp-cup b { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.02em; font-size: max(var(--text-floor), 1.05rem); }
 .lp-cup > span { grid-row: 1 / 3; align-self: center; }
-.lp-cup small { font-weight: 700; font-size: max(var(--text-floor), 0.8rem); }
+.lp-cup small { font-weight: 700; font-size: max(var(--text-floor), 0.8rem); white-space: nowrap; }
 /* the loader: what's loading behind the pad (meta/loading.js's progress), then ✓ ready */
 .lp-load { flex: 1 1 100%; display: grid; gap: 3px; }
 .lp-load[hidden] { display: none; }
@@ -426,42 +438,6 @@ a.lp-worldpick { text-decoration: none; }
 .lp-load.ready small { color: var(--green-bright); opacity: 1; }
 .lp-status:empty { display: none; }
 .lp-status { flex: 1 1 100%; margin: 0; min-height: 1.3em; font-size: max(var(--text-floor), 0.88rem); opacity: 0.85; }
-@media (max-width: 899px), (max-height: 560px) {
-  /* a phone: your Sendling and Play as on top, the rest as tabs under them, the way in at the foot */
-  .lp { place-items: stretch; padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
-  .lp-card { height: 100%; padding: 0.55rem 0.65rem 0; border-radius: 18px; }
-  .lp-head { gap: 0.5rem; min-height: 44px; }
-  .lp-head img { width: 30px; height: 30px; }
-  .lp-head h2 { font-size: max(var(--text-floor), 1.25rem); }
-  .lp-sub { display: none; }
-  .lp-cols { grid-template-columns: clamp(124px, 24vw, 200px) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "stage playas" "tabs tabs" "panel panel"; gap: 0.5rem; margin-top: 0.4rem; }
-  .lp-colA, .lp-colB, .lp-colC { display: contents; }
-  .lp-stage { grid-area: stage; }
-  .lp-playas { grid-area: playas; align-self: start; padding: 0.45rem 0.5rem; }
-  .lp-tabs { grid-area: tabs; gap: 0.3rem; }
-  .lp-tab { justify-items: center; padding: 0.2rem 0.25rem; text-align: center; }
-  .lp-tab b { font-size: max(var(--text-floor), 0.8rem); }
-  .lp-tab small { display: none; }
-  .lp-panel { grid-area: panel; display: none; }
-  .lp:is([data-tab="stats"]) [data-panel="stats"], .lp[data-tab="dress"] [data-panel="dress"], .lp[data-tab="worlds"] [data-panel="worlds"], .lp[data-tab="own"] [data-panel="own"] { display: block; }
-  .lp-colC > .lp-panel > .lp-sec { min-height: 0; }
-  .lp-panel > .lp-go > h3 { display: none; } /* (its tab says it) */
-  .lp-turn { width: 100%; max-width: 200px; }
-  .lp-who b { font-size: max(var(--text-floor), 0.95rem); }
-  .lp-who small { font-size: max(var(--text-floor), 0.75rem); }
-  .lp-pick { width: 70px; padding: 0.2rem; }
-  .lp-thumb, .lp-thumb canvas { width: 52px; height: 60px; }
-  .lp-colC .lp-worlds { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0.4rem; }
-  .lp-colC .lp-worlds .lp-worldpick { flex-direction: row; align-items: center; }
-  .lp-colC .lp-worlds .lp-worldpic, .lp-colC .lp-worlds .lp-worldico { flex: 0 0 104px; width: 104px; align-self: stretch; min-height: 60px; }
-  .lp-colC .lp-worlds .lp-worldico { font-size: max(var(--text-floor), 1.5rem); }
-  /* (Play, the one main action, has the foot's whole width on one line; where to warp in sits under it) */
-  .lp-foot { flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.5rem -0.65rem 0; padding: 0.5rem 0.65rem max(0.6rem, env(safe-area-inset-bottom)); }
-  .lp-play { flex: 1 1 100%; min-height: 50px; white-space: nowrap; }
-  .lp-warp-l { flex: 1 1 100%; min-width: 0; display: flex; align-items: center; gap: 0.5rem; }
-  .lp-warp { flex: 1 1 auto; min-width: 0; max-width: none; width: auto; } /* (the rest of its row: "📍 Where I left off" whole) */
-  .lp-traits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 html.motion-off .lp, html.motion-off .lp-load-bar i { transition: none; }
 /* on sendy.gg/ itself (engine/home.js, .home-pad): the pad is part of the page, filling its side; nothing to close, so
    🔊 takes the corner. Its columns follow the room it has (narrower than the screen: the season's card is beside it) */
@@ -469,59 +445,227 @@ html.motion-off .lp, html.motion-off .lp-load-bar i { transition: none; }
 .lp-inline .lp-card { width: 100%; height: 100%; grid-template-columns: minmax(0, 1fr); container-type: inline-size; background: linear-gradient(180deg, rgba(23, 28, 19, 0.96), rgba(13, 16, 11, 0.97)); box-shadow: 0 0 34px rgba(198, 240, 0, 0.12), 0 14px 40px rgba(0, 0, 0, 0.5); }
 .lp-inline .lp-sound { right: 0.6rem; }
 .lp-inline .lp-head { padding-right: 56px; }
-@media (max-width: 899px), (max-height: 560px) {
-  .lp-colC [data-wgroup="sendy"] .lp-worlds .lp-worldpick { flex-direction: column; align-items: stretch; }
-  .lp-colC [data-wgroup="sendy"] .lp-worlds .lp-worldpic { flex: 0 0 auto; width: 100%; min-height: 0; aspect-ratio: 2 / 1; }
-  .lp-colC [data-wgroup="sendy"] .lp-worldtxt b { font-size: max(var(--text-floor), 0.8rem); }
-}
-@media (max-width: 560px) {
-  .lp-who-hint { display: none; }
-  .lp-sports { grid-template-columns: repeat(4, minmax(0, 1fr)); } /* (four across: the letters are smaller here) */
-  .lp-sport { letter-spacing: -0.04em; }
-}
-/* (a phone: the top row small, so the worlds and the sports show without scrolling) */
-@media (max-width: 560px) {
-  .lp-inline .lp-cols { grid-template-columns: 92px minmax(0, 1fr); }
-  .lp-inline .lp-who, .lp-inline .lp-turn .meta-turn-hint, .lp.guest .lp-playas p.dim { display: none; }
-}
 /* (the foot's right end is Sendy's and Support's, js/support/ over it: css/support.css) */
 .lp-inline .lp-foot { padding-right: 204px; }
 .lp-inline .lp-warp { max-width: 12.5rem; }
-@media (max-width: 640px) {
-  .lp-inline .lp-foot { padding-right: 0.65rem; }
-  .lp-inline .lp-warp-l { min-height: 60px; padding-right: 112px; }
-  .lp-inline .lp-warp { max-width: none; }
-  .lp-inline .lp-warp-l small { display: none; } /* (its list says it: "📍 Where I left off") */
-}
-/* (a tablet held upright: your Sendling down the left, everything else beside it) */
-@media (min-width: 641px) and (max-width: 899px) and (min-height: 561px) {
-  .lp-inline .lp-cols { grid-template-areas: "stage playas" "stage tabs" "stage panel"; }
-  .lp-inline .lp-stage { align-self: start; }
-}
-@media (min-width: 641px) and (max-width: 899px) {
-  .lp-inline .lp-foot { flex-wrap: nowrap; }
-  .lp-inline .lp-play { flex: 1 1 auto; }
-  .lp-inline .lp-warp-l { flex: 0 1 220px; }
-  .lp-inline .lp-warp-l small { display: none; }
-}
+/* a wide screen: Play anything fills its column, its tiles taking what room there is (launch.js fitRoom) */
 @media (min-width: 900px) and (min-height: 561px) {
+  .lp-colC > .lp-panel { display: flex; flex-direction: column; }
+  .lp-colC .lp-go { display: flex; flex-direction: column; flex: 1 0 auto; gap: 0; }
+  .lp-colC .lp-wgroup { display: flex; flex-direction: column; flex: 1 0 auto; }
+  .lp-colC [data-wgroup="sports"] { flex-grow: 2.4; }
+  .lp-colC .lp-sports, .lp-colC .lp-worlds { flex: 1 0 auto; }
+  .lp-colC .lp-worlds { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); grid-auto-rows: minmax(64px, 1fr); }
+  .lp-colC .lp-worlds:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* (four: two and two, never three and one) */
+  .lp-colC .lp-comm { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+  .lp-colC .lp-comm .lp-worldtxt { padding-top: 0.7rem; }
+  .lp-colC .lp-worlds > :not(.lp-worldpick) { grid-column: 1 / -1; }
+  /* (the community's worlds, and the way to add yours at their side) */
+  .lp-colC [data-wgroup="community"] { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 0.4rem; }
+  .lp-colC [data-wgroup="community"] .lp-worlds-h { grid-column: 1 / -1; }
+  .lp-colC .lp-addworld { margin-top: 0; }
+  .lp-colC .lp-addworld .lp-worldtxt small { display: none; }
+  .lp[data-room="roomy"] .lp-colC .lp-worlds { grid-auto-rows: minmax(92px, 1fr); }
+  .lp:not([data-room="roomy"]) :is(.lp-colC .lp-go > h3, .lp-colC .lp-own-none, .lp-worldtxt small) { display: none; }
+  .lp:is([data-room="snug"], [data-room="tight"]) :is(.lp-colC .lp-worlds-h, .lp-who small, .lp-own-none) { display: none; }
+  .lp:not([data-room="roomy"]) .lp-tab small { display: none; }
+  .lp:not(.guest, .nosend) .lp-cols { grid-template-columns: minmax(150px, 190px) minmax(0, 0.8fr) minmax(0, 1.2fr); }
+  .lp[data-room="tight"] { --text-floor: 15px; }
+  .lp[data-room="tight"] .lp-soonbadge { top: 1px; right: 1px; line-height: 1.15; }
+  .lp[data-room="tight"] .lp-colC .lp-worldtxt { padding-top: 0.4rem; padding-bottom: 0.2rem; }
+  .lp[data-room="tight"] .lp-colC .lp-worlds { grid-auto-rows: minmax(44px, 1fr); }
+  .lp[data-room="tight"] .lp-colC .lp-worldpick { min-height: 44px; }
+  .lp[data-room="tight"] .lp-wgroup + .lp-wgroup { margin-top: 0.3rem; }
+  .lp[data-room="tight"] .lp-colC .lp-sec { padding-block: 0.35rem; }
+  .lp[data-room="tight"] .lp-sports { grid-auto-rows: minmax(44px, 1fr); }
   @container (max-width: 1100px) {
-    .lp-cols { grid-template-columns: minmax(170px, 196px) minmax(0, 0.8fr) minmax(0, 1.35fr); gap: 0.6rem; }
-    .lp-colC .lp-worlds { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-    .lp-sub { display: none; }
+    .lp-cols { grid-template-columns: minmax(160px, 190px) minmax(0, 0.74fr) minmax(0, 1.45fr); gap: 0.6rem; }
+    .lp:not(.guest, .nosend) .lp-cols { grid-template-columns: minmax(150px, 170px) minmax(0, 0.8fr) minmax(0, 1.28fr); }
+    .lp-colC .lp-sec { padding-inline: 0.55rem; }
+    .lp-sub, .lp-long { display: none; }
   }
 }
-/* a phone on its side, or any short window: who you play as beside the tabs, each scrolling in its own place; Sendy and
-   Support sit under the season card's column (css/support.css), so the foot is the pad's own */
+
+/* ===== with tabs: a phone, a phone on its side, a tablet held upright ==================================================
+   Your Sendling beside the pad's name and the tabs, then one panel, then the way in. 🎮 Play shows every world and every
+   game at once: launch.js fitRoom() tries [data-room] roomy, cozy, snug, tight in turn and keeps the first that has them all
+   in view, and the room left over goes to the tiles. So: a new game needs no new numbers here, only a look at its name. */
+@media (max-width: 899px), (max-height: 560px) {
+  .lp { place-items: stretch; padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
+  .lp .lp-card { height: 100%; padding: 0.5rem 0.6rem 0; border-radius: 18px; column-gap: 0.55rem; grid-template: "stage head sound" auto "stage tabs tabs" auto "playas playas playas" auto "panel panel panel" minmax(0, 1fr) "foot foot foot" auto / 84px minmax(0, 1fr) 44px; }
+  .lp-cols, .lp-colA, .lp-colB, .lp-colC { display: contents; }
+  .lp-inline .lp-sound { grid-area: sound; position: static; }
+  .lp-stage { grid-area: stage; gap: 0; }
+  .lp-turn { width: 100%; max-width: 200px; }
+  .lp-head, .lp-inline .lp-head { grid-area: head; gap: 0.5rem; min-height: 44px; padding-right: 0; }
+  .lp-head img { width: 30px; height: 30px; }
+  .lp-head h2 { font-size: max(var(--text-floor), 1.25rem); white-space: nowrap; }
+  .lp-sub { display: none; }
+  .lp-tabs { grid-area: tabs; gap: 0.3rem; margin-top: 0.3rem; }
+  .lp-tab { flex: 1 1 auto; justify-items: center; min-height: 46px; padding: 0.15rem 0.2rem; text-align: center; } /* (as wide as its word, then its share) */
+  .lp-tab b { display: grid; justify-items: center; font-size: max(var(--text-floor), 0.8rem); line-height: 1.15; }
+  .lp-tab b i { font-size: max(var(--text-floor), 1.1rem); }
+  .lp-tab small { display: none; }
+
+  /* who you play as: a list with the things you do to a Sendling (its stats, its clothes); with none yet, the button that
+     gets you one is among the tabs. A guest's is a row of its own, where the season's card doesn't have it already */
+  .lp-playas { grid-area: playas; margin-top: 0.4rem; padding: 0.25rem; }
+  .lp:is([data-tab="worlds"], [data-tab="own"]) .lp-playas, .lp.nosend:not(.guest) :is(.lp-playas, .lp-tab[data-tab="stats"]), .home-screen.sendmas .lp.guest .lp-playas { display: none; }
+  .lp.nosend:not(.guest) .lp-call { display: grid; }
+  .lp .lp-call { border-color: var(--ctl-2-fill, #f4f6f0); background: var(--ctl-2-fill, #f4f6f0); color: #14170f; }
+  .lp.guest .lp-playas { display: block; padding: 0; border: 0; background: none; }
+  .lp.guest .lp-playas .dim { display: none; }
+  .lp.guest .lp-mine, .lp.guest .lp-mine > .btn { width: 100%; }
+  .lp-who b { font-size: max(var(--text-floor), 0.95rem); }
+  .lp-who small { font-size: max(var(--text-floor), 0.75rem); }
+  .lp-playas h3 { display: none; } /* (the list names itself: "Your Sendlings") */
+  .lp-mine { max-height: 108px; } /* (two lines) */
+  .lp-panel > .lp-sec { padding-inline: 0.5rem; }
+  .lp.guest .lp-emote-h { display: none; } /* (its tab says it) */
+  .lp-emote-list { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 5px; }
+  .lp-emote { min-height: 56px; padding: 0.15rem 0; }
+  .lp-emote i { font-size: max(var(--text-floor), 1.2rem); }
+  .lp-emote b { letter-spacing: -0.03em; }
+  .lp-emote.locked { min-height: 48px; }
+  .lp-emote.locked small { display: none; } /* (dashed and dim, and the line over them says it) */
+  @media (hover: none) { /* (no keys to press on a phone: what's lit is on the wheel) */
+    .lp-emote { min-height: 48px; }
+    .lp-emote small { display: none; }
+  }
+
+  .lp-panel { grid-area: panel; display: none; margin-top: 0.5rem; }
+  .lp[data-tab="stats"] [data-panel="stats"], .lp[data-tab="dress"] [data-panel="dress"], .lp[data-tab="own"] [data-panel="own"] { display: block; }
+  .lp[data-tab="worlds"] [data-panel="worlds"] { display: flex; flex-direction: column; }
+  /* (Play and Worlds are tiles on the pad itself: no box round them, so there's room for four games across) */
+  .lp-cols .lp-panel > .lp-go { display: flex; flex-direction: column; flex: 1 0 auto; gap: 0.5rem; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+  [data-panel="worlds"] > .lp-go > h3 { display: none; } /* (its tab says it) */
+  .lp-cols .lp-worlds-h, [data-panel="own"] > .lp-go > h3 { margin: 0 0 0.3rem; font-size: max(var(--text-floor), 0.95rem); }
+  [data-panel="own"] > .lp-go > h3 { margin-bottom: -0.2rem; }
+  .lp-wgroup, .lp-wgroup + .lp-wgroup { margin: 0; }
+  .lp:is([data-room="snug"], [data-room="tight"]) [data-panel="worlds"] .lp-worlds-h { display: none; }
+
+  .lp-worlds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lp-worldpic ~ .lp-worldtxt small { display: none; }
+  .lp-own > :not(.lp-worldpick), .lp-comm > :not(.lp-worldpick), .lp-own > .lp-worldpick:last-child { grid-column: 1 / -1; }
+  .lp-comm { grid-auto-rows: auto; }
+  .lp-addworld .lp-long { display: inline; }
+
+  /* (the tiles take what room there is) */
+  [data-panel="worlds"] .lp-wgroup { display: flex; flex-direction: column; flex: 1 0 auto; }
+  [data-panel="worlds"] [data-wgroup="sports"] { flex-grow: 3; }
+  [data-panel="worlds"] .lp-worlds, .lp-sports { flex: 1 0 auto; }
+  .lp-sports { grid-auto-rows: minmax(44px, 1fr); gap: 5px 4px; }
+  .lp-long { display: none; }
+  .lp-cup { gap: 0 0.45rem; }
+  .lp-cup b { font-size: max(var(--text-floor), 1rem); }
+
+  .lp-foot { grid-area: foot; gap: 0.4rem; margin: 0.5rem -0.6rem 0; padding: 0.5rem 0.6rem 0.55rem; }
+  .lp-play { flex: 1 1 auto; min-height: 50px; line-height: 1.05; }
+  .lp-status { order: -1; }
+}
+
+/* a phone held upright */
+@media (max-width: 560px), (max-width: 640px) and (min-height: 561px) {
+  .lp-who, .lp-turn .meta-turn-hint { display: none; }
+  /* (roomy: Play right across, and under it where to, beside Sendy and Support) */
+  .lp-inline .lp-foot { padding-right: 0.6rem; }
+  .lp-play { flex: 1 1 100%; white-space: nowrap; }
+  .lp-warp-l { flex: 1 1 100%; min-width: 0; min-height: 60px; padding-right: 112px; }
+  .lp-warp-l small { display: none; } /* (its list says it: "🌌 Sendy Universe") */
+  .lp-inline .lp-warp { flex: 1 1 auto; min-width: 0; max-width: none; }
+  /* (else one row: Play, 📍 Where, and Sendy and Support at its end: css/support.css) */
+  .lp:not([data-room="roomy"]) .lp-foot { display: grid; grid-template-columns: minmax(0, 1fr) 56px; padding-right: 114px; }
+  .lp:not([data-room="roomy"]) .lp-play { min-height: 52px; padding: 0.3rem 0.5rem; white-space: normal; text-wrap: balance; font-size: max(var(--text-floor), 0.98rem); }
+  .lp:not([data-room="roomy"]) :is(.lp-status, .lp-load) { grid-column: 1 / -1; margin-right: -108px; }
+  /* (the smallest: the tabs and 🔊 alone on top) */
+  .lp[data-room="tight"] :is(.lp-stage, .lp-head) { display: none; }
+  .lp[data-room="tight"] .lp-card { grid-template: "tabs sound" auto "playas playas" auto "panel panel" minmax(0, 1fr) "foot foot" auto / minmax(0, 1fr) 44px; }
+  .lp[data-room="tight"] .lp-tabs { margin-top: 0; }
+  .lp[data-room="tight"] .lp-panel { margin-top: 0.4rem; }
+  .lp[data-room="tight"] .lp-go { gap: 0.4rem; }
+  .lp[data-room="tight"] .lp-sports { row-gap: 4px; }
+}
+@media (max-width: 339px) { .lp-sports { grid-template-columns: repeat(3, minmax(0, 1fr)); } .lp .lp-cup, .lp .lp-joinparty .inv-join { grid-column: 1 / -1; } } /* (too narrow for four names) */
+
+/* a phone on its side, or any short window: the name, the tabs and 🔊 in one row, then every world and game in one table,
+   then the way in; where even that is too tall, one bar under the table holds all of it. Sendy and Support sit under the
+   season's card (css/support.css), so the foot is the pad's own */
 @media (max-height: 560px) and (min-width: 561px) {
-  .lp-inline .lp-card { padding-top: 0.35rem; grid-template-columns: minmax(0, 1fr); }
-  .lp-inline .lp-head { min-height: 44px; }
-  .lp-inline .lp-sound { top: 0.35rem; }
-  .lp-inline .lp-cols { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "playas tabs" "playas panel"; margin-top: 0.2rem; }
-  .lp-inline .lp-stage { display: none; }
-  .lp-inline .lp-playas { align-self: stretch; min-height: 0; overflow-y: auto; }
-  .lp-inline .lp-foot { flex-wrap: nowrap; margin-top: 0.35rem; padding: 0.4rem 0.65rem 0.5rem; }
-  .lp-inline .lp-play { flex: 1 1 auto; min-height: 46px; padding-block: 0.3rem; font-size: max(var(--text-floor), 0.98rem); }
-  .lp-inline .lp-warp-l { flex: 0 1 190px; min-width: 96px; min-height: 0; padding-right: 0; }
-  .lp-inline .lp-warp-l small { display: none; }
+  .lp { --text-floor: 14px; } /* (the same phone in the same hand: the letters it has upright) */
+  .lp .lp-card { padding-top: 0.3rem; grid-template: "head tabs sound" auto "panel panel panel" minmax(0, 1fr) "foot foot foot" auto / auto minmax(0, 1fr) 44px; }
+  .lp-stage { display: none; }
+  .lp-tabs { margin-top: 0; }
+  .lp-tab { min-height: 44px; padding-block: 0; }
+  .lp-panel { margin-top: 0.3rem; }
+  .lp:is([data-tab="stats"], [data-tab="dress"]):not(.nosend) .lp-card { grid-template-areas: "head tabs sound" "playas panel panel" "foot foot foot"; }
+  .lp-playas { width: 0; min-width: 100%; min-height: 0; margin-top: 0.3rem; overflow-y: auto; }
+  .lp-mine { max-height: none; overflow: visible; }
+  .lp-pick.on { flex: 1 0 100%; max-width: none; }
+  .lp.guest .lp-playas { display: none; } /* (no row to spare: among the tabs, like a player's) */
+  .home-screen:not(.sendmas) .lp.guest .lp-call { display: grid; }
+  .lp-cols [data-panel="worlds"] > .lp-go { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(78px, 10vw), 1fr)); grid-auto-rows: minmax(44px, 1fr); grid-auto-flow: dense; gap: 4px; }
+  .lp-cols [data-panel="worlds"] :is(.lp-wgroup, .lp-worlds, .lp-sports) { display: contents; }
+  .lp-cols [data-panel="worlds"] .lp-worlds-h { display: none; }
+  .lp-cols [data-panel="worlds"] .lp-worldpick { grid-column: span 2; min-height: 44px; }
+  .lp-cols [data-panel="worlds"] .lp-worldpic ~ .lp-worldtxt { padding: 0.5rem 0.5rem 0.1rem; }
+  .lp-soonbadge { top: 1px; right: 1px; line-height: 1.15; }
+  .lp-inline .lp-foot { flex-wrap: nowrap; margin-top: 0.25rem; padding: 0.25rem 0.6rem 0.35rem; }
+  .lp-play { min-height: 46px; padding-block: 0.3rem; font-size: max(var(--text-floor), 0.98rem); }
+  .lp-warp-l { flex: 0 1 190px; min-width: 96px; }
+  .lp-inline .lp-warp { flex: 1 1 auto; min-width: 0; }
+  .lp-warp-l small { display: none; }
+  .lp[data-room="tight"] .lp-head { display: none; }
+}
+/* (the one bar) */
+@media (max-height: 560px) and (min-width: 641px) {
+  .lp[data-room="tight"] .lp-card { column-gap: 0.4rem; grid-template: "panel panel panel" minmax(0, 1fr) "tabs foot sound" auto / auto minmax(0, 1fr) 44px; }
+  .lp[data-room="tight"]:is([data-tab="stats"], [data-tab="dress"]):not(.nosend) .lp-card { grid-template: "playas panel panel panel" minmax(0, 1fr) "tabs tabs foot sound" auto / 150px auto minmax(0, 1fr) 44px; }
+  .lp[data-room="tight"] .lp-panel { margin-top: 0; }
+  .lp[data-room="tight"] :is(.lp-tabs, .lp-sound, .lp-foot) { align-self: center; margin: 0.25rem 0 0.3rem; }
+  .lp[data-room="tight"] .lp-foot { padding: 0; border: 0; background: none; }
+  .lp[data-room="tight"] .lp-play { padding-inline: 0.3rem; white-space: normal; text-wrap: balance; font-size: max(var(--text-floor), 0.88rem); letter-spacing: 0; }
+  .lp[data-room="tight"] .lp-tab { flex-shrink: 0; min-width: 44px; padding-inline: 0.1rem; }
+  .lp[data-room="tight"] :is(.lp-status, .lp-load) { position: absolute; z-index: 1; inset: auto 0.5rem 56px; margin: 0; padding: 0.15rem 0.6rem; border-radius: 10px; background: var(--ink-2, #0c0e09); opacity: 1; } /* (over the bar: no line of its own to give it) */
+  .lp.lp-inline[data-room="tight"] .lp-warp-l { flex-basis: 50px; min-height: 46px; }
+}
+@media (max-height: 560px) and (min-width: 561px) and (max-width: 640px) {
+  .lp .lp-head { display: none; }
+  .lp .lp-card { grid-template-columns: 0 minmax(0, 1fr) 44px; column-gap: 0.4rem; }
+}
+
+/* (📍 Where: the same list behind one button, where a phone's foot is a single row) */
+@media (max-width: 560px), (max-width: 640px) and (min-height: 561px), (max-height: 560px) and (min-width: 641px) {
+  .lp:not([data-room="roomy"]) .lp-warp-l { position: relative; display: grid; flex: 0 0 56px; place-items: center; min-width: 0; min-height: 52px; padding: 0; border: 2px solid rgba(244, 246, 240, 0.3); border-radius: 14px; background: rgba(244, 246, 240, 0.06); }
+  .lp:not([data-room="roomy"]) .lp-warp-l.on { border-color: var(--green-bright); background: rgba(198, 240, 0, 0.16); }
+  .lp:not([data-room="roomy"]) .lp-warp-l:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .lp:not([data-room="roomy"]) .lp-warp-face { display: grid; justify-items: center; font-size: max(var(--text-floor), 0.8rem); line-height: 1.15; }
+  .lp:not([data-room="roomy"]) .lp-warp { position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; min-height: 0; padding: 0; opacity: 0; cursor: pointer; }
+}
+
+/* a tablet held upright: your Sendling down the left, and under it, where there's the height, your worlds and the
+   community's (no 🪐 tab then); the tabs and the rest beside them */
+@media (min-width: 641px) and (max-width: 899px) and (min-height: 561px) {
+  .lp .lp-card { column-gap: 0.8rem; grid-template: "stage head sound" auto "stage playas playas" auto "stage tabs tabs" auto "stage panel panel" minmax(0, 1fr) "foot foot foot" auto / clamp(150px, 25vw, 210px) minmax(0, 1fr) 44px; }
+  .lp-stage { align-self: start; gap: 0.3rem; }
+  .lp:is([data-tab="worlds"], [data-tab="own"])[data-room="roomy"]:not(.nosend) .lp-playas { display: grid; }
+  .lp-tabs { margin-top: 0.5rem; }
+  .lp-tab { min-height: 44px; }
+  .lp-tab b { display: block; font-size: max(var(--text-floor), 0.95rem); }
+  .lp-worldpic ~ .lp-worldtxt b { font-size: max(var(--text-floor), 1.05rem); }
+  .lp-inline .lp-foot { flex-wrap: nowrap; padding-right: 204px; }
+  .lp-warp-l { flex: 0 1 220px; min-width: 0; }
+  .lp-inline .lp-warp { flex: 1 1 auto; min-width: 0; }
+  .lp-warp-l small { display: none; }
+  /* (a low one: the tabs and 🔊 alone on top) */
+  .lp[data-room="tight"] .lp-head { display: none; }
+  .lp[data-room="tight"] .lp-card { grid-template: "stage tabs sound" auto "stage playas playas" auto "stage panel panel" minmax(0, 1fr) "foot foot foot" auto / clamp(150px, 25vw, 210px) minmax(0, 1fr) 44px; }
+  .lp[data-room="tight"] .lp-tabs { margin-top: 0; }
+}
+@media (min-width: 641px) and (max-width: 899px) and (min-height: 860px) {
+  .lp .lp-colA { display: flex; grid-area: stage; gap: 0.7rem; }
+  .lp .lp-colA > .lp-panel { display: block; flex: 1 1 auto; margin: 0; }
+  .lp-colA :is(.lp-own, .lp-comm) { grid-template-columns: minmax(0, 1fr); }
+  .lp-colA .lp-comm { grid-auto-rows: minmax(64px, auto); }
+  .lp-colA :is(.lp-comm .lp-own-none, .lp-own > .lp-worldpick:last-child small, .lp-addworld small) { display: none; }
+  .lp-tab[data-tab="own"] { display: none; }
 }

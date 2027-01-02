@@ -5,6 +5,11 @@
 .pm-on > .vr-enter { left: 116px; top: calc(env(safe-area-inset-top, 0px) + 9px); min-height: 44px; }
 /* (the launch pad: in its own top row; the title: its top corner) */
 .lp-head .vr-enter { position: static; margin-left: auto; min-height: 44px; padding: 0.4rem 1.2rem; box-shadow: none; }
+/* (among the pad's tabs, one of them: 🥽 over VR, the whole of its words kept for a screen reader) */
+.lp-tabs:has(.vr-enter) { gap: 0.2rem; }
+.lp-tabs:has(.vr-enter) .lp-tab { padding-inline: 0.1rem; letter-spacing: -0.03em; }
+.lp-tabs .vr-enter { position: relative; inset: auto; flex: 0 0 auto; width: 44px; min-height: 44px; padding: 0; overflow: hidden; border-radius: 12px; box-shadow: none; text-indent: 100%; white-space: nowrap; }
+.lp-tabs .vr-enter::after { content: "🥽\A VR"; position: absolute; inset: 0; display: grid; place-content: center; text-align: center; text-indent: 0; white-space: pre; font-size: max(var(--text-floor, 13px), 0.8rem); line-height: 1.15; }
 body:has(> .title-screen) > .vr-enter { left: calc(env(safe-area-inset-left, 0px) + 76px); top: calc(env(safe-area-inset-top, 0px) + 16px); }
 /* (the world and its lands: under the bar at the top, in the middle, clear of what each land keeps down its left side) */
 body:not(.pm-on):has(> .hud, > * > .hud) > .vr-enter { left: 50%; top: calc(var(--hud-h, 96px) + 10px); min-height: 44px; transform: translateX(-50%); }

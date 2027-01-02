@@ -30,7 +30,8 @@ body { background: #0b100c; }
 /* the picks: how long, how many computer players, how good */
 .st-field { display: grid; gap: 6px; }
 .st-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.st-line > .st-seg { flex: 1 1 190px; }
+.st-line > .st-seg { flex: 1 1 180px; grid-auto-columns: minmax(max-content, 1fr); } /* (each as wide as its word, then its share; beside the − 1 + where that fits) */
+@media (max-width: 380px) { .st-line, .st-line .st-stepper { gap: 6px; } .st-line > .st-seg { gap: 5px; } .st-line .st-opt { padding-inline: 0.15rem; } }
 .st-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
 .st-opt { min-height: 48px; display: grid; align-content: center; justify-items: center; gap: 1px; padding: 0.3rem 0.35rem; border-radius: 12px; border: 2px solid rgba(242, 246, 236, 0.28); background: rgba(5, 6, 4, 0.55); color: var(--snow); font: inherit; line-height: 1.15; text-align: center; cursor: pointer; }
 .st-opt b { font-size: max(var(--text-floor), 0.95rem); }
@@ -167,6 +168,9 @@ body:has(#tournaments):has(#ui) .sg-root:not(.moved) .sg-dock { left: calc(26px 
 .st-panel[data-fit~="tight"] .st-tile span { display: none; }
 @media (max-width: 350px) { .st-sets.many .st-set span { display: none; } .st-tile b { letter-spacing: -0.03em; } .st-tabs { gap: 4px; } .st-tab { padding-inline: 0; letter-spacing: -0.02em; } }
 /* a phone on its side: the panel at the right again, the hall beside it */
+/* (the start page on a phone: nothing is said over the table yet, so its choices may have that room; a short phone's leave out the line) */
+@media (max-width: 900px) and (min-height: 521px) { .st-panel[data-phase="home"] { max-height: calc(100dvh - 118px); } }
+@media (max-width: 900px) and (min-height: 521px) and (max-height: 600px) { .st-panel[data-phase="home"] .st-head .gf-dim { display: none; } }
 @media (max-height: 520px) and (orientation: landscape) {
   .st-panel { left: auto; right: 0; top: 0; bottom: 0; transform: none; width: min(480px, 64vw); max-height: none; border-radius: 20px 0 0 20px; border-width: 0 0 0 2px; padding: 12px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) 14px; gap: 8px; }
   .st-call { right: calc(min(480px, 64vw) + 10px); top: 56px; }

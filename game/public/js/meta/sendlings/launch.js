@@ -29,7 +29,7 @@ import { looksData } from "./look.js";
 import { NET } from "../../net.js";
 import { kitWordOf } from "../../routes.js";
 import { createThumbs } from "./thumbs.js";
-import { LAUNCH_SPORTS, TOURNAMENT, destinationOf, goLabel, warpChoices, warpOf } from "./launchplan.js";
+import { LAUNCH_SPORTS, TOURNAMENT, destinationOf, goLabel, roomFor, warpChoices, warpLabel, warpOf } from "./launchplan.js";
 import { LANDS, REALM_HUB } from "../../routes.js";
 import { spiralRegions } from "../worlds.js";
 import { num as n, sleep } from "../../helpers.js";
@@ -74,10 +74,13 @@ export function openLaunch({ to = null, host = null } = {}) {
   const loadBar = h("i");
   const loadTxt = h("small");
   const load = h("div.lp-load", { role: "status", hidden: true }, h("span.lp-load-bar", { "aria-hidden": "true" }, loadBar), loadTxt);
+  const joinEl = h("div.lp-joinparty", partyCodeBox({ placeholder: "Party code" }));
+  joinEl.querySelector("input").dataset.tip = "A party's code from a fren: golf, any sport, racing, skiing, surfing, climbing, Royale or the Colosseum";
   const sports = h(
     "div.lp-sports",
-    // (first, right across the list: every game under it, one table)
-    h("a.lp-sport.lp-cup.chip.btnlike", { href: `/${TOURNAMENT.word}`, "data-sport": TOURNAMENT.id, "data-tip": "Up to 8 players: best of 3, best of 5 or a 10-game gauntlet across every game here", onclick: () => (SFX.play("launch"), window.SendyPad?.forget(), shut("sport")) }, h("span", { "aria-hidden": "true" }, TOURNAMENT.icon), h("b", TOURNAMENT.name), h("small", "Best of 3, 5 or 10 games")),
+    // (first, over every game: a table of them all, and a fren's party by its code; the two share a row)
+    h("a.lp-sport.lp-cup.chip.btnlike", { href: `/${TOURNAMENT.word}`, "data-sport": TOURNAMENT.id, "data-tip": "Up to 8 players: best of 3, best of 5 or a 10-game gauntlet across every game here", onclick: () => (SFX.play("launch"), window.SendyPad?.forget(), shut("sport")) }, h("span", { "aria-hidden": "true" }, TOURNAMENT.icon), h("b", h("i.lp-long", "Send "), TOURNAMENT.name.replace(/^Send /, "")), h("small", "Best of 3, 5 or 10", h("i.lp-long", " games"))),
+    joinEl,
     LAUNCH_SPORTS.map((s) => h("a.lp-sport.chip.btnlike", { href: `/${s.word}`, "data-sport": s.id, "data-tip": `${s.name}: its own page, with parties by code or NPCs`, onclick: () => (SFX.play("launch"), window.SendyPad?.forget(), shut("sport")) }, h("span", { "aria-hidden": "true" }, s.icon), h("b", s.name))),
   );
   // the worlds you can play in, in two (the owner, 2026-12-06: "separate the Sendy Worlds and the Community Worlds into
@@ -135,28 +138,35 @@ export function openLaunch({ to = null, host = null } = {}) {
   const commEl = h("div.lp-worlds.lp-comm", ...CASTLE_WORLDS.map(worldBtn), h("small.dim", "…"));
   const guideBtn = h(
     "button.lp-worldpick.lp-addworld",
-    { type: "button", "data-tip": "How a community world is made, step by step, and what's left for you", onclick: () => openGuide() },
+    { type: "button", "aria-label": "Add your own community world", "data-tip": "Add your own community world: how it works, step by step, and what's left for you", onclick: () => openGuide() },
     h("span.lp-worldico", { "aria-hidden": "true" }, "＋"),
-    h("span.lp-worldtxt", h("b", "Add your own community world"), h("small", "How it works, and what's left for you")),
+    h("span.lp-worldtxt", h("b", "Add your own", h("i.lp-long", " community world")), h("small", "How it works, and what's left for you")),
   );
   const ownEl = h("div.lp-worlds.lp-own", h("small.dim", "…"));
   const statsEl = h("div.lp-statsfull");
   const statsSum = h("small.lp-fold-sum");
   const dressSum = h("span");
   const emoteSum = h("span");
-  // the tabs (the stats and Dress tabs on a wide screen; on a phone your worlds and every world too): as you left them
+  // the tabs (the stats and Dress tabs on a wide screen, as you left them; on a small one Play first, always, and 🪐 Worlds:
+  // yours and the community's)
   const TABS = [
-    ["worlds", "🌍 Play", null, "Every world to play in, and every sport"],
-    ["stats", "📊 Stats", statsSum, "Your Sendling's stats: level, Shine, element, traits"],
-    ["dress", "👕 Dress", h("small.lp-fold-sum", dressSum, " ", emoteSum), "Dress your Sendling, every slot, and its six emote slots"],
-    ["own", "🪐 Yours", null, "The worlds of your own, and the World Kit"],
+    ["worlds", "🎮", "Play", null, "Sendy's worlds and every game"],
+    ["stats", "📊", "Stats", statsSum, "Your Sendling's stats: level, Shine, element, traits"],
+    ["dress", "👕", "Dress", h("small.lp-fold-sum", dressSum, " ", emoteSum), "Dress your Sendling, every slot, and its six emote slots"],
+    ["own", "🪐", "Worlds", null, "The worlds of your own, the community's, and the World Kit"],
   ];
+  const tabbed = matchMedia("(max-width: 899px), (max-height: 560px)"); // (css/launch.css "with tabs")
+  const face = (icon, word) => [h("i", { "aria-hidden": "true" }, icon), ` ${word}`];
   let tabNow = "worlds"; // (what to play first, everywhere; a wide screen has it at the side and shows Stats in the middle)
   try {
     tabNow = TABS.some(([k]) => k === localStorage.getItem("lp.part")) ? localStorage.getItem("lp.part") : "worlds";
   } catch {}
-  const tabBtns = TABS.map(([key, label, sum, tip]) => h("button.lp-tab", { type: "button", role: "tab", "data-tab": key, "aria-selected": String(key === tabNow), "data-tip": tip, onclick: () => pickTab(key) }, h("b", label), sum));
-  const tabBar = h("div.lp-tabs", { role: "tablist", "aria-label": "The launch pad's parts" }, tabBtns);
+  if (tabbed.matches) tabNow = "worlds";
+  const tabBtns = TABS.map(([key, icon, word, sum, tip]) => h("button.lp-tab", { type: "button", role: "tab", "data-tab": key, "aria-selected": String(key === tabNow), "data-tip": tip, onclick: () => pickTab(key) }, h("b", face(icon, word)), sum));
+  // (no Sendling yet, on a screen with tabs: what gets you one sits beside them, and no 📊 Stats; css .nosend)
+  const callBtn = h("button.lp-tab.lp-call", { type: "button", "data-tip": "Get your Sendling" });
+  const setCall = (icon, word, tip, act) => (callBtn.replaceChildren(h("b", face(icon, word))), callBtn.setAttribute("aria-label", tip), (callBtn.dataset.tip = tip), (callBtn.onclick = act));
+  const tabBar = h("div.lp-tabs", h("div.lp-tablist", { role: "tablist", "aria-label": "The launch pad's parts" }, tabBtns), callBtn);
   const panel = (key, body) => h("div.lp-panel", { role: "tabpanel", "data-panel": key }, body);
   function showTab(key) {
     tabNow = key;
@@ -188,8 +198,9 @@ export function openLaunch({ to = null, host = null } = {}) {
       // shown immediately ... use your space more wisely"): on a wide screen three columns, your Sendling and your own
       // worlds (the owner, 2026-12-05: "only have the user's own personal worlds be on the left hand side"), then who
       // you play as with its 📊 Stats and 👕 Dress as tabs (stats first: "the right hand side above the dress tab"), then
-      // every world with the sports inside ("just have a sports section in the worlds"); on a phone your Sendling and
-      // Play as on top, and the rest as tabs under them. A long list scrolls inside its own panel, never the pad
+      // every world with the sports inside ("just have a sports section in the worlds"); on a phone your Sendling beside
+      // the tabs, and under them Sendy's worlds and every game at once (room, below). A long list (the wardrobe, your
+      // stats) scrolls inside its own panel, never the pad
       h(
         "div.lp-cols",
         h("div.lp-colA", h("div.lp-stage", tt.el, who), panel("own", h("section.lp-sec.lp-go", h("h3", "🪐 Your worlds"), ownEl))), // (no bricks: the owner, 2026-12-06)
@@ -202,13 +213,13 @@ export function openLaunch({ to = null, host = null } = {}) {
               "section.lp-sec.lp-go",
               h("h3", "🌍 Play anything"),
               wGroup("sendy", "🚀 Sendy Worlds", worlds),
-              wGroup("sports", "🏟️ Sports", sports, h("div.lp-joinparty", h("small", { "data-tip": "A party's code from a fren: golf, any sport, racing, skiing, surfing, climbing, Royale or the Colosseum" }, "🎟️ Got a party's code?"), partyCodeBox())),
+              wGroup("sports", "🏟️ Sports", sports),
               wGroup("community", "🏘️ Community Worlds", commEl, guideBtn),
             ),
           ),
         ),
       ),
-      h("div.lp-foot", playBtn, universe ? h("label.lp-warp-l", h("small", "Where to"), warpSel) : null, load, status),
+      h("div.lp-foot", playBtn, universe ? h("label.lp-warp-l", h("small", "Where to"), h("b.lp-warp-face", { "aria-hidden": "true" }, face("📍", "Where")), warpSel) : null, load, status),
     ),
   );
 
@@ -218,6 +229,8 @@ export function openLaunch({ to = null, host = null } = {}) {
     st.offEmotes?.();
     if (!inline) removeEventListener("keydown", onKey, true);
     clearInterval(loadTimer);
+    sizes.disconnect();
+    tabbed.removeEventListener("change", place);
     wrap.classList.remove("in");
     setTimeout(() => wrap.remove(), 300);
     tt.dispose();
@@ -252,9 +265,10 @@ export function openLaunch({ to = null, host = null } = {}) {
   const choiceOf = (v) => (String(v).startsWith("go:") ? [...GO, ...SPORT_GO].find((w) => `go:${w.word}` === v) : null);
   function picked(save = false) {
     const c = choiceOf(warpSel.value);
-    playBtn.textContent = c ? c.go : goLabel(dest);
+    playBtn.textContent = c ? c.go : warpLabel(warpSel.value, warpSel.selectedOptions[0]?.textContent) ?? goLabel(dest);
+    warpSel.parentElement?.classList.toggle("on", Boolean(warpSel.value)); // (a small phone shows only its pin: lit for a place of your own choosing)
     const at = (playBtn.dataset.to = c?.word ?? here); // (lit: where Play goes)
-    for (const el of wrap.querySelectorAll(".lp-colC [data-word], .lp-sport")) el.classList.toggle("on", (el.dataset.word ?? el.getAttribute("href").slice(1)) === at);
+    for (const el of wrap.querySelectorAll("[data-word], .lp-sport")) el.classList.toggle("on", (el.dataset.word ?? el.getAttribute("href").slice(1)) === at);
     if (save)
       try {
         localStorage.setItem("lp.to", warpSel.value);
@@ -335,22 +349,27 @@ export function openLaunch({ to = null, host = null } = {}) {
   }
 
   function drawMine() {
+    wrap.classList.toggle("nosend", !st.account || !st.infos.length); // (no list to pick from)
     for (const [k, v] of [["role", "listbox"], ["aria-label", "Your Sendlings"]]) st.infos?.length && st.account ? mineEl.setAttribute(k, v) : mineEl.removeAttribute(k);
     if (!st.account) {
+      const signUp = () => (shut(), import("../../engine/guest.js").then((m) => m.signUp()));
+      setCall("🆔", "Sign up", "Sign up free: make your Send ID (no wallet needed)", signUp);
       mineEl.replaceChildren(
         h("p.dim", "A free Send ID gets you your own Sendling: open a present and pick one."),
         // (the pad's one sign-up nudge: Stats and Dress just say what shows there; white, as gold is for rewards)
-        h("button.btn.btn-ghost", { type: "button", "data-tip": "Make your free Send ID (no wallet needed)", onclick: () => (shut(), import("../../engine/guest.js").then((m) => m.signUp())) }, "🆔 Sign up free"),
+        h("button.btn.btn-ghost", { type: "button", "data-tip": "Make your free Send ID (no wallet needed)", onclick: signUp }, "🆔 Sign up free"),
       );
       return;
     }
     if (!st.infos.length) {
-      const present = !st.account?.starterClaimed || st.boxes > 0;
+      const present = !st.account?.starterClaimed || st.boxes > 0, box = () => openSheet("box");
+      if (present) setCall("🎁", "Open", "Open your free present: ten Sendlings inside, and the one you pick is you", openPresent);
+      else setCall("🎁", "Open", "Open the Toy Box to get a Sendling", box);
       mineEl.replaceChildren(
         h("p.dim", present ? "No Sendling yet: your free present is waiting." : "No Sendling yet."),
         present
           ? h("button.btn.btn-ghost", { type: "button", "data-tip": "Open your free present: ten Sendlings inside, and the one you pick is you", onclick: openPresent }, "🎁 Open my present")
-          : h("button.btn.btn-ghost", { type: "button", "data-tip": "Open the Toy Box to get a Sendling", onclick: () => openSheet("box") }, "🎁 Toy Box"),
+          : h("button.btn.btn-ghost", { type: "button", "data-tip": "Open the Toy Box to get a Sendling", onclick: box }, "🎁 Toy Box"),
       );
       return;
     }
@@ -361,7 +380,7 @@ export function openLaunch({ to = null, host = null } = {}) {
         const name = v.name || `Sendling #${serialOf(id)}`;
         const card = h(
           `button.lp-pick${id === st.sel ? ".on" : ""}`,
-          { type: "button", role: "option", "aria-selected": String(id === st.sel), "data-tip": id === st.active ? `${name}: you play as it now` : `Play as ${name}`, "data-fn": "SendlingCareFacet.sendlingSetActive", onclick: () => pickOne(id) },
+          { type: "button", role: "option", "aria-label": name, "aria-selected": String(id === st.sel), "data-tip": id === st.active ? `${name}: you play as it now` : `Play as ${name}`, "data-fn": "SendlingCareFacet.sendlingSetActive", onclick: () => pickOne(id) },
           pic,
           h("b", name.replace(/^Sendling (?=#)/, "")),
           h("small", id === st.active ? "▶ You" : `Lv ${n(v.level)}`),
@@ -552,7 +571,7 @@ export function openLaunch({ to = null, host = null } = {}) {
     const lock = (name) => h("span.lp-emote.locked", { title: `${EMOTE[name].label}: unlock it in the Starter Pass, its day-7 chest or the shard shop` }, h("i", { "aria-hidden": "true" }, EMOTE[name].emoji), h("b", EMOTE[name].label), h("small", "🔒"));
     emoteEl.replaceChildren(
       ...[
-        h("p.lp-emote-n", onSendling ? `${live.length} of its ${LIVE_MAX} emote slots on: your emotes are items now, and the six on your Sendling play on keys 1–${live.length} and the 😀 wheel.` : `${live.length} of ${LIVE_MAX} live: keys 1–${live.length} and the 😀 wheel, in the order you turn them on.`),
+        h("p.lp-emote-n", onSendling ? `${live.length} of its ${LIVE_MAX} emote slots on, for the 😀 wheel` : `${live.length} of ${LIVE_MAX} live on the 😀 wheel`, h("i.lp-long", onSendling ? ` and keys 1–${live.length}: your emotes are items now` : ` and keys 1–${live.length}, in the order you turn them on`)),
         h("div.lp-emote-list", { role: "group", "aria-label": "Your emotes: press one to make it live, or to take it off" }, own.map(chip)),
         locked.length ? h("small.lp-emote-n", `🔒 ${locked.length} more to unlock: the Starter Pass, its day-7 chest, the shard shop.`) : null,
         locked.length ? h("div.lp-emote-list", locked.map(lock)) : null,
@@ -583,15 +602,50 @@ export function openLaunch({ to = null, host = null } = {}) {
     refreshSel();
   }
 
+  // --- everything to play in view ---------------------------------------------------------------------------------
+  // (the owner, 2026-12-08: "reduce scrolling on the launch pad so everything is shown immediately"; 2027-01-02, "Yes, fix
+  // it", to a phone's list scrolling in a strip): the pad tries its layouts from the roomiest down (launchplan.js ROOMS,
+  // css/launch.css [data-room]) and keeps the first in which every world and every game shows. Measured, never worked out
+  // from the screen's size: the season's card, one more game or bigger letters all take their share of it
+  const playPanel = wrap.querySelector('[data-panel="worlds"]'), playSec = playPanel.firstElementChild;
+  const community = playPanel.querySelector('[data-wgroup="community"]');
+  function fitRoom() {
+    if (tabNow === "own" && getComputedStyle(tabBtns.find((b) => b.dataset.tab === "own")).display === "none") showTab("worlds"); // (a screen that has them beside it)
+    const open = [...wrap.querySelectorAll(".lp-panel")].find((p) => p.scrollTop > 0), at = open?.scrollTop;
+    wrap.dataset.tab = "worlds"; // (as its Play tab shows it, whichever is open: a tab never changes the pad's shape)
+    roomFor((r) => ((wrap.dataset.room = r), playPanel.scrollHeight <= playPanel.clientHeight + 1));
+    wrap.dataset.tab = tabNow;
+    if (open) open.scrollTop = at;
+  }
+  /** With tabs the Community Worlds sit under your own (🪐 Worlds), so 🎮 Play is Sendy's worlds and the games alone. */
+  function place() {
+    (tabbed.matches ? ownEl.parentElement : playSec).append(community);
+    fitRoom();
+  }
+  // (again when the screen changes, or when something in the pad takes more room: a message in the foot, a party code's answer)
+  let fitting = 0;
+  const sizes = new ResizeObserver(() => (cancelAnimationFrame(fitting), (fitting = requestAnimationFrame(() => st.alive && fitRoom()))));
+  // (your Sendling is a button too where it stands beside the tabs: a tap, not a drag, opens what it wears)
+  let down = null;
+  tt.el.addEventListener("pointerdown", (e) => (down = [e.clientX, e.clientY]));
+  tt.el.addEventListener("click", (e) => tabbed.matches && st.account && down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 8 && pickTab("dress"));
+
   wrap.dataset.tab = tabNow;
   (host ?? document.body).append(wrap);
+  place();
+  tabbed.addEventListener("change", place);
+  for (const e of [host ?? wrap, playSec, playBtn.parentElement]) sizes.observe(e);
+  for (const l of document.querySelectorAll('link[href="/css/launch.css"], link[href="/css/meta-social.css"]')) if (!l.sheet) l.addEventListener("load", fitRoom, { once: true });
+  document.fonts?.ready.then(() => st.alive && fitRoom());
   requestAnimationFrame(() => wrap.classList.add("in"));
   // on the page (sendy.gg/), keyboard focus starts on Play, the one main action, unless the player is already somewhere
   if (inline && (!document.activeElement || document.activeElement === document.body || document.activeElement.closest?.(".title-screen"))) playBtn.focus({ preventScroll: true });
   SFX.play("open");
   drawEmotes().catch(() => {});
   drawOwn().catch(() => ownEl.replaceChildren(h("small.dim", "Couldn't read your worlds just now.")));
-  drawCommunity().catch(() => commEl.replaceChildren(...CASTLE_WORLDS.map(worldBtn), h("small.dim", "Couldn't read the players' worlds just now.")));
+  drawCommunity()
+    .catch(() => commEl.replaceChildren(...CASTLE_WORLDS.map(worldBtn), h("small.dim", "Couldn't read the players' worlds just now.")))
+    .then(() => st.alive && fitRoom());
   (async () => {
     try {
       await read();
@@ -599,10 +653,11 @@ export function openLaunch({ to = null, host = null } = {}) {
       // (no Send ID: no stats to show and nothing to dress. The emotes are there, and on a small screen the worlds)
       wrap.classList.toggle("guest", !st.account);
       const dressTab = tabBtns.find((b) => b.dataset.tab === "dress");
-      dressTab.querySelector("b").textContent = st.account ? "👕 Dress" : "😀 Emotes";
-      dressTab.dataset.tip = st.account ? TABS.find(([k]) => k === "dress")[3] : "Your emotes: which six are live in the game";
-      if (!st.account && tabNow === "stats") showTab(matchMedia("(max-width: 899px), (max-height: 560px)").matches ? "worlds" : "dress");
+      dressTab.querySelector("b").replaceChildren(...(st.account ? face("👕", "Dress") : face("😀", "Emotes")));
+      dressTab.dataset.tip = st.account ? TABS.find(([k]) => k === "dress").at(-1) : "Your emotes: which six are live in the game";
+      if (!st.account && tabNow === "stats") showTab(tabbed.matches ? "worlds" : "dress");
       drawMine();
+      fitRoom();
       await drawSel();
     } catch (e) {
       say(`Couldn't read your Sendlings: ${e?.message ?? e}`);

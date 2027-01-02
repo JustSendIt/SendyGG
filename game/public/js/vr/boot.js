@@ -175,9 +175,10 @@ function draw() {
     btn.className = "vr-enter";
     btn.dataset.tip = "Step inside: this world, all around you, in your headset";
     btn.addEventListener("click", () => enter());
-    // (in the launch pad's own top row while it's open: it opens, closes and is drawn anew as you pick)
+    // (in the launch pad's own top row while it's open: it opens, closes and is drawn anew as you pick. Among its tabs on a
+    // screen that has them, css/launch.css "with tabs": its name is hidden on the smallest)
     const seat = () => {
-      const home = document.querySelector(".lp-head") ?? document.body;
+      const home = document.querySelector(globalThis.matchMedia?.("(max-width: 899px), (max-height: 560px)").matches ? ".lp-tabs" : ".lp-head") ?? document.body;
       if (btn && btn.parentElement !== home) home.append(btn);
     };
     seat();

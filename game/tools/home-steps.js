@@ -18,7 +18,7 @@ const days = () => { const li = [...document.querySelectorAll('.home-side .sendm
 const box = (sel) => [...document.querySelectorAll(sel)].filter(vis).map((e) => [sel, e.getBoundingClientRect()]);
 // text cut with "…" anywhere in the pad (the coordinator's review, 12-08), and the warp select's whole label
 const ellip = () => [...document.querySelectorAll('.lp *')].filter(vis).filter((e) => getComputedStyle(e).textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth + 1).map((e) => `${e.className || e.tagName}:${e.textContent.trim().slice(0, 24)}`);
-const warpFits = () => { const s = document.querySelector('.lp-warp'); if (!vis(s)) return null; const c = document.createElement('canvas').getContext('2d'); const cs = getComputedStyle(s); c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; const need = c.measureText(s.selectedOptions[0]?.textContent ?? '').width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 22; return { need: Math.round(need), has: Math.round(s.getBoundingClientRect().width), ok: need <= s.getBoundingClientRect().width + 1 }; };
+const warpFits = () => { const s = document.querySelector('.lp-warp'); if (!vis(s) || getComputedStyle(s).opacity === '0') return null; /* (behind 📍 Where) */ const c = document.createElement('canvas').getContext('2d'); const cs = getComputedStyle(s); c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; const need = c.measureText(s.selectedOptions[0]?.textContent ?? '').width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 22; return { need: Math.round(need), has: Math.round(s.getBoundingClientRect().width), ok: need <= s.getBoundingClientRect().width + 1 }; };
 function fit() {
   const blocks = ['.home-side .sendmas-card', '.home-sendy', '.lp-head', '.lp-stage', '.lp-playas', '.lp-tabs', '.lp-foot', '.lp-colA > .lp-panel', '.lp-colB > .lp-panel', '.lp-colC > .lp-panel'].flatMap(box);
   const overlaps = [];
@@ -39,11 +39,20 @@ function fit() {
     cut: inView,
     panels: [...document.querySelectorAll('.lp-panel')].filter(vis).map((p) => `${p.dataset.panel}${p.scrollHeight > p.clientHeight + 1 ? ` +${p.scrollHeight - p.clientHeight}px inside` : ' fits'}`),
     overlaps,
+    choices: choices(),
     noTip: [...document.querySelectorAll('.home-screen button, .home-screen a, .home-screen select')].filter(vis).filter((b) => !b.dataset.tip && !b.title && !b.getAttribute('aria-label')).map((b) => `${b.className}:${b.textContent.trim().slice(0, 18)}`).slice(0, 6),
     hudShown: vis(document.querySelector('.hud')),
     eggButton: egg(),
     daysSpill: days(),
   };
+}
+// every world and game, and how many of them are whole in view before any scrolling (and the layout the pad took: css [data-room])
+function choices() {
+  const p = document.querySelector('.lp-panel[data-panel="worlds"]');
+  if (!vis(p)) return null;
+  const P = p.getBoundingClientRect(), all = [...p.querySelectorAll('.lp-worldpick, .lp-sport, .lp-addworld')].filter(vis);
+  const whole = all.filter((e) => { const r = e.getBoundingClientRect(); return r.top >= P.top - 1 && r.bottom <= P.bottom + 1; });
+  return `${whole.length} of ${all.length}, ${document.querySelector('.lp').dataset.room}`;
 }
 const padOnPage = async (ms = 120000) => until(() => document.querySelector('.home-screen .lp.lp-inline.in .lp-colC .lp-worldpick'), ms);
 try {
@@ -69,7 +78,7 @@ try {
       out.home[k] = fit();
       if (k !== 'own') await shot(`after-in-${k}-${W}`);
     }
-    if (!vis(document.querySelector('.lp-wgroup'))) document.querySelector('.lp-tab[data-tab="worlds"]')?.click();
+    if (!vis(document.querySelector('.lp-wgroup[data-wgroup="sendy"]'))) document.querySelector('.lp-tab[data-tab="worlds"]')?.click();
     for (const k of ['community', 'sports', 'sendy']) {
       document.querySelector(`.lp-wgroup[data-wgroup="${k}"]`)?.scrollIntoView({ block: 'nearest' });
       await sleep(700);

@@ -184,7 +184,7 @@ html.motion-off .sl-pill { animation: none !important; }
 .sl-slots { grid-template-columns: repeat(var(--sl-slot-cols), minmax(0, 1fr)); }
 .sl-slot .meta-ward-nm { overflow-wrap: anywhere; }
 .sl-slot .meta-ward-off { white-space: nowrap; }
-.sl-items { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.sl-items { grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
 .sl-items .meta-ward-item { flex-wrap: wrap; }
 .sl-items .meta-ward-txt { flex: 1; }
 .sl-items .meta-ward-txt b { white-space: normal; overflow-wrap: anywhere; }
