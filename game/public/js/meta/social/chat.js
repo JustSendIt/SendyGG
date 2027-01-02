@@ -35,6 +35,18 @@ const button = (cls, text, tip, onclick) => {
   b.addEventListener("click", onclick);
   return b;
 };
+/** How a guest gets in: [the button's words, the short ones for a phone and a narrow column, its tip, what it does]. */
+const wayIn = (w) =>
+  w.hasId && !w.signedIn
+    ? ["Sign in", "🔗 Sign in to chat", "Sign in to your Send ID: one signature, no gas", w.signIn]
+    : w.noAccount || w.sendrh
+      ? [SIGN_UP_LABEL, "🔗 Sign in to chat", SIGN_UP_TIP, w.signUp]
+      : ["⤳ ID Office", "⤳ Get a Send ID to chat", "Warp to the ID Office's door, where your Send ID is made", w.toIdOffice];
+const wayButton = (cls, [long, short, tip, go], first = null) => {
+  const b = button(cls, null, tip, () => (first?.(), go()));
+  b.append(el("span", "meta-guest-long", long), el("span", "meta-guest-short", short)); // (css/meta-social.css shows one of them)
+  return b;
+};
 const hue = (n) => (Math.imul(Number(n) || 7, 2654435761) >>> 0) % 360;
 const CHAT_MAX_CLIENT = 200; // the server's limit (meta/text.mjs CHAT_MAX)
 const KEEP = 150; // lines kept in the history
@@ -252,14 +264,14 @@ export function createChat({ meta, layer, send, who, reports = null }) {
     why.replaceChildren();
     let block = null;
     if (w.connecting) block = ["The world is still connecting: chat opens in a moment."];
-    else if (w.guest && w.hasId && !w.signedIn) block = ["You're looking around as a guest: sign in to your Send ID to be seen and to chat (one signature, no gas).", ["Sign in", "Sign in to your Send ID: one signature, no gas", w.signIn]];
-    else if (w.noAccount) block = [guestLine("to chat and be seen"), [SIGN_UP_LABEL, SIGN_UP_TIP, w.signUp]];
-    else if (w.guest && w.sendrh) block = ["You have no Send ID here yet: sign in with SendRH.com (what you have here stays yours) and you're seen and can chat.", [SIGN_UP_LABEL, SIGN_UP_TIP, w.signUp]];
-    else if (w.guest) block = ["You have an account but no Send ID yet: get yours at the ID Office and you're seen and can chat.", ["⤳ ID Office", "Warp to the ID Office's door, where your Send ID is made", w.toIdOffice]];
+    else if (w.guest && w.hasId && !w.signedIn) block = ["You're looking around as a guest: sign in to your Send ID to be seen and to chat (one signature, no gas).", wayIn(w)];
+    else if (w.noAccount) block = [guestLine("to chat and be seen"), wayIn(w)];
+    else if (w.guest && w.sendrh) block = ["You have no Send ID here yet: sign in with SendRH.com (what you have here stays yours) and you're seen and can chat.", wayIn(w)];
+    else if (w.guest) block = ["You have an account but no Send ID yet: get yours at the ID Office and you're seen and can chat.", wayIn(w)];
     else if (w.readOnly) block = ["Your account is read-only right now, so it can't chat. You can still look around and talk to the NPCs."];
     if (block) {
       why.append(el("span", null, block[0]));
-      if (block[1]) why.append(button("meta-chat-cta", block[1][0], block[1][1], () => (close(), block[1][2]())));
+      if (block[1]) why.append(wayButton("meta-chat-cta", block[1], close));
     }
     why.hidden = !block || form.hidden;
     form.classList.toggle("is-blocked", Boolean(block)); // (the reason stands in for a field that can't send)
@@ -351,36 +363,28 @@ export function createChat({ meta, layer, send, who, reports = null }) {
   }
 
   // --- the guest banner and notices ---------------------------------------------------------------
-  // (the banner sits over the dock in their shared column; phones read the short words)
-  const words = (long, short) => {
-    const t = el("span", "meta-guest-txt");
-    t.append(el("span", "meta-guest-long", long), el("span", "meta-guest-short", short));
-    return t;
-  };
+  // (the banner sits over the dock in their shared column: a sentence and its button; on a phone and in a narrow column
+  // there's only the button, in words that say it all, so the chat's lines keep the room)
   function setBanner(w) {
     banner.replaceChildren();
     const guest = w.guest && !w.connecting;
     banner.hidden = !guest;
     if (!guest) return;
-    const signInFirst = w.hasId && !w.signedIn;
-    const parts = [
+    banner.append(
       el("span", "meta-guest-icon", "👻"),
-      w.noAccount
-        ? words(guestLine("to be seen, chat and play"), `Guest: ${SIGN_UP.toLowerCase()} to chat`)
-        : signInFirst
-          ? words("You're exploring as a guest: sign in to your Send ID to be seen and chat", "Guest: sign in to chat")
-          : w.sendrh
-            ? words("You have no Send ID here yet: sign in with SendRH.com to be seen and chat", "Guest: sign in to chat")
-            : words("You're exploring as a guest: get your Send ID at the ID Office to be seen and chat", "Guest: get a Send ID to chat"),
-      w.noAccount
-        ? button("meta-guest-go", SIGN_UP_LABEL, SIGN_UP_TIP, w.signUp)
-        : signInFirst
-          ? button("meta-guest-go", "Sign in", "Sign in to your Send ID: one signature, no gas", w.signIn)
-          : w.sendrh
-            ? button("meta-guest-go", SIGN_UP_LABEL, SIGN_UP_TIP, w.signUp)
-            : button("meta-guest-go", "⤳ ID Office", "Warp to the ID Office's door, where your Send ID is made", w.toIdOffice),
-    ];
-    banner.append(...parts.filter(Boolean)); // (append(null) would print "null")
+      el(
+        "span",
+        "meta-guest-txt",
+        w.noAccount
+          ? guestLine("to be seen, chat and play")
+          : w.hasId && !w.signedIn
+            ? "You're exploring as a guest: sign in to your Send ID to be seen and chat"
+            : w.sendrh
+              ? "You have no Send ID here yet: sign in with SendRH.com to be seen and chat"
+              : "You're exploring as a guest: get your Send ID at the ID Office to be seen and chat",
+      ),
+      wayButton("meta-guest-go", wayIn(w)),
+    );
   }
   function setNotice(text, action = null) {
     notice.replaceChildren();

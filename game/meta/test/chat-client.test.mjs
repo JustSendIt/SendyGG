@@ -212,6 +212,48 @@ test("chat: Hide folds it to a pill that counts what you missed; the pill (or th
   assert.equal(pill.hidden, true);
 });
 
+test("chat: a guest's way in is one button, with words short enough for a phone, over the chat and when Chat is pressed", () => {
+  const went = [];
+  const ways = { signIn: () => went.push("signIn"), signUp: () => went.push("signUp"), toIdOffice: () => went.push("toIdOffice") };
+  const kinds = [
+    [{ guest: true, noAccount: true }, "🔗 Sign in with SendRH.com", "signUp"], // (everybody who explores sendy.gg as a guest)
+    [{ guest: true, hasId: true, signedIn: false }, "Sign in", "signIn"],
+    [{ guest: true, sendrh: true }, "🔗 Sign in with SendRH.com", "signUp"],
+    [{ guest: true }, "⤳ ID Office", "toIdOffice"],
+  ];
+  for (const [kind, long, goes] of kinds) {
+    setupDom();
+    const layer = new El("div"), w = { ...kind, ...ways };
+    const meta = { controls: { hold() {}, release() {} }, host: new El("div"), flags: { running: true, visible: true, under: false } };
+    const chat = createChat({ meta, layer, send: () => true, who: () => w });
+    chat.setBanner(w);
+    chat.open();
+    for (const where of [".meta-guest-go", ".meta-chat-cta"]) {
+      const [b, ...more] = layer.querySelectorAll(where);
+      assert.ok(b && !more.length, `${where}: one button`);
+      const [full, short] = [".meta-guest-long", ".meta-guest-short"].map((c) => b.querySelector(c)?.textContent);
+      assert.equal(full, long);
+      assert.match(short, /to chat$/, "the phone's words say what it's for: its sentence isn't shown there");
+      assert.ok(short.length <= 24, `"${short}" fits a phone's column`);
+      assert.ok(b.attrs["data-tip"], "and a tip");
+    }
+    went.length = 0;
+    layer.querySelector(".meta-guest-go").listeners.click.at(-1)();
+    layer.querySelector(".meta-chat-cta").listeners.click.at(-1)();
+    assert.deepEqual(went, [goes, goes]);
+  }
+});
+
+test("chat: on a phone the guest's sentence gives way to its button, and the reason box keeps its button in sight", () => {
+  const css = fs.readFileSync(new URL("../../public/css/meta-social.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const block = (head) => { const i = css.indexOf(head); assert.ok(i >= 0, head); let d = 0, j = css.indexOf("{", i); const from = j; do { if (css[j] === "{") d++; if (css[j] === "}") d--; j++; } while (d); return css.slice(from, j); };
+  const phone = block("@media (max-width: 760px), (pointer: coarse) {\n  .meta-social {");
+  assert.match(phone, /\.meta-guest-icon, \.meta-guest-txt, \.meta-guest-long \{ display: none; \}/);
+  assert.match(phone, /\.meta-guest-short \{ display: inline; \}/);
+  const short = block("@media (pointer: coarse) and (orientation: portrait) and (max-height: 600px), (pointer: coarse) and (orientation: landscape) and (max-height: 460px) {\n  .meta-guest {");
+  assert.match(short, /\.meta-chat-why:has\(> \.meta-chat-cta\) > span \{ display: none; \}/);
+});
+
 test("chat: T toggles it (shown: folds to its pill; hidden: back), never while you type in its field; / opens the field", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const { chat, storage, holds } = makeChat();
