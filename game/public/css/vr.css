@@ -107,7 +107,7 @@ body:has(> .sea-chart) > .vr-enter { left: 50%; top: calc(env(safe-area-inset-to
 .vr-acts .vr-set .btn { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1.5px solid #3f7a2a; background: #14331f; color: #f2fbe9; font-weight: 800; }
 .vr-acts .vr-set .btn-primary { background: #c6f000; border-color: #c6f000; color: #10210a; }
 .vr-acts .vr-set .btn:disabled { opacity: 0.55; cursor: default; }
-.vr-acts select { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid #3f7a2a; background: #14331f; color: #f2fbe9; font: inherit; font-weight: 800; }
+.vr-acts select { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid #3f7a2a; background: #14331f; color: #f2fbe9; font: inherit; font-weight: 800; font-size: max(var(--text-floor), var(--field-floor, 0px), 1em); }
 .vr-acts .vr-set p { margin: 0; }
 
 /* "Still playing?" in VR, and on the page once it has closed by itself (js/vr/asks.js) */

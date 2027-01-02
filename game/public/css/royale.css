@@ -3,7 +3,7 @@
    only ever an accent; no light text sits on a green fill. */
 .ry { position: absolute; inset: 0; pointer-events: none; z-index: 4; --ry-gold: #e2b65a; --ry-pearl: #f1ecff; --ry-glass: rgba(12, 14, 9, 0.78); --ry-rule: rgba(226, 182, 90, 0.75); color: #fff; }
 .ry [hidden] { display: none !important; }
-.ry button, .ry input { pointer-events: auto; font: inherit; }
+.ry button { pointer-events: auto; font: inherit; } .ry input { pointer-events: auto; font: inherit; font-size: max(var(--text-floor), var(--field-floor, 0px), 1em); }
 
 /* the lobby card */
 .ry-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100% - 32px)); box-sizing: border-box; padding: 20px 22px 16px; border-radius: 18px; background: var(--ry-glass); border: 1px solid var(--ry-rule); box-shadow: 0 0 0 4px rgba(241, 236, 255, 0.08), 0 18px 48px rgba(0, 0, 0, 0.5); pointer-events: auto; text-align: center; }
@@ -17,7 +17,7 @@
 .ry-modes button[aria-pressed="true"] { background: var(--ry-pearl); color: #16122a; border-color: var(--ry-gold); }
 .ry-party { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
 .ry-join { display: flex; gap: 6px; }
-.ry-join input { width: 8.5em; border-radius: 10px; border: 1px solid rgba(241, 236, 255, 0.35); background: rgba(0, 0, 0, 0.35); color: #fff; padding: 7px 9px; text-transform: uppercase; letter-spacing: 0.12em; font-size: max(var(--text-floor), 0.95rem); }
+.ry-join input { width: 8.5em; border-radius: 10px; border: 1px solid rgba(241, 236, 255, 0.35); background: rgba(0, 0, 0, 0.35); color: #fff; padding: 7px 9px; text-transform: uppercase; letter-spacing: 0.12em; font-size: max(var(--text-floor), var(--field-floor, 0px), 0.95rem); }
 .ry-pcode { margin: 10px 0 0; font-size: max(var(--text-floor), 0.95rem); }
 .ry-pcode b { font-family: var(--font-disp); letter-spacing: 0.12em; color: var(--ry-gold); font-weight: 400; }
 .ry-unparty { padding: 3px 8px; margin-left: 6px; }
@@ -326,7 +326,7 @@ body:has(.ry) .meta-hint { display: none !important; }
 .ry-ablurb b { color: var(--ry-gold); margin-right: 4px; }
 .ry-aopts { display: flex; flex-wrap: wrap; gap: 8px 12px; justify-content: center; align-items: center; margin-bottom: 10px; font-size: max(var(--text-floor), 0.9rem); }
 .ry-amap { display: flex; gap: 6px; align-items: center; }
-.ry-amap select { border-radius: 9px; border: 1px solid rgba(241, 236, 255, 0.35); background: rgba(0, 0, 0, 0.45); color: #fff; padding: 6px 8px; font-size: max(var(--text-floor), 0.9rem); }
+.ry-amap select { border-radius: 9px; border: 1px solid rgba(241, 236, 255, 0.35); background: rgba(0, 0, 0, 0.45); color: #fff; padding: 6px 8px; font-size: max(var(--text-floor), var(--field-floor, 0px), 0.9rem); }
 .ry-afill { display: flex; gap: 6px; align-items: center; cursor: pointer; }
 .ry-afill input { accent-color: var(--ry-gold); width: 18px; height: 18px; }
 .ry-arena .ry-top, .ry-arena .ry-items { display: none; }

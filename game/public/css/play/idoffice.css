@@ -89,7 +89,7 @@
 .pl-idoffice-key .verb, .pl-idoffice-codes .chip, .pl-idoffice-slip + .verb { min-height: 44px; padding: 0.35rem 0.9rem; font-size: max(var(--text-floor), 0.88rem); }
 .pl-idoffice-offer { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.7rem 0.9rem; border-radius: var(--r-2); border: 1.5px solid var(--g-lit); background: var(--g-tint); }
 .pl-idoffice-slip { display: grid; gap: 0.4rem; }
-.pl-idoffice-slip textarea, .pl-idoffice-cols textarea { width: 100%; min-height: 3.2em; font-size: max(var(--text-floor), 0.8rem); }
+.pl-idoffice-slip textarea, .pl-idoffice-cols textarea { width: 100%; min-height: 3.2em; font-size: max(var(--text-floor), var(--field-floor, 0px), 0.8rem); }
 
 /* --- the code press --- */
 .pl-idoffice-codes { display: grid; gap: 0.4rem; }

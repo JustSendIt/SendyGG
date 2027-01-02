@@ -40,7 +40,7 @@
 
 /* the archive and the owner's desk */
 .pl-wardrobe-out { max-height: 260px; overflow: auto; font-size: max(var(--text-floor), 0.75rem); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0.4rem 0 0; }
-.pl-wardrobe-ta { width: 100%; font-family: var(--mono, monospace); font-size: max(var(--text-floor), 0.78rem); }
+.pl-wardrobe-ta { width: 100%; font-family: var(--mono, monospace); font-size: max(var(--text-floor), var(--field-floor, 0px), 0.78rem); }
 
 /* the Sendling being dressed */
 .pl-wardrobe-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 0.6rem; padding: 0.45rem 0.6rem; border-radius: var(--r-1); background: var(--ink-3); border: 1px solid var(--ink-5); }

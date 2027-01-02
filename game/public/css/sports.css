@@ -30,7 +30,8 @@
 .sp-key kbd { font: inherit; font-weight: 800; color: var(--lime); margin-right: 0.3rem; }
 .sp-pop { position: absolute; left: 50%; top: 22%; transform: translate(-50%, -50%) scale(0.9); padding: 0.5rem 1.2rem; border-radius: 16px; background: var(--panel); font-family: var(--font-disp, "Luckiest Guy", system-ui, sans-serif); font-size: max(var(--text-floor), 2rem); color: var(--lime); opacity: 0; transition: opacity 0.25s ease, transform 0.25s ease; pointer-events: none; text-align: center; }
 .sp-pop.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-.sp-sel { min-height: 44px; padding: 0.2rem 0.6rem; border-radius: 10px; border: 2px solid rgba(198, 240, 0, 0.5); background: rgba(5, 6, 4, 0.6); color: var(--snow); font: inherit; font-size: max(var(--text-floor), 0.95rem); }
+.sp-sel { min-height: 44px; padding: 0.2rem 0.6rem; border-radius: 10px; border: 2px solid rgba(198, 240, 0, 0.5); background: rgba(5, 6, 4, 0.6); color: var(--snow); font: inherit; font-size: max(var(--text-floor), var(--field-floor, 0px), 0.95rem); }
+@media (max-width: 400px) { .sp-sel { padding-inline: 0.3rem; } } /* (two lists still share a row on a small phone) */
 .sp-sides { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .sp-side h3 { margin: 0 0 6px; font-size: max(var(--text-floor), 0.95rem); }
 .sp-side.home h3 { color: var(--green-bright, #c6f000); }

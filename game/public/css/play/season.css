@@ -148,4 +148,4 @@
 .pl-season-out pre { margin: 0; max-height: 240px; overflow: auto; padding: 0.5rem; border-radius: var(--r-1); background: var(--ink-1); border: 1px solid var(--ink-5); font-size: max(var(--text-floor), 0.78rem); white-space: pre-wrap; overflow-wrap: anywhere; }
 .pl-season-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0.5rem; }
 .pl-season-form input, .pl-season-ta { width: 100%; min-width: 0; }
-.pl-season-ta { font-family: ui-monospace, Menlo, monospace; font-size: max(var(--text-floor), 0.8rem); }
+.pl-season-ta { font-family: ui-monospace, Menlo, monospace; font-size: max(var(--text-floor), var(--field-floor, 0px), 0.8rem); }

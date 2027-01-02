@@ -266,6 +266,7 @@ export function openLaunch({ to = null, host = null } = {}) {
   function picked(save = false) {
     const c = choiceOf(warpSel.value);
     playBtn.textContent = c ? c.go : warpLabel(warpSel.value, warpSel.selectedOptions[0]?.textContent) ?? goLabel(dest);
+    playBtn.classList.toggle("wordy", playBtn.textContent.length > 27); // (four words: smaller where Play is narrow)
     warpSel.parentElement?.classList.toggle("on", Boolean(warpSel.value)); // (a small phone shows only its pin: lit for a place of your own choosing)
     const at = (playBtn.dataset.to = c?.word ?? here); // (lit: where Play goes)
     for (const el of wrap.querySelectorAll("[data-word], .lp-sport")) el.classList.toggle("on", (el.dataset.word ?? el.getAttribute("href").slice(1)) === at);

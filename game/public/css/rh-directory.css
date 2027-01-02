@@ -19,7 +19,7 @@
 .rhd-here { white-space: normal; text-align: left; min-height: 44px; font-size: max(var(--text-floor), 0.8rem); }
 .rhd-go { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; align-self: center; }
 .rhd-scan { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin-top: 0.15rem; }
-.rhd-scan-in { flex: 1 1 12rem; min-width: 0; min-height: 44px; font-size: max(var(--text-floor), 0.9rem); }
+.rhd-scan-in { flex: 1 1 12rem; min-width: 0; min-height: 44px; font-size: max(var(--text-floor), var(--field-floor, 0px), 0.9rem); }
 .rhd-scan-note { flex-basis: 100%; color: var(--gold); font-size: max(var(--text-floor), 0.8rem); }
 .rhd-scan-note:empty { display: none; }
 .rhd-lede { margin: 0 0 0.5rem; font-size: max(var(--text-floor), 0.9rem); color: var(--text); }

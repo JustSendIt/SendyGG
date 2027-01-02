@@ -85,7 +85,7 @@ html.motion-off .sl-pill { animation: none !important; }
 .sl-hud-btn.is-danger { color: var(--text, #f2f6ec); background: #b8281f; box-shadow: 0 3px 0 #6e1410; }
 .sl-hud-ff .sl-hud-in { flex: 1.4; min-width: 0; }
 .sl-hud-btn:focus-visible { outline: 3px solid var(--focus, #f2f6ec); outline-offset: 2px; }
-.sl-hud-in { width: 100%; box-sizing: border-box; min-height: 40px; padding: 0.35rem 0.6rem; border-radius: var(--r-2, 10px); border: 1.5px solid rgba(198, 240, 0, 0.4); background: var(--ink-2, #0c0e09); color: var(--text, #f2f6ec); font-family: var(--font-body); font-weight: 700; font-size: max(var(--text-floor), 0.84rem); }
+.sl-hud-in { width: 100%; box-sizing: border-box; min-height: 40px; padding: 0.35rem 0.6rem; border-radius: var(--r-2, 10px); border: 1.5px solid rgba(198, 240, 0, 0.4); background: var(--ink-2, #0c0e09); color: var(--text, #f2f6ec); font-family: var(--font-body); font-weight: 700; font-size: max(var(--text-floor), var(--field-floor, 0px), 0.84rem); }
 .sl-hud-row { display: flex; gap: 0.45rem; }
 .sl-hud-row .sl-hud-btn { flex: 1; }
 .sl-hud-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
@@ -241,7 +241,7 @@ html.motion-off .sl-pill { animation: none !important; }
 .ward-q::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
 .ward-x { position: absolute; top: 50%; right: 4px; width: 36px; height: 36px; transform: translateY(-50%); border: 0; border-radius: 10px; background: transparent; color: inherit; font-size: max(var(--text-floor), 1rem); cursor: pointer; }
 .ward-x:hover, .ward-x:focus-visible { background: rgba(244, 246, 240, 0.1); }
-.ward-sort { min-height: 44px; max-width: 100%; padding: 0 0.6rem; border-radius: 12px; border: 2px solid rgba(244, 246, 240, 0.25); background: var(--ink-2, #0c0e09); color: #f4f6f0; font: inherit; font-size: max(var(--text-floor), 0.9rem); }
+.ward-sort { min-height: 44px; max-width: 100%; padding: 0 0.6rem; border-radius: 12px; border: 2px solid rgba(244, 246, 240, 0.25); background: var(--ink-2, #0c0e09); color: #f4f6f0; font: inherit; font-size: max(var(--text-floor), var(--field-floor, 0px), 0.9rem); }
 .ward-more, .ward-chip, .ward-on, .ward-clear { min-height: 36px; cursor: pointer; }
 .ward-active { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .ward-active:empty { display: none; }

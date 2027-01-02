@@ -100,7 +100,7 @@
 .meta-chat-unread[hidden] { display: none; }
 .meta-chat-form { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; width: 100%; padding: 5px 5px 5px 4px; border-radius: 999px; background: rgba(6, 9, 5, 0.96); border: 1.5px solid var(--meta-lime); box-shadow: 0 0 18px rgba(198, 240, 0, 0.3); }
 .meta-chat-form[hidden], .meta-chat-why[hidden], .meta-chat-form.is-blocked { display: none; }
-.meta-chat-input { flex: 1; min-width: 0; min-height: 40px; padding: 0 0.7rem; border: 0; outline: none; background: transparent; color: #fff; font-size: max(var(--text-floor), 0.95rem); }
+.meta-chat-input { flex: 1; min-width: 0; min-height: 40px; padding: 0 0.7rem; border: 0; outline: none; background: transparent; color: #fff; font-size: max(var(--text-floor), var(--field-floor, 0px), 0.95rem); }
 .meta-chat-input::placeholder { color: var(--text-dim, #b6beac); }
 /* (the field itself has no edge: its pill shows the keyboard's focus) */
 .meta-chat-form:has(.meta-chat-input:focus-visible), .meta-soc-form:has(.meta-chat-input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }

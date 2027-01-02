@@ -20,7 +20,7 @@ const CSS = `
 .sk-sess .sk-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .sk-sess button{min-height:44px;border-radius:10px;border:2px solid rgba(158,232,31,.6);background:#2a1a4a;color:#f4f6f0;font:inherit;font-weight:800;padding:8px 12px;cursor:pointer}
 .sk-sess button:focus-visible,.sk-sess input:focus-visible,.sk-sess select:focus-visible{outline:3px solid #00e5ff;outline-offset:2px}
-.sk-sess input,.sk-sess select{min-height:44px;border-radius:10px;border:2px solid rgba(158,232,31,.6);background:#140b26;color:#f4f6f0;font:inherit;font-weight:800;padding:7px 10px}
+.sk-sess input,.sk-sess select{min-height:44px;border-radius:10px;border:2px solid rgba(158,232,31,.6);background:#140b26;color:#f4f6f0;font:inherit;font-weight:800;font-size:max(var(--text-floor),var(--field-floor,0px),1em);padding:7px 10px}
 .sk-sess input{width:8.5em;text-transform:uppercase;letter-spacing:2px}
 .sk-sess .sk-best{margin:0;padding-left:20px;display:grid;gap:3px;font-size:max(var(--text-floor),13px)}
 .sk-sess .sk-best b{color:#ffb340}

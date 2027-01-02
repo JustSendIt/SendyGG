@@ -74,11 +74,11 @@ body::after { content: ''; position: fixed; inset: 0; z-index: -1; pointer-event
 @keyframes sw-grid { to { transform: perspective(var(--grid-persp)) rotateX(var(--grid-tilt)) translate3d(0, var(--grid-gap), 0); } }
 a { color: var(--gold); }
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 6px var(--focus-halo); border-radius: var(--r-1); }
-button, input, select, textarea { font-size: max(var(--text-floor), 1em); font-family: inherit; }
+button { font-size: max(var(--text-floor), 1em); font-family: inherit; } input, select, textarea { font-size: max(var(--text-floor), var(--field-floor, 0px), 1em); font-family: inherit; }
 small { font-size: max(var(--text-floor), 0.83em); } /* (a bare <small> keeps to the text floor too; any class sets its own) */
 button { line-height: 1.2; }
 .display { font-family: var(--font-disp); font-weight: 400; letter-spacing: 0.02em; text-shadow: 0 0 8px var(--glow-g), 0 0 44px color-mix(in srgb, var(--green) 30%, transparent); }
-.mono { font-family: var(--mono); font-size: max(var(--text-floor), 0.85rem); }
+.mono { font-family: var(--mono); font-size: max(var(--text-floor), 0.85rem); } textarea.mono { font-size: max(var(--text-floor), var(--field-floor, 0px), 0.85rem); }
 .dim { color: var(--text-dim); } .mute { color: var(--text-mute); }
 .good { color: var(--green-bright); } .bad { color: var(--red); } .gold { color: var(--gold); } .ice { color: var(--diamond); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -250,7 +250,7 @@ label.field, .gfx-field { display: grid; gap: 0.25rem; font-weight: 700; font-si
 .xh-val { color: var(--text); font-weight: 800; }
 input, select, textarea {
   min-height: 44px; padding: 0.5rem 0.8rem; border-radius: var(--r-2); border: 1.5px solid var(--edge-ctl); background: var(--ink-1); color: var(--text);
-  font-size: max(var(--text-floor), 0.95rem); width: 100%; font-variant-numeric: tabular-nums;
+  font-size: max(var(--text-floor), var(--field-floor, 0px), 0.95rem); width: 100%; font-variant-numeric: tabular-nums;
 }
 input:focus, select:focus, textarea:focus { border-color: var(--green); outline: none; box-shadow: 0 0 0 3px var(--g-veil); }
 .inline-input { display: flex; gap: 0.5rem; align-items: center; }
@@ -418,7 +418,7 @@ html.motion-off *, html.motion-off *::before, html.motion-off *::after { animati
 .cpick-knob { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1.5px #000, 0 2px 6px rgba(0,0,0,0.5); pointer-events: none; }
 .cpick-row { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px; font-size: max(var(--text-floor), 0.85rem); color: var(--text-dim); }
 .cpick-range { width: 100%; min-height: 32px; accent-color: var(--green-bright); }
-.cpick-in { width: 100%; min-height: 44px; box-sizing: border-box; padding: 6px 8px; border-radius: var(--r-1); border: 1px solid var(--edge-ctl); background: var(--ink-1); color: var(--text); font-family: var(--mono); font-size: max(var(--text-floor), 0.95rem); text-transform: lowercase; }
+.cpick-in { width: 100%; min-height: 44px; box-sizing: border-box; padding: 6px 8px; border-radius: var(--r-1); border: 1px solid var(--edge-ctl); background: var(--ink-1); color: var(--text); font-family: var(--mono); font-size: max(var(--text-floor), var(--field-floor, 0px), 0.95rem); text-transform: lowercase; }
 .cpick-in[aria-invalid="true"] { border-color: var(--red); box-shadow: 0 0 0 2px var(--r-tint); }
 .cpick-err { color: var(--red); min-height: 0; font-size: max(var(--text-floor), 0.8rem); }
 .cpick-err:empty { display: none; }

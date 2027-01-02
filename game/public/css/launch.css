@@ -409,11 +409,11 @@ html.motion-off .fs-present *, html.motion-off .fs-sky::after, html.motion-off .
 .lp-emote:focus-visible { outline: 3px solid var(--focus, #f2f6ec); outline-offset: 2px; }
 .lp-emote.locked { cursor: default; opacity: 0.45; border-style: dashed; }
 .lp-foot { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; align-items: center; margin: 0.6rem -1rem 0; padding: 0.6rem 1rem max(0.8rem, env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(13, 16, 11, 0.92), var(--ink-2, #0c0e09) 45%); border-top: 1px solid rgba(198, 240, 0, 0.28); }
-.lp-play { min-height: 52px; font-size: max(var(--text-floor), 1.1rem); }
+.lp-play { min-height: 52px; padding-block: 0.25rem; font-size: max(var(--text-floor), 1.1rem); line-height: 1.1; } /* (two lines of a long place fit its height) */
 .lp-warp-l { display: flex; align-items: center; gap: 0.45rem; }
 .lp-warp-l small { white-space: nowrap; font-size: max(var(--text-floor), 0.78rem); opacity: 0.75; }
 /* (its own arrow: Safari on a Mac draws a list with the system's look half as tall) */
-.lp-warp { min-height: 44px; max-width: 16rem; padding: 0 1.9rem 0 0.6rem; border-radius: 10px; border: 1px solid rgba(244, 246, 240, 0.3); appearance: none; -webkit-appearance: none; background: linear-gradient(45deg, transparent 50%, currentColor 50%) right 15px center / 6px 6px no-repeat, linear-gradient(135deg, currentColor 50%, transparent 50%) right 9px center / 6px 6px no-repeat, var(--ink-3, #14170f); color: inherit; font: inherit; font-size: max(var(--text-floor), 0.9rem); }
+.lp-warp { min-height: 44px; max-width: 16rem; padding: 0 1.9rem 0 0.6rem; border-radius: 10px; border: 1px solid rgba(244, 246, 240, 0.3); appearance: none; -webkit-appearance: none; background: linear-gradient(45deg, transparent 50%, currentColor 50%) right 15px center / 6px 6px no-repeat, linear-gradient(135deg, currentColor 50%, transparent 50%) right 9px center / 6px 6px no-repeat, var(--ink-3, #14170f); color: inherit; font: inherit; font-size: max(var(--text-floor), var(--field-floor, 0px), 0.9rem); }
 /* the games: one table, four across on every screen, the tournaments and a party's code over them; each its icon over its
    name, every name whole */
 .lp-sports { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(46px, 1fr); gap: 0.3rem; }
@@ -447,9 +447,12 @@ html.motion-off .lp, html.motion-off .lp-load-bar i { transition: none; }
 .lp-inline .lp-head { padding-right: 56px; }
 /* (the foot's right end is Sendy's and Support's, js/support/ over it: css/support.css) */
 .lp-inline .lp-foot { padding-right: 204px; }
-.lp-inline .lp-warp { max-width: 12.5rem; }
+.lp-inline .lp-warp { max-width: var(--where, 12.5rem); }
 /* a wide screen: Play anything fills its column, its tiles taking what room there is (launch.js fitRoom) */
 @media (min-width: 900px) and (min-height: 561px) {
+  /* (Play and the list share one row whatever the place: the list as wide as its longest name where there's room, a long name on Play in two lines) */
+  .lp-inline .lp-foot { --where: clamp(12.5rem, 100cqw - 37rem, 18.5rem); }
+  .lp-inline .lp-play { max-width: calc(100% - var(--where) - 6.6rem); text-wrap: balance; }
   .lp-colC > .lp-panel { display: flex; flex-direction: column; }
   .lp-colC .lp-go { display: flex; flex-direction: column; flex: 1 0 auto; gap: 0; }
   .lp-colC .lp-wgroup { display: flex; flex-direction: column; flex: 1 0 auto; }
@@ -575,7 +578,8 @@ html.motion-off .lp, html.motion-off .lp-load-bar i { transition: none; }
   .lp-inline .lp-warp { flex: 1 1 auto; min-width: 0; max-width: none; }
   /* (else one row: Play, 📍 Where, and Sendy and Support at its end: css/support.css) */
   .lp:not([data-room="roomy"]) .lp-foot { display: grid; grid-template-columns: minmax(0, 1fr) 56px; padding-right: 114px; }
-  .lp:not([data-room="roomy"]) .lp-play { min-height: 52px; padding: 0.3rem 0.5rem; white-space: normal; text-wrap: balance; font-size: max(var(--text-floor), 0.98rem); }
+  .lp:not([data-room="roomy"]) .lp-play { min-height: 52px; padding: 0.1rem 0.4rem; white-space: normal; text-wrap: balance; font-size: max(var(--text-floor), 0.98rem); }
+  .lp:not([data-room="roomy"]) .lp-play.wordy { font-size: max(var(--text-floor), 0.9rem); letter-spacing: 0; }
   .lp:not([data-room="roomy"]) :is(.lp-status, .lp-load) { grid-column: 1 / -1; margin-right: -108px; }
   /* (the smallest: the tabs and 🔊 alone on top) */
   .lp[data-room="tight"] :is(.lp-stage, .lp-head) { display: none; }
@@ -652,9 +656,10 @@ html.motion-off .lp, html.motion-off .lp-load-bar i { transition: none; }
   .lp-tab { min-height: 44px; }
   .lp-tab b { display: block; font-size: max(var(--text-floor), 0.95rem); }
   .lp-worldpic ~ .lp-worldtxt b { font-size: max(var(--text-floor), 1.05rem); }
-  .lp-inline .lp-foot { flex-wrap: nowrap; padding-right: 204px; }
-  .lp-warp-l { flex: 0 1 220px; min-width: 0; }
-  .lp-inline .lp-warp { flex: 1 1 auto; min-width: 0; }
+  .lp-inline .lp-foot { flex-wrap: nowrap; padding-right: 212px; }
+  .lp-play { flex: 1 0 17.2rem; min-width: 0; max-width: calc(100% - 12.9rem); padding-inline: 1rem; } /* ("Play in Sendy Universe" on one line, the rest of the row for the list) */
+  .lp-warp-l { flex: 0 1 275px; min-width: 0; }
+  .lp-inline .lp-warp { flex: 1 1 auto; min-width: 0; max-width: none; }
   .lp-warp-l small { display: none; }
   /* (a low one: the tabs and 🔊 alone on top) */
   .lp[data-room="tight"] .lp-head { display: none; }

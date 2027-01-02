@@ -60,7 +60,7 @@ html.motion-off .pl-referral-link.paid, html.motion-off .pl-referral-seat.pulse 
 .pl-referral-foldsum:hover { background: var(--g-wash); border-radius: var(--r-3); }
 /* on a phone the glowing station (the next thing to do) comes first */
 @media (max-width: 640px) { .scene[data-loc="referral"] .play-grid > .station-glow { order: -1; } }
-.pl-referral-addr { width: 100%; min-width: 0; box-sizing: border-box; font-family: var(--font-mono, monospace); font-size: max(var(--text-floor), 0.85rem); }
+.pl-referral-addr { width: 100%; min-width: 0; box-sizing: border-box; font-family: var(--font-mono, monospace); font-size: max(var(--text-floor), var(--field-floor, 0px), 0.85rem); }
 
 /* phones: a long status or countdown chip wraps instead of widening the page */
 .scene[data-loc="referral"] .scene-body .chip { white-space: normal; max-width: 100%; }

@@ -77,7 +77,7 @@
 .mk-chip[aria-pressed="true"] { background: var(--ctl-fill-hi); border-color: var(--ctl-fill-hi); color: var(--ctl-ink); }
 .mk-price-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0.35rem; align-items: center; }
 .mk-price-row .mk-btn { grid-column: 1 / -1; }
-.mk-input, .mk-select { width: 100%; min-width: 0; padding: 0.5rem 0.7rem; border-radius: var(--r-1); border: 1.5px solid var(--edge-ctl); background: var(--glass-well); color: var(--text); font: inherit; font-size: max(var(--text-floor), 0.95rem); }
+.mk-input, .mk-select { width: 100%; min-width: 0; padding: 0.5rem 0.7rem; border-radius: var(--r-1); border: 1.5px solid var(--edge-ctl); background: var(--glass-well); color: var(--text); font: inherit; font-size: max(var(--text-floor), var(--field-floor, 0px), 0.95rem); }
 .mk-input.is-small { width: 8rem; }
 .mk-select option { color: var(--ink-1); }
 .mk-results { display: grid; gap: 0.7rem; min-width: 0; }
