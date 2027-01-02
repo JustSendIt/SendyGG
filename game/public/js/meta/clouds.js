@@ -546,7 +546,7 @@ export function createClouds({ meta, sky, dn }) {
     place();
     return C.below(x, z, y);
   };
-  // (never up through the edge of space: the world's shard would change under you on every bounce)
+  // (never up through the edge of space: every bounce would take you there and back)
   const roof = (sky.doc.space ?? 250) - 4;
   player.hooks.bounce = (fallH, held, pound, top) => bounceSpeed(C.bounce, fallH, held, pound, 26, roof - top);
 

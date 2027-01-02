@@ -3,6 +3,7 @@
 //
 //   link.js      the world socket (hello, moves, regions, pings, reconnects)
 //   players.js   other players as Sendlings in their colours and items; you, dressed
+//   where.js     where somebody is, in words
 //   looks.js     season item ids → keys → models; nameplate text
 //   trails.js    the trail slot's particles, one style per trail, richer by week
 //   chat.js      the chat dock, the guest banner, the world's notices
@@ -14,8 +15,7 @@
 //   watch.js     looks that change on the chain (season items are ledger tokens: sold, bought, sent)
 //
 // UNIVERSE.md §2, §4, §6 and §7 are the contract; README.md in js/meta/ the engine's hooks.
-import { REGIONS } from "../../engine/locations.js";
-import { WORLDS, districtName, worldOfRegion } from "../worlds.js";
+import { WORLDS, isBorder, worldOfRegion } from "../worlds.js";
 import { P } from "../../state.js";
 import { isGuest, signInSendrh, signUp } from "../../engine/guest.js";
 import { NET } from "../../net.js";
@@ -37,9 +37,10 @@ import { watchLooks } from "./watch.js";
 import { go } from "../../nav.js";
 import { noteUxp } from "../uxp.js";
 import { pieceArrived } from "../sendlings/arrived.js";
+import { serverRegion } from "../region.js";
+import { listName, regionName } from "./where.js";
 
 let started = null;
-const regionName = (r) => REGIONS[r]?.name ?? districtName(r) ?? r ?? "the world";
 
 /** Starts the social layer on a mounted world (once per page). */
 export function startSocial(meta) {
@@ -82,7 +83,7 @@ export function startSocial(meta) {
   const playersChanged = () => {
     const n = link.open ? players.size : null;
     meta.labels.max = LABELS + Math.min(12, players.size);
-    chat.setHere(n, link.open ? regionName(link.region_) : null);
+    chat.setHere(n, link.open ? listName(link.region_) : null);
     panels?.setCount(n);
     for (const fn of playerListeners) fn();
   };
@@ -97,13 +98,13 @@ export function startSocial(meta) {
         dressMe(m.you);
         if (joining) joined(m); // a warp to a friend: now in their instance, stand beside them
         const others = players.size;
-        const where = regionName(m.region);
-        if (!everOpen || lastWelcome?.region !== m.region || lastWelcome?.guest !== m.you.guest)
+        const where = listName(m.region);
+        if (!everOpen || lastWelcome?.where !== where || lastWelcome?.guest !== m.you.guest)
           chat.add("sys", m.you.guest ? `You're in ${where} as a guest: you see everyone, nobody sees you. ${others ? `${others} player${others === 1 ? "" : "s"} here.` : ""}` : `You're in ${where} as ${m.you.name}${others ? ` with ${others} other${others === 1 ? "" : "s"}` : ""}.`);
         everOpen = true;
-        lastWelcome = { region: m.region, guest: m.you.guest };
+        lastWelcome = { where, guest: m.you.guest };
         chat.setNotice(null);
-        if (!up) meta.bus.emit("worldOpen", { guest: Boolean(m.you.guest) }); // (what you were in the middle of goes on: wait.js; a new region's welcome is no news)
+        if (!up) meta.bus.emit("worldOpen", { guest: Boolean(m.you.guest) }); // (what you were in the middle of goes on: wait.js; a welcome to another list is no news)
         up = true;
       } else {
         players.clear();
@@ -127,6 +128,10 @@ export function startSocial(meta) {
         case "leave":
           players.leave(m.id);
           playersChanged();
+          break;
+        case "where": // (somebody crossed into another part of the world: they're still on the list)
+          if (players.where(m)) playersChanged();
+          else for (const fn of playerListeners) fn(m.id);
           break;
         case "st":
           players.states(m.s ?? [], m.n, link.clockSet ? link.serverNow() - performance.now() : null);
@@ -333,9 +338,8 @@ export function startSocial(meta) {
     const spot = Array.isArray(card?.p) ? { x: card.p[0], y: card.p[1], z: card.p[2] } : null;
     if (m.region !== j.region || !spot || (m.region === "space" && !meta.space?.clubAt?.(spot))) {
       // full, gone, or not friends after all: the world hears where you really stand again
-      const p = meta.player.pos;
-      const here = meta.netRegion?.() ?? meta.layout.regionAt(p.x, p.z) ?? meta.region;
-      if (here && here !== m.region) link.region(here);
+      const here = serverRegion(meta);
+      if (here !== m.region) link.region(here);
       return j.done(false);
     }
     warpTo({ x: card.p[0], y: card.p[1], z: card.p[2] }, card.ry ?? 0);
@@ -373,12 +377,12 @@ export function startSocial(meta) {
   const watch = watchLooks({ link, players, sendLook });
 
   // --- the bus: teleports and regions go to the server before the next move -------------------------------
-  // (up in space, space.js's meta.netRegion() says "space": its own shard of the world, whatever island is below)
+  // (up in space, space.js's meta.netRegion() says "space": a part of its own, whatever district is below)
   // (a warp into the Holo Moon says so: `to`, which the server lets land only in the club)
   meta.bus.on("teleport", ({ region, to }) => (to ? link.region(region, { to }) : link.region(meta.netRegion?.() ?? region ?? meta.region ?? link.region_)));
-  meta.bus.on("enterRegion", ({ region }) => {
-    const r = meta.netRegion?.() ?? region;
-    if (r && r !== link.region_) link.region(r);
+  meta.bus.on("enterRegion", () => {
+    const r = serverRegion(meta);
+    if (r !== link.region_) link.region(r, { soft: isBorder(link.region_, r) });
   });
   // a place's page opening over the world puts the dialogue and the chat field away
   meta.bus.on("enterPlace", () => {

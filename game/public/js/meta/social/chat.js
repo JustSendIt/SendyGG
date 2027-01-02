@@ -78,12 +78,12 @@ export function createChat({ meta, layer, send, who, reports = null }) {
   input.setAttribute("aria-label", "Chat message");
   const sendBtn = el("button", "meta-chat-send", "Send");
   sendBtn.type = "submit";
-  sendBtn.setAttribute("data-tip", "Send to everyone in this part of the world (Enter)");
+  sendBtn.setAttribute("data-tip", "Send to everyone here (Enter)");
   const count = el("small", "meta-chat-count");
   form.append(input, count, sendBtn);
   const why = el("div", "meta-chat-why");
   why.hidden = true;
-  const toggle = button("meta-chat-toggle", "", "Say something to the players around you (/ opens the field)", () => (form.hidden ? open() : close()));
+  const toggle = button("meta-chat-toggle", "", "Say something to everyone here (/ opens the field)", () => (form.hidden ? open() : close()));
   toggle.innerHTML = `<span aria-hidden="true">💬</span> <b>Chat</b> <kbd>/</kbd>`;
   const here = el("span", "meta-chat-here");
   const expand = button("meta-chat-expand", "▴", "Show the chat history", (e) => {
@@ -116,6 +116,8 @@ export function createChat({ meta, layer, send, who, reports = null }) {
   const col = el("div", "meta-social");
   col.append(banner, dock);
   layer.append(notice, col);
+  // (a phone turned, a window pulled: the newest line stays in sight)
+  if (globalThis.ResizeObserver) new ResizeObserver(() => dock.dataset.state !== "expanded" && (log.scrollTop = log.scrollHeight)).observe(log);
 
   function setExpanded(on) {
     if (on && hidden) setHidden(false);
@@ -411,9 +413,9 @@ export function createChat({ meta, layer, send, who, reports = null }) {
     setBanner,
     setNotice,
     refreshWho,
-    setHere(n, region) {
-      here.textContent = n == null ? "" : `● ${n} here${region ? ` · ${region}` : ""}`;
-      here.setAttribute("data-tip", n == null ? "" : `${n} other player${n === 1 ? "" : "s"} in your part of the world`);
+    setHere(n, place) {
+      here.textContent = n == null ? "" : `● ${n} here`;
+      here.setAttribute("data-tip", n == null ? "" : `${n} other player${n === 1 ? "" : "s"} in ${place || "the world"}`);
     },
     onLine: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
     /** The log's lines (for the Menu's chat tab). */

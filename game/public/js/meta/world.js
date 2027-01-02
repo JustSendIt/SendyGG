@@ -1984,7 +1984,7 @@ async function mount(LAND = null, WORLD = null) {
           .then((h) => (skiHook = h))
           .catch((e) => console.error("the ski resort could not start", e))
       : Promise.resolve(null);
-  // the Send Sky Circuit (circuit/index.js): after the mountains (it wraps their colliders and shard); ?circuit=0 leaves it out
+  // the Send Sky Circuit (circuit/index.js): after the mountains (it wraps their colliders and region); ?circuit=0 leaves it out
   api.circuitReady =
     !LAND && params.get("circuit") !== "0"
       ? api.skiReady

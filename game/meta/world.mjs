@@ -7,10 +7,14 @@
  * are guests: they receive the world but are invisible, and everything they send but hello,
  * region and ping is ignored.
  *
- * Where: one shard per region, in instances of 60 visible players; when one is full the next
- * opens. Everyone in your instance is sent to you; movers go out 10 times a second. Space (above
- * y 250, SKY_REGION) is one more such shard, entered by flying up, or by a warp into the Holo Moon (a `region` with
- * `to: "holomoon"`, whose landing the server checks is in the club at its own clock: sky.inClub). The sky race
+ * Where: everyone in Sendy Universe is on one list, its districts, the beach, the mountains, the stadiums, the Sky
+ * Circuit and space (worlds.js shardOf; each of the Playground's islands has its own), in instances of 60 visible
+ * players; when one is full the next opens. Everyone in your instance is sent to you, wherever they are; movers go out
+ * 10 times a second. A player's region (their district, `space` above y 250, `ski`, …) says where on it they are: a
+ * border crossed or a warp within the list changes it and nothing else, nobody leaves and nobody joins, and the others
+ * hear `where`. Heats and races are told to those in the mountains or on the circuit, an NPC's bark to its own region.
+ * Space is flown into, or warped into at the Holo Moon (a `region` with `to: "holomoon"`, whose landing the server
+ * checks is in the club at its own clock: sky.inClub). The sky race
  * (rings.mjs, `race`) hears every move the world keeps and sends its ring to every socket. Once a second
  * every socket gets the world map (`map`): where every visible player in every region is, to the metre, for the
  * minimap (hud3d.js), one shared string with the same backpressure skip as a snapshot.
@@ -25,7 +29,7 @@
  *
  * Friends (friends.mjs: Send IDs that follow each other) see each other's presence, wave across the
  * world (`wave`: one every 4 s, bursts of 3, the same friend once per 20 s) and may ask to join each
- * other's instance (`region` with `with`). A `region` for the region you're in keeps your instance
+ * other's instance (`region` with `with`). Any other `region` on the list you're on keeps your instance
  * (a warp beside someone in it never drops you in another).
  *
  * Slow clients: a snapshot is skipped for a socket with more than 64 KB still unsent (it is
@@ -43,7 +47,7 @@ import { SPORTS_REGION } from "./sports.mjs";
 import { RING } from "../public/js/meta/terrain.js";
 import { inBoundsAt } from "../public/js/meta/edge.js";
 import { CIRCUIT_REGION } from "./circuit.mjs";
-import { ALL_WORLD_REGIONS, ISLANDS } from "../public/js/meta/worlds.js";
+import { ALL_WORLD_REGIONS, ISLANDS, shardOf } from "../public/js/meta/worlds.js";
 import { ALL_EMOTES } from "../public/js/meta/social/emote-list.js";
 import { FRAMES } from "./frames.mjs";
 import { backAt, leapt, settled, stepped } from "./travel.mjs";
@@ -51,13 +55,13 @@ import { REPORT_WHYS } from "./reports.mjs";
 import { LIMIT, noteRefusal } from "../sendrh/util.mjs";
 
 export const REGIONS = ["forge", "kingdom", "valley", "frontier", "town", "sendlings"];
-/** Space (sky.json `space`: above y 250) is one more shard of the world: flyers up there see each other wherever they took off from. */
+/** Space (sky.json `space`: above y 250) is a region of its own, wherever its flyers took off from. */
 export const SKY_REGION = "space";
-/** The mountains round the world (ski.mjs, public/js/meta/ski/resort.js) are one more: the Sendy Ski Resort and every range. */
+/** So are the mountains round the world (ski.mjs, public/js/meta/ski/resort.js): the Sendy Ski Resort, every range and Sendy Beach. */
 export { SKI_REGION };
-/** Send Sports' eight stadium islands (sports.mjs, public/js/meta/sports/stadiums.js) are one more: the crowds at the games. */
+/** And Send Sports' eight stadium islands (sports.mjs, public/js/meta/sports/stadiums.js): the crowds at the games. */
 export { SPORTS_REGION };
-/** The Send Sky Circuit (circuit.mjs, public/js/meta/circuit/track.js) is one more: its deck, the garage's apron, the cars on them. */
+/** And the Send Sky Circuit (circuit.mjs, public/js/meta/circuit/track.js): its deck, the garage's apron, the cars on them. */
 export { CIRCUIT_REGION };
 // (and the islands of both worlds, public/js/meta/worlds.js: the Playground's are REGIONS, Sendy Universe's districts the rest)
 const WORLD_REGIONS = [...new Set([...REGIONS, ...ALL_WORLD_REGIONS]), SKY_REGION, SKI_REGION, SPORTS_REGION, CIRCUIT_REGION];
@@ -70,7 +74,8 @@ const num = (name, d) => {
 };
 export const LIMITS = {
   instance: num("META_INSTANCE_CAP", 60), // visible players per instance
-  guestsPerInstance: num("META_GUESTS_PER_INSTANCE", 200),
+  // as many as may come at all (guestConnections): a busy hour never puts a guest in a copy of the Universe without the players
+  guestsPerInstance: num("META_GUESTS_PER_INSTANCE", num("META_MAX_GUEST_CONNECTIONS", 600)),
   connections: num("META_MAX_CONNECTIONS", 2000),
   // of those, at most this many for guests (pages with no SendRH session): the other 1,400 are always a Send ID's to
   // take. When the guests' share is full, a new guest takes the place of the guest that has stood still longest (a
@@ -148,7 +153,7 @@ const wrapAngle = (r) => Math.atan2(Math.sin(r), Math.cos(r));
  */
 export function createWorld({ net, sessions, facts, progress, barks = () => [], clock = Date.now, log = () => {}, limits = {}, random = Math.random, badgeOf = null, race = null, sky = null, pads = null, clouds = null, party = null, friends = null, sendlings = null, ski = null, sports = null, circuit = null, peak = null, moonFlags = null, fireworks = null, wearables = null, xp = null, playgroundLocked = false, reports = null }) {
   const L = { ...LIMITS, ...limits };
-  const regions = new Map(WORLD_REGIONS.map((r) => [r, []])); // region -> [instance] (space is one too)
+  const shards = new Map(WORLD_REGIONS.map((r) => [shardOf(r), []])); // shard -> [instance]: all of Sendy Universe is one (worlds.js shardOf)
   const byAccount = new Map(); // account -> player (one live socket per Send ID)
   const wasHere = new Map(); // socket id -> Send ID, for the last 20,000 signed-in sockets (onReport)
   const ignores = new Map(); // account -> the Send IDs whose chat it doesn't want (/ignore; this run's memory only, never on disk)
@@ -183,10 +188,12 @@ export function createWorld({ net, sessions, facts, progress, barks = () => [], 
   }
   const send = (pl, obj) => sendRaw(pl, JSON.stringify(obj));
   const err = (pl, code, msg, extra) => send(pl, { t: "err", code, msg, ...extra });
-  function toInstance(inst, obj, { except } = {}) {
+  /** To everyone in an instance; `region`: to those in that part of it alone. */
+  function toInstance(inst, obj, { except, region } = {}) {
     const text = JSON.stringify(obj);
-    for (const pl of inst.players.values()) if (pl !== except) sendRaw(pl, text);
+    for (const pl of inst.players.values()) if (pl !== except && (!region || pl.region === region)) sendRaw(pl, text);
   }
+  const toRegion = (region) => (inst, obj, o) => toInstance(inst, obj, { ...o, region });
   // the sky race (rings.mjs): its ring goes to every socket in the world, whatever the region, guests too
   race?.attach({
     all(obj) {
@@ -233,11 +240,11 @@ export function createWorld({ net, sessions, facts, progress, barks = () => [], 
     },
   });
 
-  // the ski resort (ski.mjs): heats and runs go to an instance or one skier
-  ski?.attach({ toInstance, one: (pl, obj) => send(pl, obj), open: newInstance, shut });
-  // the Send Sky Circuit (circuit.mjs): races and laps go to an instance or one driver; a car chosen shows at once; the grid
-  // lets a racer's next move land in their box
-  circuit?.attach({ toInstance, one: (pl, obj) => send(pl, obj), look: (pl) => pl.instance && toInstance(pl.instance, lookMsg(pl)), leap: (pl) => ((pl.warp = true), (pl.border = false)), open: newInstance, shut });
+  // the ski resort (ski.mjs): heats and runs go to those of an instance in the mountains, or one skier
+  ski?.attach({ toInstance: toRegion(SKI_REGION), one: (pl, obj) => send(pl, obj), open: openFor("skiHeat"), shut });
+  // the Send Sky Circuit (circuit.mjs): races and laps go to those of an instance on it, or one driver; a car chosen shows
+  // to everyone at once; the grid lets a racer's next move land in their box
+  circuit?.attach({ toInstance: toRegion(CIRCUIT_REGION), one: (pl, obj) => send(pl, obj), look: (pl) => pl.instance && toInstance(pl.instance, lookMsg(pl)), leap: (pl) => ((pl.warp = true), (pl.border = false)), open: openFor("circuitRace"), shut });
 
   // Send Sports (sports.mjs): a field's news to its crowd and players, snapshots as one string to many, promos to all
   sports?.attach({
@@ -266,25 +273,28 @@ export function createWorld({ net, sessions, facts, progress, barks = () => [], 
    * What others see of a player. `sendling`: its active Sendling's look, or null (UNIVERSE.md §6, meta/README.md). `lv`: its
    * Sendy Universe level ({ level, title }: xp.mjs, counted here); `badge`: signed in with SendRH.com, with the member's
    * Send Power from there (the only Send Power the game shows). Both are the server's: a page never says what they are.
+   * `region`: the part of the world they're in (`where` says when it changes).
    */
-  const card = (pl) => ({ id: pl.id, account: pl.account, name: pl.name, loadout: pl.loadout, colors: pl.colors, lv: pl.lv ?? null, sendling: pl.sendling ?? null, ski: pl.skiGear ?? null, car: pl.car ?? null, p: pl.p, ry: pl.ry, a: pl.a, ...(pl.badge ? { badge: pl.badge } : {}), ...(pl.aura === false ? { aura: false } : {}) });
+  const card = (pl) => ({ id: pl.id, account: pl.account, name: pl.name, loadout: pl.loadout, colors: pl.colors, lv: pl.lv ?? null, sendling: pl.sendling ?? null, ski: pl.skiGear ?? null, car: pl.car ?? null, region: pl.region, p: pl.p, ry: pl.ry, a: pl.a, ...(pl.badge ? { badge: pl.badge } : {}), ...(pl.aura === false ? { aura: false } : {}) });
   const lookMsg = (pl) => ({ t: "look", id: pl.id, loadout: pl.loadout, colors: pl.colors, lv: pl.lv ?? null, badge: pl.badge ?? null, sendling: pl.sendling ?? null, ski: pl.skiGear ?? null, car: pl.car ?? null });
 
   // --- instances -------------------------------------------------------------------------------
   const count = (inst) => [...inst.players.values()].filter(visible).length;
-  /** An instance of `region` for `pl`: `prefer` (yours, or a friend's) when it's in that region and has room, else the first with room. */
+  const hasRoom = (inst, pl) => (pl.guest ? inst.players.size - count(inst) < L.guestsPerInstance : count(inst) < L.instance);
+  /** An instance for `pl` in `region`: `prefer` (a friend's) when it's on that list and has room, else the first with room. */
   function pick(region, pl, prefer = null) {
-    const list = regions.get(region);
-    if (prefer && prefer.region === region && list.includes(prefer) && (pl.guest ? prefer.players.size - count(prefer) < L.guestsPerInstance : count(prefer) < L.instance)) return prefer;
-    let inst = pl.guest
-      ? list.find((i) => i.players.size - count(i) < L.guestsPerInstance)
-      : list.find((i) => count(i) < L.instance);
-    return inst ?? newInstance(region);
+    const list = shards.get(shardOf(region));
+    if (prefer && list.includes(prefer) && hasRoom(prefer, pl)) return prefer;
+    return list.find((i) => hasRoom(i, pl)) ?? newInstance(region);
   }
   function newInstance(region) {
-    const inst = { n: nextInstance++, region, players: new Map(), barkAt: clock() + 8000 + random() * 12000, lastBark: null };
-    regions.get(region).push(inst);
+    const inst = { n: nextInstance++, shard: shardOf(region), players: new Map(), barks: new Map() }; // (barks: region -> when its NPCs speak next, and their last line)
+    shards.get(inst.shard).push(inst);
     return inst;
+  }
+  /** The instance a heat or a race (`key` on it) goes on in after a restart: the first with none, so its racers are back among everyone. */
+  function openFor(key) {
+    return (region) => shards.get(shardOf(region)).find((i) => !i[key]) ?? newInstance(region);
   }
   /** The instance a Send ID's race goes on in, in `region` (their page dropped out of it, or the server restarted): theirs, full or not. */
   const heldIn = (pl, region) => (region === SKI_REGION ? ski?.heldIn(pl) : region === CIRCUIT_REGION ? circuit?.heldIn(pl) : null) ?? null;
@@ -298,10 +308,29 @@ export function createWorld({ net, sessions, facts, progress, barks = () => [], 
       }
     }
   }
-  /** Nobody in it, and no race: an instance past the region's first one closes. */
+  /** Nobody in it, and no race: an instance past its list's first one closes. */
   function shut(inst) {
-    const list = regions.get(inst.region);
+    const list = shards.get(inst.shard);
     if (!inst.players.size && !inst.circuitRace && !inst.skiHeat && list.length > 1 && list.includes(inst)) list.splice(list.indexOf(inst), 1);
+  }
+  /** What a page is told of its instance: who it is, where, and everyone else there. */
+  function welcome(pl) {
+    const inst = pl.instance;
+    const others = [...inst.players.values()].filter((o) => o !== pl && visible(o)).map(card);
+    send(pl, {
+      t: "welcome",
+      you: { id: pl.id, account: pl.account, name: pl.name, loadout: pl.loadout, colors: pl.colors, lv: pl.lv ?? null, ...(pl.badge ? { badge: pl.badge } : {}), sendling: pl.sendling ?? null, ski: pl.skiGear ?? null, car: pl.car ?? null, guest: pl.guest, readOnly: pl.readOnly, moderator: pl.moderator },
+      sendlings: sendlings ? !!sendlings.ready : false,
+      region: pl.region,
+      instance: inst.n,
+      players: others,
+      now: Math.round(clock()), // the server's clock (ms): shared timing (the Holo Moon's beat) sets itself by it
+    });
+  }
+  /** Just come to the mountains or onto the circuit: the heat at the start hut, or the race on the track, if one is on. */
+  function greet(pl) {
+    if (ski && pl.region === SKI_REGION) for (const msg of ski.hello(pl)) send(pl, msg);
+    if (circuit && pl.region === CIRCUIT_REGION) for (const msg of circuit.hello(pl)) send(pl, msg);
   }
   function enter(pl, region, prefer = null) {
     const inst = (pl.guest ? null : heldIn(pl, region)) ?? pick(region, pl, prefer);
@@ -313,30 +342,52 @@ export function createWorld({ net, sessions, facts, progress, barks = () => [], 
       wasHere.set(pl.id, pl.account);
       if (wasHere.size > 20_000) wasHere.delete(wasHere.keys().next().value);
     }
-    const others = [...inst.players.values()].filter((o) => o !== pl && visible(o)).map(card);
-    send(pl, {
-      t: "welcome",
-      you: { id: pl.id, account: pl.account, name: pl.name, loadout: pl.loadout, colors: pl.colors, lv: pl.lv ?? null, ...(pl.badge ? { badge: pl.badge } : {}), sendling: pl.sendling ?? null, ski: pl.skiGear ?? null, car: pl.car ?? null, guest: pl.guest, readOnly: pl.readOnly, moderator: pl.moderator },
-      sendlings: sendlings ? !!sendlings.ready : false,
-      region,
-      instance: inst.n,
-      players: others,
-      now: Math.round(clock()), // the server's clock (ms): shared timing (the Holo Moon's beat) sets itself by it
-    });
+    welcome(pl);
     if (visible(pl)) toInstance(inst, { t: "join", ...card(pl) }, { except: pl });
     peak?.hello(pl); // the BASE jump their last page dropped out of, if one was on
-    if (ski && region === SKI_REGION) for (const msg of ski.hello(pl)) send(pl, msg); // the heat at the start hut, if one is on
-    if (circuit && region === CIRCUIT_REGION) for (const msg of circuit.hello(pl)) send(pl, msg); // the race on the circuit, if one is on
+    greet(pl);
   }
-  function leaveInstance(pl, keep = null) {
+  /** On to another part of the list you're on, or a warp within one: nobody leaves and nobody joins, the others hear where you are. */
+  function cross(pl, region) {
+    const was = pl.region, inst = pl.instance;
+    // (out of the mountains or off the circuit, or warped within them: that's the end of a run, a lap, a place in a race)
+    if (was === SKI_REGION) ski?.left(pl, inst, false, region === was);
+    if (was === CIRCUIT_REGION) circuit?.left(pl, inst, false);
+    pl.region = region;
+    if (region !== was && visible(pl)) toInstance(inst, { t: "where", id: pl.id, region }, { except: pl });
+    greet(pl);
+  }
+  function leaveInstance(pl) {
     const inst = pl.instance;
     if (!inst) return;
-    ski?.left(pl, inst, pl.closed, inst === keep); // (a page that dropped in the middle of a race keeps its place a minute: keep.mjs)
+    ski?.left(pl, inst, pl.closed); // (a page that dropped in the middle of a race keeps its place a minute: keep.mjs)
     circuit?.left(pl, inst, pl.closed);
     inst.players.delete(pl.id);
     pl.instance = null;
     if (visible(pl)) toInstance(inst, { t: "leave", id: pl.id });
-    if (inst !== keep) shut(inst); // (`keep`: you're coming straight back)
+    shut(inst);
+  }
+  /**
+   * An instance past its list's first whose people all fit into an earlier one joins it: nobody stays behind in a nearly
+   * empty world once a full hour is over (moving about never changes your instance: onRegion). Never with a race or a heat on.
+   */
+  function gather() {
+    for (const list of shards.values())
+      for (const from of list.slice(1).reverse()) {
+        if (from.circuitRace || from.skiHeat) continue;
+        const n = count(from), guests = from.players.size - n;
+        const to = list.slice(0, list.indexOf(from)).find((i) => count(i) + n <= L.instance && i.players.size - count(i) + guests <= L.guestsPerInstance);
+        if (!to) continue;
+        list.splice(list.indexOf(from), 1);
+        const there = [...to.players.values()], came = [...from.players.values()];
+        from.players.clear();
+        for (const pl of came) (pl.instance = to), to.players.set(pl.id, pl);
+        for (const pl of came) {
+          welcome(pl);
+          greet(pl);
+          if (visible(pl)) for (const o of there) send(o, { t: "join", ...card(pl) });
+        }
+      }
   }
 
   // --- connect ---------------------------------------------------------------------------------
@@ -566,7 +617,7 @@ export function createWorld({ net, sessions, facts, progress, barks = () => [], 
     return r <= B + 0.5 ? q : [ringC[0] + (dx / r) * B, q[1], ringC[1] + (dz / r) * B];
   };
 
-  /** The Playground (its islands' shards and instances) is @send's alone on the public game (the owner, 2026-12-07: "make
+  /** The Playground (its islands and their instances) is @send's alone on the public game (the owner, 2026-12-07: "make
    *  the playground world only playable for the Send account"): anyone else is refused as if it weren't there. */
   const mayEnter = (pl, region) => !playgroundLocked || pl.owner || !ISLANDS.includes(region);
 
@@ -648,6 +699,7 @@ export function createWorld({ net, sessions, facts, progress, barks = () => [], 
     const back = (leap || border) && Boolean(pl.backSpot?.settled) && backAt(pl.backSpot, pl.region, pl.p);
     if (leap || back) leapt(pl, t, { back });
     else stepped(pl, from, pl.p);
+    if (leap) pl.cut = true; // (the others see them there at once, not flying over: tick)
     if (leap || border) pl.backSpot = null;
     if (race) leap ? race.leapt(pl, pl.p) : race.moved(pl, from, pl.p); // the sky race: a pass through its ring, as kept (clamped or not)
     if (ski) ski.moved(pl, from, pl.p, t, prevT, a, ry, leap); // the ski resort: gates, finish lines, the moves a trick is checked against
@@ -797,22 +849,29 @@ export function createWorld({ net, sessions, facts, progress, barks = () => [], 
   function onRegion(pl, m) {
     if (!WORLD_REGIONS.includes(m.region) || !mayEnter(pl, m.region)) return bad(pl, "unknown region");
     if (!pl.buckets.region(clock())) return err(pl, "slow", "One warp at a time.");
-    const go = (friendInstance) => {
+    const want = Number(m.with), beside = Number.isInteger(want) && want > 0 && !pl.guest && Boolean(friends);
+    const go = (friend) => {
       if (pl.closed) return;
       if (pl.account && pl.region && pl.left) save(pl);
-      // the region you're in keeps your instance (a warp beside someone here never drops you in another)
-      const prefer = friendInstance ?? (pl.region === m.region ? pl.instance : null);
       pl.border = pl.region !== m.region; // (another district: a border crossed, or a warp: onMove tells by where the next move lands)
-      leaveInstance(pl, prefer);
       // the next move may land anywhere in the new region; space is flown into, but for a warp into the Holo Moon
       pl.warp = m.region !== SKY_REGION ? true : m.to === "holomoon" && sky ? "club" : false;
-      enter(pl, m.region, prefer);
+      // where a race of yours goes on, or the friend you're off to is; else the instance you're in, whenever it's on that list
+      const mine = pl.instance?.shard === shardOf(m.region) ? pl.instance : null;
+      const to = (pl.guest ? null : heldIn(pl, m.region)) ?? (friend && friend !== mine && hasRoom(friend, pl) ? friend : null) ?? mine;
+      if (to && to === pl.instance) {
+        cross(pl, m.region);
+        if (beside) welcome(pl); // (a page that asked for a friend waits to hear who's there)
+        return;
+      }
+      leaveInstance(pl);
+      enter(pl, m.region, to);
     };
-    const want = Number(m.with);
-    if (!Number.isInteger(want) || want <= 0 || pl.guest || !friends) return go(null);
-    // beside a friend: their instance, when they are one (both follow each other) and in that region
+    if (!beside) return go(null);
+    // beside a friend: their instance, when they are one (both follow each other) and on that list
+    const on = (q) => q.instance?.shard === shardOf(m.region);
     const them = byAccount.get(want);
-    if (!them || them.guest || them.region !== m.region || !them.instance) return go(null);
+    if (!them || them.guest || !on(them)) return go(null);
     pl.held = [];
     friends
       .mutual(pl.account, want)
@@ -820,7 +879,7 @@ export function createWorld({ net, sessions, facts, progress, barks = () => [], 
       .then((ok) => {
         const held = pl.held ?? [];
         pl.held = null;
-        go(ok && them.instance?.region === m.region ? them.instance : null);
+        go(ok && on(them) ? them.instance : null);
         for (const f of held) if (!pl.closed) handle(pl, f);
       });
   }
@@ -910,13 +969,13 @@ export function createWorld({ net, sessions, facts, progress, barks = () => [], 
   /** 10 Hz: one snapshot per instance with its movers, skipped for slow sockets. */
   function tick() {
     const now = clock();
-    for (const list of regions.values()) {
+    for (const list of shards.values()) {
       for (const inst of list) {
         const movers = [];
         for (const pl of inst.players.values()) {
           if (!pl.moved || !visible(pl)) continue;
-          pl.moved = false;
-          movers.push([pl.id, pl.p[0], pl.p[1], pl.p[2], pl.ry, pl.a, (pl.mvT ?? now) - now]); // (when it was made: ms before n)
+          movers.push([pl.id, pl.p[0], pl.p[1], pl.p[2], pl.ry, pl.a, (pl.mvT ?? now) - now, ...(pl.cut ? [1] : [])]); // (when it was made: ms before n; 1: a warp's landing)
+          pl.moved = pl.cut = false;
         }
         if (!movers.length) continue;
         const text = JSON.stringify({ t: "st", n: now, s: movers });
@@ -948,19 +1007,23 @@ export function createWorld({ net, sessions, facts, progress, barks = () => [], 
       pl.ws.send(text);
     }
   }
-  /** Every few seconds: public barks, one NPC line per busy instance now and then. They travel as `npc`
-   *  (a speech bubble over the NPC), never as `chat`: the chat is the players' own. */
+  /** Every few seconds: public barks, one NPC line now and then in each region with people in it, to them alone. They
+   *  travel as `npc` (a speech bubble over the NPC), never as `chat`: the chat is the players' own. */
   function barkTick() {
     const t = clock();
-    for (const [region, list] of regions) {
+    for (const list of shards.values()) {
       for (const inst of list) {
-        if (!inst.players.size || t < inst.barkAt) continue;
-        inst.barkAt = t + 30_000 + random() * 30_000;
-        const lines = barks(region).filter((b) => b.text !== inst.lastBark);
-        if (!lines.length) continue;
-        const b = lines[Math.floor(random() * lines.length)];
-        inst.lastBark = b.text;
-        toInstance(inst, { t: "npc", npc: b.npc, text: b.text });
+        for (const region of new Set([...inst.players.values()].map((pl) => pl.region))) {
+          if (!inst.barks.has(region)) inst.barks.set(region, { at: t + 8000 + random() * 12_000, last: null }); // (not as the first one walks in)
+          const next = inst.barks.get(region);
+          if (t < next.at) continue;
+          next.at = t + 30_000 + random() * 30_000;
+          const lines = barks(region).filter((b) => b.text !== next.last);
+          if (!lines.length) continue;
+          const b = lines[Math.floor(random() * lines.length)];
+          next.last = b.text;
+          toInstance(inst, { t: "npc", npc: b.npc, text: b.text }, { region });
+        }
       }
     }
   }
@@ -978,9 +1041,10 @@ export function createWorld({ net, sessions, facts, progress, barks = () => [], 
       } catch {}
     }
   }
-  /** Every 30 s: positions saved, looks and standing re-read. */
+  /** Every 30 s: positions saved, a half-empty instance joined to the one before it, looks and standing re-read. */
   async function slowTick() {
     for (const pl of all) if (pl.account && pl.dirty && pl.region) save(pl);
+    gather();
     await refreshLooks().catch(() => {});
     await refreshStanding().catch(() => {});
   }
@@ -1032,7 +1096,8 @@ export function createWorld({ net, sessions, facts, progress, barks = () => [], 
       const pl = byAccount.get(account);
       return pl?.region ? { region: pl.region, p: pl.p, settled: settled(pl, clock()) } : null; // (settled: really travelled there, travel.mjs)
     },
-    stats: () => ({ connections: all.size, players: [...all].filter((p) => !p.guest && p.hello).length, instances: Object.fromEntries([...regions].map(([r, l]) => [r, l.map((i) => i.players.size)])) }),
+    /** `instances`: how many are in each region, guests too, by instance of its list. */
+    stats: () => ({ connections: all.size, players: [...all].filter((p) => !p.guest && p.hello).length, instances: Object.fromEntries(WORLD_REGIONS.map((r) => [r, shards.get(shardOf(r)).map((i) => [...i.players.values()].filter((p) => p.region === r).length)])) }),
     _players: all,
   };
 }

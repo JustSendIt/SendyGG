@@ -424,8 +424,8 @@ its own manifest part (`manifest.chars.json`, `manifest.world.json`), and
   ring of sand and its chip says Sendy Beach. On it (`beach/layout.js`, the same for everyone): umbrellas with towels
   or loungers and coolers, sandcastles with buckets and spades by the water, rows of striped beach huts, palm clumps
   with glowing crowns, volleyball courts, a lifeguard tower every 330 m or so, surf racks, cornhole and tetherball,
-  clear of the surf beaches; and 18 Mega Beach Balls (the islands' quirk: kick, throw, pick up, everyone on the
-  mountains' shard sees the same roll). All round it the open sea's waves break as a beach's do (`sea/shorebreak.js`,
+  clear of the surf beaches; and 18 Mega Beach Balls (the islands' quirk: kick, throw, pick up, everyone in
+  the world sees the same roll). All round it the open sea's waves break as a beach's do (`sea/shorebreak.js`,
   the same sum for swimmers and in the sea's shader): every 8–12 s, in sets and lulls, each crest slowing and growing
   over the sand's shelf until it breaks, runs in as a foaming bore and up the sand as swash, then slides back.
 - **Send Jet Skis.** Sit-down three-seaters (`jetski.js`, `jetski/model.js`): two moored off every island's shore,
@@ -485,7 +485,7 @@ its own manifest part (`manifest.chars.json`, `manifest.world.json`), and
   in a car where you stand, facing the way round: the one you last drove or chose, else the Send Nightfall V12, on the
   same physics as every car (your parked car instead, if it's right there); after E you walk the deck freely till you
   step off it. The apron is for walking into the garage. On the deck and the apron you're in the world's `circuit`
-  shard (§6).
+  region (§6).
   - **The cars** (`circuit/cars.js`, `circuit/model.js`): seventeen original Send cars, each on the numbers of a real
     class, none a maker's shape, name or badge: the Send Driftline (2026-11-30: a compact front-engined JDM drift coupé,
     turbo four, rear drive, pop-up lamps; everyone's first car, a widebody on deep dishes with a GT wing), Send Nightfall V12 (an atmospheric V12 hypercar), Send Razor (a
@@ -845,8 +845,8 @@ its own manifest part (`manifest.chars.json`, `manifest.world.json`), and
     under the airspace. Lower quality tiers draw them with fewer columns.
   - **Space:** the sky thins to black with a glowing limb as you rise (black by about 900 m),
     and the fog all but goes.
-    - Above y 250 (over the mountains: 250 m over them) you're in **space's own shard** of the world (region `space`), where every
-      flyer sees every other, wherever they took off from.
+    - Above y 250 (over the mountains: 250 m over them) you're in **space**, a region of the world of its own (`space`), whatever is
+      below; flyers see each other up there, and everyone down in the world too (§6).
     - The **Send Moon** (radius 140 m) goes round the world once a day, level, 1.15 km out, keeping
       opposite the sun as seen from US Eastern time (`moon.orbit`), and like the real one it keeps
       one face to the world. Its place comes from the server's clock, so everyone sees it, and
@@ -1003,7 +1003,11 @@ its own manifest part (`manifest.chars.json`, `manifest.world.json`), and
   - **The AirDrop wallet:** what you caught (and what is on its way), its worth at the SEND/WETH
     pool's time-averaged price and in dollars at the floor's own $2,700 per ETH, the $10 floor
     (0.0037 WETH, on-chain), and **Redeem** (`partyRedeem`, then `ledgerWithdrawSend` to your wallet).
-- **Multiplayer.** Other players, NPCs and creatures are visible in your region:
+- **Multiplayer.** Everyone in Sendy Universe is there for everyone else, whichever district, beach, mountain, stadium
+  or height each of them is at (2027-01-02: before, each district was a list of its own, and people vanished at a
+  border): two people on either side of one see and hear each other, a friend walks or flies through the whole world
+  beside you, and the chat reaches everyone. The Menu's 👥 People lists them nearest first, each with where they are.
+  NPCs and creatures are those of your region. With them come:
   - nameplates with the Send ID number;
   - chat bubbles and a chat log (the players' own: NPCs talk in bubbles and their dialogue box, never
     in the chat). T toggles it: a shown chat folds to a 💬 pill that counts what you missed, a hidden
@@ -1057,7 +1061,7 @@ its own manifest part (`manifest.chars.json`, `manifest.world.json`), and
   `RING.cap`, 790 m). A rope with "Out of Bounds"
   signs marks it (`ski/boundary.js`). Past the rim a **sea of clouds** lies round the world; the moon now orbits inside
   the edge, its underside 100 m clear of the mountains under it, and the stars of space inside the rim (the tests hold
-  it). On the mountains your height for space (its shard, the sky going black) is your height over them: a summit's sky
+  it). On the mountains your height for space (its region, the sky going black) is your height over them: a summit's sky
   is a deep blue, not space (`meta.mountainAt`). Fly to any mountain this side of the edge and land on it. What you stand on is what's drawn, triangle for triangle (the meshes are
   coarser than the noise, so feet and the camera would otherwise end up inside rock): the ring's meshes, and each ski
   area's snow over them (finer patches over parks, cliffs and chutes; the ring sinks 45 m under it, so no rock shows
@@ -1065,7 +1069,7 @@ its own manifest part (`manifest.chars.json`, `manifest.world.json`), and
   (`sealPatch`: no slit where its finer rows meet the big grid's longer edges), the snow's outer edge lands on the
   field's mesh as drawn at your quality tier (`M.snowVertex`), and the field lies on the snow's ground near its edge,
   sinking only further in, so nothing opens between them to fall into. A steep face lifts you onto it, never into it, and the camera is lifted over a cliff behind you. On
-  the mountains you are in their own shard of the world, `ski` (`meta.netRegion`).
+  the mountains you are in a region of the world of their own, `ski` (`meta.netRegion`).
 - **Six ski areas round the ring** (`ski/resort.js` `AREAS`), every grade somewhere: **Send Summit** (north-east of Send
   Town: the Lodge, the Send Cup, greens to The Drop; below), **Neon Bowl** (blues, blacks and a cliff band), **Glacier
   Glitch** (experts: the Ice Chutes, a double-black mogul wall, a black, a blue way down), **Comet Ridge** (the **Send
@@ -1215,12 +1219,12 @@ its own manifest part (`manifest.chars.json`, `manifest.world.json`), and
 - **Send It!** A landing worth something shows its name and points (`resort.js` `trickScore`: spins, flips, corks,
   grabs, rail slides with their spin on and off, presses, air time, height over the snow, combos multiplied, switch). A big send (1.2 s in the air, 5 m over the snow,
   or 300 points) says **Send It!** across the screen. A Send ID's tricks are sent to the server, which scores only what
-  its kept moves bear out (§6) and keeps the day's points; others in the instance see the trick over the skier's head.
+  its kept moves bear out (§6) and keeps the day's points; others in the mountains see the trick over the skier's head.
 - **The Send Cup:** twenty gates (red and blue, two flagged poles each) down a 280 m blue-black course, a start wand at
   the top and a finish arch at the bottom. The clock starts at the start line and stops at the finish; a missed gate
   adds 2 s, more than ten is no time. No nitro in a timed run: a press is refused, and lit across the start (or mid-run,
   as the server sees it) the run has no time. **Heats:** at the start hut (E) Send IDs join the next heat of their instance: open
-  15 s, a 3-2-1 countdown with racers held behind the wand, GO, results to everyone in the instance. Boards: the best
+  15 s, a 3-2-1 countdown with racers held behind the wand, GO, results to everyone in the mountains. Boards: the best
   times today and all time, the day's trick points and the best tricks (Menu → ⛷️ Sendy Ski Mountains, the plaza's board).
 - **Nitro on skis or a board** (W W, ⚡, RB): a rocket pack on your back (two Send rockets, the Send mark; `gear.js`),
   ~1.2 g along the skis for 3 s, to 37 m/s, eased back to 33 after; the same gauge, flame and roar as the vehicles'.
@@ -1709,8 +1713,16 @@ and which are relayable, the calibration, Season 2's challenges); the items' nam
 - **Identity.** It resolves the cookie with the SendRH sessions of that net to a Send ID
   and checks the account is not read-only or banned. Without one the socket is a **guest**
   (receive only, invisible).
-- **Shards.** One per region, up to 60 players each; when full, another instance opens.
-  Every player in your shard instance is sent to you.
+- **Shards.** One for the whole of Sendy Universe (`worlds.js` `shardOf`, 2027-01-02): its nine districts and the
+  parts both worlds share (the sea and the beach, the mountains, the stadium islands, the Send Sky Circuit, space). Each
+  of the Playground's islands keeps its own. A shard runs in instances of up to 60 players (`META_INSTANCE_CAP`) and
+  every guest that may come (`META_GUESTS_PER_INSTANCE`); when one is full another opens, and once everyone in that one
+  fits in an earlier one again, they join it (looked at every 30 s; never while a heat or a race is on there). Every
+  player in your instance is sent to you, wherever they are. A friend in another instance is joined with `with`.
+- **Regions.** Where you are on that list: a district, `ski`, `sports`, `circuit` or `space`. Crossing into another
+  changes that and nothing else: nobody leaves, nobody joins, no new `welcome`, and the others hear `where`. What belongs
+  to a place is told to those there alone: the mountains' heats, runs and tricks, the circuit's races, laps, crates and
+  computer drivers, an NPC's bark. Arriving there tells you what's on.
 - **Persistence.** One SQLite file per net, next to the SendRH database:
   - last position per account;
   - shards collected and Send Blocks hit (per day);
@@ -1735,18 +1747,19 @@ water, 11 swimming, 12 under water).
 | c→s | `{t:"mv", p:[x,y,z], ry, a}` (at most 15/s) |
 | c→s | `{t:"chat", text}` (≤ 200 chars, 1 per 1.5 s, bursts of 5) |
 | c→s | `{t:"emote", e}` (`wave`, `dance`, `cheer`, `gm`, `wagmi`, `sit`) |
-| c→s | `{t:"region", region, with?, to?}` (`with`: a friend's Send ID, to join their instance; `to:"holomoon"` with `region:"space"`: a warp into the Holo Moon, whose next move must land in the club at the server's clock, the only warp into space) |
+| c→s | `{t:"region", region, with?, to?}` (a border crossed, or a warp about to land; `with`: a friend's Send ID, to join their instance when it's another; `to:"holomoon"` with `region:"space"`: a warp into the Holo Moon, whose next move must land in the club at the server's clock, the only warp into space) |
 | c→s | `{t:"wave", to}` (a friend's Send ID, anywhere in the world) |
 | c→s | `{t:"ping", at}` |
-| s→c | `{t:"welcome", you:{id, account, name, loadout, colors, sendling, guest}, sendlings, region, instance, players:[{id, account, name, loadout, colors, sendling, p, ry, a}], now}` (now: the server's clock, ms) |
-| s→c | `{t:"join", ...player}` (the same card as `welcome.players`: `{id, account, name, loadout, colors, power, sendling, p, ry, a}`) |
+| s→c | `{t:"welcome", you:{id, account, name, loadout, colors, sendling, guest}, sendlings, region, instance, players:[{id, account, name, region, loadout, colors, sendling, p, ry, a}], now}` (now: the server's clock, ms) |
+| s→c | `{t:"join", ...player}` (the same card as `welcome.players`: `{id, account, name, region, loadout, colors, power, sendling, p, ry, a}`) |
 | s→c | `{t:"leave", id}` |
-| s→c | `{t:"st", s:[[id,x,y,z,ry,a],...]}` (10 Hz, only movers) |
+| s→c | `{t:"where", id, region}` (a player crossed into another region: still on your list) |
+| s→c | `{t:"st", n, s:[[id,x,y,z,ry,a,ms,warped?],...]}` (10 Hz, only movers; `n` the server's time it was made, `ms` the move's own, from `n`; `warped` 1 when it landed a warp: they're drawn there at once, not on the way over) |
 | s→c | `{t:"map", s:[[id,x,y,z],...]}` (1 Hz, to every socket: every visible player in every region, whole metres, the first 300; the minimap's dots, hud3d.js) |
-| s→c | `{t:"chat", id, name, text, at}` |
+| s→c | `{t:"chat", id, name, text, at}` (everyone in your instance, wherever they are) |
 | s→c | `{t:"emote", id, e}` |
 | s→c | `{t:"look", id, loadout, colors, power, sendling}` |
-| s→c | `{t:"npc", npc, text}` (a public bark: a speech bubble over the NPC, never a chat line) |
+| s→c | `{t:"npc", npc, text}` (a public bark, to those in its region: a speech bubble over the NPC, never a chat line) |
 | s→c | `{t:"pong", at, now}` (at: the ping's own; now: the server's clock, ms: shared timing such as the Holo Moon's beat sets itself by it) |
 | s→c | `{t:"err", code, msg}` |
 | c→s | `{t:"moonFlag", op:"plant"\|"list"}` (plant: where the server last saw you, on the moon's top; list: at most once in 3 s) |
@@ -1768,33 +1781,33 @@ water, 11 swimming, 12 under water).
 - One socket per Send ID: a new window closes the old one with code 4001.
 - **Speed limits:** 40 m/s across (nitro in flight is 30, the blast-off 20, nitro on foot 14), 30 m/s rising (a climb in the thin air is 28), 80 m/s falling (a flyer's idle sink is 2, a fall from space 28), plus 2.5 m slack per move. Idle time doesn't bank distance. A launch from a pad may rise at 130 m/s, and a bounce off a cloud at 70 (below).
 - **Heights:** y from −200 to 1600 (`META_MAX_Y`; the flight ceiling is 1400).
-- **Space:** region `space` is one more shard, for everyone above y 250 (the client sends it, and while up there an island's region from crossing it doesn't take you out). A `region` message into space is not a warp: the next move is still checked for speed.
+- **Space:** region `space` is for everyone above y 250 (the client sends it, and while up there an island's region from crossing it doesn't take you out). A `region` message into space is not a warp: the next move is still checked for speed.
 - **The sky race** (`game/meta/rings.mjs`, rules in §4): `ring` goes out on `hello`, after every win and when one expires (`ttl` 240 s); the winner gets `ringWon` and a `ring_wins` row.
 - **Launch pads** (`game/meta/pads.mjs`, rules in §4): the fast climb is allowed only from the moves the world kept; the rest of the instance hears `launch`.
 - **Clouds** (`game/meta/clouds.mjs`, rules in §4): where every cloud is comes from `sky.json` and the server's own clock (`public/js/meta/cloudsky.js`, the client's maths); a bounce's climb is allowed only from a kept move right above one. Nothing is sent: everyone already sees the same clouds.
 - **Animation codes:** `a` 6 is rocket flight and 7 is floating down on the flame (or perched on a roof): others draw the flight pose and its long flame, or the gentle float. 8 is nitro on foot and 9 nitro flying: others draw the hot white-blue flame and jet. 10–12 are swimming (below). A code past 12 reads as 0.
 - **Swimming** (`game/meta/sea.mjs`): codes 10 treading water, 11 swimming at the surface, 12 under the water. A swim code from feet over the water (y > −1.3: the sea's level −2.2 plus its highest crest) reads as idle. A swim after a swim covers at most 14 m/s across (the dash is 10); a plunge in from a fall or a flight keeps the world's limits. Nothing floors a swimmer's depth: the seabed (about −21 to −23) is well inside the world's bounds.
-- **Warps:** a respawn or warp, even within a region, sends a `region` message first. The first `mv` after `hello` or `region` may land anywhere. A `region` message for the region you're in keeps your instance (a warp beside someone in it never drops you in another).
-- **Frens** (`game/meta/friends.mjs`; SendRH.com's word since 2026-12-04): a Fren is a Send ID you follow that follows you back, and a one-way follow is a Fren request, as on SendRH.com (the SendRH follow graph, `rhSocialFollowSince` both ways, cached a minute). Only friends see each other's presence (in the world now, which region, whether that part has room), wave to each other and join each other's instance; a one-way follow sees nothing, since following is free and one-sided. `region` with `with` puts you in the friend's instance when you're friends, they're in that region and it has room (the frames that follow wait for the check); otherwise it's an ordinary `region`. `wave` reaches a friend anywhere: 3 at once, then one every 4 s, the same friend once per 20 s; "offline" and "not a friend" get the same `err` (`code:"wave"`). Nothing is stored. In the Menu's "Chat, Frens & NPCs", 🤝 Frens lists your Frens (read from the chain the way Frens Plaza reads them), who's in the world now and where, with ⤳ Warp to (into their instance, beside them; a friend up in space is warped to only in the Holo Moon, and flown to anywhere else up there) and 👋 Wave; Frens Plaza is a tap away.
+- **Warps:** a respawn or warp, even within a region, sends a `region` message first. The first `mv` after `hello` or `region` may land anywhere. Any `region` on your list keeps your instance (a warp beside someone in it never drops you in another). A border walked or flown over sends one too, and the next move, one you could have made from where you were, is a step like any other (`inStride`): no warp, and the page doesn't hold its moves back for it (`link.js` `soft`). The part of the world a page names is always `serverRegion(meta)` (`region.js`: space, the mountains, the stadiums, the circuit, else the district under you, else the nearest), never the HUD's region, which on the Moon is a name the server doesn't know; and once a second `link.js` checks that the server has you where you stand (ashore in the district you left, say, where no border is crossed).
+- **Frens** (`game/meta/friends.mjs`; SendRH.com's word since 2026-12-04): a Fren is a Send ID you follow that follows you back, and a one-way follow is a Fren request, as on SendRH.com (the SendRH follow graph, `rhSocialFollowSince` both ways, cached a minute). Only friends see each other's presence (in the world now, which region, whether their instance has room), wave to each other and join each other's instance; a one-way follow sees nothing, since following is free and one-sided. `region` with `with` puts you in the friend's instance when you're friends, they're on that list and it has room (the frames that follow wait for the check); otherwise it's an ordinary `region`. `wave` reaches a friend anywhere: 3 at once, then one every 4 s, the same friend once per 20 s; "offline" and "not a friend" get the same `err` (`code:"wave"`). Nothing is stored. In the Menu's "Chat, Frens & NPCs", 🤝 Frens lists your Frens (read from the chain the way Frens Plaza reads them), who's in the world now and where, with ⤳ Warp to (into their instance, beside them; a friend up in space is warped to only in the Holo Moon, and flown to anywhere else up there) and 👋 Wave; Frens Plaza is a tap away.
 - **Quirks** (`game/meta/quirks.mjs`, §4): c→s `{t:"quirk", q, k, at:[x,z], p?, v?}` → s→c `{t:"quirk", id, q, k, at, p?, v?}` to the rest of the sender's instance (guests in it too). `q` is `<kind>.<region>.<n>` of a known kind and region, `k` a whole number 0–1023, `at` within 16 m of the sender as last kept (as is `p`, a kicked ball's position; `v`, its velocity, is at most 40 m/s). Send IDs only, 4 at once then one every 0.5 s; a malformed one is a bad frame, a far one is dropped. The server keeps nothing but the beach balls' last word: a ball's kick (`k` 0, with `p` and `v`) or rest (`k` 1, `p` within 48 m of the sender, `of` the stamp of the kick it settles: a rest after someone else's kick is dropped) is stamped `st` (the server's ms, always rising), kept per instance in memory, and sent to the whole instance, the sender too (its echo carries the stamp, which orders two kicks at once); `k` 2 asks for it (guests may) and is answered to the asker alone, with the kept frame plus `now`, or `k` 3 (nothing kept: the ball is at home). `k` 4 is a ball in the sender's hands (`p` where, `v` zero): kept and sent like a kick, so every screen draws it over that player's head until their next frame (a screen that can't see them drops it from `p`). Any other `k` above 2 for a ball from a client is a bad frame. A client whose server is from before quirks (it answers `unknown type quirk`) hides that refusal and stops sending for the session.
-- **Skiing** (`game/meta/ski.mjs`, rules in §4): the mountains are the `ski` region (one more shard). Codes 13 skiing,
+- **Skiing** (`game/meta/ski.mjs`, rules in §4): the mountains are the `ski` region. Codes 13 skiing,
   14 in the air on skis, 15 a ski crash, 16 on a chairlift. The card carries `ski` (the gear, `resort.js` `cleanGear`'s
   shape, or null); POST `/api/rh/meta/ski {gear}` saves it and sends `look` to the instance; GET `/api/rh/meta/ski` is
   the boards and your gear. The Send Cup is timed from kept moves only: crossing the start line going down starts a
   run (in a heat, at GO), crossing a gate's line between its poles passes it, crossing the finish ends it (the time
   interpolated along the crossing move); a warp's landing ends it, and so does a nitro code (61–64). s→c `{t:"skiRun", ok, ms, raw, missed, top, best, pb,
-  rank}` to the racer, `{t:"skiRun", id, name, ms, missed, top}` to the rest of the instance; rows in `ski_runs`.
+  rank}` to the racer, `{t:"skiRun", id, name, ms, missed, top}` to the others in the mountains; rows in `ski_runs`.
   c→s `{t:"ski", k:"heat"}` joins the instance's next heat (within 45 m of the start hut, 8 racers at most), `k:"leave"`
-  leaves it; s→c `{t:"skiHeat", n, state: open | count | go | done, now, openUntil, goAt, racers, results?}` to the
-  instance (and on arrival). c→s `{t:"ski", k:"trick", air, spin, flip, flipDir, grab, grabKind, rail, railKind,
+  leaves it; s→c `{t:"skiHeat", n, state: open | count | go | done, now, openUntil, goAt, racers, results?}` to
+  everyone in the mountains (and on arrival). c→s `{t:"ski", k:"trick", air, spin, flip, flipDir, grab, grabKind, rail, railKind,
   height, clean, sw}`: the server keeps each skier's last 9 s of kept moves and scores the trick with what they bear out
   (air from the moves coded 14, height from those moves over the snow below, spin from their headings' turn, a flip
   only with 0.75 s of air, a rail only along a rail at its height), once per air; s→c `{t:"skiTrick", ok, pts, label,
-  send, total, tricks}` to the skier, `{t:"skiTrick", id, name, pts, label, send}` to the instance; points per UTC day in
+  send, total, tricks}` to the skier, `{t:"skiTrick", id, name, pts, label, send}` to the others there; points per UTC day in
   `ski_points`. Guests' runs and tricks stay in their browser.
 - **Racing** (`game/meta/circuit.mjs`, the track and cars `public/js/meta/circuit/track.js`, `cars.js`; §4): the Send Sky
-  Circuit's deck and apron are the `circuit` region (one more shard). Codes 66 driving, 67 on nitro, 68 in the air, 69
-  sliding; a move with one of them in the `circuit` shard may go 128 m/s across (the fastest car's nitro and a margin),
+  Circuit's deck and apron are the `circuit` region. Codes 66 driving, 67 on nitro, 68 in the air, 69
+  sliding; a move with one of them in the `circuit` region may go 128 m/s across (the fastest car's nitro and a margin),
   anything else keeps the world's 40. c→s `{t:"circuit", k:"car", car:{id, paint, mods}}` (3 at once, one every 2 s;
   `mods` the Pit Stop's, every field an index into `cars.js` `MODS`' lists, a flag or a race number 0–99, anything else the
   car's factory setting): the car rides on the card (`car`, `cars.js` `cleanCar`'s shape, or null) and goes to the instance as `look`; kept for this
@@ -1804,12 +1817,12 @@ water, 11 swimming, 12 under water).
   region change, a move off the deck (more than 3 m past a barrier, more than 4 m under or 14 m over the deck), a gate
   crossed past the next one, a sector quicker than its length at 128 m/s, a lap under 40 s (the autopilot's laps in the
   tests are over 80 s) or over 10 minutes. s→c `{t:"circuitLap", ok, ms, car, sectors, best, pb, rank}` to the driver
-  (`{ok:false, why}` for one thrown out), `{t:"circuitLap", id, name, ms, car}` to the rest of the instance; rows in
+  (`{ok:false, why}` for one thrown out), `{t:"circuitLap", id, name, ms, car}` to the others on the circuit; rows in
   `circuit_laps`. GET `/api/rh/meta/circuit` is the boards (the fastest lap per Send ID all time and today, and per car;
   names filled in) and, signed in, your bests. c→s `{t:"circuit", k:"race"}` opens or joins the instance's race (in a
   car on the circuit, 8 at most), `k:"leave"` leaves it; s→c `{t:"circuitRace", n, state: open | grid | count | go |
-  done, now, openUntil, goAt, laps, racers:[{id, name, car, slot, laps, jump?, result?}], results?}` to the instance (and
-  on arrival). Open 20 s; at the grid each racer gets a box (`slot`, `track.js` `grid`) and their next move may land
+  done, now, openUntil, goAt, laps, racers:[{id, name, car, slot, laps, jump?, result?}], results?}` to everyone on the
+  circuit (and on arrival). Open 20 s; at the grid each racer gets a box (`slot`, `track.js` `grid`) and their next move may land
   anywhere, as may any move into their own box while the grid and the lights are on (a move sent before their screen
   heard of the grid can't spend it: 2026-12-01); 3 s later the five lights (5 s); GO. A move more than 4 m from the box before GO is a
   jump start (+5 s). The race's first lap runs from GO; 3 laps; a lap thrown out is a DNF; results when every racer is in

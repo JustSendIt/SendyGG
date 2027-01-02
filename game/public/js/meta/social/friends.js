@@ -3,24 +3,23 @@
 //
 //   who      your Send ID's friends: the Send IDs you follow that follow you back, read from the chain's
 //            follow graph the way Frens Plaza reads it (RhFollowed, game/play/wall.js)
-//   where    which of them are in the world now, in which region, and whether their part of it has room
+//   where    which of them are in the world now, in which part of it, and whether their copy of it has room
 //            (POST /api/rh/meta/friends: the server answers only for friends, so a one-way follow sees nothing)
-//   ⤳ Warp   into their instance (the server checks you're friends) and beside them; a friend up in space
-//            is flown to, never warped to
+//   ⤳ Warp   beside them (into their instance first, if it's another: the server checks you're friends); a friend
+//            up in space is flown to, never warped to
 //   👋 Wave  they see it in their chat wherever they are, and the server keeps nothing
 //
 // Frens Plaza (where follows happen) stays one tap away.
 import { NET } from "../../chain.js";
-import { REGIONS } from "../../engine/locations.js";
-import { WORLDS, districtName, worldOfRegion } from "../worlds.js";
+import { WORLDS, worldOfRegion } from "../worlds.js";
 import { clear, h } from "../../ui.js";
 import { RH } from "../../sendrh/rh.js";
 import { withRhFace } from "../../sendrh/face.js";
 import { Menu } from "../menu.js";
+import { atWhere, whereIs } from "./where.js";
 
 const REFRESH_MS = 15_000; // who's in the world, while the panel is open
 const WAVE_AGAIN_MS = 20_000; // the server's own: the same friend once per 20 s
-const regionName = (r) => (r === "space" ? "up in space" : REGIONS[r]?.name ?? districtName(r) ?? r ?? "");
 /** The other world a friend is in (Sendy Universe or the Playground), or null: the same one, or a part both share. */
 const otherWorld = (o) => {
   const w = worldOfRegion(o?.region), here = window.meta?.world ?? null;
@@ -68,13 +67,13 @@ export function friendsSection(ctx) {
     // (a friend in the Playground, @send's alone on the public game: to anyone else, just not in the world)
     const seen = online.get(f.account);
     const o = seen && !NET.playground && worldOfRegion(seen.region) === "playground" ? null : seen;
-    const here = ctx.link.open && o && o.region === ctx.link.region_ && o.instance === ctx.link.instance;
+    const here = ctx.link.open && o && o.instance === ctx.link.instance; // (on your list: wherever in the world they are)
     const space = o?.region === "space";
     const away = otherWorld(o); // (in the other world: the warp takes you there)
     const canWarp = Boolean(o) && (o.room || here || away) && !busy.has(f.account); // (up in space: beside them only in the Holo Moon)
     const restUntil = (waved.get(f.account) ?? 0) + WAVE_AGAIN_MS;
     const resting = restUntil > Date.now();
-    const status = !o ? "Not in the world right now" : space ? "🚀 Up in space (a warp finds them in the Holo Moon)" : `● In ${regionName(o.region)}${away ? ` (${away.name})` : here ? ", right here" : o.room ? "" : " (that part of the world is full)"}`;
+    const status = !o ? "Not in the world right now" : space ? "🚀 Up in space (a warp finds them in the Holo Moon)" : `● ${atWhere(o.region)}${away ? ` (${away.name})` : here && o.region === ctx.link.region_ ? ", right here" : here || o.room ? "" : " (their copy of the world is full)"}`;
     return h(
       `li.meta-soc-player.meta-soc-friend${o ? ".is-on" : ""}`,
       withRhFace(h("span.meta-soc-ava", { style: { "--ava-hue": String(hue(f.account)) }, "aria-hidden": "true" }, f.avatar || (f.name.replace(/^@/, "")[0] ?? "#").toUpperCase()), f.picture), // their SendRH.com picture (sendrh/face.js)
@@ -84,7 +83,7 @@ export function friendsSection(ctx) {
             "span.meta-soc-acts",
             h(
               "button.btn.btn-primary.btn-sm",
-              { type: "button", disabled: !canWarp || null, "data-tip": away ? `Go to ${away.name}, where ${f.name} is (in ${regionName(o.region)})` : space && canWarp ? `Warp beside ${f.name} if they're in the Holo Moon (out in open space, fly up to find them)` : canWarp ? `Warp beside ${f.name}${here ? "" : ` in ${regionName(o.region)}`}` : `${f.name}'s part of the world is full right now`, title: canWarp ? null : "Their part of the world is full", onclick: () => warp(f, o) },
+              { type: "button", disabled: !canWarp || null, "data-tip": away ? `Go to ${away.name}, where ${f.name} is (${whereIs(o.region)})` : space && canWarp ? `Warp beside ${f.name} if they're in the Holo Moon (out in open space, fly up to find them)` : canWarp ? `Warp beside ${f.name}, ${whereIs(o.region)}` : `${f.name}'s copy of the world is full right now`, title: canWarp ? null : "Their copy of the world is full", onclick: () => warp(f, o) },
               busy.has(f.account) ? "Warping…" : "⤳ Warp to",
             ),
             h("button.btn.btn-ghost.btn-sm", { type: "button", disabled: resting || null, "data-tip": `Wave at ${f.name}: they see it in their chat, wherever they are`, title: resting ? "Waved: give it a moment" : null, onclick: () => wave(f) }, resting ? "👋 Waved" : "👋 Wave"),
@@ -152,7 +151,7 @@ export function friendsSection(ctx) {
     Menu.closePanel();
     const ok = await ctx.warpToFriend(f.account, o.region);
     busy.delete(f.account);
-    if (!ok) ctx.chat.add("sys", o.region === "space" ? `Couldn't warp beside ${f.name}: they're out in open space, not in the Holo Moon. Fly up to find them (a launch pad gets you there), or warp into the Holo Moon from the Menu.` : `Couldn't warp beside ${f.name}: they moved on, or their part of the world filled up. Try again from the Menu.`);
+    if (!ok) ctx.chat.add("sys", o.region === "space" ? `Couldn't warp beside ${f.name}: they're out in open space, not in the Holo Moon. Fly up to find them (a launch pad gets you there), or warp into the Holo Moon from the Menu.` : `Couldn't warp beside ${f.name}: they moved on, or their copy of the world filled up. Try again from the Menu.`);
   }
   function wave(f) {
     if (!ctx.link.send({ t: "wave", to: f.account })) return ctx.chat.add("err", "The world isn't connected right now: your wave wasn't sent. It reconnects by itself.");

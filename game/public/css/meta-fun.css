@@ -27,8 +27,22 @@
 .fun-cube-tag { padding: 0.15rem 0.7rem; border-radius: var(--r-pill); background: rgba(6, 9, 5, 0.86); border: 2px solid var(--fun-pump); color: var(--text, #f2f6ec); font-weight: 800; font-size: max(var(--text-floor), 0.95rem); white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
 .fun-cube-tag.go { background: var(--fun-pump); color: var(--fun-ink); }
 .fun-stars { border-color: color-mix(in srgb, var(--fun-gold) 60%, transparent); }
+/* a laptop's window: one column of them would reach down over the nitro gauge, so they're icons there (what each is: its
+   tip, and the Menu), as many to a row as fit */
+@media (min-width: 761px) and (pointer: fine) {
+  @container hud (max-height: 714px) {
+    .fun-hud { flex-flow: row wrap; justify-content: flex-end; max-width: 256px; }
+    .fun-hud .fw-row { display: contents; }
+    .fun-hud:has(> .sl-hud.is-open) > :not(.sl-hud) { display: none; }
+    .fun-hud :is(.sl-pill-n, .sl-pill-sub, .sl-hud-label, .party-pill:not(.is-live) > .party-pill-n, .party-pill-sub, .fw-chip-n, .fun-power-name, .fun-season-left) { display: none; }
+    .fun-hud :is(.sl-pill, .sl-hud-toggle, .party-pill:not(.is-live), .fw-chip) { padding-inline: 0.45rem; gap: 0; }
+  }
+}
 @media (max-width: 760px), (pointer: coarse) {
-  .fun-hud { top: calc(var(--g) + var(--top-off, 0px) + var(--map) + 6px); gap: 5px; max-width: var(--right-w); }
+  /* (as many to a row as fit under the map: one column of six would reach down over the emote button) */
+  .fun-hud { top: calc(var(--g) + var(--top-off, 0px) + var(--map) + 6px); flex-flow: row wrap; justify-content: flex-end; gap: 5px; max-width: calc(var(--right-w) + var(--g)); }
+  .fun-hud .fw-row { display: contents; }
+  .fun-hud:has(> .sl-hud.is-open) > :not(.sl-hud) { display: none; } /* (the Slots box has the column to itself) */
   .fun-pill { min-height: 44px; padding: 0.15rem 0.6rem 0.15rem 0.35rem; touch-action: manipulation; }
   .fun-season-left { display: none; }
   /* a phone: the season pill stays in the Menu (the Season Pass), so only the shards and stars stand under the map */
@@ -38,7 +52,28 @@
 @media (pointer: coarse) and (max-height: 700px) { .fun-season { display: none; } }
 /* on the way somewhere (the Go bar across the top), a phone keeps the map and folds the chips away */
 @media (max-width: 760px), (pointer: coarse) and (orientation: portrait) { .meta-layer:has(> .meta-go.on) .fun-hud { display: none; } }
-@media (pointer: coarse) and (max-height: 460px) { .fun-hud { top: var(--g); right: calc(var(--g-r) + var(--map) + var(--g)); flex-direction: row; max-width: none; } }
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 460px) { .fun-hud { top: var(--g); right: calc(var(--g-r) + var(--map) + var(--g)); flex-flow: row; max-width: none; } }
+/* short of room (an upright phone with the browser's bars showing, a narrow one on its side): the shards and the stars are
+   their icons (the numbers are in their sheet), and while a cube's power is on, its time takes the place of two chips
+   (the stars open the shards' sheet, the wardrobe is in the Menu) */
+@media (pointer: coarse) and (orientation: portrait) and (max-height: 600px), (pointer: coarse) and (orientation: landscape) and (max-height: 460px) and (max-width: 700px) {
+  .fun-hud { gap: 3px; }
+  .fun-hud > :is(.fun-shards, .fun-stars) { padding-right: 0.35rem; }
+  .fun-hud > :is(.fun-shards, .fun-stars) > .fun-n { display: none; }
+  .fun-hud:has(> .fun-power:not([hidden])) > :is(.fun-stars, .sl-hud:not(.is-open)) { display: none; }
+}
+/* an upright phone too short for two rows over the emote button: the shards alone (or a power's time), between the chat's
+   buttons and the map; the rest is in the Menu */
+@media (pointer: coarse) and (orientation: portrait) and (max-height: 530px) {
+  .fun-hud { top: calc(var(--g) + var(--top-off, 0px)); right: calc(var(--g-r) + var(--map) + var(--g)); }
+  .fun-hud > :not(.fun-shards, .fun-power, .sl-hud.is-open), .fun-hud:has(> .fun-power:not([hidden])) > .fun-shards, .fun-power > .fun-pill-icon { display: none; }
+  .fun-power { padding-left: 0.6rem; }
+}
+/* the smallest phone on its side: left of the cluster, which reaches up beside the map there, and three chips at most */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 300px) {
+  .fun-hud { right: calc(var(--g-r) + var(--t-jump) + 2 * var(--t-gap) + var(--t-btn) + var(--t-sm) + 4px); }
+  .fun-hud :is(.fun-stars, .party-pill), .fun-hud > .sl-hud:not(.is-open), .fun-hud:has(> .fun-power:not([hidden])) :is(.sl-pill, .fw-chip) { display: none; }
+}
 
 /* ===== Sendy's text box: a JRPG window that never takes the controls ===== */
 .fun-say { position: absolute; left: var(--mid-l, 12px); right: var(--mid-r-low, 12px); margin-inline: auto; bottom: calc(var(--band-b, 7%) + var(--prompt-h, 64px) + 8px); transform: translateY(16px); z-index: 4; display: flex; align-items: flex-start; gap: 0.7rem; width: min(560px, calc(100% - var(--mid-l, 12px) - var(--mid-r-low, 12px))); padding: 0.7rem 2.6rem 0.7rem 0.7rem; border-radius: 16px; background: linear-gradient(180deg, rgba(20, 23, 15, 0.97), rgba(6, 9, 5, 0.97)); border: 3px solid #f4f6f0; box-shadow: 0 0 0 3px var(--fun-ink), 0 0 26px rgba(198, 240, 0, 0.25), 0 14px 30px rgba(0, 0, 0, 0.55); color: var(--text, #f2f6ec); opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.25s var(--ease-out); }
@@ -57,6 +92,8 @@
   .fun-say { left: var(--g-l); right: var(--g-r); width: min(560px, calc(100% - var(--g-l) - var(--g-r))); bottom: calc(var(--band-b) + var(--prompt-h) + 6px); padding: 0.55rem 2.6rem 0.55rem 0.55rem; gap: 0.55rem; }
   .fun-say-face { flex-basis: 52px; width: 52px; height: 52px; }
 }
+/* (a short upright phone has no room for it over the cluster: from the top down, and the words have the face's place) */
+@media (pointer: coarse) and (orientation: portrait) and (max-height: 600px) { .fun-say { top: calc(var(--g) + var(--top-off, 0px)); bottom: auto; } .fun-say-face { display: none; } }
 @media (pointer: coarse) and (orientation: landscape) { .fun-say { bottom: var(--g-b); right: calc(var(--g-r) + var(--low-w) + var(--g)); width: min(560px, calc(100% - var(--g-l) - var(--g-r) - var(--low-w) - var(--g))); } }
 
 /* ===== the star banner ===== */

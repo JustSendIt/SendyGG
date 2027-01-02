@@ -1,9 +1,10 @@
 // The world socket (UNIVERSE.md §6): one WebSocket to /api/rh/world on the
-// current chain, carrying who is where in your region.
+// current chain, carrying who is where on your list (all of Sendy Universe).
 //
 //   hello once, then `mv` at most 15 times a second and only while you move (one
 //   more when you stop, so the others see you stand still); `region` before the
-//   next mv after every teleport or region change; snap to the server's `p` on
+//   next mv after every teleport, and when you come to another part of the world
+//   (a border between two districts walked over holds no move up: `soft`); snap to the server's `p` on
 //   err "clamped"; an app-level ping every 10 s (the latency, and a dead link
 //   noticed); reconnect with backoff; close code 4001 means you opened the world
 //   in another window, so this one waits for a press before it comes back.
@@ -14,12 +15,15 @@ import { NET } from "../../chain.js";
 import { P } from "../../state.js";
 import { isPlaying } from "../../engine/rejoin.js";
 import { round2 } from "../../helpers.js";
+import { partUnder, serverRegion } from "../region.js";
+import { isBorder } from "../worlds.js";
 
 const MV_GAP = 1000 / 15; // ms between moves (15 a second)
 const PING_EVERY = 10_000;
 const DEAD_AFTER = 15_000; // a ping unanswered for this long: the link is gone
 const RACING = { ping: 3000, dead: 6000 }; // (…and in the middle of a race, a lap or a jump: it's back sooner)
 const REGION_GAP = 2100; // the server lets a region change through once per 2 s (bursts of 3)
+const JOINING = 8000; // ms: how long a friend's copy may take to answer (social/index.js warpToFriend)
 
 /** The animation code the server relays: 0 idle, 1 walk, 2 run, 3 jump, 4 fall, 6 fly, 7 float, 8 nitro on foot, 9 nitro flying, 10 treading water, 11 swimming, 12 under water, 13 skiing, 14 in the air on skis, 15 a ski crash, 16 on a chairlift, 17 riding a jet ski (23 in the air on one, 24–29 a trick on one) (5, an emote, is the server's). */
 export function animOf(player) {
@@ -48,10 +52,13 @@ export function createLink({ meta, onMessage, onState }) {
     lastMv: 0,
     lastSent: null, // [x, y, z, ry, a]
     moving: false,
-    needRegion: null, // a region to send before the next mv
+    needRegion: null, // a region to tell the server…
+    needFirst: false, // …before the next mv (a warp; another part of the world, where other rules go)
     needWith: null, // …and the friend whose instance to join there (the server checks you're friends)
     needTo: null, // …or "holomoon": a warp into space that lands in the club (the server checks it does)
     regionTimer: 0,
+    joinAt: -Infinity, // when a friend's copy was asked for (until the welcome)
+    whereAt: 0, // when we last looked that the server has us where we are
     heardAt: 0,
     pingAt: 0,
     rtt: null,
@@ -69,10 +76,6 @@ export function createLink({ meta, onMessage, onState }) {
     if (L.ws?.readyState !== 1) return false;
     L.ws.send(JSON.stringify(obj));
     return true;
-  };
-  const where = () => {
-    const p = meta.player.pos;
-    return meta.netRegion?.() ?? meta.region ?? meta.layout.regionAt(p.x, p.z) ?? "town"; // (space: space.js)
   };
 
   function connect() {
@@ -96,10 +99,12 @@ export function createLink({ meta, onMessage, onState }) {
     ws.onopen = () => {
       if (L.ws !== ws) return;
       const p = meta.player.pos;
-      L.region = where();
+      L.region = serverRegion(meta);
+      L.joinAt = -Infinity;
       L.heardAt = performance.now();
       L.lastSent = null;
       L.needRegion = L.needTo = null;
+      L.needFirst = false;
       tokens = 3;
       raw({ t: "hello", v: 1, region: L.region, p: [round2(p.x), round2(Math.max(-100, p.y)), round2(p.z)], ry: round2(meta.player.yaw), ...(P.settings?.aura === false ? { aura: false } : {}) }); // (your aura off: meta/aura.js)
     };
@@ -116,6 +121,7 @@ export function createLink({ meta, onMessage, onState }) {
         L.you = m.you;
         L.region = m.region;
         L.instance = m.instance;
+        L.joinAt = -Infinity;
         L.tries = 0;
         if (Number.isFinite(m.now) && T.off === null) T.off = m.now - Date.now();
         setState("open", { welcome: m });
@@ -154,14 +160,18 @@ export function createLink({ meta, onMessage, onState }) {
     L.timer = setTimeout(connect, wait);
   }
 
-  /** The region the server should put us in (beside friend `with`, when given): sent at once, or as soon as its rate allows. */
-  function region(r, { with: friend = null, to = null } = {}) {
+  /**
+   * The region the server should have us in (beside friend `with`, when given): sent at once, or as soon as its rate allows,
+   * and no move goes before it. `soft`: a border crossed in stride, which only says where we are: the moves go on meanwhile,
+   * so somebody zigzagging down a road between two districts never stands still on the others' screens.
+   */
+  function region(r, { with: friend = null, to = null, soft = false } = {}) {
     if (!r) return;
     if (r === L.needRegion && L.needTo && !friend && !to) return; // a warp into the Holo Moon is on its way already
     L.needRegion = r;
     L.needWith = friend > 0 ? friend : null;
     L.needTo = to;
-    L.lastSent = null; // the next move may land anywhere, and goes out at once
+    if (!soft) L.needFirst = true;
     flushRegion();
   }
   // the server's own budget for region messages (3 at once, one more every 2 s), kept here so none is refused
@@ -173,13 +183,16 @@ export function createLink({ meta, onMessage, onState }) {
     tokens = Math.min(3, tokens + (now - tokensAt) / REGION_GAP);
     tokensAt = now;
     if (tokens < 1) {
-      L.regionTimer = setTimeout(flushRegion, (1 - tokens) * REGION_GAP + 30); // moves wait meanwhile (no clamp)
+      L.regionTimer = setTimeout(flushRegion, (1 - tokens) * REGION_GAP + 30); // (after a warp the moves wait meanwhile: no clamp)
       return;
     }
     if (raw({ t: "region", region: L.needRegion, ...(L.needWith ? { with: L.needWith } : {}), ...(L.needTo ? { to: L.needTo } : {}) })) {
       tokens -= 1;
+      if (L.needWith) L.joinAt = now;
       L.region = L.needRegion;
       L.needRegion = L.needWith = L.needTo = null;
+      L.needFirst = false;
+      L.lastSent = null; // the next move may land anywhere, and goes out at once
     }
   }
 
@@ -211,8 +224,15 @@ export function createLink({ meta, onMessage, onState }) {
       L.silent = 0;
       raw({ t: "ping", at: now });
     }
+    // once a second: does the server have us where we are? (Out of the sea, or down off the Moon, back into the district we
+    // were in before: nothing else says so.) Not with a region on its way, nor while a friend's copy is answering.
+    if (now - L.whereAt > 1000) {
+      L.whereAt = now;
+      const r = L.needRegion || now - L.joinAt < JOINING ? null : partUnder(meta);
+      if (r && r !== L.region) region(r, { soft: isBorder(L.region, r) });
+    }
     // (a guest is unseen: its spot goes once a second, for its white dot on the others' minimaps alone: world.mjs mapTick)
-    if (L.needRegion || now - L.lastMv < (L.you?.guest ? 1000 : MV_GAP)) return;
+    if (L.needFirst || now - L.lastMv < (L.you?.guest ? 1000 : MV_GAP)) return;
     const p = meta.player.pos;
     const a = animOf(meta.player);
     const s = [round2(p.x), round2(p.y), round2(p.z), Math.round(meta.player.yaw * 1000) / 1000, a];

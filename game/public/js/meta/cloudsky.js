@@ -25,7 +25,7 @@ const wrap = (v, lo, w) => lo + (((v - lo) % w) + w) % w;
  * The speed (m/s up) a bounce gives after a fall of fallH metres onto a cloud: keep × the speed that climbs that
  * high again (so a bounce left alone comes back a little lower each time), + pump with jump held at the touchdown,
  * + pound after a ground-pound; never under min (a cloud always throws you) or over max, nor higher than `room` m (the
- * client keeps a bounce under the edge of space, where the world's shard would change under you).
+ * client keeps a bounce under the edge of space, where every bounce would take you to space and back).
  */
 export function bounceSpeed(B, fallH, held = false, pound = false, gravity = 26, room = Infinity) {
   const v = B.keep * Math.sqrt(2 * gravity * Math.max(0, fallH)) + (held ? B.pump : 0) + (pound ? B.pound : 0);

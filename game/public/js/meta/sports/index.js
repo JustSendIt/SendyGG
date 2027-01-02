@@ -6,7 +6,7 @@
 // pictures and their doors:
 // - The islands are ground: the paving, the stands' tiers (a step at a time; a tier too high is a wall), the wall round
 //   the back with its gates. Swimmers climb out onto them, the rock is solid under the water, the jet skis turn back at
-//   their shores. On or over one you're in the world socket's `sports` shard (the crowd that comes to look).
+//   their shores. On or over one you're in the world socket's `sports` region.
 // - A kiosk by each stadium's gate and one by its field (E) opens the sport's page (The Sendium has Send Football's too:
 //   stadiums.js HOSTS; the Send Colosseum's opens /colosseum, its fights); the Menu's 🏟️ Send Sports lists every sport
 //   and the Colosseum. The minimap draws the islands.
@@ -23,6 +23,7 @@ import { RULES } from "./rules/index.js";
 import { buildStadiums } from "./scene.js";
 import { installBridges } from "./bridges-draw.js";
 import { neon, toy } from "../mats.js";
+import { serverRegion } from "../region.js";
 import { GOLF, SPORT_PAGES } from "../../routes.js";
 import { expose } from "../../testhooks.js";
 
@@ -99,7 +100,7 @@ export async function installSports({ meta, hud }) {
   player.hooks.shore = (x, z) => (stadiumAt(x, z, 1) ? 0 : shore0?.(x, z) ?? null);
   const land0 = meta.landAt;
   meta.landAt = (x, z) => Boolean(land0?.(x, z)) || Boolean(stadiumAt(x, z, 2.6));
-  // the world socket's shard for the stadiums (space's and the mountains' come first)
+  // the world socket's region for the stadiums (space and the mountains come first)
   const onStadium = () => player.pos.y < 160 && Boolean(stadiumAt(player.pos.x, player.pos.z, 20));
   const net0 = meta.netRegion;
   meta.netRegion = () => (net0?.() ?? null) || (onStadium() ? SPORTS_REGION : null);
@@ -210,7 +211,7 @@ export async function installSports({ meta, hud }) {
   }
   Menu.register("sports", { open: openSheet, label: "Send Sports", sub: "Every sport on its own page: play with Frens by code" });
 
-  // the region: into the sports shard on an island, back out off it (as ski/index.js does for the mountains)
+  // the region: into the sports region on an island, back out off it (as ski/index.js does for the mountains)
   let regionT = 0;
   function regionStep(dt) {
     regionT -= dt;
@@ -220,7 +221,7 @@ export async function installSports({ meta, hud }) {
     if (!L?.open) return;
     const on = onStadium(), net = meta.netRegion?.();
     if (on && L.region_ !== SPORTS_REGION && net === SPORTS_REGION) L.region(SPORTS_REGION);
-    else if (!on && L.region_ === SPORTS_REGION) L.region(meta.netRegion?.() ?? meta.layout.regionAt(player.pos.x, player.pos.z) ?? meta.region ?? "town");
+    else if (!on && L.region_ === SPORTS_REGION) L.region(serverRegion(meta));
   }
 
   // the big bridges round the ring and in to the land

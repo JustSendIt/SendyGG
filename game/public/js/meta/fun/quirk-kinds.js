@@ -1034,7 +1034,7 @@ function ball(ctx, q) {
     update(dt, t, reduced) {
       // a new instance (or the first look): ask the server for its last word on this ball
       const L = ctx.link;
-      if (L.key && L.key !== N.askKey && L.region === (q.net ?? q.region)) { // (a beach ball's is the mountains' shard)
+      if (L.key && L.key !== N.askKey && L.region === (q.net ?? q.region)) { // (a beach ball's is the mountains')
         N.askKey = L.key;
         N.st = -1;
         ctx.ask(q);

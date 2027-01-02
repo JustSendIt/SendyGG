@@ -8,12 +8,12 @@
  * card (`car`), so everyone in the instance draws it under them while their move carries a car's code (CAR_ANIM,
  * 66–69). It's kept for this connection only, never on disk.
  *
- * Laps: timed from the moves the world already checked and clamped for speed (world.mjs `mv`: a car's code on the
- * circuit's shard may go `LAP.vmax`, the fastest car's nitro and a margin), never from what the client says. A lap
+ * Laps: timed from the moves the world already checked and clamped for speed (world.mjs `mv`: a car's code in the
+ * circuit's region may go `LAP.vmax`, the fastest car's nitro and a margin), never from what the client says. A lap
  * starts when a kept move crosses the start line going round and ends when one crosses it again with every one of the
  * 16 gates crossed in order between; each crossing's time is interpolated along its move. A lap is thrown out when
  * - a move carries anything but a car's code, a warp lands one (a move the world didn't check), or the driver leaves the
- *   shard;
+ *   circuit;
  * - a move leaves the deck (more than `LAP.deck` m past a barrier, or `LAP.below`/`LAP.above` m off its height), or
  *   crosses a gate further round than the next one (a cut);
  * - a sector is quicker than its length at `LAP.vmax`, or the lap quicker than `LAP.minMs` (no car laps that fast:
@@ -22,7 +22,7 @@
  * fastest lap per Send ID, all time and today, and per car. Guests' laps stay in their browser (the world ignores
  * their moves).
  *
- * Races: drivers in one instance (the same shard of the `circuit` region) drive up to the start line and take a box
+ * Races: drivers on the circuit (the `circuit` region) of one instance drive up to the start line and take a box
  * on the grid (E: `k: "race"`, within `RACE.lineR` m of one; a move into your own box lands there: world.mjs
  * gridLeap). Up to eight; each says Go (`k: "go"`), and when every one in a box has, the count: 3, 2, 1 (`countMs`),
  * and Send It. One who hasn't said Go `goWaitMs` after the first did, or drives off the grid, is out of it. A move more
@@ -33,11 +33,11 @@
  * Items (track.js ITEMS, KIT): a Send crate gives its driver an item when one of their kept moves passes through it
  * (one at a time; the crate is gone `crateMs` for everyone). `k: "use"` spends it: a rocket at the nearest car ahead
  * on the track (within `rocketReach` m), a slick left 7 m behind (`slickMs`, `slicksMax` an instance), a pulse, nitro,
- * a shield, each told to the instance (`circuitFx`); each screen does to its own car what lands on it (kit.js).
+ * a shield, each told to everyone on the circuit (`circuitFx`); each screen does to its own car what lands on it (kit.js).
  *
  * NPC racers (`k: "npcs"`, n 1–7 and a level: npc.js): on a grid nobody else is on, its racer may fill the boxes with
  * NPCs (always ready: the count starts at the people's Go). The server drives them at 30 Hz (`drive`) with the same car
- * physics (physics.js), bumping off each other and the people's cars as they're seen (bump.js), and tells the instance
+ * physics (physics.js), bumping off each other and the people's cars as they're seen (bump.js), and tells everyone there
  * where they are 10 times a second (`circuitNpcSt`, rows as the world's `st`; `circuitNpc` adds and drops them).
  * They time their own laps from their progress round the track, take crates, spend items and take hits (track.js
  * HITS) as a screen does to its car. Their laps never go on the board; the race's results say `vsNpcs`. Someone
@@ -68,7 +68,7 @@ CREATE INDEX IF NOT EXISTS circuit_laps_account ON circuit_laps(account, car, ms
 export { CIRCUIT_REGION };
 export const RACE = { countMs: 3_000, goWaitMs: 45_000, idleMs: 5 * 60_000, maxMs: 7 * 60_000, afterWinMs: 60_000, keepMs: 30_000, max: 8, laps: CIRCUIT.laps, creep: 4, jumpMs: 5_000, lineR: 30, leaveR: 25 };
 export const LAP = { vmax: CAR_VMAX + 8, minMs: 40_000, maxMs: 10 * 60_000, deck: 3, below: 4, above: 14 };
-/** NPC racers: their step (s), how often the instance hears where they are (ms; 1 s on the grid), a stuck one's wait. */
+/** NPC racers: their step (s), how often everyone there hears where they are (ms; 1 s on the grid), a stuck one's wait. */
 export const NPC = { step: 1 / 30, snapMs: 100, gridSnapMs: 1000, stuckS: 5, lagS: 0.06, seatY: 0.5 /* entities.js CAR_SEAT.y */ };
 export const BOARD_SIZE = 25;
 export const CAR_BOARD = 10;
@@ -452,11 +452,11 @@ export function createCircuit({ db, clock = Date.now, log = () => {}, random = M
         races.delete(inst);
         continue;
       }
-      // NPCs with nobody they race left in the instance: gone, and the race with them
+      // NPCs with nobody they race left on the circuit: gone, and the race with them
       if ((r.state === "count" || r.state === "go") && roam.waits(r, t)) continue; // (nobody's there, or a restart: it stands still)
       for (const x of [...r.racers.values()]) if (roam.late(x, t, r.state === "grid" ? KEEP.gridMs : KEEP.roamMs)) (x.goneAt = 0), (x.far = false), leaveRace(x.pl, inst);
       if (inst.circuitRace !== r) continue;
-      if (r.npcs.length && ![...r.racers.values()].some((x) => (x.goneAt && !x.result) || inst.players.get(x.pl.id) === x.pl)) {
+      if (r.npcs.length && ![...r.racers.values()].some((x) => (x.goneAt && !x.result) || (inst.players.get(x.pl.id) === x.pl && x.pl.region === CIRCUIT_REGION))) {
         if (r.state !== "done") finishRace(r);
         over(r);
         continue;
@@ -499,7 +499,7 @@ export function createCircuit({ db, clock = Date.now, log = () => {}, random = M
   }
   const lerpR = ([a, b]) => a + (b - a) * random();
   /**
-   * An item spent (yours, or an NPC's: `pl` is then the NPC): what it does goes to everyone in the instance (each screen
+   * An item spent (yours, or an NPC's: `pl` is then the NPC): what it does goes to everyone on the circuit (each screen
    * does what lands on its own car; the server, what lands on an NPC's).
    */
   function useItem(pl, inst = pl.instance) {
@@ -574,7 +574,7 @@ export function createCircuit({ db, clock = Date.now, log = () => {}, random = M
     sendRace(r);
   }
 
-  /** 30 Hz: every NPC racer drives a step; the instance hears where they are 10 times a second. */
+  /** 30 Hz: every NPC racer drives a step; everyone there hears where they are 10 times a second. */
   function drive(t = clock()) {
     for (const inst of races) try {
       const r = inst.circuitRace;
@@ -685,7 +685,7 @@ export function createCircuit({ db, clock = Date.now, log = () => {}, random = M
       out = { ...out, ...senders };
     },
     moved,
-    /** What a player arriving in the circuit's shard is told: the race on in their instance, if one is. */
+    /** What a player arriving on the circuit is told: the race on in their instance, if one is. */
     hello(pl) {
       const r = pl.instance?.circuitRace, K = pl.instance?.circKit, t = clock();
       const mine = r && roam.back(r, pl), kept = mine ? null : alone.take(pl);
@@ -723,7 +723,7 @@ export function createCircuit({ db, clock = Date.now, log = () => {}, random = M
       return Boolean(x?.slot && (r.state === "grid" || r.state === "count") && Math.hypot(p[0] - x.slot.x, p[2] - x.slot.z) < RACE.creep + 2);
     },
     /**
-     * The fastest a move to `p` may go across (m/s) with code `a`: a car's on the circuit's shard, on or right by the deck
+     * The fastest a move to `p` may go across (m/s) with code `a`: a car's in the circuit's region, on or right by the deck
      * or the apron (anywhere else, a car's code buys nothing); else 0 (the world's own).
      */
     cap(pl, a, p) {

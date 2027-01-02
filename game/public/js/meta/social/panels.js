@@ -1,6 +1,6 @@
 // The Menu's two social entries (UNIVERSE.md §9), replacing their stubs:
 //
-//   💬 Chat, Frens & NPCs   who is around you in your region; your friends (friends.js: who's in the
+//   💬 Chat, Frens & NPCs   who is in Sendy Universe with you, nearest first, and where; your friends (friends.js: who's in the
 //                             world, warp to them, wave); the NPCs, the sea's too (each a warp to stand
 //                             beside them; the owner and moderators also get the NPCs' lessons,
 //                             lessons.js); and the chat log with a field to talk in
@@ -11,8 +11,7 @@
 //                             and your colours)
 //
 // Everything here is one panel deep: Menu → entry → the button (three clicks at most).
-import { LOCATIONS, REGIONS } from "../../engine/locations.js";
-import { districtName } from "../worlds.js";
+import { LOCATIONS } from "../../engine/locations.js";
 import { clear, h } from "../../ui.js";
 import { keepFocus } from "../../engine/focus.js";
 import { RH, onRh } from "../../sendrh/rh.js";
@@ -30,12 +29,12 @@ import { friendsSection } from "./friends.js";
 import { openLessons, readLessons } from "./lessons.js";
 import { openReports, readReports } from "./reports.js";
 import { REPORT_GUEST } from "./report.js";
+import { atWhere, listName, regionName } from "./where.js";
 import { fmtN as fmt } from "../../engine/fmt.js";
 
 let socPane = null; // the pane last open, kept while the page is (picked at the first opening)
-const wideSoc = matchMedia("(min-width: 980px)");
+const wideSoc = matchMedia("(min-width: 980px), (min-width: 640px) and (max-height: 500px)"); // (or a phone on its side: css/meta-social.css has the same two)
 const placeName = (id) => (id === "launchpad" ? (window.meta?.layout?.launchpad?.host ? "the Ascension Deck, where you arrive" : "Town Center") : LOCATIONS[id]?.name ?? id);
-const regionName = (r) => REGIONS[r]?.name ?? districtName(r) ?? r ?? "";
 const iconImg = (src, alt = "", size = 44) => (src ? h("img", { src: `/${String(src).replace(/^\//, "")}`, alt, width: size, height: size, loading: "lazy", decoding: "async" }) : null);
 
 export function registerPanels(ctx) {
@@ -51,13 +50,17 @@ export function registerPanels(ctx) {
       drawAround();
       asked?.el.querySelector("button")?.focus();
     };
+    const world = () => listName(link.region_ ?? meta.region) || "the world";
+    const places = new Map(); // player id -> the line of their row that says where they are
+    const placeOf = (p) => (p?.region ? `📍 ${atWhere(p.region)}` : "");
     const drawAround = () => {
-      const you = link.you;
-      const list = players.list;
-      const region = regionName(link.region_ ?? meta.region);
+      const you = link.you, me = meta.player.pos;
+      const far = (p) => p.e?.root.position.distanceToSquared(me) ?? Infinity;
+      const list = players.list.sort((a, b) => far(a) - far(b));
+      places.clear();
       clear(
         around,
-        h("h3.meta-soc-h", `👥 Around you`, h("small", ` · ${region} · ${list.length} other${list.length === 1 ? "" : "s"} in your shard`)),
+        h("h3.meta-soc-h", "👥 Players", h("small", ` · ${list.length} other${list.length === 1 ? "" : "s"}`, h("span.meta-soc-in", ` in ${world()}`))),
         // (a guest with no account: the one sign-up; an account with no Send ID yet: the ID Office; signed out: sign in)
         !you?.guest
           ? null
@@ -74,17 +77,18 @@ export function registerPanels(ctx) {
               list.map((p) => {
                 const t = plateText({ ...p, oneId: Boolean(NET.sendrh) });
                 const c = p.colors ?? defaultColors();
+                places.set(p.id, h("small.meta-soc-at", placeOf(p)));
                 return h(
                   "li.meta-soc-player",
                   withRhFace(h("span.meta-soc-sw", { style: { "--a": c.primary, "--b": c.secondary, "--c": c.accent }, "aria-hidden": "true" }), p.badge?.picture),
-                  h("span.meta-soc-who", h("b", t.name), h("small", t.sub), t.pet ? h("small.meta-soc-pet", { dir: "auto" }, t.pet) : null),
+                  h("span.meta-soc-who", h("b", t.name), h("small", t.sub), t.pet ? h("small.meta-soc-pet", { dir: "auto" }, t.pet) : null, places.get(p.id)),
                   h("button.btn.btn-ghost.btn-sm", { type: "button", "data-tip": `Warp beside ${t.name}`, onclick: () => (Menu.closePanel(), ctx.warpTo(p.e?.root.position, p.e?.root.rotation.y ?? 0)) }, "⤳ Go to"),
                   h("button.btn.btn-ghost.btn-sm.meta-soc-flag", { type: "button", "data-tip": you?.guest && isGuest() ? REPORT_GUEST : `Report ${t.name} to the moderators`, "aria-label": `Report ${t.name}`, "aria-expanded": String(asked?.id === p.id), onclick: () => askReport(p.id, t.name) }, "🚩"),
                   asked?.id === p.id ? asked.el : null,
                 );
               }),
             )
-          : h("p.dim", link.open ? "Nobody else is in this part of the world right now. Each region is its own shard: warp around and you'll meet people." : "The world isn't connected right now: it reconnects by itself."),
+          : h("p.dim", link.open ? `Nobody else is in ${world()} right now. Bring a friend!` : "The world isn't connected right now: it reconnects by itself."),
       );
     };
     drawAround();
@@ -111,7 +115,7 @@ export function registerPanels(ctx) {
     const off = chat.onLine(copy);
     ctx.reports.wire(log); // (the copies keep each line's 🚩: report.js)
     const w = ctx.who();
-    const field = h("input.meta-chat-input", { type: "text", maxlength: 200, autocomplete: "off", "aria-label": "Chat message", placeholder: w.guest || w.readOnly ? "Chat is closed for you here" : "Say something to everyone here…", disabled: w.guest || w.readOnly || null });
+    const field = h("input.meta-chat-input", { type: "text", maxlength: 200, autocomplete: "off", "aria-label": "Chat message", placeholder: w.guest || w.readOnly ? "Chat is closed for you here" : "Say something…", disabled: w.guest || w.readOnly || null });
     const form = h(
       "form.meta-soc-form",
       { onsubmit: (e) => (e.preventDefault(), field.value.trim() && (link.send({ t: "chat", text: field.value.trim() }) ? (field.value = "") : chat.add("err", "The world isn't connected right now: your line wasn't sent."))) },
@@ -141,14 +145,14 @@ export function registerPanels(ctx) {
           reportsRow.hidden = false;
         })
         .catch(() => {});
-    // On one view: People, NPCs and Chat are tabs, one on screen at a time, each scrolling inside itself. A wide card
+    // On one view: People, NPCs and Chat are tabs, one on screen at a time, each scrolling inside itself. A wide card (and a phone's on its side)
     // keeps the chat beside them the whole time (its own column, the field at the bottom, always in reach), so there
     // the tabs are People and NPCs only. The pane last open is remembered while the page is.
-    const PANES = [["people", "👥 People", "Players around you, and your Frens"], ["npcs", "🗿 NPCs", `The ${npcs.list.length} characters`], ["chat", "💬 Chat", "The chat"]];
+    const PANES = [["people", "👥 People", "Who's in the world, and your Frens"], ["npcs", "🗿 NPCs", `The ${npcs.list.length} characters`], ["chat", "💬 Chat", "The chat"]];
     const panes = {
       people: h("div.meta-soc-pane", { "data-pane": "people" }, around, friends.el),
       npcs: h("div.meta-soc-pane", { "data-pane": "npcs" }, h("section.meta-soc-npcsec", h("h3.meta-soc-h", "🗿 NPCs", h("small", ` · ${npcs.list.length} characters, each with a brain of its own · ${npcs.brain === "claude" ? "Claude brains on" : "offline brains on this server"}`)), lessonsRow, npcGrid)),
-      chat: h("section.meta-soc-pane.meta-soc-chat", { "data-pane": "chat" }, h("h3.meta-soc-h", "💬 Chat", h("small", " · everyone in your part of the world (in the world: / to type, T shows or hides it)")), reportsRow, log, form),
+      chat: h("section.meta-soc-pane.meta-soc-chat", { "data-pane": "chat" }, h("h3.meta-soc-h", "💬 Chat", h("small", ` · everyone in ${world()}`, h("span.meta-soc-keys", " (in the world: / to type, T shows or hides it)"))), reportsRow, log, form),
     };
     const tabs = PANES.map(([id, label, tip]) => h("button.meta-soc-tab", { type: "button", role: "tab", id: `meta-soc-tab-${id}`, "aria-controls": `meta-soc-pane-${id}`, "data-pane": id, "data-tip": tip, onclick: () => showPane(id) }, label));
     for (const [id] of PANES) Object.assign(panes[id], { id: `meta-soc-pane-${id}` }), panes[id].setAttribute("role", "tabpanel"), panes[id].setAttribute("aria-labelledby", `meta-soc-tab-${id}`);
@@ -186,7 +190,7 @@ export function registerPanels(ctx) {
       body,
       onClose: () => (off(), unsub?.(), friends.stop(), wideSoc.removeEventListener("change", onWide)),
     });
-    unsub = ctx.onPlayers(drawAround);
+    unsub = ctx.onPlayers((id) => (places.has(id) ? (places.get(id).textContent = placeOf(players.get(id))) : drawAround())); // (an id: they only crossed a border)
     return pnl;
   }
 
@@ -278,7 +282,7 @@ export function registerPanels(ctx) {
     openMe,
     /** The Menu's line under "Chat, Frens & NPCs": how many are around you. */
     setCount(n) {
-      Menu.register("social", { open: openSocial, sub: n == null ? "Who's around, Frens, the NPCs, chat" : `${n} around you · Frens · ${npcs.list.length} NPCs · chat` });
+      Menu.register("social", { open: openSocial, sub: n == null ? "Who's around, Frens, the NPCs, chat" : `${n} here · Frens · ${npcs.list.length} NPCs · chat` });
     },
   };
 }

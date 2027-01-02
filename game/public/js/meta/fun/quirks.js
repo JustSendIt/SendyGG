@@ -732,7 +732,7 @@ export async function attachQuirks(world, fun = null, { plan: own = null } = {})
   };
   for (const q of plan.quirks) await breath(), make(q);
   await breath();
-  // Mega Beach Balls on Sendy Beach round the mountains (beach/layout.js), once they're up: on the mountains' shard ("ski")
+  // Mega Beach Balls on Sendy Beach round the mountains (beach/layout.js), once they're up: in the mountains' region ("ski")
   world.skiReady?.then((ski) => {
     if (!ski?.M || attached?.world !== world) return;
     beachLayout(ski.M).balls.forEach((b, n) => make({ id: b.id, kind: "ball", region: "beach", net: "ski", n, x: b.x, y: b.y, z: b.z, ry: 0 }));

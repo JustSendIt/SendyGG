@@ -1,8 +1,8 @@
 // The Send Sky Circuit (UNIVERSE.md §4 "The Send Sky Circuit"): a neon race track all the way round the world, seventeen Send
 // supercars in its garage, laps timed, races of up to eight, a fastest-lap board.
 // - The track (track.js: its line, deck, apron, gates, grid) drawn by scene.js; walkers stand on its deck and its
-//   apron (colliders.ground), its barriers stop them (colliders.push); on it you're in the world's `circuit` shard
-//   (meta.netRegion), where everyone on it sees everyone else.
+//   apron (colliders.ground), its barriers stop them (colliders.push); on it you're in the world's `circuit` region
+//   (meta.netRegion), where a car may go at a car's speed and the races are told.
 // - The garage on the apron: the seventeen cars (cars.js, drawn by model.js) turning on their podiums. E at one drives it out
 //   of the garage, in the paint you last picked for it; step onto the deck on foot anywhere and you're put in a car where you
 //   stand (the last you chose, else the Send Nightfall V12; after E you walk till you step off it); the 🏁 Send Garage desk (and Menu → 🏁 Send Sky Circuit) opens the
@@ -49,6 +49,7 @@ import { celebrate } from "../../engine/celebrate.js";
 import { circuitSheet } from "../../results/games.js";
 import { normalizeHex } from "../../hex.js";
 import { busyWhile } from "../../engine/rejoin.js";
+import { serverRegion } from "../region.js";
 import { WAIT, createWait } from "../wait.js";
 import { TEST_SERVER, expose } from "../../testhooks.js";
 import { clamp } from "../../helpers.js";
@@ -130,7 +131,7 @@ export function installCircuit({ meta, hud = null, layer }) {
     return hit;
   };
 
-  // --- the circuit's shard of the world -----------------------------------------------------------------------------
+  // --- the circuit: a region of the world of its own ------------------------------------------------------------------
   let onIt = false, wasOn = false, regionAt = -9;
   const net0 = meta.netRegion;
   meta.netRegion = () => (net0?.() ?? null) || (onIt ? CIRCUIT_REGION : null);
@@ -907,7 +908,7 @@ export function installCircuit({ meta, hud = null, layer }) {
       if (backTo && !meta.paused) goBack(backTo);
       const night = nightNow();
       sc.update(dt, t, night, reduced);
-      // the shard: on the deck, the apron, or driving
+      // the region: on the deck, the apron, or driving
       onIt = onCircuitNow();
       // stepping onto the deck on foot puts you in a car (not on the garage's apron: you walk in there to choose one)
       const dk = near(pos.x, pos.z) ? T.deckAt(pos.x, pos.z, hintW, DA) : null;
@@ -915,7 +916,7 @@ export function installCircuit({ meta, hud = null, layer }) {
       else if (!driving && !walking && player.grounded && Math.abs(pos.y - dk.y) < 0.7 && !s.flying && !s.swim && !s.ride && !s.ski && !s.frozen && !meta.paused) autoDrive(dk);
       if (onIt !== wasOn) {
         wasOn = onIt;
-        if (!onIt && link()?.region_ === CIRCUIT_REGION) link().region(meta.netRegion?.() ?? meta.layout.regionAt(pos.x, pos.z) ?? meta.region ?? "town");
+        if (!onIt && link()?.region_ === CIRCUIT_REGION) link().region(serverRegion(meta));
       }
       if (onIt && t - regionAt > 2) {
         regionAt = t;
@@ -982,7 +983,7 @@ export function installCircuit({ meta, hud = null, layer }) {
       // the race: its card, the count (3, 2, 1, Send It!) on the screen and the gantry's lights
       kit.update(dt, t, mine?.car ?? null, driving, reduced);
       if (hudUi.picking && (!driving || lineFar(pos.x, pos.z) > 40 || (race && race.state !== "grid" && race.state !== "done"))) hudUi.npcPick(null);
-      if (!wait.waiting) for (const [id, x] of npcs) if (performance.now() - x.heard > 4000) dropNpc(id); // (out of the circuit's shard: nobody tells us of them)
+      if (!wait.waiting) for (const [id, x] of npcs) if (performance.now() - x.heard > 4000) dropNpc(id); // (away from the circuit: nobody tells us of them)
       if (race) {
         const now = performance.now(), mineIn = Boolean(meRacer()), meId = iAm;
         race.left = race.waitL ? Math.max(0, Math.ceil((race.waitL - now) / 1000)) : null;

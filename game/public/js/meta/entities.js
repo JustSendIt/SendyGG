@@ -5,6 +5,7 @@
 //
 //   const e = meta.entities.add("p:42", { kind: "player", name: "@tess", sub: "#42 · Lv 3", colors, p: [x, y, z], ry });
 //   e.push([x, y, z], ry, anim);     // a server snapshot (anim: 0 idle, 1 walk, 2 run, 3 jump, 4 fall, 5 emote, 6 fly, 7 float, 8 nitro on foot, 9 nitro flying, 10 treading water, 11 swimming, 12 under water, 13 skiing, 14 ski air, 15 ski crash, 16 chairlift, 17 jet ski, 18–21 the same four on a snowboard, 22 in a Sky Gondola, 23 a jet ski in the air, 24–29 its tricks, 30 its nitro, 31–39 the same on a snowmobile, 40–49 a mountain bike (65 its nitro), 50–60 a motorbike, 61–64 nitro on skis or a board, 66–69 a car, 70–79 a fight: 70 71 the combo's light swings, 72 its heavy, 73 a charged spin, 74 an aerial cut, 75 a cast, 76 the guard up, 77 a roll, 78 hurt, 79 down, 80–85 the Send Spire, 86–92 surfing)
+//   e.push(p, ry, anim, at, made, true);  // …that a warp landed: they're there at once, with no flight over (social/players.js)
 //   e.say("gm!", 5000);  e.emote("wave");  e.setName("@tess", "#42 · Lv 4");  e.setLoadout(loadout)
 //   e.setColors(colors)  (the model and its far stand-in)  e.setFarColors(colors)  (the stand-in only: a Sendling's tint pack)
 //   meta.entities.remove("p:42");
@@ -207,8 +208,9 @@ export function createEntities({ scene, labels, bus }) {
       colors: o.colors ?? null,
       tint: null,
       lodDt: 0,
-      push(pp, ry, anim = 0, at = performance.now(), made = null) {
+      push(pp, ry, anim = 0, at = performance.now(), made = null, cut = false) {
         const timed = Number.isFinite(made);
+        if (cut) (this.snaps.length = 0), (this.cut = true); // (a warp: what came before it is somewhere else)
         if (timed !== Boolean(this.timed)) (this.timed = timed), (this.snaps.length = 0), (this.lag = null); // (one clock or the other)
         if (timed) {
           // how long its moves take to reach this page: straight up to a slower one, slowly back down
@@ -302,6 +304,7 @@ export function createEntities({ scene, labels, bus }) {
         const want = e.timed ? e.lag + TIMED : DELAY;
         e.delay = e.delay === undefined ? want : e.delay + (want - e.delay) * Math.min(1, dt * (want > e.delay ? 3 : 0.5));
         const now = clock - e.delay;
+        if (e.cut) (e.cut = false), e.root.position.set(s[0].x, s[0].y, s[0].z), (e.root.rotation.y = s[0].ry), (e.vy = e.turn = 0); // (there, and not at the speed of the way over)
         // the two snapshots around `now`, or hold the newest (a car runs on a moment, the way it was going)
         let a = s[0], b = s[s.length - 1];
         for (let i = 0; i < s.length - 1; i++)

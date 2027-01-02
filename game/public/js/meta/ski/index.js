@@ -4,7 +4,7 @@
 //
 // - Ground: the whole ring as it's drawn (colliders.ground, scene.js groundAt), the camera kept out of it (colliders.ray,
 //   lifted over a cliff behind you), the ring's border for skis (player.js keeps it for the rest), the mountains' shore for
-//   the jet skis (meta.landAt), and the mountains' own shard of the world (meta.netRegion → "ski") whenever you're on them.
+//   the jet skis (meta.landAt), and the mountains' own region of the world (meta.netRegion → "ski") whenever you're on them.
 // - Skiing (ride.js, through player.js hooks.ski): skis go on once you leave the plaza onto the snow and come off on
 //   the plaza; tricks in the air ("Send It!" for a big one), the claim to the server (`{t:"ski", k:"trick"}`), crashes.
 // - The chairlifts (E at a lift's base; Space on the chair hops to the top), the Sky Gondola between the Launchpad and
@@ -40,6 +40,7 @@ import { installPeak, raiseSpire } from "../peak/index.js";
 import { breath } from "../../engine/breath.js";
 import { ROCK } from "../peak/rock.js";
 import { busyWhile } from "../../engine/rejoin.js";
+import { serverRegion } from "../region.js";
 import { WAIT, createWait } from "../wait.js";
 import { SEE } from "../../vr/see.js";
 
@@ -110,12 +111,13 @@ export async function installSki({ meta, hud, layer, skyApi, up = () => {} }) {
     out[2] = -hz / n;
     return out;
   };
-  // the mountains are their own shard of the world (game/meta/ski.mjs SKI_REGION); space's comes first
+  // the mountains are a region of the world of their own (game/meta/ski.mjs SKI_REGION); space comes first
   let onMtn = false;
   const net0 = meta.netRegion;
+  let S = null; // (your skiing, below: the world's socket may open, and ask where you are, while the mountains are still being built)
   const mtnNow = () => {
     const p = player.pos;
-    return S.mode !== "off" || (farOut(p.x, p.z) && M.onMountains(p.x, p.z));
+    return (S && S.mode !== "off") || (farOut(p.x, p.z) && M.onMountains(p.x, p.z));
   };
   meta.netRegion = () => (net0?.() ?? null) || (mtnNow() ? "ski" : null);
 
@@ -133,7 +135,7 @@ export async function installSki({ meta, hud, layer, skyApi, up = () => {} }) {
   meta.landAt = (x, z) => farOut(x, z) && groundAt(x, z) > BEACH.water - 0.5; // (on Sendy Beach's gentle shelf: where it's under half a metre deep)
   player.hooks.shore = (x, z) => (farOut(x, z) ? groundAt(x, z) : null);
   // the mountains' ground under (x, z) (0 off them): high on a summit is still the mountains' air, not space (space.js,
-  // daynight.js: the shard and the sky's look go by your height over it)
+  // daynight.js: the region and the sky's look go by your height over it)
   meta.mountainAt = (x, z) => (farOut(x, z) ? Math.max(0, groundAt(x, z)) : 0);
   const areaById = new Map(M.areas.map((A) => [A.id, A]));
   // the ski area boundary on the ridge tops (the world's edge, edge.js), and a word the first time it holds you (then
@@ -156,7 +158,7 @@ export async function installSki({ meta, hud, layer, skyApi, up = () => {} }) {
   const rig = createGearRig(avatar);
   let reducedNow = false; // (reduced motion, as the last frame had it: the gondola's swing keeps still)
   const reduced0 = () => reducedNow;
-  const S = {
+  S = {
     mode: "off", // off | ski | lift
     lift: null,
     liftDist: 0,
@@ -953,7 +955,7 @@ export async function installSki({ meta, hud, layer, skyApi, up = () => {} }) {
         // walked or swum off the mountains: the world hears where you are now (the island below, or the last one)
         if (!onMtn) {
           const link = window.metaSocial?.link;
-          if (link?.region_ === "ski") link.region(meta.netRegion?.() ?? meta.layout.regionAt(p.x, p.z) ?? meta.region ?? "town");
+          if (link?.region_ === "ski") link.region(serverRegion(meta));
         }
       }
       if (onMtn && t - regionAt > 2) {

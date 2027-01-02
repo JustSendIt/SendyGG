@@ -71,7 +71,8 @@ test("worlds: a friend in the other world is warped to by going there; districts
   const s = (f) => readFileSync(new URL(`../../public/js/meta/${f}`, import.meta.url), "utf8");
   assert.match(s("social/index.js"), /const theirs = worldOfRegion\(region\);\s*if \(theirs && meta\.world && theirs !== meta\.world\) return \(location\.assign\(`\/\$\{WORLDS\[theirs\]\.word\}`\)/);
   assert.match(s("social/friends.js"), /const away = otherWorld\(o\);/);
-  for (const f of ["social/friends.js", "social/index.js", "social/panels.js"]) assert.match(s(f), /REGIONS\[r\]\?\.name \?\? districtName\(r\)/, f);
+  assert.match(s("social/where.js"), /REGIONS\[r\]\?\.name \?\? districtName\(r\)/);
+  for (const f of ["social/friends.js", "social/index.js", "social/panels.js"]) assert.match(s(f), /from "\.\/where\.js";/, f);
   assert.match(s("fun/quirk-panel.js"), /huntPlan\(window\.meta\?\.layout\)\.spots/);
   assert.match(s("party/panel.js"), /spiral\(\) \? \{ at: \{ x: window\.meta\.layout\.launchpad\.x, z: window\.meta\.layout\.launchpad\.z \} \} : \{ launchpad: true \}/);
   assert.match(s("world.js"), /\} else if \(to\.at\) \{\s*\(\{ x, z \} = to\.at\);/);

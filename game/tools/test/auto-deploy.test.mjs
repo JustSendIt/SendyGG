@@ -71,7 +71,7 @@ exec "${GIT}" "$@"
   };
   const originMain = () => execFileSync(GIT, ["-C", path.join(dir, "repo"), "rev-parse", "origin/main"], { encoding: "utf8" }).trim();
   const heldAt = () => (existsSync(path.join(state, "held-at")) ? readFileSync(path.join(state, "held-at"), "utf8").trim() : null);
-  return { dir, state, env, pass, log, fetches, push, originMain, heldAt, done: () => rmSync(dir, { recursive: true, force: true }) };
+  return { dir, state, env, pass, log, fetches, push, originMain, heldAt, done: () => rmSync(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 60 }) };
 }
 
 test("auto-deploy: a fetch the resolver drops is tried again, and the pass goes on once it lands", (t) => {
@@ -260,7 +260,7 @@ function deployWorld() {
     git("-C", "other", "push", "-q", "origin", "main");
     return git("-C", "other", "rev-parse", "HEAD");
   };
-  return { dir, ctl, state, old, next, pass, log, lines, stateOf, liveAt, calls, clearCalls, set, runlog, fetched, push, done: () => rmSync(dir, { recursive: true, force: true }) };
+  return { dir, ctl, state, old, next, pass, log, lines, stateOf, liveAt, calls, clearCalls, set, runlog, fetched, push, done: () => rmSync(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 60 }) };
 }
 
 test("T20: a pass whose update-live rolled back (exit 3) says so, not 'unchanged', and doesn't try that commit again", (t) => {

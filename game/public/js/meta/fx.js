@@ -217,6 +217,11 @@ export function createFx(scene) {
       ring(x, y, z, color, { r0: 0.4, r1: 5, dur: 0.6 });
       this.sparks(x, y + 1, z, color, 22);
     },
+    /** Someone else's warp, where they left and where they land (the column of light is yours). */
+    blink(x, y, z, color = "#c6f000") {
+      ring(x, y, z, color, { r0: 0.4, r1: 3.5, dur: 0.5 });
+      this.sparks(x, y + 1, z, color, 14);
+    },
     respawn(x, y, z) {
       this.warp(x, y, z, "#9fe0ff");
       for (let i = 0; i < 10; i++) glow.spawn(x, y + 3 + Math.random() * 2, z, (Math.random() - 0.5) * 2, -3, (Math.random() - 0.5) * 2, PINK, 0.2, 0.6, { dr: 1 });

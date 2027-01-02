@@ -167,6 +167,18 @@ body:has(.meta-sheet.open, .meta-menu.open, .sheet.open, .inv-pick, .lp-guide) .
   body[data-view="scene"]:has(.scene.is-front) .sg-root:not(.moved) .sg-dock { bottom: calc(12px + var(--dock-h, env(safe-area-inset-bottom, 0px))); }
   html:not(.on-title) body:has(> canvas):not([data-view]):not(:has(#ui)) .sg-root:not(.moved) .sg-dock, /* (the Kingdom Realm's lands) */
   body[data-view="world"] .sg-root:not(.moved) .sg-dock { left: calc(26px + env(safe-area-inset-left, 0px)); right: auto; top: 37%; bottom: auto; flex-direction: row; }
+  /* (under the chat's lines, never on the newest one; a guest's line about signing in moves them all down. The history
+     unfolded takes the whole column: he's back when it's folded) */
+  body[data-view="world"] .sg-root:not(.moved) .sg-dock { --chat-h: 166px; top: max(37%, min(var(--hud-h, 96px) + var(--chat-h), 100% - 300px)); }
+  body[data-view="world"]:has(.meta-guest:not([hidden])) .sg-root:not(.moved) .sg-dock { --chat-h: 230px; }
+  /* (his first words hang under him there, clear of the chat) */
+  body[data-view="world"] .sg-root:not(.moved) .sg-hello { top: calc(100% + 18px); bottom: auto; }
+  body[data-view="world"] .sg-root:not(.moved) .sg-hello::after { top: auto; bottom: 100%; border: 8px solid transparent; border-top: 0; border-bottom-color: var(--sg-white); }
+  body:has(.meta-chat[data-state="expanded"]) .sg-root:not(.open) .sg-dock { visibility: hidden; }
+}
+/* (a phone on its side, or a very short one, has no room under the chat's lines: he steps aside while somebody talks) */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px), (pointer: coarse) and (orientation: portrait) and (max-height: 530px) {
+  body:has(.meta-chat[data-state="collapsed"] .meta-chat-line:not(.is-old, .is-sys)) .sg-root:not(.open) .sg-dock { visibility: hidden; }
 }
 /* (the sign-in, engine/title.js: the bottom corner, whatever page waits under it) */
 html.on-title body .sg-root:not(.moved) .sg-dock { left: auto; right: calc(20px + env(safe-area-inset-right, 0px)); top: auto; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); flex-direction: row-reverse; }

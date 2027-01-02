@@ -300,6 +300,12 @@ html.meta-photo-on .hud:hover { opacity: 1; }
 @media (pointer: coarse) and (max-height: 700px) {
   :root { --t-jump: 66px; --t-btn: 56px; --t-sm: 46px; --t-gap: 8px; --map: 88px; }
 }
+/* (upright with the browser's bars showing: two rows of chips fit between the map and the emote button: meta-fun.css) */
+@media (pointer: coarse) and (orientation: portrait) and (max-height: 600px) {
+  :root { --map: 72px; }
+  .meta-minimap-name { display: none; }
+}
+@media (pointer: coarse) and (orientation: portrait) and (max-height: 530px) { .meta-layer { --social-max: 100px; } } /* (the chat's buttons and its last line, always) */
 @media (pointer: coarse) and (max-height: 460px) {
   :root { --t-jump: 60px; --t-btn: 52px; --t-sm: 44px; --map: 72px; --right-w: 72px; --prompt-h: 44px; }
   .meta-minimap-name { display: none; }

@@ -22,7 +22,7 @@ const DEG = Math.PI / 180, TAU = Math.PI * 2;
 export const SPIRE = {
   id: "send-spire",
   name: "Send Spire",
-  region: "ski", // (on the ski field: the mountains' shard)
+  region: "ski", // (on the ski field: the mountains' region)
   bearing: 50, // from the islands' center: between Send Summit (10°) and Neon Bowl (83°), clear of both areas' slopes
   r: 1200, // its axis, m out
   base: 50, // the base ledge's height: every climb starts here (over the field's snow all along the routes' feet)

@@ -4,8 +4,8 @@
 // with a club inside, the Holo Moon (holomoon.js), whose one small door is on its dark side, the far side
 // that always faces out to space; the stars of space float in
 // their constellations, each yours once for a little XP (the server takes it when the world socket
-// saw you near it); and up past y 250 you're in space's own shard of the world, where every flyer sees
-// every other, wherever they took off from.
+// saw you near it); and up past y 250 you're in space, a region of the world of its own (its rules: no
+// warp in, but to the Holo Moon), on the same list as everyone below (worlds.js shardOf).
 //
 //   const space = createSpace({ meta, sky, dn });  space.update(dt, t, reduced)   (every frame)
 //
@@ -26,6 +26,7 @@ import { createMoonFlags } from "./moonflags.js";
 import { fromMoon, hollowOf, orbitOf, toMoon } from "./moonorbit.js";
 import { Chip } from "./sounds.js";
 import { smooth } from "../helpers.js";
+import { serverRegion } from "./region.js";
 import { hide, put } from "../onpage.js";
 
 const BODY = 0.9;
@@ -467,7 +468,7 @@ export function createSpace({ meta, sky, dn, progress = null }) {
     }
   }
 
-  // --- space's own shard of the world: flyers up there see each other ------------------------------------------------
+  // --- space: a region of the world of its own (the "space" the world socket hears) --------------------------------------
   let inSpace = false;
   meta.netRegion = () => (inSpace ? "space" : null);
   function spaceShard(send = true) {
@@ -477,7 +478,7 @@ export function createSpace({ meta, sky, dn, progress = null }) {
     inSpace = want;
     if (!send) return; // (a warp: its own region message says where you are)
     const link = window.metaSocial?.link;
-    link?.region?.(inSpace ? "space" : (meta.region ?? meta.layout.regionAt(player.pos.x, player.pos.z) ?? "town"));
+    link?.region?.(serverRegion(meta));
     if (inSpace) Chip.play("region");
   }
 
@@ -540,7 +541,7 @@ export function createSpace({ meta, sky, dn, progress = null }) {
       const l = toMoon(pose, p);
       return H.inside(l.x, l.y, l.z);
     },
-    /** A warp landed (world.js, social/index.js): in space's shard or out of it at once, so the one region message the server hears is the warp's. */
+    /** A warp landed (world.js, social/index.js): in space or out of it at once, so the one region message the server hears is the warp's. */
     warped() {
       spaceShard(false);
     },

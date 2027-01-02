@@ -211,15 +211,16 @@ html.meta-talking .fun-hud { visibility: hidden; }
 /* ===== the Menu's social panels ===== */
 .meta-soc, .meta-me { display: grid; gap: 1rem; }
 .meta-soc-jump { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.meta-soc-h { margin: 0 0 0.5rem; font-family: var(--font-disp); font-weight: 400; color: var(--green-bright); letter-spacing: 0.02em; font-size: max(var(--text-floor), 1.2rem); }
+.meta-soc-h { margin: 0 0 0.5rem; line-height: 1.3; font-family: var(--font-disp); font-weight: 400; color: var(--green-bright); letter-spacing: 0.02em; font-size: max(var(--text-floor), 1.2rem); }
 .meta-soc-h small { font-family: var(--font-body); color: var(--text-dim); font-weight: 700; letter-spacing: 0; font-size: max(var(--text-floor), 0.8rem); }
 .meta-soc-note, .meta-soc-friends { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.4rem 0; color: var(--text-dim); font-size: max(var(--text-floor), 0.88rem); }
 .meta-soc-players { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
 .meta-soc-player { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.4rem 0.35rem 0.6rem; border-radius: var(--r-2); background: rgba(4, 6, 4, 0.55); border: 1px solid rgba(198, 240, 0, 0.25); }
 .meta-soc-sw, .meta-preset-sw { flex: 0 0 34px; height: 34px; border-radius: 50%; background: conic-gradient(var(--a) 0 50%, var(--b) 0 75%, var(--c) 0); border: 2px solid var(--soc-ink); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.4); }
 .meta-soc-who { flex: 1; min-width: 0; display: grid; line-height: 1.2; }
-.meta-soc-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: max(var(--text-floor), 0.95rem); }
+.meta-soc-who b { overflow-wrap: anywhere; font-size: max(var(--text-floor), 0.95rem); } /* (a long name takes a second line) */
 .meta-soc-who small { color: var(--meta-lime); font-weight: 800; font-size: max(var(--text-floor), 0.75rem); }
+.meta-soc-who small.meta-soc-at { color: var(--text-dim); font-weight: 700; } /* where they are */
 .meta-soc-npcs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 0.5rem; }
 .meta-soc-npc { display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.5rem 0.45rem 0.45rem; border-radius: var(--r-3); background: linear-gradient(180deg, rgba(58, 30, 10, 0.55), rgba(12, 14, 9, 0.7)); border: 1px solid rgba(255, 179, 64, 0.45); }
 .meta-soc-face { flex: 0 0 64px; height: 64px; border-radius: 16px; background: radial-gradient(circle at 50% 38%, var(--ink-5, #3a4032), var(--ink-3, #14170f) 60%, var(--ink, #050604)); border: 2px solid rgba(255, 179, 64, 0.6); overflow: hidden; display: grid; place-items: center; }
@@ -327,19 +328,24 @@ html.meta-talking .fun-hud { visibility: hidden; }
   .meta-guest, .meta-notice { padding: 0.3rem 0.35rem 0.3rem 0.6rem; gap: 0.4rem; font-size: max(var(--text-floor), 0.8rem); }
   .meta-guest-icon, .meta-guest-long { display: none; }
   .meta-guest-short { display: inline; }
+  .meta-guest { flex-wrap: nowrap; }
+  .meta-guest-txt { flex-basis: 0; } /* (its words and its button on one row: the chat's lines need the room) */
   .meta-guest-go { min-height: 40px; padding: 0 0.6rem; }
   .meta-notice { left: var(--g-l); right: var(--g-r); max-width: calc(100% - var(--g-l) - var(--g-r)); bottom: calc(var(--band-b, 40%) + var(--prompt-h, 0px) + 8px); }
   .meta-chat { margin-top: 0; }
   .meta-social:has(.meta-chat.is-typing) > .meta-guest { display: none; } /* (typing, the reason box says the same, with its button) */
   .meta-chat-bar { order: -2; }
   .meta-chat-form, .meta-chat-why { order: -1; }
-  .meta-chat-log { max-height: 6.8em; -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+  .meta-chat-log { max-height: 6.8em; -webkit-mask-image: none; mask-image: none; }
+  .meta-chat[data-state="collapsed"] .meta-chat-log:has(> :nth-child(4)) { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 28%); mask-image: linear-gradient(to bottom, transparent, #000 28%); } /* (the oldest in sight fades, never the newest) */
   .meta-chat-here { display: none; }
   .meta-chat-bar::after { content: ""; flex: 1 1 0; } /* (the bar's buttons stay together on the left) */
 }
+/* (a short phone, or one on its side: the chat's lines have the guest's line's room; the Chat button says the same, with its button) */
+@media (pointer: coarse) and (orientation: portrait) and (max-height: 600px), (pointer: coarse) and (orientation: landscape) and (max-height: 460px) { .meta-guest { display: none; } }
 @media (max-width: 359px) { .meta-chat-toggle b { display: none; } .meta-chat-toggle { padding: 0 0.75rem; } } /* (the 💬 says it) */
 @media (pointer: coarse) {
-  .meta-chat-toggle kbd, .meta-chat-key { display: none; } /* (no / or T on a touch screen: the buttons say it) */
+  .meta-chat-toggle kbd, .meta-chat-key, .meta-soc-keys { display: none; } /* (no / or T on a touch screen: the buttons say it) */
   /* iOS zooms into a field whose text is under 16px: the chat and the NPC's field stay at 16 or more */
   .meta-chat-input, .meta-talk-input { font-size: max(var(--text-floor), 16px, 0.95rem); }
 }
@@ -379,11 +385,26 @@ html.motion-off .meta-talk, html.motion-off .meta-social, html.motion-off .meta-
 .meta-soc-pane.meta-soc-chat[hidden] { display: none; }
 .meta-soc-chat > .meta-soc-log { flex: 1 1 0; min-height: 0; max-height: none; }
 .meta-soc-chat > .meta-soc-form { flex: none; }
-@media (min-width: 980px) {
-  .meta-sheet-body > .meta-soc-tabbed { grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr); column-gap: 1.2rem; }
+@media (min-width: 980px), (min-width: 640px) and (max-height: 500px) {
+  .meta-sheet-body > .meta-soc-tabbed { grid-template-columns: minmax(0, 1.2fr) minmax(min(320px, 42vw), 0.8fr); column-gap: clamp(0.7rem, 1.5vw, 1.2rem); }
   .meta-soc-tabs { grid-column: 1; }
   .meta-soc-tab { flex: 0 1 auto; }
   .meta-soc-tab[data-pane="chat"] { display: none; } /* (the chat is always there, in its own column) */
   .meta-soc-pane { grid-column: 1; grid-row: 2; }
   .meta-soc-pane.meta-soc-chat { grid-column: 2; grid-row: 1 / -1; }
+}
+/* a short screen: thin heads, so the lists and the chat get the height */
+@media (max-height: 560px) {
+  .meta-sheet-card:has(> .meta-sheet-body > .meta-soc-tabbed) > .meta-sheet-head { padding-block: 0.2rem; }
+  .meta-sheet-body:has(> .meta-soc-tabbed) { padding-block: 0.5rem; }
+  .meta-sheet-body > .meta-soc-tabbed { row-gap: 0.45rem; }
+  .meta-soc-chat > .meta-soc-h { display: none; } /* (its tab, or the lines themselves, say what it is) */
+}
+@media (max-width: 359px) {
+  .meta-sheet-card:has(> .meta-sheet-body > .meta-soc-tabbed) > .meta-sheet-head h2 { font-size: max(var(--text-floor), 1.15rem); }
+  .meta-soc-tab { padding-inline: 0.3rem; }
+  .meta-soc-in { display: none; } /* (in Sendy Universe: the title row above says where you are) */
+  .meta-soc-player { flex-wrap: wrap; } /* the buttons under the name, as a fren's are */
+  .meta-soc-player .meta-soc-who { flex-basis: calc(100% - 34px - 0.6rem); }
+  .meta-soc-player .meta-soc-who + .btn { margin-left: calc(34px + 0.6rem); }
 }

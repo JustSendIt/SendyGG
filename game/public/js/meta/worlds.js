@@ -9,9 +9,9 @@
 //   buildings of models/meta/manifest.classic.json), from the launch pad. The chapters (the Story) are its own quest
 //   loop; every other world puts its own first.
 //
-// Past the islands the two are one world: the beach, the sea, the mountains, the stadiums, the Sky Circuit and space
-// (their shards are shared, so players of both meet there). On the islands each world has shards of its own: its
-// regions never overlap, so a region says which world a player is in (worldOfRegion).
+// Past the islands the two are one world: the beach, the sea, the mountains, the stadiums, the Sky Circuit and space,
+// where players of both meet. On the islands their regions never overlap, so a region says which world a player is in
+// (worldOfRegion). Who sees and hears whom is another matter (shardOf): everyone in Sendy Universe is on one list.
 
 /**
  * The Universe's districts, the palace first, then round it clockwise from north. Each is one kind of thing a player
@@ -38,8 +38,19 @@ export const islandOf = (region) => DISTRICTS.find((d) => d.id === region)?.isla
 
 /** The Playground's islands (engine/locations.js REGIONS; their ids are older than the worlds, so saves keep them). */
 export const ISLANDS = ["forge", "kingdom", "valley", "frontier", "town", "sendlings"];
-/** Shards both worlds share (game/meta/world.mjs): space, the mountains, the stadiums, the Sky Circuit. */
+/** The parts both worlds share (game/meta/world.mjs): space, the mountains, the stadiums, the Sky Circuit. */
 export const SHARED_REGIONS = ["space", "ski", "sports", "circuit"];
+
+/** Sendy Universe's one list of players (shardOf). */
+export const UNIVERSE_SHARD = "universe";
+/**
+ * The list of players a region's people are on (the owner, 2027-01-02: players see each other across district borders):
+ * one for the whole of Sendy Universe, its nine districts and every part past them, so nobody vanishes at a border, a
+ * beach or a bridge's end; and one for each of the Playground's islands, @send's own.
+ */
+export const shardOf = (region) => (ISLANDS.includes(region) ? region : UNIVERSE_SHARD);
+/** A border between two districts of Sendy Universe: walked or flown over, it changes only where you are. */
+export const isBorder = (a, b) => a !== b && Boolean(worldOfRegion(a) && worldOfRegion(b)) && shardOf(a) === shardOf(b);
 
 // Which is which (the owner, 2026-12-06: "make the crystal palace world the main world at /world and rename is Sendy
 // Universe not Crystal Palace and accessible to all users and make the main world and put it at /playground and rename
@@ -78,7 +89,7 @@ export function worldOfRegion(region) {
 }
 /** A Sendy Universe district's name (the islands' are engine/locations.js REGIONS'), or null. */
 export const districtName = (r) => DISTRICTS.find((d) => d.id === r)?.name ?? null;
-/** Every island-world region either world has (the server's shards and quirk regions add these). */
+/** Every island-world region either world has (the server's regions and quirk regions add these). */
 export const ALL_WORLD_REGIONS = [...ISLANDS, ...DISTRICTS.map((d) => d.id)];
 /**
  * A spot the server sends (a present's, a map find's) as this world has it: in Sendy Universe (the spiral) its twin `u`

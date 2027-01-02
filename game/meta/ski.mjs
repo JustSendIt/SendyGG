@@ -14,9 +14,9 @@
  * does nitro (a move with a nitro code, SKI_ANIM.nitro…: no nitro in a timed run, nor across the
  * start). Times are kept in `ski_runs` (best per Send ID, all time and for the UTC day).
  *
- * Heats: racers in one instance (the same shard of the `ski` region) join at the start hut (within `near` m);
+ * Heats: racers in the mountains (the `ski` region) of one instance join at the start hut (within `near` m);
  * the heat stays open `openMs`, counts down `countMs`, then goes; crossing the start line before GO is a false
- * start. Results go to everyone in the instance when every racer is in or after `maxMs`. A dropped page or a restart
+ * start. Results go to everyone in the mountains when every racer is in or after `maxMs`. A dropped page or a restart
  * (keep.mjs): the heat stands still till its racers are back where they were (`hold`, `skiBack`); a run on your own too.
  *
  * Tricks: the client says what it landed (air, spins, flips, grabs, rails); the server keeps the last seconds of

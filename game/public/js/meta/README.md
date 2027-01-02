@@ -58,7 +58,7 @@ page's import map resolves `three` and `three/addons/`. No build step.
 | `neon.js` | Neon on every vehicle: `underglow(root, { w, l, y, color })` (tubes along the sills, a pool of the colour under it), one material per colour, `setNight(k)` (world.js, every frame) brightens them all as the sky darkens. `fxify(mat)`: a baked building's idle parts (spin, bob, wave, pulse on `FX_TIME`) and a lit room behind each window pane (interior mapping), in the vertex and fragment shaders. |
 | `brand.js` | The Send brand on the vehicles: `brandMats()` (the mark, SEND, the mark on an ink badge), `sticker(m, w, h)`, `plateMat(n, colour)` (a race plate); null in Node. |
 | `edge.js` | The world's edge: the tops of the ski mountains (every ski area's crest from `ski/resort.js` `AREAS`, joined area to area). Under `EDGE.top` (840 m) `holdLine` keeps you this side of it (sliding along); over it, out to `RING`; `holdTop` holds a flyer up at the top out past it; `inBoundsAt` is the server's check of the same (`game/meta/world.mjs`). Pure maths. |
-| `space.js` | The Send Moon (going round the world once a day; its shell solid, its top ground, low gravity, its one door on the dark side; it carries you along), the stars of space (`progress.takeSkyStar`; the Moon's Crown rides with the moon), space's own shard (`meta.netRegion()`), the camera levelling out up high. `meta.space`. |
+| `space.js` | The Send Moon (going round the world once a day; its shell solid, its top ground, low gravity, its one door on the dark side; it carries you along), the stars of space (`progress.takeSkyStar`; the Moon's Crown rides with the moon), space's own region (`meta.netRegion()`), the camera levelling out up high. `meta.space`. |
 | `moonorbit.js` | Pure maths the server shares (game/meta/rings.mjs): where the moon is at any moment (sky.json `moon.orbit`: once a day, opposite the mean sun at `lon`, its far side out), `carry()` for what rides with it, and the hollow's shape in the moon's own frame (`moon.hollow`): the door's tunnel, the porch, the floor, the stage, and the `ground`/`push`/`ray` rules the colliders use. |
 | `holomoon.js`, `moonshow.js`, `holomoon-sound.js` | The Holo Moon, the club inside: the dome's light show, the LED dance floor (lit under every dancer), lasers and light washes, the hologram DJ and crowd (the Sendling bake from lod.js), the Crescent, the door's tunnel and sign, confetti on the drop, the 💡 Calm lights and 🪐 Zero-G pills (Zero-G: space.js sets the gravity to 0, player.js floats you), dancing on the beat on the floor or hovering over it (you and everyone else, by the same rule on every screen). `moonshow.js` is the set as pure maths from the server's clock (the beat, the sections, the patterns, the strobe's ≤ 3 flashes a second); `holomoon-sound.js` its music (Web Audio, on the soundtrack's bus, scheduled on the same clock). |
 | `rings.js`, `skyboard.js` | The sky race: the ring, its on-screen cue and minimap dot, the news line, the XP (`meta.rings`); the Menu's 🛸 Sky race board (no three.js). |
@@ -251,7 +251,7 @@ treading, 2 swimming at the surface, 3 under (codes 10–12 to the server). The 
   `stars` (each `{ id, group, x, y, z, got }`), `inSpace`, `onMoon()` (its top, or the club), `inClub()`; for the warp into
   the club (`meta.warp({ moon: true })`, or a saved moon-local spot): `clubSpot(l?)` (world `{ x, y, z, ry }` now),
   `clubLocal()` (where you stand in it, moon-local, or null), `clubAt(p)`, `holo.zeroG`, `warped()` (after any warp: in or out of space's
-  shard at once, so the warp's own region message is the one sent; into the club it is space's, with `to: "holomoon"`,
+  region at once, so the warp's own region message is the one sent; into the club it is space's, with `to: "holomoon"`,
   which the server checks lands in the club).
 - The moon's place comes from the server's clock: `metaSocial.link.serverNow()` once the socket has heard it (`welcome.now`,
   `pong.now`; the pong with the shortest round trip sets it), else this device's (nudged by clouds.js).
@@ -260,11 +260,11 @@ treading, 2 swimming at the surface, 3 under (codes 10–12 to the server). The 
 - `meta.clouds`: `list()` (each cloud now: `{ id, layer, x, y, z, rx, rz, h, hMax, k }`, y its base), `topAt(id, x, z)`,
   `now()` (the UTC second they stand at), `shift` (seconds added, for photos), `stats()`. `meta.player.hooks.cloud`,
   `.cloudBelow` and `.bounce` are how clouds.js bounces you.
-- `meta.netRegion()`: `"space"` above y 250, over the mountains 250 m over them (`meta.mountainAt(x, z)`, set by `ski/index.js`; else null); `"circuit"` on the Send Sky Circuit's deck and apron or driving (circuit/index.js). The world socket's hello and region changes ask it first.
+- `meta.netRegion()`: `"space"` above y 250, over the mountains 250 m over them (`meta.mountainAt(x, z)`, set by `ski/index.js`; else null); `"circuit"` on the Send Sky Circuit's deck and apron or driving (circuit/index.js). The world socket's hello and region changes ask it first (`region.js` `serverRegion(meta)`: that, else the district under you, else the nearest).
 - The minimap (`hud3d.js`, `mapframe.js`) draws the islands and the Send Moon where it is now. Its square takes in the
   moon's whole round (`orbitDisc`), and the view, still centred on you, widens until the moon's disc sits inside the
   circle, then tightens as you reach it. On the Moon's top the region is the Moon, in the club the Holo Moon (`region.js`:
-  the minimap name, the banner, the night music, ducked under the club's beat); the world shard stays `space`. Marks: `hud.marks.add({ x, z, color, shape: "pad" | "ring" | "dot" })` → a mark you can move
+  the minimap name, the banner, the night music, ducked under the club's beat); the world socket's region stays `space`. Marks: `hud.marks.add({ x, z, color, shape: "pad" | "ring" | "dot" })` → a mark you can move
   (`x`, `z`), hide (`hidden`) or `remove()`. Everyone else is a white dot (`hud.setPeople(fn)`, world.js: your
   instance's players where they're drawn, the rest from the server's 1 Hz `map`; nobody hidden in a bush), and the NPCs
   you're racing pink diamonds (`circuit.rivals()`); only inside the circle.
@@ -718,7 +718,10 @@ own toasts and story box can use them too) place every HUD piece, so none ever m
 
 - the social column, left (`.meta-social`: the guest banner over the chat dock): `--left-w`, `--g-l`;
   on phones and touch it stacks from the top and stops at `--social-max`;
-- top right: the minimap (`--map`) and the chips under it (`.fun-hud`, `--right-w` wide);
+- top right: the minimap (`--map`) and the chips under it (`.fun-hud`). One column with their names where there's
+  room; in a laptop's window (`@container hud (max-height: 714px)`) and on phones they're icons, as many to a row as
+  fit, so they end above what stands in the bottom right corner (css/meta-fun.css has a rule for each kind of short
+  screen; on the smallest phone only the shards are left, the rest is in the Menu);
 - bottom right: the emote button and the nitro gauge (`--low-w` × `--low-h`), or on touch the
   cluster (`--t-jump`, `--t-btn`, `--t-sm`, `--t-gap`);
 - the middle band between them (`--mid-l`, `--mid-r`, `--mid-r-low`): the Go card and the banners at
